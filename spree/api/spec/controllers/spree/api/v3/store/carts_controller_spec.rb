@@ -196,20 +196,6 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
-    it 'gives the checkout link of a store with a storefront, and none without one' do
-      allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('https://shop.example.com')
-
-      post :create
-
-      expect(json_response['checkout_url']).to eq("https://shop.example.com/cart/resume?id=#{cart.prefixed_id}&token=#{cart.token}")
-
-      allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('')
-
-      post :create
-
-      expect(json_response).to include('checkout_url' => nil)
-    end
-
     it "names the reason when the shipping address is outside the cart's market" do
       create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')])
 

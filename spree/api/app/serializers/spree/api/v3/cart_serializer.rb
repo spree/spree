@@ -16,7 +16,6 @@ module Spree
                  order_minimum_shortfall: [:string, nullable: true], below_order_minimum: ['boolean | null'],
                  freight_summary: [:FreightSummary, nullable: true],
                  shipping_eq_billing_address: :boolean,
-                 checkout_url: [:string, nullable: true, comment: 'Opens this cart in checkout. Null when the storefront URL setting is empty'],
                  agent_name: [:string, nullable: true, comment: 'The shopping agent that started this cart. Null when none did'],
                  billing_address: { nullable: true }, shipping_address: { nullable: true },
                  gift_card: { nullable: true }, market: { nullable: true }
@@ -66,7 +65,7 @@ module Spree
                  multi: true, comment: 'Problems found with the cart, such as an item removed after a stock change')
         attribute(:warnings, &:warnings)
 
-        attributes :coupon_code, :checkout_url, :agent_name
+        attributes :coupon_code, :agent_name
 
         # Nulled for gated (prices_hidden) guests so the cart can't leak the
         # prices that product/variant serializers already withhold.

@@ -1092,7 +1092,6 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
-                  checkout_url:
                   agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
@@ -1217,7 +1216,6 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
-                  checkout_url:
                   agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
@@ -1437,7 +1435,6 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
@@ -1606,7 +1603,6 @@ paths:
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
@@ -1800,7 +1796,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -2040,7 +2035,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -2297,7 +2291,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -2830,7 +2823,6 @@ paths:
                 - code: coupon_code_not_eligible
                   message: This coupon code can't be applied to orders less than $1,000,000.00.
                 coupon_code: big50
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -3033,7 +3025,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -3236,7 +3227,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -3539,7 +3529,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -3789,7 +3778,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -4019,7 +4007,6 @@ paths:
                   message: Product 539298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '29.99'
                 display_item_total: "$29.99"
@@ -4278,7 +4265,6 @@ paths:
                   variant_id: variant_UkLWZg9DAJ
                   item_index: 0
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -4466,7 +4452,6 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
@@ -5148,7 +5133,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -5358,7 +5342,6 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
-                checkout_url:
                 agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
@@ -16992,11 +16975,6 @@ components:
         coupon_code:
           type: string
           nullable: true
-        checkout_url:
-          type: string
-          nullable: true
-          description: Opens this cart in checkout. Null when the storefront URL setting
-            is empty
         agent_name:
           type: string
           nullable: true
@@ -17254,7 +17232,6 @@ components:
       - total_quantity
       - warnings
       - coupon_code
-      - checkout_url
       - agent_name
       - item_total
       - display_item_total

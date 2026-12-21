@@ -50,7 +50,6 @@ erDiagram
 | `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
 | `warnings` | Items removed or changed since the customer last looked |
 | `completed_at` | Set once checkout succeeded |
-| `checkout_url` | Opens this cart in the store's checkout. Null when the store's storefront URL setting is empty, or is plain `http` outside local development |
 | `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 
 Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.
@@ -155,7 +154,7 @@ A code that cannot be applied does not fail the request: the cart comes back wit
 
 ## Handing a cart to another browser
 
-`checkout_url` opens the cart in the store's checkout, carrying its id and token. A shopping agent gives this link to the buyer to finish the purchase. The storefront's link page shows the cart and the agent's `agent_name`, and takes the cart over only when the buyer presses Continue, so a link preview does not use the link up.
+A shopping agent hands a cart to the buyer with a link to the storefront that carries the cart's id and token. The store's MCP server runs inside the storefront and builds that link from the storefront's own address. The storefront's link page shows the cart and the agent's `agent_name`, and takes the cart over only when the buyer presses Continue, so a link preview does not use the link up.
 
 Taking a cart over means replacing its token. After that the old token, and every copy of the link, stops opening the cart:
 

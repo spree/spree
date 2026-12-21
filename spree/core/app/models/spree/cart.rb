@@ -295,21 +295,6 @@ module Spree
       handler
     end
 
-    # The address that opens this cart in the store's own checkout, for a
-    # buyer an agent hands over. It carries the token because the browser
-    # arriving has no other claim to the cart.
-    #
-    # @return [String, nil] nil when the store's storefront URL setting is
-    #   empty, or names an address a token must not travel to in clear text:
-    #   plain http except on a loopback development host
-    def checkout_url
-      base = store.preferred_storefront_url.presence
-      origin = Spree::AllowedOrigin.parse_origin(base) if base
-      return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin.loopback_host?(origin[:host]))
-
-      "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}"
-    end
-
     # A completed cart is an immutable audit record — post-checkout life
     # belongs to the order. Blocks save/update_columns/touch/destroy at the
     # model level; the completion write itself passes because it fires while
