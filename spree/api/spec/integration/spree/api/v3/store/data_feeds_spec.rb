@@ -15,6 +15,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
   let(:locale) { market.default_locale }
   let(:'x-spree-api-key') { api_key.token }
 
+  before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
+
   path '/api/v3/store/data_feeds/{slug}' do
     parameter name: :slug, in: :path, type: :string, required: true, description: "The feed's slug"
 
@@ -181,6 +183,15 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       get_feed
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'serves nothing once the storefront URL setting is cleared, whose address every link starts with' do
+      stub_store_preferences(store, storefront_url: nil)
+
+      get_feed
+
+      expect(response).to have_http_status(:not_found)
+      expect(JSON.parse(response.body).dig('error', 'code')).to eq('feed_not_ready')
     end
 
     it 'refuses a secret key' do

@@ -8,6 +8,8 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
   let(:market) { store.default_market }
   let!(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
 
+  before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
+
   context "with the default market's file in its default language" do
     let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
 

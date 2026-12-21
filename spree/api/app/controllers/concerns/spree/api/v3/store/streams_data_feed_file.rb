@@ -28,6 +28,9 @@ module Spree
             # The store, country and language come from headers, so a cache
             # must keep one copy for each.
             response.headers['Vary'] = 'X-Spree-Api-Key, X-Spree-Country, X-Spree-Locale'
+            # Every link in a file starts with the storefront URL setting, so a
+            # file is not served once the store has cleared it.
+            return render_feed_not_ready if current_store.preferred_storefront_url.blank?
             return render_feed_not_ready unless feed_file&.file&.attached?
 
             blob = feed_file.file.blob
