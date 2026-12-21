@@ -127,6 +127,12 @@ The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the 
 
 Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
 
+### Stock on a discontinued variant no longer counts as in stock
+
+A product whose only stocked variant is discontinued was listed by the in-stock filter, and the Store API returned it with `in_stock: true`, though no one could buy it. The in-stock and out-of-stock filters and the product's `in_stock` field now leave out discontinued variants. In the dashboard, the out-of-stock filter now lists such a product. Automatic collections with an in-stock rule read stock as before.
+
+Stores that use the Meilisearch provider: each search document records whether the product is in stock when it is indexed. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI), the same reindex the steps above ask for. Until then, a product indexed by 6.1 whose only stocked variant is discontinued still matches an in-stock search. Later, when a variant's discontinue date passes, its product counts as in stock in Meilisearch until it is next reindexed.
+
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.

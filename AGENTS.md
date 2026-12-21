@@ -91,7 +91,7 @@ pnpm test:rspec core spec/models/spree/state_spec.rb:7   # targeted run in one e
 pnpm test:rspec api                   # a full engine suite (queued machine-wide)
 ```
 
-The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`.
+Run `pnpm test:changed` before every push, and for changes under `packages/` the `pnpm turbo` tasks it prints. Claude's commit gate refuses a push until `test:changed` has passed on the files in that commit (Markdown-only changes excepted). The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`.
 
 CI runs the Ruby suites on PostgreSQL. MySQL runs nightly against `main`, and on a pull request only when it adds a migration or cuts a release. To check any other branch on MySQL: `gh workflow run backend-mysql.yml --ref <branch>`.
 

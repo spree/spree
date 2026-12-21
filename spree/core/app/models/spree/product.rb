@@ -635,9 +635,11 @@ module Spree
     end
 
     def in_stock?
-      return @in_stock unless @in_stock.nil?
-
-      @in_stock = sellable_variants.any?(&:in_stock?)
+      # Not memoized here: a discontinue date, a seller's holiday and stock can
+      # each change while the product is held. Each variant memoizes its own
+      # stock. A discontinued variant's stock cannot be bought, as
+      # Product.in_stock reads it.
+      sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
     end
 
     def backorderable?
