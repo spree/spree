@@ -185,6 +185,10 @@ overrides:
   # make wrapInList throw, so list toolbar buttons no-op.
   prosemirror-model: 1.25.12
   prosemirror-view: 1.42.6
+  minimatch@>=7.0.0 <11.0.1: ^11.0.1
+  minimatch@>=7.4.0 <=11.0.7: ^11.0.8
+  semver@>=6.0.0 <6.3.2: ^6.3.2
+  semver@>=7.0.0 <7.8.6: ^7.8.6
 
 # auditConfig: advisories we have reviewed and decided not to fix. The weekly
 # security-audit workflow honors this list, so an entry here also stops the job
