@@ -82,6 +82,8 @@ export interface BindOptions {
   channel?: string
   /** How long one call may take before it is given up. */
   timeoutMs: number
+  /** Ends every call still running when the agent's request is over its whole time limit. */
+  deadline?: AbortSignal
   /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
   onRateLimited: (error: SpreeError) => void
 }
@@ -98,7 +100,9 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
     currency: localization?.currency,
     channel: options.channel,
     buyerIp: options.buyerIp,
-    signal: AbortSignal.timeout(options.timeoutMs),
+    signal: options.deadline
+      ? AbortSignal.any([options.deadline, AbortSignal.timeout(options.timeoutMs)])
+      : AbortSignal.timeout(options.timeoutMs),
   })
 
   const call = async <T>(run: () => Promise<T>): Promise<T> => {

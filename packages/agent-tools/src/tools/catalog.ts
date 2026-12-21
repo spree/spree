@@ -125,8 +125,10 @@ async function marketCurrency(
     try {
       const market = await store.markets.resolve(country)
       if (typeof market.currency === 'string') return market.currency
-    } catch {
-      // A country no market sells in is priced in the default market.
+    } catch (caught) {
+      // A country no market sells in is priced in the default market. Any
+      // other failure leaves the market unknown, so no currency is guessed.
+      if (refusalFor(caught).status !== 404) throw caught
     }
   }
 

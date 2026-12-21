@@ -46,6 +46,17 @@ describe('buildUcpProfile', () => {
     expect(UCP_VERSION).toBe('2026-08-25')
   })
 
+  it('keeps the built profile for a short time', async () => {
+    const { client, calls } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+    })
+
+    await buildUcpProfile({ client })
+    await buildUcpProfile({ client })
+
+    expect(calls).toHaveLength(1)
+  })
+
   it('answers null without a storefront URL', async () => {
     const { client } = stubApi({ 'GET /store': { ...STORE_RECORD, storefront_url: null } })
 

@@ -36,13 +36,17 @@ export interface AgentToolsHandlerOptions {
 export const MAX_BODY_BYTES = 102_400
 /** How long one Store API call may take, so a slow one cannot hold the storefront's server. */
 export const STORE_API_TIMEOUT_MS = 15_000
+/** How long one agent request may take in all, however many Store API calls its tool makes. */
+export const REQUEST_TIMEOUT_MS = 30_000
 /** How long the package trusts its last read of whether its key works. */
 const KEY_CHECK_TTL_MS = 30_000
 
 const KEY_REFUSED =
   "The store's agent server is not set up correctly, so it cannot answer agents right now."
 
-type KeyCheck = { ok: true; store: Store } | { ok: false; response: () => Response; cache: boolean }
+type KeyCheck =
+  | { ok: true; store: Store }
+  | { ok: false; response: () => Response; cache: boolean; rateLimited?: boolean }
 
 /**
  * The store MCP server, as a handler a storefront mounts at `POST /mcp`. It
@@ -102,9 +106,9 @@ export function createAgentToolsHandler(
     } catch {
       return rpcError(400, -32_700, 'Parse error: the body is not JSON.')
     }
-    // One request is one unit of the Store API's rate limit, and a batch
-    // would make it carry any number of messages. MCP removed JSON-RPC
-    // batching in its 2025-06-18 revision.
+    // A batch would let one request run any number of tool calls under one
+    // time limit. MCP removed JSON-RPC batching in its 2025-06-18 revision.
+    // Agents are rate limited by the Store API, per call their tools make.
     if (Array.isArray(message)) {
       return rpcError(
         400,
@@ -121,6 +125,7 @@ export function createAgentToolsHandler(
       buyerIp: callerAddress,
       channel,
       timeoutMs: STORE_API_TIMEOUT_MS,
+      deadline: AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
       onRateLimited: (error) => {
         rateLimited ??= error
       },
@@ -182,6 +187,7 @@ function keyChecker(
 ): (buyerIp: string) => Promise<KeyCheck> {
   let cached: { check: KeyCheck; until: number } | undefined
   let pending: Promise<KeyCheck> | undefined
+  let pendingFor: string | undefined
 
   const read = async (buyerIp: string): Promise<KeyCheck> => {
     try {
@@ -200,7 +206,12 @@ function keyChecker(
       return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
     } catch (caught) {
       if (isSpreeError(caught) && caught.status === 429) {
-        return { ok: false, response: () => rateLimitedResponse(caught), cache: false }
+        return {
+          ok: false,
+          response: () => rateLimitedResponse(caught),
+          cache: false,
+          rateLimited: true,
+        }
       }
       if (isSpreeError(caught) && (caught.status === 401 || caught.status === 403)) {
         console.error(
@@ -222,10 +233,16 @@ function keyChecker(
   return async (buyerIp) => {
     if (cached && cached.until > Date.now()) return cached.check
 
-    pending ??= read(buyerIp).finally(() => {
-      pending = undefined
-    })
-    const check = await pending
+    if (!pending) {
+      pendingFor = buyerIp
+      pending = read(buyerIp).finally(() => {
+        pending = undefined
+      })
+    }
+    const readFor = pendingFor
+    let check = await pending
+    // A 429 is the other agent's limit, not this one's: read with this agent's address.
+    if (readFor !== buyerIp && !check.ok && check.rateLimited) check = await read(buyerIp)
     if (check.ok || check.cache) cached = { check, until: Date.now() + KEY_CHECK_TTL_MS }
     return check
   }

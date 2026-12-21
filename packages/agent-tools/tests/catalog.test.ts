@@ -142,6 +142,20 @@ describe('search_catalog', () => {
     ])
   })
 
+  it("refuses a price filter when the shopper's market cannot be read", async () => {
+    const { client, calls } = stubApi({
+      'GET /markets/resolve': apiError(502, 'http_error', 'Bad gateway'),
+      'GET /markets': page([{ id: 'mkt_us', currency: 'USD', default: true }]),
+    })
+
+    const result = await callTool(handlerFor(client), 'search_catalog', {
+      catalog: { filters: { price: { min: 2500 } }, context: { address_country: 'JP' } },
+    })
+
+    expect(result.result?.structuredContent?.ucp.status).toBe('error')
+    expect(calls.some((call) => call.path === '/products')).toBe(false)
+  })
+
   it('refuses a price that is not whole minor units', async () => {
     const { client } = stubApi({
       'GET /markets': page([{ id: 'mkt_us', currency: 'USD', default: true }]),

@@ -5,6 +5,7 @@ import { MAX_BODY_BYTES } from '../src/handler'
 import {
   AGENT_IP,
   apiError,
+  type Call,
   callTool,
   handlerFor,
   page,
@@ -266,6 +267,28 @@ describe('createAgentToolsHandler', () => {
   })
 
   describe('rate limits', () => {
+    it("does not pass one agent's 429 on the store record to another agent", async () => {
+      const { client, calls } = stubApi({
+        'GET /store': (call: Call) =>
+          call.headers.get('x-spree-buyer-ip') === '198.51.100.1'
+            ? apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '40' })
+            : STORE_RECORD,
+      })
+      const handler = createAgentToolsHandler({
+        client,
+        getCallerAddress: (request) => request.headers.get('x-test-ip'),
+      })
+
+      const [limited, fresh] = await Promise.all([
+        handler(rpc('tools/list', {}, { 'x-test-ip': '198.51.100.1' })),
+        handler(rpc('tools/list', {}, { 'x-test-ip': AGENT_IP })),
+      ])
+
+      expect(limited.status).toBe(429)
+      expect(fresh.status).toBe(200)
+      expect(calls.filter((call) => call.path === '/store')).toHaveLength(2)
+    })
+
     it('answers a Store API 429 with its Retry-After', async () => {
       const { client } = stubApi({
         'GET /markets': apiError(429, 'rate_limit_exceeded', 'Slow down', {
