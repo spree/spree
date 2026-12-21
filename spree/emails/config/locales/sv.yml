@@ -56,7 +56,7 @@ sv:
         delivery_method: 'Leveranssätt: %{delivery_method}'
         fulfillment_summary: Sammanfattning av försändelsen för beställningen
         instructions: Din beställning %{number} har skickats
-        subject: Beställning skickad
+        subject: Leveransavisering
         track_information: 'Spårningsinformation: %{tracking}'
     gift_card_mailer:
       issued_email:
