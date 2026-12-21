@@ -14798,6 +14798,8 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
+                server_side_key: false
               schema:
                 "$ref": "#/components/schemas/Store"
         '401':
@@ -26961,6 +26963,16 @@ components:
         logo_url:
           type: string
           nullable: true
+        storefront_url:
+          type: string
+          nullable: true
+          description: Where shoppers buy from this store, as the merchant set it.
+            Null when it is not set.
+        server_side_key:
+          type: boolean
+          description: Whether the request's publishable key is a server-side one,
+            which may report the shopper's address in X-Spree-Buyer-IP. Only on GET
+            /store.
         custom_fields:
           type: array
           items:
@@ -26976,6 +26988,7 @@ components:
       - instagram
       - customer_support_email
       - logo_url
+      - storefront_url
       x-typelizer: true
     SupplierEvent:
       type: object

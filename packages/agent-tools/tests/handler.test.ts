@@ -1,0 +1,413 @@
+import { createClient } from '@spree/sdk'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAgentToolsHandler } from '../src'
+import { MAX_BODY_BYTES } from '../src/handler'
+import {
+  AGENT_IP,
+  apiError,
+  callTool,
+  handlerFor,
+  page,
+  rpc,
+  STORE_RECORD,
+  stubApi,
+} from './support'
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('createAgentToolsHandler', () => {
+  it('refuses a client that retries', () => {
+    const client = createClient({ baseUrl: 'https://api.example.test', publishableKey: 'pk' })
+    expect(() => createAgentToolsHandler({ client, getCallerAddress: () => AGENT_IP })).toThrow(
+      /retry: false/,
+    )
+  })
+
+  it('answers initialize as the store server', async () => {
+    const { client } = stubApi()
+    const response = await handlerFor(client)(
+      rpc('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'test', version: '1' },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.result.serverInfo).toMatchObject({
+      name: 'spree-store',
+      title: 'Test Store (Spree store)',
+    })
+    expect(body.result.capabilities.tools).toBeDefined()
+    expect(body.result.instructions).toContain('Universal Commerce Protocol')
+  })
+
+  it('lists the thirteen read-only tools in order', async () => {
+    const { client } = stubApi()
+    const body = await (await handlerFor(client)(rpc('tools/list'))).json()
+
+    expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
+      'search_catalog',
+      'lookup_catalog',
+      'get_product',
+      'get_product_filters',
+      'list_categories',
+      'get_category',
+      'list_collections',
+      'get_collection',
+      'get_store',
+      'list_policies',
+      'get_policy',
+      'list_markets',
+      'list_delivery_methods',
+    ])
+    for (const tool of body.result.tools) {
+      expect(tool.annotations).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      })
+    }
+  })
+
+  describe('request rules', () => {
+    it.each(['GET', 'DELETE', 'PUT'])('answers %s with 405', async (method) => {
+      const { client, calls } = stubApi()
+      const response = await handlerFor(client)(
+        new Request('https://shop.example.test/mcp', { method }),
+      )
+
+      expect(response.status).toBe(405)
+      expect(response.headers.get('allow')).toBe('POST')
+      expect(calls).toHaveLength(0)
+    })
+
+    it('refuses an Authorization header with 400', async () => {
+      const { client, calls } = stubApi()
+      const response = await handlerFor(client)(
+        rpc('tools/list', {}, { authorization: 'Bearer abc' }),
+      )
+
+      expect(response.status).toBe(400)
+      expect((await response.json()).error).toMatchObject({ code: 'invalid_request' })
+      expect(calls).toHaveLength(0)
+    })
+
+    it('refuses a batch', async () => {
+      const { client, calls } = stubApi()
+      const response = await handlerFor(client)(
+        new Request('https://shop.example.test/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify([
+            { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+            { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+          ]),
+        }),
+      )
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message:
+            'Batches are not supported on this endpoint. Send one JSON-RPC request at a time.',
+        },
+      })
+      expect(calls).toHaveLength(0)
+    })
+
+    it('answers a notification with 202', async () => {
+      const { client } = stubApi()
+      const response = await handlerFor(client)(
+        new Request('https://shop.example.test/mcp', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+        }),
+      )
+
+      expect(response.status).toBe(202)
+    })
+
+    it('refuses a body over the size limit with 413', async () => {
+      const { client, calls } = stubApi()
+      const response = await handlerFor(client)(
+        new Request('https://shop.example.test/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/list',
+            params: { pad: 'x'.repeat(MAX_BODY_BYTES) },
+          }),
+        }),
+      )
+
+      expect(response.status).toBe(413)
+      expect(calls).toHaveLength(0)
+    })
+
+    it('answers a body that is not JSON with a parse error', async () => {
+      const { client } = stubApi()
+      const response = await handlerFor(client)(
+        new Request('https://shop.example.test/mcp', { method: 'POST', body: '{nope' }),
+      )
+
+      expect(response.status).toBe(400)
+      expect((await response.json()).error.code).toBe(-32700)
+    })
+
+    it('answers 500 when the caller address is not an IP', async () => {
+      const { client, calls } = stubApi()
+      const handler = createAgentToolsHandler({
+        client,
+        getCallerAddress: () => '203.0.113.7, 10.0.0.1',
+      })
+
+      expect((await handler(rpc('tools/list'))).status).toBe(500)
+      expect(calls).toHaveLength(0)
+    })
+  })
+
+  describe('Store API headers', () => {
+    it('sends the agent address and channel on every call, and copies no X-Spree header from the agent', async () => {
+      const { client, calls } = stubApi({ 'GET /markets': page([]) })
+      const handler = handlerFor(client, { channel: 'online' })
+
+      await callTool(handler, 'list_markets', {})
+      await handler(
+        rpc(
+          'tools/call',
+          { name: 'list_markets', arguments: {} },
+          {
+            'x-spree-buyer-ip': '198.51.100.1',
+            'x-spree-channel': 'wholesale',
+            'x-spree-api-key': 'pk_other',
+            'x-spree-token': 'abc',
+            'x-spree-currency': 'EUR',
+            cookie: 'session=1',
+          },
+        ),
+      )
+
+      expect(calls.length).toBeGreaterThan(1)
+      for (const call of calls) {
+        expect(call.headers.get('x-spree-buyer-ip')).toBe(AGENT_IP)
+        expect(call.headers.get('x-spree-channel')).toBe('online')
+        expect(call.headers.get('x-spree-api-key')).toBe('pk_server')
+        expect(call.headers.has('x-spree-token')).toBe(false)
+        expect(call.headers.has('x-spree-currency')).toBe(false)
+        expect(call.headers.has('cookie')).toBe(false)
+      }
+    })
+  })
+
+  describe('the package key', () => {
+    it.each([401, 403])(
+      'answers 502 when the Store API refuses the key with %s',
+      async (status) => {
+        const { client } = stubApi({ 'GET /store': apiError(status, 'invalid_token', 'Bad key') })
+        const response = await handlerFor(client)(rpc('tools/list'))
+
+        expect(response.status).toBe(502)
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('refused'))
+      },
+    )
+
+    it('answers 502 when the key is not server-side', async () => {
+      const { client } = stubApi({ 'GET /store': { ...STORE_RECORD, server_side_key: false } })
+      const response = await handlerFor(client)(rpc('tools/list'))
+
+      expect(response.status).toBe(502)
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('server-side'))
+    })
+
+    it('reads the store record once for many requests', async () => {
+      const { client, calls } = stubApi()
+      const handler = handlerFor(client)
+      await Promise.all([handler(rpc('tools/list')), handler(rpc('tools/list'))])
+      await handler(rpc('tools/list'))
+
+      expect(calls.filter((call) => call.path === '/store')).toHaveLength(1)
+    })
+
+    it('turns a 401 inside a tool into a tool result', async () => {
+      const { client } = stubApi({ 'GET /categories': apiError(401, 'unauthorized', 'Sign in') })
+      const result = await callTool(handlerFor(client), 'list_categories', {})
+
+      expect(result.status).toBe(200)
+      expect(result.result?.isError).toBe(true)
+      expect(result.text).toContain('signed-in shoppers')
+    })
+
+    it('turns a 403 inside a tool into a tool result', async () => {
+      const { client } = stubApi({ 'GET /policies/pol_1': apiError(403, 'forbidden', 'Not here') })
+      const result = await callTool(handlerFor(client), 'get_policy', { id: 'pol_1' })
+
+      expect(result.status).toBe(200)
+      expect(result.result?.isError).toBe(true)
+      expect(result.text).toBe('Not here')
+    })
+  })
+
+  describe('rate limits', () => {
+    it('answers a Store API 429 with its Retry-After', async () => {
+      const { client } = stubApi({
+        'GET /markets': apiError(429, 'rate_limit_exceeded', 'Slow down', {
+          'Retry-After': '17',
+          'X-RateLimit-Limit': '300',
+          'X-Other': 'nope',
+        }),
+      })
+      const response = await handlerFor(client)(
+        rpc('tools/call', { name: 'list_markets', arguments: {} }),
+      )
+
+      expect(response.status).toBe(429)
+      expect(response.headers.get('retry-after')).toBe('17')
+      expect(response.headers.get('x-ratelimit-limit')).toBe('300')
+      expect(response.headers.has('x-other')).toBe(false)
+    })
+
+    it('answers a 429 on the store record with its Retry-After', async () => {
+      const { client } = stubApi({
+        'GET /store': apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '5' }),
+      })
+      const response = await handlerFor(client)(rpc('tools/list'))
+
+      expect(response.status).toBe(429)
+      expect(response.headers.get('retry-after')).toBe('5')
+    })
+  })
+
+  describe('the 2026-07-28 protocol revision', () => {
+    const modern = (name: string) =>
+      new Request('https://shop.example.test/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2026-07-28',
+          'mcp-method': 'tools/call',
+          'mcp-name': name,
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name,
+            arguments: {},
+            _meta: {
+              'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+              'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
+              'io.modelcontextprotocol/clientCapabilities': {},
+            },
+          },
+        }),
+      })
+
+    it('answers a tool call as one JSON body', async () => {
+      const { client } = stubApi({ 'GET /markets': page([{ id: 'mkt_1' }]) })
+      const response = await handlerFor(client)(modern('list_markets'))
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toContain('application/json')
+      expect((await response.json()).result.structuredContent.records).toEqual([{ id: 'mkt_1' }])
+    })
+
+    it('answers a Store API 429 with its Retry-After', async () => {
+      const { client } = stubApi({
+        'GET /markets': apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '9' }),
+      })
+      const response = await handlerFor(client)(modern('list_markets'))
+
+      expect(response.status).toBe(429)
+      expect(response.headers.get('retry-after')).toBe('9')
+    })
+  })
+
+  it('reads errors from another copy of the SDK', async () => {
+    class SpreeError extends Error {
+      name = 'SpreeError'
+      constructor(
+        message: string,
+        readonly status: number,
+        readonly code: string,
+      ) {
+        super(message)
+      }
+    }
+    const client = {
+      retryEnabled: false,
+      store: { get: async () => STORE_RECORD },
+      markets: {
+        list: async () => {
+          throw new SpreeError('Not in this channel', 403, 'forbidden')
+        },
+      },
+    } as unknown as Parameters<typeof handlerFor>[0]
+
+    const result = await callTool(handlerFor(client), 'list_markets', {})
+    expect(result.text).toBe('Not in this channel')
+  })
+
+  describe('tools/call', () => {
+    it('answers an unknown tool with a protocol error', async () => {
+      const { client } = stubApi()
+      const result = await callTool(handlerFor(client), 'delete_everything', {})
+
+      expect(result.error?.code).toBe(-32602)
+    })
+
+    it('names a missing argument', async () => {
+      const { client, calls } = stubApi()
+      const result = await callTool(handlerFor(client), 'get_policy', {})
+
+      expect(result.result?.isError).toBe(true)
+      expect(result.text).toBe('Missing argument: id.')
+      expect(calls.filter((call) => call.path !== '/store')).toHaveLength(0)
+    })
+
+    it('names an argument of the wrong type', async () => {
+      const { client } = stubApi()
+      const result = await callTool(handlerFor(client), 'list_categories', { limit: 'ten' })
+
+      expect(result.text).toBe("limit must be an integer, as this tool's input schema describes.")
+    })
+
+    it('names an unknown argument', async () => {
+      const { client } = stubApi()
+      const result = await callTool(handlerFor(client), 'list_markets', { country: 'DE' })
+
+      expect(result.text).toBe('Unknown argument: country.')
+    })
+
+    it('answers when the Store API does not', async () => {
+      const { client } = stubApi({
+        'GET /markets': () => {
+          throw new TypeError('fetch failed')
+        },
+      })
+      const result = await callTool(handlerFor(client), 'list_markets', {})
+
+      expect(result.result?.isError).toBe(true)
+      expect(result.text).toContain('Try again')
+    })
+  })
+})

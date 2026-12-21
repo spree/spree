@@ -1,0 +1,292 @@
+import { isIP } from 'node:net'
+import type { McpHttpHandler, Server } from '@modelcontextprotocol/server'
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+} from '@modelcontextprotocol/server'
+import type { Client, SpreeError, Store } from '@spree/sdk'
+import { buildServer } from './server'
+import { bindStore } from './store'
+import { isSpreeError } from './tools/tool'
+
+export interface AgentToolsHandlerOptions {
+  /**
+   * A `@spree/sdk` Store API client, created with the storefront's server-side
+   * publishable key and `retry: false`: a tool makes a fixed number of calls,
+   * and a Store API 429 goes straight back to the agent with its Retry-After.
+   */
+  client: Client
+  /**
+   * The agent's address, read the way the storefront reads a shopper's: only
+   * from a proxy the host trusts (the rightmost trusted hop), never from a
+   * header the agent wrote. It is the agent's rate limit key.
+   */
+  getCallerAddress: (
+    request: Request,
+  ) => string | null | undefined | Promise<string | null | undefined>
+  /**
+   * The channel the storefront uses for a guest on its default surface, when
+   * it names one. Never a gated surface's, such as wholesale.
+   */
+  channel?: string
+}
+
+/** The Store API's own request size limit, by default. */
+export const MAX_BODY_BYTES = 102_400
+/** How long one Store API call may take, so a slow one cannot hold the storefront's server. */
+export const STORE_API_TIMEOUT_MS = 15_000
+/** How long the package trusts its last read of whether its key works. */
+const KEY_CHECK_TTL_MS = 30_000
+
+const KEY_REFUSED =
+  "The store's agent server is not set up correctly, so it cannot answer agents right now."
+
+type KeyCheck = { ok: true; store: Store } | { ok: false; response: () => Response; cache: boolean }
+
+/**
+ * The store MCP server, as a handler a storefront mounts at `POST /mcp`. It
+ * takes a standard `Request` and answers with a `Response`, so any framework
+ * on the Node.js runtime can mount it.
+ */
+export function createAgentToolsHandler(
+  options: AgentToolsHandlerOptions,
+): (request: Request) => Promise<Response> {
+  const { client, getCallerAddress, channel } = options
+  if (client.retryEnabled !== false) {
+    throw new TypeError(
+      '@spree/agent-tools needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
+        "calls, and a Store API 429 goes back to the agent with its Retry-After. Create one for the storefront's " +
+        'server with createClient({ baseUrl, publishableKey, retry: false }).',
+    )
+  }
+
+  const checkKey = keyChecker(client, channel)
+
+  return async (request) => {
+    // No server-to-client stream and no session to end.
+    if (request.method !== 'POST')
+      return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+
+    // Signing in is not offered yet, so a token is a credential for another
+    // surface. 400, not 401: a 401 tells a chat app to start a sign-in that
+    // does not exist.
+    if (request.headers.has('authorization')) {
+      return apiError(
+        400,
+        'invalid_request',
+        'This server takes no credentials: signing in is not supported here yet, so remove the Authorization ' +
+          "header. The store's back office has its own MCP server, on the store's API at /api/v3/admin/mcp.",
+      )
+    }
+
+    const callerAddress = await getCallerAddress(request)
+    if (typeof callerAddress !== 'string' || isIP(callerAddress) === 0) {
+      console.error(
+        '@spree/agent-tools: getCallerAddress returned no single IP address, so the request was refused. It must ' +
+          "return the agent's address as a proxy the host trusts reported it.",
+      )
+      return apiError(
+        500,
+        'caller_address_unknown',
+        'The store could not tell where this request came from.',
+      )
+    }
+
+    const body = await readBody(request, MAX_BODY_BYTES)
+    if (body === undefined) return apiError(413, 'request_too_large', 'Request body too large')
+
+    let message: unknown
+    try {
+      message = JSON.parse(body)
+    } catch {
+      return rpcError(400, -32_700, 'Parse error: the body is not JSON.')
+    }
+    // One request is one unit of the Store API's rate limit, and a batch
+    // would make it carry any number of messages. MCP removed JSON-RPC
+    // batching in its 2025-06-18 revision.
+    if (Array.isArray(message)) {
+      return rpcError(
+        400,
+        -32_600,
+        'Batches are not supported on this endpoint. Send one JSON-RPC request at a time.',
+      )
+    }
+
+    const key = await checkKey(callerAddress)
+    if (!key.ok) return key.response()
+
+    let rateLimited: SpreeError | undefined
+    const store = bindStore(client, {
+      buyerIp: callerAddress,
+      channel,
+      timeoutMs: STORE_API_TIMEOUT_MS,
+      onRateLimited: (error) => {
+        rateLimited ??= error
+      },
+    })
+    const forwarded = protocolRequest(request, body)
+    const server = () => buildServer(store, key.store.name)
+    const response = (await isLegacyRequest(forwarded, message))
+      ? await serveLegacy(server(), forwarded, message)
+      : await serveModern(server, forwarded, message)
+    return rateLimited ? rateLimitedResponse(rateLimited) : response
+  }
+}
+
+// Every answer is one JSON body, never a stream: a tool answers with one
+// result, and a Store API 429 met along the way replaces the whole answer.
+let modernHandler: McpHttpHandler | undefined
+const modernServers = new WeakMap<Request, () => Server>()
+
+/** A request in the 2026-07-28 protocol revision. */
+async function serveModern(server: () => Server, request: Request, message: unknown) {
+  modernHandler ??= createMcpHandler(
+    ({ requestInfo }) => {
+      const build = requestInfo && modernServers.get(requestInfo)
+      if (!build) throw new Error('@spree/agent-tools: no server for this request')
+      return build()
+    },
+    // The warning is about notifications sent during a call, which these tools never send.
+    { legacy: 'reject', responseMode: 'json', maxRequestBodySize: MAX_BODY_BYTES, logger: {} },
+  )
+  modernServers.set(request, server)
+  return modernHandler.fetch(request, { parsedBody: message })
+}
+
+/** A request in a 2025 protocol revision, which most clients still send, served statelessly. */
+async function serveLegacy(server: Server, request: Request, message: unknown) {
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+    maxRequestBodySize: MAX_BODY_BYTES,
+  })
+  await server.connect(transport)
+  try {
+    return await transport.handleRequest(request, { parsedBody: message })
+  } finally {
+    await transport.close().catch(() => {})
+    await server.close().catch(() => {})
+  }
+}
+
+/**
+ * Whether the package's own key works, from its read of the store record,
+ * cached for a short time. A refused key, or one the record does not report
+ * as server-side, is never shown to the agent: it cannot fix either, and a
+ * chat app reads a bare 401 as "sign in". The host's log says what to do.
+ */
+function keyChecker(
+  client: Client,
+  channel: string | undefined,
+): (buyerIp: string) => Promise<KeyCheck> {
+  let cached: { check: KeyCheck; until: number } | undefined
+  let pending: Promise<KeyCheck> | undefined
+
+  const read = async (buyerIp: string): Promise<KeyCheck> => {
+    try {
+      const store = await client.store.get({
+        channel,
+        buyerIp,
+        signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS),
+      })
+      if (store.server_side_key === true) return { ok: true, store }
+
+      console.error(
+        "@spree/agent-tools: the storefront's publishable key is not a server-side one, so agents are refused. " +
+          "Create a new server-side publishable key for the storefront's server in the dashboard. Never turn on " +
+          'server-side for a key that was ever public, such as one in a browser bundle or an app.',
+      )
+      return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
+    } catch (caught) {
+      if (isSpreeError(caught) && caught.status === 429) {
+        return { ok: false, response: () => rateLimitedResponse(caught), cache: false }
+      }
+      if (isSpreeError(caught) && (caught.status === 401 || caught.status === 403)) {
+        console.error(
+          `@spree/agent-tools: the Store API refused the storefront's publishable key (${caught.code}), so agents ` +
+            'are refused. Check that the key exists, is not revoked and belongs to this store.',
+        )
+        return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
+      }
+      return {
+        ok: false,
+        response: () =>
+          apiError(502, 'bad_gateway', "The store's API did not answer. Try again in a moment."),
+        cache: false,
+      }
+    }
+  }
+
+  // Made for whichever agent's request finds the cache empty, so it counts against that agent.
+  return async (buyerIp) => {
+    if (cached && cached.until > Date.now()) return cached.check
+
+    pending ??= read(buyerIp).finally(() => {
+      pending = undefined
+    })
+    const check = await pending
+    if (check.ok || check.cache) cached = { check, until: Date.now() + KEY_CHECK_TTL_MS }
+    return check
+  }
+}
+
+/** The body as text, or undefined when it is larger than the limit, which it stops reading at. */
+async function readBody(request: Request, limit: number): Promise<string | undefined> {
+  const stated = Number(request.headers.get('content-length'))
+  if (Number.isFinite(stated) && stated > limit) return undefined
+  if (!request.body) return ''
+
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > limit) {
+      await reader.cancel()
+      return undefined
+    }
+    chunks.push(value)
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks))
+}
+
+/**
+ * The request the protocol library reads: the agent's body with only the
+ * headers the protocol needs. Nothing else the agent sent travels on.
+ */
+function protocolRequest(request: Request, body: string): Request {
+  const headers = new Headers({
+    'content-type': 'application/json',
+    accept: 'application/json, text/event-stream',
+  })
+  // The protocol's own headers (Mcp-Protocol-Version, Mcp-Method, Mcp-Name),
+  // which it checks against the body. None of them reaches the Store API.
+  for (const [name, value] of request.headers) {
+    if (name.startsWith('mcp-')) headers.set(name, value)
+  }
+
+  return new Request(request.url, { method: 'POST', headers, body })
+}
+
+/** A Store API 429, with its Retry-After and rate limit headers, so the agent waits as long as the API asks. */
+function rateLimitedResponse(error: SpreeError): Response {
+  const headers = new Headers({ 'content-type': 'application/json' })
+  for (const [name, value] of error.headers ?? []) {
+    if (name === 'retry-after' || name.startsWith('x-ratelimit-')) headers.set(name, value)
+  }
+  return new Response(JSON.stringify({ error: { code: error.code, message: error.message } }), {
+    status: 429,
+    headers,
+  })
+}
+
+function apiError(status: number, code: string, message: string): Response {
+  return Response.json({ error: { code, message } }, { status })
+}
+
+function rpcError(status: number, code: number, message: string): Response {
+  return Response.json({ jsonrpc: '2.0', id: null, error: { code, message } }, { status })
+}

@@ -1,0 +1,85 @@
+import type { SpreeError } from '@spree/sdk'
+import type { Json } from '../json'
+import type { StoreOperations } from '../store'
+
+/** A JSON Schema, as a tool's input is described to the agent. */
+export type JsonSchema = Json
+
+/**
+ * What a tool runs with. Nothing here depends on MCP: UCP's REST binding will
+ * call the same tools, reading `meta` from its own headers.
+ */
+export interface ToolInput {
+  /** The Store API operations, and nothing else. */
+  store: StoreOperations
+  /** UCP request metadata, such as the agent's profile address. */
+  meta?: Json
+  /** UCP's `context`: where and for whom the shopper is buying. */
+  context?: Json
+}
+
+/**
+ * A tool's answer. One carrying `error` is the tool refusing: the agent reads
+ * the message and corrects itself. A UCP error is a normal answer.
+ */
+export type ToolAnswer = Json & { error?: string }
+
+export interface AgentTool {
+  name: string
+  title: string
+  description: string
+  inputSchema: JsonSchema
+  call(input: ToolInput, args: Json): Promise<ToolAnswer>
+}
+
+export const UNREADABLE_ARGUMENTS =
+  "The store could not read these arguments. Check filters and sort against this tool's description and try again."
+
+export const SIGN_IN_REQUIRED =
+  'This store shows its catalog to signed-in shoppers only, and signing in through an agent is not offered yet. ' +
+  'Send the shopper to the store to sign in and shop there.'
+
+export const UNAVAILABLE = 'The store did not answer in time. Try again in a moment.'
+
+/** What went wrong with a Store API call, in words an agent can act on. */
+export interface Refusal {
+  status?: number
+  code: string
+  message: string
+}
+
+/**
+ * A Store API call's failure as a refusal. A 401 is the storefront asking for
+ * a signed-in shopper, never the package's own key, which the handler checks
+ * before any tool runs. An argument the API could not read comes back as a
+ * Ruby exception's text, which tells a model nothing, so it gets a message of
+ * its own.
+ */
+export function refusalFor(caught: unknown): Refusal {
+  if (!isSpreeError(caught)) return { code: 'unavailable', message: UNAVAILABLE }
+  if (caught.status === 401) return { status: 401, code: caught.code, message: SIGN_IN_REQUIRED }
+  if (caught.code === 'invalid_request')
+    return { status: caught.status, code: caught.code, message: UNREADABLE_ARGUMENTS }
+  if (caught.status >= 500 || caught.code === 'http_error') {
+    return { status: caught.status, code: 'unavailable', message: UNAVAILABLE }
+  }
+  return { status: caught.status, code: caught.code, message: caught.message }
+}
+
+export function locale(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+/**
+ * Whether a value is a Store API error. Checked by shape, not class: the
+ * storefront's client may come from another copy of @spree/sdk than this
+ * package resolves.
+ */
+export function isSpreeError(value: unknown): value is SpreeError {
+  return (
+    value instanceof Error &&
+    value.name === 'SpreeError' &&
+    typeof (value as SpreeError).status === 'number' &&
+    typeof (value as SpreeError).code === 'string'
+  )
+}

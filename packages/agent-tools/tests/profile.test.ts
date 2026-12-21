@@ -1,0 +1,92 @@
+import { SpreeError } from '@spree/sdk'
+import { describe, expect, it } from 'vitest'
+import { buildUcpProfile, UCP_VERSION } from '../src'
+import { major, minor } from '../src/ucp'
+import { apiError, STORE_RECORD, stubApi } from './support'
+
+describe('buildUcpProfile', () => {
+  it("names the storefront's /mcp as the endpoint", async () => {
+    const { client } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test/' },
+    })
+
+    expect(await buildUcpProfile({ client })).toEqual({
+      ucp: {
+        version: '2026-08-25',
+        services: {
+          'dev.ucp.shopping': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/overview/',
+              transport: 'mcp',
+              endpoint: 'https://shop.example.test/mcp',
+              schema: 'https://ucp.dev/2026-08-25/services/shopping/mcp.openrpc.json',
+            },
+          ],
+        },
+        capabilities: {
+          'dev.ucp.shopping.catalog.search': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/catalog/search',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/catalog_search.json',
+            },
+          ],
+          'dev.ucp.shopping.catalog.lookup': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/catalog/lookup',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/catalog_lookup.json',
+            },
+          ],
+        },
+        payment_handlers: {},
+      },
+    })
+    expect(UCP_VERSION).toBe('2026-08-25')
+  })
+
+  it('answers null without a storefront URL', async () => {
+    const { client } = stubApi({ 'GET /store': { ...STORE_RECORD, storefront_url: null } })
+
+    expect(await buildUcpProfile({ client })).toBeNull()
+  })
+
+  it('answers null when the key is not server-side', async () => {
+    const { client } = stubApi({
+      'GET /store': {
+        ...STORE_RECORD,
+        storefront_url: 'https://shop.example.test',
+        server_side_key: false,
+      },
+    })
+
+    expect(await buildUcpProfile({ client })).toBeNull()
+  })
+
+  it('throws a Store API failure', async () => {
+    const { client } = stubApi({ 'GET /store': apiError(401, 'invalid_token', 'Bad key') })
+
+    await expect(buildUcpProfile({ client })).rejects.toBeInstanceOf(SpreeError)
+  })
+})
+
+describe('amounts', () => {
+  it('reads Store API amounts in minor units, never through a float', () => {
+    expect(minor('19.99', 'USD')).toBe(1999)
+    expect(minor('0.29', 'USD')).toBe(29)
+    expect(minor('1500', 'JPY')).toBe(1500)
+    expect(minor('1.234', 'KWD')).toBe(1234)
+    expect(minor(null, 'USD')).toBeUndefined()
+    expect(minor('abc', 'USD')).toBeUndefined()
+  })
+
+  it('reads amounts the agent sent in minor units as decimal strings', () => {
+    expect(major(2500, 'USD')).toBe('25.00')
+    expect(major('5', 'USD')).toBe('0.05')
+    expect(major(1500, 'JPY')).toBe('1500')
+    expect(major(-1, 'USD')).toBeUndefined()
+    expect(major(25.5, 'USD')).toBeUndefined()
+    expect(major('1'.repeat(16), 'USD')).toBeUndefined()
+  })
+})

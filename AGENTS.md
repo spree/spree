@@ -14,7 +14,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `spree/api` | `spree_api` — Store, Admin and Seller REST APIs (v3) |
 | `spree/emails` | `spree_emails` (optional) — transactional emails; the default for installations without a storefront that sends its own |
 | `spree/dashboard` | `spree_dashboard` (optional) — serves a built dashboard at `/dashboard` and seller panel at `/sellers` from the Rails node |
-| `spree/mcp` | `spree_mcp` — MCP servers for the back office (Admin API rules) and for shoppers (read-only, Store API, publishable key) |
+| `spree/mcp` | `spree_mcp` — the back-office MCP server (Admin API rules) |
 | `spree/opentelemetry` | `spree_opentelemetry` — distributed tracing |
 | `spree/providers/*` | Provider gems with flat names: `spree_avalara` (tax), `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments) |
 | `packages/dashboard` | `@spree/dashboard` — React admin SPA: routes, schemas, resource hooks, locales |
@@ -24,6 +24,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `packages/dashboard-starter`, `packages/seller-dashboard-starter` | Thin host apps; canonical source of the public starter template repos and the in-repo test of the plugin pipeline |
 | `packages/dashboard-plugin-example` | Reference dashboard plugin used by the plugin docs |
 | `packages/sdk`, `admin-sdk`, `seller-sdk` | TypeScript clients for the Store, Admin and Seller APIs |
+| `packages/agent-tools` | `@spree/agent-tools` — the store MCP server for shoppers' agents (UCP, Store API, server-side publishable key), which the storefront mounts at `/mcp` |
 | `packages/core` | `@spree/core` — universal TypeScript with no HTTP: code lists, enums, money helpers, filter vocabulary |
 | `packages/sdk-core` | Private shared HTTP, retry and error layer for the SDKs |
 | `packages/cli`, `packages/create-spree-app` | `@spree/cli` and project scaffolding |

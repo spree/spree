@@ -147,6 +147,19 @@ interface ApplyStoreCredit {
 
 type CartReadParams = { expand?: string[]; fields?: string[] }
 
+/** A page of a paginated list. */
+type PageParams = { page?: number; limit?: number }
+
+interface ListPolicies {
+  /**
+   * List store policies (return policy, privacy policy, terms of service, etc.)
+   * @param params - The page to read and how many policies it holds
+   */
+  (params?: PageParams, options?: RequestOptions): Promise<PaginatedResponse<Policy>>
+  /** @deprecated Pass request options as the second argument: `list({}, options)`. Removed in 6.5. */
+  (options: RequestOptions): Promise<PaginatedResponse<Policy>>
+}
+
 // Every request option key; typed so that adding an option without listing it fails to compile.
 const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
   token: true,
@@ -157,6 +170,7 @@ const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
   channel: true,
   idempotencyKey: true,
   headers: true,
+  signal: true,
   buyerIp: true,
   orderToken: true,
   bearerToken: true,
@@ -591,10 +605,12 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/delivery/list-delivery-methods | API reference}
      */
     list: (
-      params?: { fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point' },
+      params?: {
+        fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point'
+      } & PageParams,
       options?: RequestOptions,
-    ): Promise<ListResponse<DeliveryMethod>> =>
-      this.request<ListResponse<DeliveryMethod>>('GET', '/delivery_methods', {
+    ): Promise<PaginatedResponse<DeliveryMethod>> =>
+      this.request<PaginatedResponse<DeliveryMethod>>('GET', '/delivery_methods', {
         ...options,
         params: params,
       }),
@@ -651,8 +667,20 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/policies/list-store-policies | API reference}
      */
-    list: (options?: RequestOptions): Promise<ListResponse<Policy>> =>
-      this.request<ListResponse<Policy>>('GET', '/policies', options),
+    list: ((params?: PageParams | RequestOptions, options?: RequestOptions) => {
+      // The one-argument call with request options, from before `params`.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<PaginatedResponse<Policy>>('GET', '/policies', params as RequestOptions)
+      }
+      return this.request<PaginatedResponse<Policy>>('GET', '/policies', {
+        ...options,
+        params: params as PageParams | undefined,
+      })
+    }) as ListPolicies,
 
     /**
      * Get a policy by slug or prefixed ID

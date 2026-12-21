@@ -1,7 +1,5 @@
 require 'spec_helper'
 
-# Each surface gets its own catalog: the storefront's read tools on the
-# store registry, the back office's on the admin one, never crossed.
 RSpec.describe Spree::AgentTools::DefaultCatalog do
   def installed(audience)
     registry = Spree::AgentTools::Registry.new(audience: audience)
@@ -9,14 +7,12 @@ RSpec.describe Spree::AgentTools::DefaultCatalog do
     registry.instance_variable_get(:@tool_names)
   end
 
-  it 'installs the storefront tools, and only those, on a store registry' do
-    expect(installed(:store)).to eq(described_class::STOREFRONT_TOOLS)
-    expect(described_class::STOREFRONT_TOOLS.size).to eq(13)
-    expect(described_class::STOREFRONT_TOOLS.map(&:constantize).map(&:audience).uniq).to eq([:store])
+  it 'installs the back-office tools on an admin registry' do
+    expect(installed(:admin)).to eq(described_class::TOOLS)
   end
 
-  it 'installs the back-office tools, and only those, on an admin registry' do
-    expect(installed(:admin)).to eq(described_class::TOOLS)
-    expect(installed(:admin) & described_class::STOREFRONT_TOOLS).to be_empty
+  # Tools for shoppers' agents are the @spree/agent-tools package's.
+  it 'installs nothing on a store registry' do
+    expect(installed(:store)).to be_empty
   end
 end

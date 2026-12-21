@@ -29,24 +29,6 @@ module Spree
         Spree::AgentTools::SendFeedback
       ].freeze
 
-      # The storefront's tools: reading the catalog for a shopper, through
-      # the Store API (docs/plans/6.2-store-mcp-and-ucp.md).
-      STOREFRONT_TOOLS = %w[
-        Spree::AgentTools::Shopping::SearchCatalog
-        Spree::AgentTools::Shopping::LookupCatalog
-        Spree::AgentTools::Shopping::GetProduct
-        Spree::AgentTools::Storefront::GetProductFilters
-        Spree::AgentTools::Storefront::ListCategories
-        Spree::AgentTools::Storefront::GetCategory
-        Spree::AgentTools::Storefront::ListCollections
-        Spree::AgentTools::Storefront::GetCollection
-        Spree::AgentTools::Storefront::GetStore
-        Spree::AgentTools::Storefront::ListPolicies
-        Spree::AgentTools::Storefront::GetPolicy
-        Spree::AgentTools::Storefront::ListMarkets
-        Spree::AgentTools::Storefront::ListDeliveryMethods
-      ].freeze
-
 
       # @deprecated The 6.0.0 workflow allowlist, kept only so a reference to
       #   it does not break through 6.0.x. Nothing reads it: Admin API
@@ -186,10 +168,15 @@ module Spree
       }.freeze
 
       class << self
-        # @param registry [Spree::AgentTools::Registry] either surface's
+        # Spree ships no store tools: those are the @spree/agent-tools
+        # package's, so a store registry stays empty.
+        #
+        # @param registry [Spree::AgentTools::Registry]
         # @return [void]
         def install(registry)
-          (registry.audience == :store ? STOREFRONT_TOOLS : TOOLS).each { |tool| registry << tool }
+          return unless registry.audience == :admin
+
+          TOOLS.each { |tool| registry << tool }
         end
       end
 

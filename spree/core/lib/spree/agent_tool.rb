@@ -74,8 +74,7 @@ module Spree
         declared_permission
       end
 
-      # Which surface this tool belongs to: `:admin` for the back office,
-      # `:store` for the storefront.
+      # Which surface this tool belongs to: `:admin`, the back office.
       #
       # Declared on the tool rather than inferred from the registry it was
       # pushed into, so filing one in the wrong place is refused at
@@ -83,9 +82,19 @@ module Spree
       # of their own — they are gated per resource, and a blank permission
       # reads as "anyone may see this".
       #
+      # `:store` is deprecated: no endpoint offers a store tool written in
+      # Ruby. Removed in 6.5.
+      #
       # @param value [Symbol, nil]
       # @return [Symbol]
       def audience(value = nil)
+        if value&.to_sym == :store
+          Spree::Deprecation.warn(
+            "#{name || 'A tool'} declares `audience :store`, which is deprecated and offers it to no agent: tools " \
+            'for shoppers\' agents are part of the @spree/agent-tools package, which the storefront mounts at ' \
+            '/mcp. Removed in 6.5.'
+          )
+        end
         self.declared_audience = value.to_sym if value
         declared_audience
       end

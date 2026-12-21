@@ -32,6 +32,28 @@ RSpec.describe Spree::AgentTool do
     end
   end
 
+  # Spree 6.1 shipped the store surface as an empty registry. Tools for
+  # shoppers' agents are now the @spree/agent-tools package's.
+  describe '.audience' do
+    it 'is the back office by default' do
+      expect(read.audience).to eq(:admin)
+    end
+
+    it 'still takes :store, with a deprecation warning naming the package' do
+      expect(Spree::Deprecation).to receive(:warn).with(include('@spree/agent-tools', 'Removed in 6.5.'))
+
+      expect(Class.new(described_class) { audience :store }.audience).to eq(:store)
+    end
+  end
+
+  describe 'Spree.store_agent_tools' do
+    it 'still answers, empty, with a deprecation warning naming the package' do
+      expect(Spree::Deprecation).to receive(:warn).with(include('@spree/agent-tools', 'Removed in 6.5.'))
+
+      expect(Spree.store_agent_tools.to_a).to be_empty
+    end
+  end
+
   describe '.title' do
     it 'is inherited, like the name' do
       titled = Class.new(described_class) { title 'Check supplier stock' }

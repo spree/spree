@@ -155,22 +155,13 @@ A tool is offered only to a credential holding its `permission`, so a key that c
   `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering through 6.0.x, and a call that uses one says what to send instead.
 </Note>
 
-## Which registry
+## Store tools
 
-There is one registry per surface, named the way the authentication strategies are:
+Custom tools are for the back office. The [store server](/developer/mcp/store) runs in your storefront, in the [`@spree/agent-tools`](https://www.npmjs.com/package/@spree/agent-tools) package, and reads the Store API like the rest of your storefront, so a Ruby tool cannot reach it.
 
-```ruby
-Spree.admin_agent_tools   # the back office
-Spree.store_agent_tools   # the storefront (no catalog yet)
-```
-
-A tool declares the surface it belongs to, defaulting to `:admin`, so registering one in the wrong place raises rather than being discovered when a storefront visitor is offered the back office:
-
-```ruby
-class SupplierStock < Spree::AgentTool
-  audience :admin   # the default; state it when a tool is storefront-facing
-end
-```
+<Note>
+  `Spree.store_agent_tools` and `audience :store` are deprecated and do nothing: no server offers a tool registered there. Both are removed in 6.5. To give shoppers' assistants something new, add it to the Store API, where `@spree/agent-tools` and your storefront can both read it.
+</Note>
 
 ## Seeing what assistants do
 

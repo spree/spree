@@ -190,6 +190,50 @@ function roundsToZero(amount: string, places: number): boolean {
   return compareMoney(amount, `0.${'0'.repeat(places)}5`) < 0
 }
 
+/**
+ * An amount as a whole number of the currency's smallest unit: 2500 for
+ * "25.00" USD, 2500 for "2500" JPY. Decimals past the currency's are rounded
+ * half away from zero, as the API rounds. Answers `null` for a value that is
+ * not a decimal string or whose units are past `Number.MAX_SAFE_INTEGER`.
+ */
+export function toMinorUnits(amount: string, currency: CurrencyCode): number | null
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function toMinorUnits(amount: string, currency: string): number | null
+export function toMinorUnits(amount: string, currency: string): number | null {
+  if (!isDecimalString(amount)) return null
+
+  const parsed = parse(amount)
+  const places = placesOf(currency)
+  let units: bigint
+  if (parsed.scale <= places) {
+    units = rescale(parsed, places)
+  } else {
+    const divisor = 10n ** BigInt(parsed.scale - places)
+    const magnitude = parsed.units < 0n ? -parsed.units : parsed.units
+    const rounded = (magnitude + divisor / 2n) / divisor
+    units = parsed.units < 0n ? -rounded : rounded
+  }
+
+  const max = BigInt(Number.MAX_SAFE_INTEGER)
+  return units > max || units < -max ? null : Number(units)
+}
+
+/**
+ * Whole minor units of a currency as the decimal string the API reads:
+ * 2500 is "25.00" in USD and "2500" in JPY. Answers `null` for anything but a
+ * safe integer or a string of digits.
+ */
+export function fromMinorUnits(units: number | string, currency: CurrencyCode): string | null
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function fromMinorUnits(units: number | string, currency: string): string | null
+export function fromMinorUnits(units: number | string, currency: string): string | null {
+  const text =
+    typeof units === 'number' ? (Number.isSafeInteger(units) ? String(units) : '') : units
+  if (!/^-?\d+$/.test(text)) return null
+
+  return write(BigInt(text), placesOf(currency))
+}
+
 /** Whether an amount is a decimal string above zero. Blank or malformed is not. */
 export function isPositiveMoney(value: string | null | undefined): value is string {
   return isDecimalString(value) && compareMoney(value, '0') > 0

@@ -1,12 +1,46 @@
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { SpreeError } from '../src'
+import { createClient, SpreeError } from '../src'
 import { createTestClient, TEST_BASE_URL } from './helpers'
 import { server } from './mocks/server'
 
 const API_PREFIX = `${TEST_BASE_URL}/api/v3/store`
 
 describe('error handling', () => {
+  it('keeps the response headers, so a 429 can be retried when Retry-After says', async () => {
+    server.use(
+      http.get(`${API_PREFIX}/products`, () =>
+        HttpResponse.json(
+          { error: { code: 'rate_limit_exceeded', message: 'Too many requests' } },
+          { status: 429, headers: { 'Retry-After': '12', 'X-RateLimit-Limit': '600' } },
+        ),
+      ),
+    )
+
+    const client = createClient({ baseUrl: TEST_BASE_URL, publishableKey: 'pk', retry: false })
+    const error = await client.products.list().catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(SpreeError)
+    expect((error as SpreeError).headers?.get('retry-after')).toBe('12')
+    expect((error as SpreeError).headers?.get('x-ratelimit-limit')).toBe('600')
+  })
+
+  it('stops a request when its signal aborts', async () => {
+    server.use(
+      http.get(`${API_PREFIX}/store`, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        return HttpResponse.json({ name: 'Late' })
+      }),
+    )
+
+    const client = createTestClient()
+    const error = await client.store
+      .get({ signal: AbortSignal.timeout(10) })
+      .catch((caught: unknown) => caught)
+
+    expect((error as Error).name).toBe('TimeoutError')
+  })
+
   it('throws SpreeError with correct properties on 4xx', async () => {
     server.use(
       http.get(`${API_PREFIX}/products/:id`, () =>

@@ -1,0 +1,168 @@
+import type { Client, RequestOptions } from '@spree/sdk'
+import { SpreeError } from '@spree/sdk'
+import { isSpreeError } from './tools/tool'
+
+/** What a tool asks for in the shopper's language and market. */
+export interface Localization {
+  locale?: string
+  country?: string
+  currency?: string
+}
+
+type ProductListParams = NonNullable<Parameters<Client['products']['list']>[0]>
+type ProductFiltersParams = NonNullable<Parameters<Client['products']['filters']>[0]>
+type CategoryListParams = NonNullable<Parameters<Client['categories']['list']>[0]>
+type CollectionListParams = NonNullable<Parameters<Client['collections']['list']>[0]>
+type DeliveryMethodListParams = NonNullable<Parameters<Client['deliveryMethods']['list']>[0]>
+type ReadParams = { expand?: string[] }
+type PageParams = { page?: number; limit?: number }
+
+/**
+ * The Store API operations a tool may call, and nothing else: the code is the
+ * list of what an agent can reach. In Spree 7 the server passes an in-process
+ * implementation of the same interface.
+ */
+export interface StoreOperations {
+  products: {
+    list(
+      params: ProductListParams,
+      localization?: Localization,
+    ): ReturnType<Client['products']['list']>
+    get(
+      id: string,
+      params?: ReadParams,
+      localization?: Localization,
+    ): ReturnType<Client['products']['get']>
+    filters(
+      params: ProductFiltersParams,
+      localization?: Localization,
+    ): ReturnType<Client['products']['filters']>
+  }
+  categories: {
+    list(
+      params: CategoryListParams,
+      localization?: Localization,
+    ): ReturnType<Client['categories']['list']>
+    get(
+      id: string,
+      params?: ReadParams,
+      localization?: Localization,
+    ): ReturnType<Client['categories']['get']>
+  }
+  collections: {
+    list(
+      params: CollectionListParams,
+      localization?: Localization,
+    ): ReturnType<Client['collections']['list']>
+    get(id: string, localization?: Localization): ReturnType<Client['collections']['get']>
+  }
+  store: {
+    get(localization?: Localization): ReturnType<Client['store']['get']>
+  }
+  policies: {
+    list(params: PageParams, localization?: Localization): ReturnType<Client['policies']['list']>
+    get(id: string, localization?: Localization): ReturnType<Client['policies']['get']>
+  }
+  markets: {
+    list(localization?: Localization): ReturnType<Client['markets']['list']>
+    resolve(country: string, localization?: Localization): ReturnType<Client['markets']['resolve']>
+  }
+  deliveryMethods: {
+    list(
+      params: DeliveryMethodListParams,
+      localization?: Localization,
+    ): ReturnType<Client['deliveryMethods']['list']>
+  }
+}
+
+export interface BindOptions {
+  /** The agent's address, sent as X-Spree-Buyer-IP on every call. */
+  buyerIp: string
+  /** The storefront's guest channel, when it names one. */
+  channel?: string
+  /** How long one call may take before it is given up. */
+  timeoutMs: number
+  /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
+  onRateLimited: (error: SpreeError) => void
+}
+
+/**
+ * The client's Store API methods, each call carrying the agent's address, the
+ * storefront's channel and a time limit. No header the agent sent reaches a
+ * call: the options are built here alone.
+ */
+export function bindStore(client: Client, options: BindOptions): StoreOperations {
+  const request = (localization?: Localization): RequestOptions => ({
+    locale: localization?.locale,
+    country: localization?.country,
+    currency: localization?.currency,
+    channel: options.channel,
+    buyerIp: options.buyerIp,
+    signal: AbortSignal.timeout(options.timeoutMs),
+  })
+
+  const call = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run()
+    } catch (caught) {
+      if (isSpreeError(caught) && caught.status === 429) options.onRateLimited(caught)
+      throw caught
+    }
+  }
+
+  return {
+    products: {
+      list: (params, localization) =>
+        call(() => client.products.list(params, request(localization))),
+      get: (id, params, localization) =>
+        call(() => client.products.get(segment(id), params, request(localization))),
+      filters: (params, localization) =>
+        call(() => client.products.filters(params, request(localization))),
+    },
+    categories: {
+      list: (params, localization) =>
+        call(() => client.categories.list(params, request(localization))),
+      get: (id, params, localization) =>
+        call(() => client.categories.get(segment(id), params, request(localization))),
+    },
+    collections: {
+      list: (params, localization) =>
+        call(() => client.collections.list(params, request(localization))),
+      get: (id, localization) =>
+        call(() => client.collections.get(segment(id), undefined, request(localization))),
+    },
+    store: {
+      get: (localization) => call(() => client.store.get(request(localization))),
+    },
+    policies: {
+      list: (params, localization) =>
+        call(() => client.policies.list(params, request(localization))),
+      get: (id, localization) =>
+        call(() => client.policies.get(segment(id), request(localization))),
+    },
+    markets: {
+      list: (localization) => call(() => client.markets.list(request(localization))),
+      resolve: (country, localization) =>
+        call(() => client.markets.resolve(country, request(localization))),
+    },
+    deliveryMethods: {
+      list: (params, localization) =>
+        call(() => client.deliveryMethods.list(params, request(localization))),
+    },
+  }
+}
+
+/**
+ * An id the agent sent, as one path segment. A slash or a dot is escaped, so
+ * a permalink such as "clothing/shirts" stays one segment, and an id that is
+ * only dots, which a URL would read as a step up the path, finds nothing.
+ */
+export function segment(id: string): string {
+  if (id.trim() === '' || /^\.+$/.test(id)) {
+    throw new SpreeError(
+      { error: { code: 'record_not_found', message: 'Pass the id to look up.' } },
+      404,
+    )
+  }
+  return encodeURIComponent(id).replace(/\./g, '%2E')
+}

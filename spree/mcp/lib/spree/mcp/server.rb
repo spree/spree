@@ -9,7 +9,7 @@ module Spree
     # request) is not what mounts this. An ordinary admin API controller does,
     # and hands the JSON-RPC message to {MCP::Server#handle_json}.
     module Server
-      # The protocol server for either surface, plus the 6.0.0 admin tool
+      # The protocol server, plus the 6.0.0 admin tool
       # names kept callable through 6.0.x. They answer `tools/call` but are
       # not in `tools/list`: a client that learned one keeps working, and a
       # new one is shown only the current names. The gem lists `@tools` and looks a call up through
@@ -107,58 +107,24 @@ module Spree
         you give up, saying what you tried.
       TEXT
 
-      # The same, for an agent shopping on a buyer's behalf. No feedback
-      # tool is offered here: anyone holding the public key could flood it.
-      STORE_INSTRUCTIONS = <<~TEXT.freeze
-        This server is one store's catalog, read on behalf of a shopper. It
-        speaks the Universal Commerce Protocol (UCP).
-
-        search_catalog finds products by the shopper's words, categories,
-        price, option values such as a color or size, and stock. lookup_catalog reads several products by product or variant
-        id, and get_product reads one in full with every variant. Each takes
-        a catalog object; its context names the shopper's country
-        (address_country) and language, which select the market whose prices
-        and assortment apply. Amounts in these tools are integers in the
-        currency's minor units. A product's url is its page on the store.
-
-        list_categories and list_collections show how the store is
-        organized; get_product_filters names the options a search can be
-        narrowed by, and the option value ids filters.options takes. get_store, list_policies, list_markets and
-        list_delivery_methods answer questions about the store, its returns,
-        where it sells and how orders arrive. Their prices are decimal
-        strings, as the store's own API gives them.
-
-        This server only reads. It cannot add to a cart, place an order or
-        see anyone's account, so send the shopper to the product's url to buy.
-      TEXT
-
-      # What tells one surface's server from the other's. The tools come from
-      # the registry; only admin files are offered as resources.
-      SURFACES = {
-        admin: { name: 'spree-admin', label: 'Spree admin', instructions: INSTRUCTIONS, files: true },
-        store: { name: 'spree-store', label: 'Spree store', instructions: STORE_INSTRUCTIONS, files: false }
-      }.freeze
-
       class << self
         # @param context [Spree::AgentTools::Context] who is asking, and where
-        # @param registry [Spree::AgentTools::Registry] the surface's tools
+        # @param registry [Spree::AgentTools::Registry] the tools on offer
         # @param client [Spree::OauthApplication, nil] the client the token was issued to
         # @param conversation [String, nil] what tells the client's conversations apart
         # @param request_id [String, nil]
         # @param user_agent [String, nil]
         # @return [MCP::Server]
         def for(context, registry: Spree.admin_agent_tools, client: nil, conversation: nil, request_id: nil, user_agent: nil)
-          surface = SURFACES.fetch(registry.audience)
-          sources = surface[:files] ? SOURCES : []
           server = AdminServer.new(
-            name: surface[:name],
-            title: "#{context.store.name} (#{surface[:label]})",
+            name: 'spree-admin',
+            title: "#{context.store.name} (Spree admin)",
             version: Spree.version,
-            instructions: surface[:instructions],
+            instructions: INSTRUCTIONS,
             tools: tools_for(context, registry: registry),
-            resource_templates: sources.flat_map { |source| source.templates(context) },
+            resource_templates: SOURCES.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id },
-            configuration: Observability.new(context, registry: registry, client: client, conversation: conversation,
+            configuration: Observability.new(context, client: client, conversation: conversation,
                                                       request_id: request_id, user_agent: user_agent).configuration
           )
 
@@ -166,7 +132,7 @@ module Spree
             tool = registry.find_for(name, context)
             ToolAdapter.build(tool) if tool
           end
-          register_resources(server, context, sources) if sources.any?
+          register_resources(server, context, SOURCES)
           server
         end
 

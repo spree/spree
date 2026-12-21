@@ -593,7 +593,25 @@ module Spree
   #
   # @return [Spree::AgentTools::Registry]
   singleton_class.delegate :admin_agent_tools, :admin_agent_tools=, to: :spree_config
-  singleton_class.delegate :store_agent_tools, :store_agent_tools=, to: :spree_config
+
+  STORE_AGENT_TOOLS_DEPRECATION = 'Spree.store_agent_tools is deprecated and offers nothing to agents: the store MCP ' \
+                                  'server is the @spree/agent-tools package, which the storefront mounts at /mcp. ' \
+                                  'Removed in 6.5.'.freeze
+  private_constant :STORE_AGENT_TOOLS_DEPRECATION
+
+  # @deprecated The store MCP server is the `@spree/agent-tools` package.
+  #   This registry is empty and nothing reads it. Removed in 6.5.
+  # @return [Spree::AgentTools::Registry]
+  def self.store_agent_tools
+    Spree::Deprecation.warn(STORE_AGENT_TOOLS_DEPRECATION)
+    spree_config.store_agent_tools
+  end
+
+  # @deprecated see {.store_agent_tools}
+  def self.store_agent_tools=(registry)
+    Spree::Deprecation.warn(STORE_AGENT_TOOLS_DEPRECATION)
+    spree_config.store_agent_tools = registry
+  end
 
   # The permission catalog — the grant vocabulary shared by staff roles and
   # secret API key scopes. Roles themselves are data (Spree::Role#permissions);
