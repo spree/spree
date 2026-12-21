@@ -89,8 +89,11 @@ module Spree
         end
       end
 
-      # Posts under the same rules as {.get}. The answer's body is kept up to
-      # {POST_RESPONSE_LIMIT} bytes and the rest is left unread.
+      # Posts under the rules of {.get} without its internal allowance:
+      # `https` to a public address only, since every address it posts to,
+      # such as an agent's order webhook, comes from a caller. The answer's
+      # body is kept up to {POST_RESPONSE_LIMIT} bytes and the rest is left
+      # unread.
       #
       # @param url [String]
       # @param body [String]
