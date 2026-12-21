@@ -60,10 +60,10 @@ jobs:
               - "spree/api/app/**"
               - "spree/api/lib/typelizer/**"
               - "spree/core/app/**"
-              - "docs/developer/**"
-              - "docs/api-reference/**"
-              - "docs/integrations/**"
-              - "docs/snippets/**"
+              # The SDK types, code lists and method docs are generated from
+              # the OpenAPI specs. The docs pages only feed @spree/docs, whose
+              # build cannot fail on a page edit.
+              - "docs/api-reference/*.yaml"
               - "pnpm-lock.yaml"
               - "turbo.json"
               - "biome.json"
