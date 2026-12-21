@@ -119,14 +119,23 @@ RSpec.describe Spree::Stores::SigningKey do
 
   describe '#sign_request' do
     it 'signs a request that verifies against the published key' do
-      url = 'https://agent.example/webhooks/orders'
-      body = '{"id":"or_1"}'
-      headers = store.sign_request(method: 'POST', url: url, headers: { 'Content-Type' => 'application/json' }, body: body)
+      jwk = store.signing_jwk
+      headers = store.sign_request(method: 'POST', url: 'https://agent.example/webhooks/orders',
+                                   headers: { 'Content-Type' => 'application/json' }, body: '{"id":"or_1"}')
+      signature_params = headers['Signature-Input'].delete_prefix('sig1=')
+      base = <<~BASE.chomp
+        "@method": POST
+        "@authority": agent.example
+        "@path": /webhooks/orders
+        "content-digest": #{headers['Content-Digest']}
+        "content-type": application/json
+        "@signature-params": #{signature_params}
+      BASE
+      signature = Base64.strict_decode64(headers['Signature'][/\Asig1=:(.+):\z/, 1])
+      public_key = JWT::JWK.import(jwk.slice(:kty, :crv, :x, :y)).verify_key
 
-      result = Spree::HttpSignatures.verify(method: 'POST', url: url, headers: headers, body: body, keys: [store.signing_jwk.stringify_keys])
-
-      expect(result).to be_verified
-      expect(result.keyid).to eq(store.signing_jwk[:kid])
+      expect(signature_params).to end_with(%(;keyid="#{jwk[:kid]}"))
+      expect(JWT::JWA.resolve('ES256').verify(data: base, signature: signature, verification_key: public_key)).to be(true)
     end
   end
 end
