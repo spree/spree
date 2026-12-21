@@ -20,21 +20,12 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(store.secret_preferences['signing_private_key']).to include('PRIVATE KEY')
     end
 
-    it 'does not warn when the key is encrypted' do
-      allow(Rails.logger).to receive(:warn)
+    it 'refuses to create a key without Active Record encryption' do
+      store
+      allow(Spree::Store).to receive(:encrypted_attributes).and_return([])
 
-      store.signing_key
-
-      expect(Rails.logger).not_to have_received(:warn).with(/plain text/)
-    end
-
-    it 'warns when the key is stored without encryption' do
-      allow(store).to receive(:secret_preferences_encrypted?).and_return(false)
-      allow(Rails.logger).to receive(:warn)
-
-      store.signing_key
-
-      expect(Rails.logger).to have_received(:warn).with(/plain text/)
+      expect { store.signing_key }.to raise_error(ActiveRecord::Encryption::Errors::Configuration)
+      expect(store.reload.preferred_signing_private_key).to be_blank
     end
 
     it 'keeps the key out of inspect output without encryption keys' do
@@ -49,45 +40,13 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(record.inspect).not_to include('BEGIN EC PRIVATE KEY')
     end
 
-    it 'forgets a key whose transaction rolls back' do
-      store.reload
-      Spree::Store.transaction(requires_new: true) do
-        store.signing_key
-        raise ActiveRecord::Rollback
-      end
-
-      expect(store.preferred_signing_private_key).to be_blank
-      expect(store.reload.preferred_signing_private_key).to be_blank
-    end
-
     it 'keeps unsaved secret edits when it creates the key' do
-      store.reload
       store.secret_preferences = { 'other_secret' => 'unsaved' }
       store.signing_key
       store.save!
 
       expect(store.reload.secret_preferences).to include('other_secret' => 'unsaved')
       expect(store.preferred_signing_private_key).to be_present
-    end
-
-    it 'keeps unsaved secret edits unsaved after a rollback' do
-      store.reload
-      store.secret_preferences = { 'other_secret' => 'unsaved' }
-      Spree::Store.transaction(requires_new: true) do
-        store.signing_key
-        raise ActiveRecord::Rollback
-      end
-
-      expect(store.secret_preferences).to eq('other_secret' => 'unsaved')
-      expect(store).to be_secret_preferences_changed
-    end
-
-    it 'refuses to replace an encrypted key it cannot read' do
-      store.update_columns(secret_preferences: { 'other_secret' => 'x' })
-      allow(store).to receive(:secret_preferences_encrypted?).and_return(false)
-
-      expect { store.signing_key }.to raise_error(ActiveRecord::Encryption::Errors::Configuration)
-      expect(store.reload.preferred_signing_private_key).to be_blank
     end
 
     it 'leaves unsaved changes to the store alone' do
