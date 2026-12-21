@@ -14,6 +14,7 @@
 **Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks), in spree/spree#15683.
+
 ## 2026-12-21: The store MCP server is a TypeScript package, `@spree/mcp`, mounted by the storefront
 
 **Context:** `6.2-store-mcp-and-ucp.md` built the store MCP server as a Rails endpoint, `POST /api/v3/store/mcp` in `spree_mcp`, which the storefront forwarded `/mcp` to. Step 1 merged (spree/spree#15656, changed by #15678) and was in no release. The storefront is being rebuilt as packages that Next.js host apps install, and Spree 7 moves the server to TypeScript, so a Ruby server would be rewritten within a major release.
