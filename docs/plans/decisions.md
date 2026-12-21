@@ -5,7 +5,7 @@
 **Decision:**
 - The store MCP server is `@spree/agent-tools`, a package in this monorepo. It imports no framework: it takes a `Request` and returns a `Response`. The storefront mounts it at `/mcp`, and the Spree 7 server will mount the same package.
 - Tools call named `@spree/sdk` Store API methods with the storefront's server-side key, as operations rather than an HTTP client (`6.2-typescript-subscribers.md`), so the same tools run in-process in Spree 7.
-- The Ruby store endpoint is removed with no deprecation: the route and controller, `Spree.store_agent_tools` and its tools, `StoreResourceMap`, `rate_limit_store_mcp`, the store call log, `GET /api/v3/store/ucp_profile`, and spree/storefront#427's forward.
+- The Ruby store endpoint is removed with no deprecation, since none of it was released: the route and controller, its tools, `StoreResourceMap`, `rate_limit_store_mcp`, the store call log, `GET /api/v3/store/ucp_profile`, and spree/storefront#427's forward. `Spree.store_agent_tools` and `audience :store`, which Spree 6.1 shipped as an empty registry, are deprecated and removed in 6.5.
 - The package builds the UCP profile, which the storefront serves at `/.well-known/ucp`, and checks agents' signatures with its own guarded fetcher.
 - Agents are rate limited by the Store API's own limits per server-side key and reported caller address. There is no store tool call log in 6.2.
 - The agent behind a cart reaches `POST carts` in `X-Spree-Agent-*` headers, read only from a server-side key.
