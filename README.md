@@ -86,11 +86,11 @@ This sets up the Spree backend, the React Admin Dashboard, and optionally the [N
 
 You need Node.js 24+, Git and Docker running. The backend runs as a Docker image, and you can configure it entirely with [environment variables](https://spreecommerce.org/docs/developer/deployment/environment_variables). Learn more in the [installation docs](https://spreecommerce.org/docs/developer/getting-started/quickstart).
 
-### No Ruby required to run Spree
+### Headless and language-agnostic
 
-The official Docker image is the complete backend: the REST APIs, the admin dashboard, the seller panel and background jobs, all in one container. It needs only PostgreSQL. You configure it with environment variables, migrations run on startup, and an upgrade means changing the image's version tag.
+Spree runs as one Docker container: the REST APIs, the admin dashboard, the seller panel and background jobs. It needs only PostgreSQL. You configure it with environment variables, migrations run on startup, and you upgrade by pulling a new image.
 
-You only need Ruby to change how the backend behaves, such as custom models or business rules. Admin dashboard extensions are TypeScript and React, and the storefront is Next.js. See [what skills you need](https://spreecommerce.org/docs/developer/deployment/quickstart#what-skills-you-need).
+Everything else talks to Spree over its APIs, so you build in the language you already use. Use the TypeScript SDKs, call the REST APIs from any stack, extend the admin dashboard with React, and pick any frontend, or none. See [what skills you need](https://spreecommerce.org/docs/developer/deployment/quickstart#what-skills-you-need).
 
 ### Agentic Development
 
