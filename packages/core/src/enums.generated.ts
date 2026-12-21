@@ -12,6 +12,10 @@ export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & 
 export const ADMIN_USER_STATUSES = ['active', 'locked', 'deactivated'] as const
 export type AdminUserStatus = (typeof ADMIN_USER_STATUSES)[number]
 
+/** Every value of `AgentPaymentRequirementState`. */
+export const AGENT_PAYMENT_REQUIREMENT_STATES = ['met', 'unmet', 'optional', 'unknown'] as const
+export type AgentPaymentRequirementState = (typeof AGENT_PAYMENT_REQUIREMENT_STATES)[number]
+
 /** Every value of `ApiKeyType`. */
 export const API_KEY_TYPES = ['publishable', 'secret'] as const
 export type ApiKeyType = (typeof API_KEY_TYPES)[number]

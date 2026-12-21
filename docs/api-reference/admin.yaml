@@ -16046,6 +16046,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -16055,6 +16056,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: true
+                  agent_payments_supported: true
+                  agent_payments_enabled: false
                   preferences:
                     dummy_key: PUBLICKEY123
                     dummy_secret_key:
@@ -16327,6 +16330,7 @@ paths:
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -16336,6 +16340,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
+                  agent_payments_enabled: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -30897,7 +30903,7 @@ paths:
           content:
             application/json:
               example:
-                resource: http://www.example.com/api/v3/admin/mcp
+                resource: http://localhost:3000/api/v3/admin/mcp
                 authorization_servers:
                 - http://localhost:3000
                 scopes_supported:
@@ -41681,6 +41687,7 @@ paths:
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -41690,6 +41697,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
+                  agent_payments_enabled: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -41779,6 +41788,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method: manual
@@ -41788,6 +41798,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -41935,7 +41947,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Returns a payment method by ID. Pass `expand=rules` to include its rules.
+        Returns a payment method by ID. Pass `expand=rules` to include its rules, and `expand=agent_payment_requirements` for what its provider still needs before shoppers' AI agents can pay with it.
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-codeSamples:
@@ -41997,6 +42009,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method:
@@ -42006,6 +42019,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -42021,7 +42036,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Updates a payment method. Its `type` is fixed once created.
+        Updates a payment method. Its `type` is fixed once created. `agent_payments_enabled: true` lets shoppers' AI agents pay with it. It is refused with 422 on a method whose `agent_payments_supported` is false, and while any of its `agent_payment_requirements` is `unmet`.
 
         **Required scope:** `write_settings` (for API-key authentication).
       x-codeSamples:
@@ -42073,6 +42088,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method:
@@ -42082,18 +42098,107 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
                 third_party: false
               schema:
                 "$ref": "#/components/schemas/PaymentMethod"
+        '422':
+          description: agent payments not supported by the payment method
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Agent payments enabled cannot be turned on, because this
+                    payment method does not take payment from AI agents
+                  details:
+                    agent_payments_enabled:
+                    - code: agent_payments_unsupported
+                      message: cannot be turned on, because this payment method does
+                        not take payment from AI agents
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentMethodUpdateParams"
         required: true
+  "/api/v3/admin/payment_methods/{id}/test_agent_payment":
+    post:
+      summary: Run a test payment for AI agents
+      operationId: payment_methods_test_agent_payment
+      tags:
+      - Payment Methods
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Checks that shoppers' AI agents can pay with this payment method. The provider issues a test
+        credential, authorizes a small amount and cancels it, in its test mode only, so no money moves
+        and no order is created. A failed payment answers 200 with the provider's error message. A
+        payment method whose provider cannot run one, or one that is not in its provider's test mode,
+        answers 422 with `agent_payment_test_unsupported`.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /payment_methods/{id}/test_agent_payment
+      x-spree-sdk-call: client.paymentMethods.testAgentPayment
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: test payment run
+          content:
+            application/json:
+              example:
+                succeeded: true
+                error_message:
+              schema:
+                "$ref": "#/components/schemas/AgentPaymentTestResult"
+        '422':
+          description: test payment not supported
+          content:
+            application/json:
+              example:
+                error:
+                  code: agent_payment_test_unsupported
+                  message: This payment method cannot run a test payment for AI agents.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/payment_methods/{payment_method_id}/rules":
     get:
       summary: List payment method rules
@@ -69108,8 +69213,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
@@ -69295,8 +69402,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
@@ -72602,6 +72711,85 @@ components:
       - avatar_url
       - roles
       - stores
+      x-typelizer: true
+    AgentPaymentHandler:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The handler name agents look for, such as com.example.payments
+        id:
+          type: string
+          description: The provider's short name and the payment method's id. An instrument
+            names it as handler_id.
+        version:
+          type: string
+        spec:
+          type: string
+          nullable: true
+          description: Address of the handler's specification
+        schema:
+          type: string
+          nullable: true
+          description: Address of the JSON Schema of config
+        config:
+          type: object
+          description: Public values the agent needs to issue a credential
+        instruments:
+          type: array
+          items:
+            type: string
+          description: Instrument types the handler accepts, such as card
+      required:
+      - name
+      - id
+      - version
+      - spec
+      - schema
+      - config
+      - instruments
+      x-typelizer: true
+    AgentPaymentRequirement:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable code a client translates. Provider gems define their
+            own.
+        status:
+          type: string
+          description: Only unmet holds agent payments back. unknown is something
+            the provider cannot check.
+          enum:
+          - met
+          - unmet
+          - optional
+          - unknown
+        message:
+          type: string
+          description: Fallback text for a code the client has no words for
+        url:
+          type: string
+          nullable: true
+          description: Where the merchant fixes it
+      required:
+      - code
+      - status
+      - message
+      - url
+      x-typelizer: true
+    AgentPaymentTestResult:
+      type: object
+      properties:
+        succeeded:
+          type: boolean
+        error_message:
+          type: string
+          nullable: true
+          description: What the provider answered when the test payment failed
+      required:
+      - succeeded
+      - error_message
       x-typelizer: true
     AllowedOrigin:
       type: object
@@ -84340,6 +84528,10 @@ components:
           description: Configuration the storefront needs to load this method, such
             as a Stripe publishable key. Each provider decides which of its preferences
             are public; most have none.
+        agent_payment_handlers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentHandler"
         custom_fields:
           type: array
           items:
@@ -84373,6 +84565,16 @@ components:
           type: boolean
           description: Whether the method can charge a saved payment source with no
             buyer present, as `source_id` on an order payment asks it to.
+        agent_payments_supported:
+          type: boolean
+          description: Whether shoppers' AI agents can pay with the method, so `agent_payments_enabled`
+            can be turned on.
+        agent_payments_enabled:
+          type: boolean
+        agent_payment_requirements:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentRequirement"
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -84395,6 +84597,7 @@ components:
       - session_required
       - source_required
       - public_preferences
+      - agent_payment_handlers
       - metadata
       - active
       - capture_method
@@ -84404,6 +84607,8 @@ components:
       - created_at
       - updated_at
       - unattended_payments_supported
+      - agent_payments_supported
+      - agent_payments_enabled
       - preferences
       - logo_url
       - docs_url
@@ -102022,6 +102227,10 @@ components:
           description: When customers are charged for this method. Null inherits the
             store setting.
           nullable: true
+        agent_payments_enabled:
+          type: boolean
+          description: Lets shoppers' AI agents pay with this method. Turning it on
+            is refused while a requirement is unmet.
         position:
           type: integer
         metadata:
@@ -102093,6 +102302,10 @@ components:
           description: When customers are charged for this method. Null inherits the
             store setting.
           nullable: true
+        agent_payments_enabled:
+          type: boolean
+          description: Lets shoppers' AI agents pay with this method. Turning it on
+            is refused while a requirement is unmet.
         position:
           type: integer
         metadata:

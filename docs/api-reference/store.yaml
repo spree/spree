@@ -2325,12 +2325,13 @@ paths:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 23
+                    name: Check 26
                     description:
                     type: check
                     session_required: false
                     source_required: false
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 discounts: []
@@ -3382,6 +3383,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -3630,6 +3632,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -4417,6 +4420,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4522,6 +4526,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4608,6 +4613,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4726,6 +4732,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4831,12 +4838,13 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 25
+                  name: Check 28
                   description:
                   type: check
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/Payment"
         '422':
@@ -4981,6 +4989,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -9438,6 +9447,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '401':
@@ -9534,6 +9544,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -9619,6 +9630,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -16264,6 +16276,43 @@ components:
       - country_iso
       - state_name
       - owner
+      x-typelizer: true
+    AgentPaymentHandler:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The handler name agents look for, such as com.example.payments
+        id:
+          type: string
+          description: The provider's short name and the payment method's id. An instrument
+            names it as handler_id.
+        version:
+          type: string
+        spec:
+          type: string
+          nullable: true
+          description: Address of the handler's specification
+        schema:
+          type: string
+          nullable: true
+          description: Address of the JSON Schema of config
+        config:
+          type: object
+          description: Public values the agent needs to issue a credential
+        instruments:
+          type: array
+          items:
+            type: string
+          description: Instrument types the handler accepts, such as card
+      required:
+      - name
+      - id
+      - version
+      - spec
+      - schema
+      - config
+      - instruments
       x-typelizer: true
     AppliedPromotion:
       type: object
@@ -23872,6 +23921,10 @@ components:
           description: Configuration the storefront needs to load this method, such
             as a Stripe publishable key. Each provider decides which of its preferences
             are public; most have none.
+        agent_payment_handlers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentHandler"
         custom_fields:
           type: array
           items:
@@ -23884,6 +23937,7 @@ components:
       - session_required
       - source_required
       - public_preferences
+      - agent_payment_handlers
       x-typelizer: true
     Payment:
       type: object

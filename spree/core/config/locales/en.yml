@@ -415,6 +415,11 @@ en:
           attributes:
             amount:
               greater_than_max_amount: is greater than the allowed maximum amount of %{max_amount}
+        spree/payment_method:
+          attributes:
+            agent_payments_enabled:
+              agent_payment_requirements_unmet: 'cannot be turned on until the provider''s setup is finished: %{requirements}'
+              agent_payments_unsupported: cannot be turned on, because this payment method does not take payment from AI agents
         spree/price:
           attributes:
             amount:
@@ -732,6 +737,10 @@ en:
         ignore_notice: If you did not request a password reset, you can safely ignore this email. Your password will not be changed.
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
+    agent_payments:
+      instrument_not_accepted: This payment method does not take payment from AI agents.
+      provider_unavailable: The payment provider could not be reached. Try again later.
+      test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount
     any: Any
