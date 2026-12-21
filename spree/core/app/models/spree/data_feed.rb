@@ -114,8 +114,10 @@ module Spree
       !active? && saved_change_to_active?
     end
 
+    # Under the feed's lock, as attaching a file is, and only while the feed
+    # is still off: it may have been turned on again since.
     def remove_files
-      files.destroy_all
+      with_lock { files.destroy_all unless active? }
     end
 
     def just_activated?

@@ -112,6 +112,19 @@ describe Spree::DataFeedFile, type: :model do
       end
     end
 
+    context 'when the feed is turned off while the file renders' do
+      it 'attaches nothing' do
+        allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_wrap_original do |original|
+          Spree::DataFeed.where(id: data_feed.id).update_all(active: false)
+          original.call
+        end
+
+        expect(feed_file.generate).to be(false)
+
+        expect(feed_file.reload.file).not_to be_attached
+      end
+    end
+
     context 'when uploading the file fails' do
       let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
 

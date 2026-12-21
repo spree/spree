@@ -27,6 +27,16 @@ describe Spree::DataFeed, type: :model do
       expect(data_feed.files.reload).to be_empty
     end
 
+    it 'keeps the files of a feed turned on again before its cleanup ran' do
+      data_feed = create(:google_data_feed, store: store)
+      create(:data_feed_file, :generated, data_feed: data_feed)
+      data_feed.update_columns(active: true)
+
+      data_feed.send(:remove_files)
+
+      expect(data_feed.files.reload).not_to be_empty
+    end
+
     it 'does not generate on a rename' do
       data_feed = create(:google_data_feed, store: store)
 

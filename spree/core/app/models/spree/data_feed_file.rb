@@ -64,8 +64,11 @@ module Spree
       blob.upload_without_unfurling(io)
       superseded = false
       transaction do
+        # Under the feed's lock, as deactivation's cleanup is, so no file is
+        # attached once the feed is turned off.
+        data_feed.lock!
         lock!
-        superseded = superseded_at?(started_at)
+        superseded = !data_feed.active? || superseded_at?(started_at)
         unless superseded
           file.attach(blob)
           update!(generated_at: started_at, item_count: presenter.try(:item_count).to_i, error_code: nil)
