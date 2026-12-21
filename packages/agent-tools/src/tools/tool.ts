@@ -49,9 +49,22 @@ export interface Refusal {
 }
 
 /**
- * A Store API call's failure as a refusal. A 401 is the storefront asking for
- * a signed-in shopper, never the package's own key, which the handler checks
- * before any tool runs. An argument the API could not read comes back as a
+ * Whether the Store API refused the storefront's own key or its setup rather
+ * than the shopper: a 401 other than the sign-in a store that shows its
+ * catalog to signed-in shoppers only asks for (a revoked key is
+ * `invalid_token`), or a 403 other than one record the shopper may not read
+ * (an inactive channel is `channel_inactive`).
+ */
+export function isKeyRefusal(value: unknown): value is SpreeError {
+  if (!isSpreeError(value)) return false
+  if (value.status === 401) return value.code !== 'authentication_required'
+  return value.status === 403 && value.code !== 'access_denied'
+}
+
+/**
+ * A Store API call's failure as a refusal. A 401 here is the store asking for
+ * a signed-in shopper; a refused key never reaches the agent, because the
+ * handler answers 502 for it (see isKeyRefusal). An argument the API could not read comes back as a
  * Ruby exception's text, which tells a model nothing, so it gets a message of
  * its own.
  */

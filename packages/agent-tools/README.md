@@ -2,7 +2,7 @@
 
 The store MCP server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog tools and Spree's own read tools, all over the Spree Store API.
 
-It runs inside your storefront's server on Node.js 20 or later. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
+It runs inside your storefront's server on Node.js 20.3 or later. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
 
 ## Install
 

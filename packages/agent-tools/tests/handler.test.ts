@@ -238,6 +238,20 @@ describe('createAgentToolsHandler', () => {
       expect(console.error).toHaveBeenCalledWith(expect.stringContaining('server-side'))
     })
 
+    it('stops waiting for the key check when the request runs out of time', async () => {
+      const client = {
+        retryEnabled: false,
+        store: { get: () => new Promise(() => {}) },
+      } as unknown as Parameters<typeof handlerFor>[0]
+      const controller = new AbortController()
+      const request = new Request(rpc('tools/list'), { signal: controller.signal })
+      setTimeout(() => controller.abort(), 10)
+
+      const response = await handlerFor(client)(request)
+
+      expect(response.status).toBe(504)
+    })
+
     it('reads the store record once for many requests', async () => {
       const { client, calls } = stubApi()
       const handler = handlerFor(client)
@@ -247,8 +261,10 @@ describe('createAgentToolsHandler', () => {
       expect(calls.filter((call) => call.path === '/store')).toHaveLength(1)
     })
 
-    it('turns a 401 inside a tool into a tool result', async () => {
-      const { client } = stubApi({ 'GET /categories': apiError(401, 'unauthorized', 'Sign in') })
+    it('turns a sign-in request inside a tool into a tool result', async () => {
+      const { client } = stubApi({
+        'GET /categories': apiError(401, 'authentication_required', 'Sign in'),
+      })
       const result = await callTool(handlerFor(client), 'list_categories', {})
 
       expect(result.status).toBe(200)
@@ -256,14 +272,34 @@ describe('createAgentToolsHandler', () => {
       expect(result.text).toContain('signed-in shoppers')
     })
 
-    it('turns a 403 inside a tool into a tool result', async () => {
-      const { client } = stubApi({ 'GET /policies/pol_1': apiError(403, 'forbidden', 'Not here') })
+    it('turns a record the shopper may not read into a tool result', async () => {
+      const { client } = stubApi({
+        'GET /policies/pol_1': apiError(403, 'access_denied', 'Not here'),
+      })
       const result = await callTool(handlerFor(client), 'get_policy', { id: 'pol_1' })
 
       expect(result.status).toBe(200)
       expect(result.result?.isError).toBe(true)
       expect(result.text).toBe('Not here')
     })
+
+    it.each([
+      [401, 'invalid_token'],
+      [403, 'channel_inactive'],
+    ])(
+      'answers 502 and reads the key again when a tool finds it refused (%i %s)',
+      async (status, code) => {
+        const { client, calls } = stubApi({ 'GET /categories': apiError(status, code, 'No') })
+        const handler = handlerFor(client)
+        const result = await callTool(handler, 'list_categories', {})
+
+        expect(result.status).toBe(502)
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining(code))
+
+        await handler(rpc('tools/list'))
+        expect(calls.filter((call) => call.path === '/store')).toHaveLength(2)
+      },
+    )
   })
 
   describe('rate limits', () => {
@@ -381,7 +417,7 @@ describe('createAgentToolsHandler', () => {
       store: { get: async () => STORE_RECORD },
       markets: {
         list: async () => {
-          throw new SpreeError('Not in this channel', 403, 'forbidden')
+          throw new SpreeError('Not in this channel', 403, 'access_denied')
         },
       },
     } as unknown as Parameters<typeof handlerFor>[0]
@@ -403,6 +439,14 @@ describe('createAgentToolsHandler', () => {
       const result = await callTool(handlerFor(client), 'get_policy', {})
 
       expect(result.result?.isError).toBe(true)
+      expect(result.text).toBe('Missing argument: id.')
+      expect(calls.filter((call) => call.path !== '/store')).toHaveLength(0)
+    })
+
+    it('names a required argument sent as null as missing', async () => {
+      const { client, calls } = stubApi()
+      const result = await callTool(handlerFor(client), 'get_policy', { id: null })
+
       expect(result.text).toBe('Missing argument: id.')
       expect(calls.filter((call) => call.path !== '/store')).toHaveLength(0)
     })

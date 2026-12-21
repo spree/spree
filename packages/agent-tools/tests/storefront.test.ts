@@ -28,6 +28,18 @@ describe('get_product_filters', () => {
     expect(seen[0].headers.get('x-spree-currency')).toBe('EUR')
     expect(result.result?.structuredContent).toEqual({ filters: [], sort_options: [] })
   })
+
+  it('keeps the search in the filters when no query is given', async () => {
+    const { seen, route } = recording({ filters: [], sort_options: [] })
+    const { client } = stubApi({ 'GET /products/filters': route })
+
+    await callTool(handlerFor(client), 'get_product_filters', {
+      filters: { search: 'shirt', price_gte: '20' },
+    })
+
+    expect(seen[0].query.get('q[search]')).toBe('shirt')
+    expect(seen[0].query.get('q[price_gte]')).toBe('20')
+  })
 })
 
 describe('list_categories', () => {

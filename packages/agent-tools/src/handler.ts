@@ -8,7 +8,7 @@ import {
 import type { Client, SpreeError, Store } from '@spree/sdk'
 import { buildServer } from './server'
 import { bindStore } from './store'
-import { isSpreeError } from './tools/tool'
+import { isKeyRefusal, isSpreeError } from './tools/tool'
 
 export interface AgentToolsHandlerOptions {
   /**
@@ -43,6 +43,7 @@ const KEY_CHECK_TTL_MS = 30_000
 
 const KEY_REFUSED =
   "The store's agent server is not set up correctly, so it cannot answer agents right now."
+const NO_ANSWER = "The store's API did not answer. Try again in a moment."
 
 type KeyCheck =
   | { ok: true; store: Store }
@@ -57,20 +58,15 @@ export function createAgentToolsHandler(
   options: AgentToolsHandlerOptions,
 ): (request: Request) => Promise<Response> {
   const { client, getCallerAddress, channel } = options
-  if (client.retryEnabled !== false) {
-    throw new TypeError(
-      '@spree/agent-tools needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
-        "calls, and a Store API 429 goes back to the agent with its Retry-After. Create one for the storefront's " +
-        'server with createClient({ baseUrl, publishableKey, retry: false }).',
-    )
-  }
-
+  assertNoRetries(client)
   const checkKey = keyChecker(client, channel)
 
   return async (request) => {
     // No server-to-client stream and no session to end.
     if (request.method !== 'POST')
       return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+
+    const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
 
     // Signing in is not offered yet, so a token is a credential for another
     // surface. 400, not 401: a 401 tells a chat app to start a sign-in that
@@ -97,8 +93,10 @@ export function createAgentToolsHandler(
       )
     }
 
-    const body = await readBody(request, MAX_BODY_BYTES)
-    if (body === undefined) return apiError(413, 'request_too_large', 'Request body too large')
+    const body = await readBody(request, MAX_BODY_BYTES, deadline)
+    if (body === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
+    if (body === TIMED_OUT)
+      return apiError(408, 'request_timeout', 'The request body took too long to arrive.')
 
     let message: unknown
     try {
@@ -117,17 +115,21 @@ export function createAgentToolsHandler(
       )
     }
 
-    const key = await checkKey(callerAddress)
+    const key = await checkKey(callerAddress, deadline)
     if (!key.ok) return key.response()
 
     let rateLimited: SpreeError | undefined
+    let keyRefused: SpreeError | undefined
     const store = bindStore(client, {
       buyerIp: callerAddress,
       channel,
       timeoutMs: STORE_API_TIMEOUT_MS,
-      deadline: AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
+      deadline,
       onRateLimited: (error) => {
         rateLimited ??= error
+      },
+      onKeyRefused: (error) => {
+        keyRefused ??= error
       },
     })
     const forwarded = protocolRequest(request, body)
@@ -135,8 +137,41 @@ export function createAgentToolsHandler(
     const response = (await isLegacyRequest(forwarded, message))
       ? await serveLegacy(server(), forwarded, message)
       : await serveModern(server, forwarded, message)
+    if (keyRefused) {
+      checkKey.forget()
+      logKeyRefused(keyRefused)
+      return apiError(502, 'bad_gateway', KEY_REFUSED)
+    }
     return rateLimited ? rateLimitedResponse(rateLimited) : response
   }
+}
+
+/** Throws unless the client was created with `retry: false`. */
+export function assertNoRetries(client: Client): void {
+  if (client.retryEnabled !== false) {
+    throw new TypeError(
+      '@spree/agent-tools needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
+        "calls, and a Store API 429 goes back to the agent with its Retry-After. Create one for the storefront's " +
+        'server with createClient({ baseUrl, publishableKey, retry: false }).',
+    )
+  }
+}
+
+function logKeyRefused(error: SpreeError): void {
+  console.error(
+    `@spree/agent-tools: the Store API refused the storefront's publishable key (${error.code}), so agents ` +
+      'are refused. Check that the key exists, is not revoked and belongs to this store.',
+  )
+}
+
+/** The promise's result, or a rejection with the signal's reason once it aborts, whichever comes first. */
+function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason)
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
 }
 
 // Every answer is one JSON body, never a stream: a tool answers with one
@@ -184,7 +219,7 @@ async function serveLegacy(server: Server, request: Request, message: unknown) {
 function keyChecker(
   client: Client,
   channel: string | undefined,
-): (buyerIp: string) => Promise<KeyCheck> {
+): ((buyerIp: string, deadline: AbortSignal) => Promise<KeyCheck>) & { forget(): void } {
   let cached: { check: KeyCheck; until: number } | undefined
   let pending: Promise<KeyCheck> | undefined
   let pendingFor: string | undefined
@@ -213,24 +248,18 @@ function keyChecker(
           rateLimited: true,
         }
       }
-      if (isSpreeError(caught) && (caught.status === 401 || caught.status === 403)) {
-        console.error(
-          `@spree/agent-tools: the Store API refused the storefront's publishable key (${caught.code}), so agents ` +
-            'are refused. Check that the key exists, is not revoked and belongs to this store.',
-        )
+      if (isKeyRefusal(caught)) {
+        logKeyRefused(caught)
         return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
       }
-      return {
-        ok: false,
-        response: () =>
-          apiError(502, 'bad_gateway', "The store's API did not answer. Try again in a moment."),
-        cache: false,
-      }
+      return { ok: false, response: () => apiError(502, 'bad_gateway', NO_ANSWER), cache: false }
     }
   }
 
-  // Made for whichever agent's request finds the cache empty, so it counts against that agent.
-  return async (buyerIp) => {
+  // Made for whichever agent's request finds the cache empty, so it counts
+  // against that agent. A request out of time stops waiting; the read goes on
+  // for the others sharing it.
+  const check = async (buyerIp: string, deadline: AbortSignal): Promise<KeyCheck> => {
     if (cached && cached.until > Date.now()) return cached.check
 
     if (!pending) {
@@ -240,32 +269,60 @@ function keyChecker(
       })
     }
     const readFor = pendingFor
-    let check = await pending
-    // A 429 is the other agent's limit, not this one's: read with this agent's address.
-    if (readFor !== buyerIp && !check.ok && check.rateLimited) check = await read(buyerIp)
-    if (check.ok || check.cache) cached = { check, until: Date.now() + KEY_CHECK_TTL_MS }
-    return check
+    try {
+      let result = await untilAborted(pending, deadline)
+      // A 429 is the other agent's limit, not this one's: read with this agent's address.
+      if (readFor !== buyerIp && !result.ok && result.rateLimited)
+        result = await untilAborted(read(buyerIp), deadline)
+      if (result.ok || result.cache)
+        cached = { check: result, until: Date.now() + KEY_CHECK_TTL_MS }
+      return result
+    } catch {
+      return {
+        ok: false,
+        response: () => apiError(504, 'gateway_timeout', NO_ANSWER),
+        cache: false,
+      }
+    }
   }
+  return Object.assign(check, {
+    forget: () => {
+      cached = undefined
+    },
+  })
 }
 
-/** The body as text, or undefined when it is larger than the limit, which it stops reading at. */
-async function readBody(request: Request, limit: number): Promise<string | undefined> {
+const TOO_LARGE = Symbol('too large')
+const TIMED_OUT = Symbol('timed out')
+
+/** The body as text. Reading stops past the limit, or when the request runs out of time. */
+async function readBody(
+  request: Request,
+  limit: number,
+  deadline: AbortSignal,
+): Promise<string | typeof TOO_LARGE | typeof TIMED_OUT> {
   const stated = Number(request.headers.get('content-length'))
-  if (Number.isFinite(stated) && stated > limit) return undefined
+  if (Number.isFinite(stated) && stated > limit) return TOO_LARGE
   if (!request.body) return ''
 
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > limit) {
-      await reader.cancel()
-      return undefined
+  try {
+    for (;;) {
+      const { done, value } = await untilAborted(reader.read(), deadline)
+      if (done) break
+      size += value.byteLength
+      if (size > limit) {
+        await reader.cancel()
+        return TOO_LARGE
+      }
+      chunks.push(value)
     }
-    chunks.push(value)
+  } catch (error) {
+    await reader.cancel().catch(() => {})
+    if (deadline.aborted) return TIMED_OUT
+    throw error
   }
   return new TextDecoder().decode(Buffer.concat(chunks))
 }

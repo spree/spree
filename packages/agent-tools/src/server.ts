@@ -125,7 +125,7 @@ export function argumentMismatch(schema: JsonSchema, args: Json): string | undef
   const properties = isObject(schema.properties) ? schema.properties : {}
   const required = Array.isArray(schema.required) ? (schema.required as string[]) : []
 
-  const missing = required.filter((name) => args[name] === undefined)
+  const missing = required.filter((name) => args[name] === undefined || args[name] === null)
   if (missing.length > 0)
     return `Missing argument${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}.`
 
@@ -136,6 +136,7 @@ export function argumentMismatch(schema: JsonSchema, args: Json): string | undef
   for (const [name, value] of Object.entries(args)) {
     const declared = properties[name]
     const type = isObject(declared) ? declared.type : undefined
+    // A null optional argument is read as left out, as many models send one.
     if (value === null || typeof type !== 'string' || matchesType(value, type)) continue
 
     const article = /^[aeiou]/.test(type) ? 'an' : 'a'

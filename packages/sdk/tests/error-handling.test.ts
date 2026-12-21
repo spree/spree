@@ -41,6 +41,30 @@ describe('error handling', () => {
     expect((error as Error).name).toBe('TimeoutError')
   })
 
+  it('stops waiting to retry when its signal aborts', async () => {
+    server.use(
+      http.get(`${API_PREFIX}/store`, () =>
+        HttpResponse.json(
+          { error: { code: 'rate_limit_exceeded', message: 'Slow down' } },
+          { status: 429, headers: { 'Retry-After': '30' } },
+        ),
+      ),
+    )
+
+    const client = createClient({
+      baseUrl: TEST_BASE_URL,
+      publishableKey: 'pk',
+      retry: { maxRetries: 2, maxDelay: 30_000 },
+    })
+    const started = Date.now()
+    const error = await client.store
+      .get({ signal: AbortSignal.timeout(50) })
+      .catch((caught: unknown) => caught)
+
+    expect((error as Error).name).toBe('TimeoutError')
+    expect(Date.now() - started).toBeLessThan(1_000)
+  })
+
   it('throws SpreeError with correct properties on 4xx', async () => {
     server.use(
       http.get(`${API_PREFIX}/products/:id`, () =>

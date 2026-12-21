@@ -11,6 +11,7 @@ describe('bindStore', () => {
       timeoutMs: 15_000,
       deadline: deadline.signal,
       onRateLimited: () => {},
+      onKeyRefused: () => {},
     })
 
     await expect(store.markets.list()).resolves.toBeDefined()

@@ -1,4 +1,4 @@
-import { SpreeError } from '@spree/sdk'
+import { createClient, SpreeError } from '@spree/sdk'
 import { describe, expect, it } from 'vitest'
 import { buildUcpProfile, UCP_VERSION } from '../src'
 import { major, minor } from '../src/ucp'
@@ -55,6 +55,35 @@ describe('buildUcpProfile', () => {
     await buildUcpProfile({ client })
 
     expect(calls).toHaveLength(1)
+  })
+
+  it('shares one read between requests at the same moment', async () => {
+    const { client, calls } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+    })
+    await Promise.all([buildUcpProfile({ client }), buildUcpProfile({ client })])
+
+    expect(calls.filter((call) => call.path === '/store')).toHaveLength(1)
+  })
+
+  it('reads again after a failed read', async () => {
+    let fail = true
+    const { client } = stubApi({
+      'GET /store': () =>
+        fail
+          ? apiError(500, 'internal', 'Down')
+          : { ...STORE_RECORD, storefront_url: 'https://s.test' },
+    })
+    await expect(buildUcpProfile({ client })).rejects.toBeInstanceOf(SpreeError)
+    fail = false
+
+    expect(await buildUcpProfile({ client })).not.toBeNull()
+  })
+
+  it('refuses a client that retries', () => {
+    const client = createClient({ baseUrl: 'https://api.test', publishableKey: 'pk_test' })
+
+    expect(() => buildUcpProfile({ client })).toThrow(/retry: false/)
   })
 
   it('answers null without a storefront URL', async () => {

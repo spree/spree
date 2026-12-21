@@ -1,6 +1,6 @@
 import type { Client, RequestOptions } from '@spree/sdk'
 import { SpreeError } from '@spree/sdk'
-import { isSpreeError } from './tools/tool'
+import { isKeyRefusal, isSpreeError } from './tools/tool'
 
 /** What a tool asks for in the shopper's language and market. */
 export interface Localization {
@@ -86,6 +86,8 @@ export interface BindOptions {
   deadline?: AbortSignal
   /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
   onRateLimited: (error: SpreeError) => void
+  /** Told when the Store API refuses the storefront's own key, which the agent cannot fix. */
+  onKeyRefused: (error: SpreeError) => void
 }
 
 /**
@@ -110,6 +112,7 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
       return await run()
     } catch (caught) {
       if (isSpreeError(caught) && caught.status === 429) options.onRateLimited(caught)
+      if (isKeyRefusal(caught)) options.onKeyRefused(caught)
       throw caught
     }
   }

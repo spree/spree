@@ -1,5 +1,5 @@
 import type { Client } from '@spree/sdk'
-import { STORE_API_TIMEOUT_MS } from './handler'
+import { assertNoRetries, STORE_API_TIMEOUT_MS } from './handler'
 import * as ucp from './ucp'
 
 export type UcpProfile = ReturnType<typeof ucp.profile>
@@ -16,24 +16,40 @@ export type UcpProfile = ReturnType<typeof ucp.profile>
  * throws it.
  *
  * Anyone can fetch the profile, and the read names no shopper, so it counts
- * against the key's shared limit. A built answer is kept for a short time, so
- * a flood of profile requests cannot use that limit up.
+ * against the key's shared limit. Requests at the same moment share one read,
+ * and its answer is kept for a short time, so a flood of profile requests
+ * cannot use that limit up. The client must be created with `retry: false`,
+ * as for the handler.
  */
-export async function buildUcpProfile({ client }: { client: Client }): Promise<UcpProfile | null> {
+export function buildUcpProfile({ client }: { client: Client }): Promise<UcpProfile | null> {
+  assertNoRetries(client)
   const cached = profiles.get(client)
-  if (cached && cached.until > Date.now()) return cached.profile
+  if (cached && (cached.until === undefined || cached.until > Date.now())) return cached.profile
 
-  const store = await client.store.get({ signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS) })
-  const profile =
-    store.server_side_key === true && store.storefront_url
-      ? ucp.profile(mcpAddress(store.storefront_url))
-      : null
-  profiles.set(client, { profile, until: Date.now() + PROFILE_TTL_MS })
+  const profile = readProfile(client).then(
+    (built) => {
+      profiles.set(client, { profile, until: Date.now() + PROFILE_TTL_MS })
+      return built
+    },
+    (error) => {
+      profiles.delete(client)
+      throw error
+    },
+  )
+  profiles.set(client, { profile })
   return profile
 }
 
+async function readProfile(client: Client): Promise<UcpProfile | null> {
+  const store = await client.store.get({ signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS) })
+  return store.server_side_key === true && store.storefront_url
+    ? ucp.profile(mcpAddress(store.storefront_url))
+    : null
+}
+
 const PROFILE_TTL_MS = 30_000
-const profiles = new WeakMap<Client, { profile: UcpProfile | null; until: number }>()
+/** A read in flight has no `until`; a finished one is kept until then. */
+const profiles = new WeakMap<Client, { profile: Promise<UcpProfile | null>; until?: number }>()
 
 /** The one address agents reach the store at. */
 export function mcpAddress(storefrontUrl: string): string {

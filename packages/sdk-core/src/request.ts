@@ -90,8 +90,23 @@ function retryAfterDelay(retryAfter: string | null): number | undefined {
   return Number.isNaN(delay) ? undefined : Math.max(delay, 0)
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+/** Waits `ms`, or rejects with the signal's reason as soon as it aborts. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 function generateIdempotencyKey(): string {
@@ -329,11 +344,15 @@ export function createRequestFn(
               retryAfter === undefined
                 ? calculateDelay(attempt, config.retryConfig)
                 : Math.min(retryAfter, config.retryConfig.maxDelay)
-            await sleep(delay)
+            await sleep(delay, signal)
             continue
           }
 
-          const errorBody: ErrorResponse | null = await response.json().catch(() => null)
+          // An abort while the body arrives is the caller's, not a malformed body.
+          const errorBody: ErrorResponse | null = await response.json().catch((error) => {
+            if (signal?.aborted) throw error
+            return null
+          })
           // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
           const spreeError =
             typeof errorBody?.error?.code === 'string' &&
@@ -386,7 +405,7 @@ export function createRequestFn(
           shouldRetryOnNetworkError(method, config.retryConfig, hasIdempotencyKey)
         ) {
           const delay = calculateDelay(attempt, config.retryConfig)
-          await sleep(delay)
+          await sleep(delay, signal)
           continue
         }
 

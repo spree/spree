@@ -132,7 +132,7 @@ The server takes one JSON-RPC message per request. It refuses a batch (a JSON ar
 
 ## A custom storefront
 
-The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront of your own mounts the same package. It runs on Node.js 20 or later and imports no framework: the handler takes a standard `Request` and answers with a `Response`.
+The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront of your own mounts the same package. It runs on Node.js 20.3 or later and imports no framework: the handler takes a standard `Request` and answers with a `Response`.
 
 ```bash
 npm install @spree/agent-tools @spree/sdk

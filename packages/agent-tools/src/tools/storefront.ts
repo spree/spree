@@ -146,7 +146,10 @@ const getProductFilters: AgentTool = {
   }),
   call: ({ store }, args) => {
     // An argument given wins over the same key in `filters`.
-    const q = compact({ ...(filters(args.filters) ?? {}), search: text(args.query) })
+    const q = compact({
+      ...(filters(args.filters) ?? {}),
+      ...compact({ search: text(args.query) }),
+    })
     return fetch(() =>
       store.products.filters(
         compact({
