@@ -1,14 +1,14 @@
 ## 2026-12-21: The store MCP package builds the checkout link, and the Store API's cart has no `checkout_url`
 
-**Context:** `6.2-store-mcp-and-ucp.md` gave the Store API's cart a `checkout_url`, built from the storefront URL setting, because the store MCP server was a Rails endpoint that did not know the storefront's address. That server is now `@spree/mcp`, mounted inside the storefront, which knows its own origin and owns the link route.
+**Context:** `6.2-store-mcp-and-ucp.md` gave the Store API's cart a `checkout_url`, built from the storefront URL setting, because the store MCP server was a Rails endpoint. That server is now `@spree/mcp`, mounted inside the storefront, which owns the link route and already reads the store record's `storefront_url` for the UCP profile.
 
 **Decision:**
-- `@spree/mcp` builds `continue_url` from the origin the storefront serves `/mcp` on, the storefront's link route, and the cart's id and token. It requires `https`, or a loopback host in development.
+- `@spree/mcp` builds `continue_url` from the store record's `storefront_url`, never the address the request arrived on, followed by the link route and the cart's id and token. The route is `/cart/resume` unless the host passes its own to `createStoreMcpHandler`. The link requires `https`, or a loopback host in development.
 - The Store API's cart has no `checkout_url`. It was in no release, so it is removed with no deprecation.
 
 **Rejected:** keeping `checkout_url` in the Store API, which would hard-code a storefront route in the API and send a second copy of the token in every cart response with no reader.
 
-**Consequences:** A custom storefront that mounts `@spree/mcp` gets the link from its own route. The checkout link no longer needs the storefront URL setting.
+**Consequences:** A custom storefront with a different link page passes its route to the handler. A store whose storefront URL setting is blank still has no checkout link.
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md`, in spree/spree#15657.
 
