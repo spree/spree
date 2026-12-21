@@ -66,7 +66,9 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
         metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
-        run_test!
+        run_test! do |response|
+          expect(JSON.parse(response.body).dig('error', 'code')).to eq('record_not_found')
+        end
       end
 
       response '404', 'a language the market does not support' do
@@ -74,7 +76,9 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
         metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
-        run_test!
+        run_test! do |response|
+          expect(JSON.parse(response.body).dig('error', 'code')).to eq('record_not_found')
+        end
       end
 
       response '404', 'a market and language with no file yet' do
@@ -92,7 +96,9 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
         metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
-        run_test!
+        run_test! do |response|
+          expect(JSON.parse(response.body).dig('error', 'code')).to eq('record_not_found')
+        end
       end
     end
   end
@@ -121,7 +127,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it 'answers feed_not_ready, not an empty file, when the stored bytes are missing' do
-      allow_any_instance_of(ActiveStorage::Blob).to receive(:download).and_raise(ActiveStorage::FileNotFoundError)
+      blob = feed_file.file.blob
+      blob.service.delete(blob.key)
 
       get_feed
 
@@ -155,6 +162,16 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       get '/api/v3/store/data_feeds/other', params: { country: country, locale: locale }, headers: headers
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it "applies the default channel's login gate, whichever channel the key is bound to" do
+      store.default_channel.update!(preferred_storefront_access: 'login_required')
+      open_channel = create(:channel, store: store)
+      bound_key = create(:api_key, :publishable, :server_side, store: store, channel: open_channel)
+
+      get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => bound_key.token }
+
+      expect(response).to have_http_status(:unauthorized)
     end
 
     it 'refuses a secret key' do

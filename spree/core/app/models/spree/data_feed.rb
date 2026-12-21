@@ -37,12 +37,14 @@ module Spree
       store.data_feeds.active.where(stale_at: nil).ids.each do |id|
         next unless where(id: id, stale_at: nil).update_all(stale_at: Time.current) == 1
 
-        begin
+        enqueued = begin
           Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)
         rescue StandardError
           where(id: id).update_all(stale_at: nil)
           raise
         end
+        # perform_later answers false when the queue refuses the job.
+        where(id: id).update_all(stale_at: nil) unless enqueued
       end
     end
 

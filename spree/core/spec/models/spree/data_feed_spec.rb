@@ -52,6 +52,15 @@ describe Spree::DataFeed, type: :model do
 
       expect(other_feed.reload.stale_at).to be_nil
     end
+
+    it 'leaves the feed unmarked when the queue refuses the job' do
+      job = instance_double(ActiveJob::ConfiguredJob, perform_later: false)
+      allow(Spree::DataFeeds::GenerateJob).to receive(:set).and_return(job)
+
+      described_class.mark_stale(store)
+
+      expect(data_feed.reload.stale_at).to be_nil
+    end
   end
 
   describe 'market' do

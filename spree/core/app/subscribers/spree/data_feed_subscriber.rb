@@ -7,7 +7,8 @@ module Spree
   # Translations and a product's market availability are saved with the
   # product, so `product.updated` covers them; channel publication is
   # `product.published` and `product.unpublished`. A store update covers its
-  # storefront URL setting, which every product link starts with.
+  # storefront URL setting, which every product link starts with, and a
+  # channel update covers a new default channel, whose catalog feeds list.
   #
   # Synchronous: it writes one timestamp at most and queues a job.
   class DataFeedSubscriber < Spree::Subscriber
@@ -21,6 +22,7 @@ module Spree
       stock_movement.created stock_level.updated
       media.created media.updated media.deleted
       market.created market.updated market.deleted
+      channel.updated
       store.updated
     ].freeze
 

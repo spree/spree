@@ -24,7 +24,6 @@ module Spree
 
         step :clear_stale
         step :generate
-        step :delete_unused_files
       end
 
       private
@@ -35,15 +34,15 @@ module Spree
         @data_feed.update_columns(stale_at: nil)
       end
 
+      # Writes the files, then deletes the rest, from one reading of the
+      # markets and languages, so a file is never kept without being written.
       def generate
-        @data_feed.file_targets.each do |market, locale|
+        targets = @data_feed.file_targets
+        targets.each do |market, locale|
           @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
         end
-      end
 
-      def delete_unused_files
-        kept = @data_feed.file_targets.map { |market, locale| [market.id, locale] }
-
+        kept = targets.map { |market, locale| [market.id, locale] }
         @data_feed.files.each do |file|
           file.destroy! unless kept.include?([file.market_id, file.locale])
         end

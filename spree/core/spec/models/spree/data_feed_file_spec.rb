@@ -68,12 +68,15 @@ describe Spree::DataFeedFile, type: :model do
     context 'when uploading the file fails' do
       let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
 
-      before { allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_raise(StandardError, 'storage down') }
+      before do
+        feed_file
+        allow_any_instance_of(ActiveStorage::Blob).to receive(:upload_without_unfurling).and_raise(StandardError, 'storage down')
+      end
 
-      it 'keeps the last good file' do
+      it 'keeps the last good file and purges the failed one' do
         blob = feed_file.file.blob
 
-        expect(feed_file.generate).to be(false)
+        expect { expect(feed_file.generate).to be(false) }.to have_enqueued_job(ActiveStorage::PurgeJob)
 
         expect(feed_file.reload.error_code).to eq('generation_failed')
         expect(feed_file.file.blob).to eq(blob)
