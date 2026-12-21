@@ -197,13 +197,13 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'gives the checkout link of a store with a storefront, and none without one' do
-      store.update!(preferred_storefront_url: 'https://shop.example.com')
+      allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('https://shop.example.com')
 
       post :create
 
       expect(json_response['checkout_url']).to eq("https://shop.example.com/cart/resume?id=#{cart.prefixed_id}&token=#{cart.token}")
 
-      store.update!(preferred_storefront_url: '')
+      allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('')
 
       post :create
 
