@@ -4,23 +4,49 @@ sv:
     errors:
       messages:
         blank: får inte vara tomt
+      models:
+        spree/fulfillment_changer:
+          attributes:
+            current_shipment:
+              can_not_have_backordered_inventory_units: har restnoterade lagerenheter
+              has_already_been_shipped: har redan skickats
+            desired_shipment:
+              can_not_transfer_within_same_shipment: kan inte vara samma som nuvarande leverans
+              has_not_enough_stock_at_desired_location: har inte tillräckligt lagersaldo på önskad lagerplats
+            quantity:
+              more_than_current_shipment_holds:
+                one: är mer än den %{count} enhet av den här varianten som leveransen innehåller
+                other: är mer än de %{count} enheter av den här varianten som leveransen innehåller
+            variant:
+              not_in_current_shipment: finns inte i den här leveransen
   activerecord:
     attributes:
       spree/address:
         address1: Adress
         address2: Adress (forts.)
         city: Ort
-        company: företag
+        company: Företag
         country: Land
+        first_name: Förnamn
         label: Adressnamn
+        last_name: Efternamn
         phone: Telefon
-        state: Län
+        postal_code: Postnummer
+        state: Län / Region
       spree/calculator/tiered_flat_rate:
         preferred_base_amount: Basbelopp
+        preferred_currency: Valuta
         preferred_tiers: Nivåer
       spree/calculator/tiered_percent:
-        preferred_base_percent: Grund procent
+        preferred_base_percent: Basprocent
         preferred_tiers: Nivåer
+      spree/catalog_order_minimum:
+        amount: Belopp
+        currency: Valuta
+      spree/catalog_quantity_rule:
+        minimum_order_quantity: Minsta beställningsantal
+        order_multiple: Beställningsmultipel
+        variant: Variant
       spree/country:
         iso: ISO
         iso3: ISO3
@@ -28,12 +54,17 @@ sv:
         name: Namn
         numcode: ISO-kod
       spree/credit_card:
+        base: ''
         cc_type: Typ
         month: Månad
         name: Namn
         number: Nummer
-        verification_value: Verifikationvärde
+        verification_value: Säkerhetskod
         year: År
+      spree/custom_field_definition:
+        namespace: Namnrymd
+        searchable: Sökbar
+        sortable: Sorterbar
       spree/customer_group:
         description: Beskrivning
         name: Namn
@@ -57,21 +88,23 @@ sv:
       spree/option_type:
         filterable: Filtrerbar
         kind: Typ
+        label: Etikett
         name: Namn
       spree/option_value:
         color_code: Färgkod
         image: Färgprovsbild
+        label: Etikett
       spree/order:
-        checkout_complete: Utcheckning genomförd
-        completed_at: Fullständig vid
+        checkout_complete: Order slutförd
+        completed_at: Slutförd
         considered_risky: Riskabel
-        coupon_code: Kupongkod
+        coupon_code: Rabattkod
         created_at: Orderdatum
-        email: Kundens e-post
+        email: E-post
         internal_note: Intern anteckning
-        ip_address: IP adress
+        ip_address: IP-adress
         item_count: Artiklar
-        item_total: Totalt antal
+        item_total: Artikelsumma
         number: Nummer
         payment_state: Betalningsstatus
         shipment_state: Leveransstatus
@@ -81,16 +114,22 @@ sv:
       spree/order/bill_address:
         address1: Faktureringsadress, gata
         city: Faktureringsadress, ort
+        first_name: Faktureringsadress, förnamn
+        last_name: Faktureringsadress, efternamn
         phone: Faktureringsadress, telefon
-        state: Faktureringsadress, län
+        postal_code: Faktureringsadress, postnummer
+        state: Faktureringsadress, län/region
       spree/order/ship_address:
         address1: Leveransadress, gata
         city: Leveransadress, ort
+        first_name: Leveransadress, förnamn
+        last_name: Leveransadress, efternamn
         phone: Leveransadress, telefon
-        state: Leveransadress, län
+        postal_code: Leveransadress, postnummer
+        state: Leveransadress, län/region
       spree/payment:
         amount: Belopp
-        number: Siffra
+        number: Nummer
       spree/payment_method:
         name: Namn
       spree/policy:
@@ -112,68 +151,74 @@ sv:
         cost_currency: Kostnadsvaluta
         cost_price: Kostnadspris
         description: Beskrivning
-        discontinue_on: Avbryt På
-        less_than: "<"
-        make_active_at: Aktivera vid
+        discontinue_on: Utgår den
+        less_than: Mindre än
+        make_active_at: Aktivera den
+        market_ids: Marknader
         master_price: Grundpris
         more_than: Mer än
         name: Namn
-        on_hand: På lager
-        tax_category: Momsgrupp
+        on_hand: I lager
+        tax_category: Skattekategori
+      spree/product_type:
+        name: Namn
       spree/promotion:
         advertise: Annonsera
-        code: Rabattkod
+        code: Kod
         description: Beskrivning
-        event_name: Aktivitet
-        expires_at: Löper ut
-        generate_code: Skapa kupongkod
+        event_name: Händelsenamn
+        expires_at: Går ut
+        generate_code: Generera rabattkod
         name: Namn
         path: Sökväg
         promotion_category: Kampanjkategori
         starts_at: Startar
-        usage_limit: Utnyttjargräns
+        usage_limit: Användningsgräns
       spree/promotion_category:
         code: Kod
         name: Namn
       spree/property:
         name: Namn
-        presentation: Visa som
+        presentation: Visningsnamn
       spree/role:
         name: Namn
       spree/shipment:
-        number: Siffra
+        number: Nummer
       spree/state:
         abbr: Förkortning
         name: Namn
       spree/store:
         address: Adress
         contact_phone: Kontakttelefon
-        mail_from_address: Mejl från adress
-        meta_description: Ingress
-        meta_keywords: Referensord
-        name: Webbsidans namn
+        mail_from_address: Avsändaradress
+        meta_description: Metabeskrivning
+        meta_keywords: Metanyckelord
+        name: Webbplatsens namn
         preferred_digital_asset_authorized_clicks: Gräns för nedladdningsklick
         preferred_digital_asset_authorized_days: Gräns för nedladdningsdagar
         preferred_limit_digital_download_count: Begränsa antal nedladdningar av digitala länkar
         preferred_limit_digital_download_days: Begränsa antal dagar för nedladdning av digitala länkar
         seo_robots: SEO-robotar
-        seo_title: Rubrik
+        seo_title: SEO-titel
         storefront_custom_code_body_end: Anpassad kod före avslutande body-tagg
         storefront_custom_code_body_start: Anpassad kod efter öppnande body-tagg
         storefront_custom_code_head: Anpassad kod i sidans head
-        url: Webbsidans URL
+        url: Webbplatsens URL
       spree/store_credit:
-        amount_used: Mängd som används
+        amount_used: Använt belopp
       spree/tax_category:
         description: Beskrivning
         name: Namn
+      spree/tax_identifier:
+        kind: Registreringstyp
+        value: Nummer
       spree/tax_rate:
-        amount: Sats
+        amount: Skattesats
         included_in_price: Ingår i priset
-        show_rate_in_label: Visa momssats i etikett
+        show_rate_in_label: Visa skattesats i etikett
       spree/taxon:
         name: Namn
-        permalink: Permalink
+        permalink: Permalänk
         position: Position
         sort_order: Sorteringsordning
       spree/taxonomy:
@@ -182,16 +227,22 @@ sv:
         avatar: Profilbild
         email: E-post
         password: Lösenord
-        password_confirmation: Bekräftelse lösenord
+        password_confirmation: Lösenordsbekräftelse
       spree/variant:
         cost_currency: Kostnadsvaluta
         cost_price: Kostnadspris
         depth: Djup
         height: Höjd
+        minimum_order_quantity: Minsta beställningsantal
+        order_multiple: Beställningsmultipel
         price: Pris
+        purchase_unit: Inköpsenhet
         sku: SKU
+        units_per_carton: Enheter per kartong
         weight: Vikt
         width: Bredd
+      spree/wishlist_item:
+        variant: ''
       spree/zone:
         description: Beskrivning
         name: Namn
@@ -201,25 +252,126 @@ sv:
         sign_in_count: Antal inloggningar
     errors:
       messages:
+        already_linked: är redan kopplad till den här produkten
         blank: får inte vara tomt
+        business_entity_default_required: En butik har alltid en förvald företagsenhet. Gör en annan till förvald först.
+        changed_meanwhile: ändrades av någon annan medan du redigerade. Ladda om sidan och försök igen.
+        invoice_cannot_be_deleted: En faktura kan bara tas bort medan den är en uppladdad fil som ännu inte har skickats
+        invoice_credit_exceeds_remaining: är mer än vad som återstår att kreditera (%{amount})
+        invoice_immutable: kan inte ändras när fakturan väl har skapats
+        invoice_issuer_mismatch: måste vara orderns säljare, eller butikens företagsenhet när butiken fakturerar försäljningen
+        invoice_parent_required: En faktura tillhör antingen en order eller en säljarutbetalning
+        invoice_request_already_open: Den här ordern har redan en öppen fakturabegäran
+        must_apply_to_products: måste vara en definition för anpassat fält för produkter, eller ett orderradsfält som kunder fyller i
+        must_belong_to_same_store: måste tillhöra samma butik
+        not_registered: är inte en registrerad leverantör
+        order_document_limit_reached: En order kan innehålla högst %{count} dokument som lagts till av köparen
+        spree_content_type_not_allowed: är inte en filtyp som vi godtar
+        tax_category_default_required: En butik har alltid en förvald skattekategori. Gör en annan till förvald först.
+        too_many_decimals: har fler än %{count} decimaler
       models:
         spree/allowed_origin:
           attributes:
             origin:
-              must_be_origin_only: måste vara ett ursprung (schema och värd) utan sökväg, fråga eller fragment
+              must_be_origin_only: måste vara ett ursprung (schema och värd) utan sökväg, frågesträng eller fragment
+        spree/calculator/tiered_flat_rate:
+          attributes:
+            preferred_tiers:
+              should_be_list: ska vara en lista med nivåer, var och en med ett tröskelvärde och ett värde
+              thresholds_should_be_positive_number: måste alla ha ett tröskelvärde som är större än 0
+              thresholds_should_be_unique: får inte upprepa ett tröskelvärde
+              values_should_be_number: måste alla ha ett värde på 0 eller mer
+        spree/calculator/tiered_percent:
+          attributes:
+            preferred_tiers:
+              should_be_list: ska vara en lista med nivåer, var och en med ett tröskelvärde och ett värde
+              thresholds_should_be_positive_number: måste alla ha ett tröskelvärde som är större än 0
+              thresholds_should_be_unique: får inte upprepa ett tröskelvärde
+              values_should_be_percent: måste alla ha ett värde mellan 0 % och 100 %
+        spree/catalog:
+          attributes:
+            base:
+              no_audience: är inte tilldelad någon, så en aktivering skulle inte nå någon köpare. Tilldela ett företag eller en kundgrupp först.
+            price_list:
+              owned_by_another_catalog: används redan av en annan katalog. Koppla bort den där först.
+        spree/catalog_quantity_rule:
+          attributes:
+            base:
+              quantity_rule_states_nothing: Ange ett minsta beställningsantal, en beställningsmultipel eller båda
+        spree/category:
+          attributes:
+            parent:
+              must_belong_to_same_store: måste tillhöra samma butik
+        spree/category_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: måste vara efter publiceringsdatumet
         spree/classification:
           attributes:
             taxon_id:
-              already_linked: är redan länkad till denna produkt
+              already_linked: är redan kopplad till den här produkten
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: är manuellt tillagd i den här samlingen. Ta bort den från samlingen i stället.
+        spree/collection_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: måste vara efter publiceringsdatumet
+        spree/company:
+          attributes:
+            base:
+              cannot_destroy_with_orders: Det går inte att ta bort ett företag som har lagt ordrar, eller vars divisioner har gjort det.
+            kind:
+              anchors_descendant_divisions: kan inte bli en division så länge underordnade divisioner har sin skatteidentitet förankrad här
+              holds_tax_registrations: kan inte bli en division så länge det har skatteregistreringar eller intyg om skattebefrielse
+              root_must_be_legal_entity: måste vara företag för en rotnod
+            parent:
+              cycle: kan inte vara en av nodens egna underordnade noder
+              too_deep: skulle överskrida det maximala träddjupet
         spree/credit_card:
           attributes:
             base:
-              card_expired: Kortet har löpt ut
-              expiry_invalid: Kortets utgångsdatum är ogiltig
-        spree/gift_card:
+              card_expired: Kortet har gått ut
+              expiry_invalid: Kortets utgångsdatum är ogiltigt
+        spree/customer:
+          attributes:
+            bill_address_id:
+              belongs_to_other_user: tillhör en annan användare
+              deprecated_in_completed_order: inaktuell i slutförd order
+            ship_address_id:
+              belongs_to_other_user: tillhör en annan användare
+              deprecated_in_completed_order: inaktuell i slutförd order
+        spree/delivery_method:
+          attributes:
+            tracking_url:
+              invalid_url: måste vara en giltig http- eller https-URL
+        spree/exchange_line_item:
+          attributes:
+            new_variant:
+              must_differ_from_original: måste skilja sig från artikeln som returneras
+        spree/export:
+          attributes:
+            type:
+              seller_scope_unavailable: kan inte begränsas till en enskild säljare
+        spree/exports/price_list_prices:
           attributes:
             base:
-              cannot_destroy_used_gift_card: Kan inte ta bort ett använt presentkort
+              price_list_required: Välj en prislista att exportera.
+        spree/gift_card:
+          attributes:
+            amount:
+              cannot_change_once_used: kan inte ändras när presentkortet väl har använts
+            base:
+              cannot_destroy_used_gift_card: Det går inte att ta bort ett använt presentkort
+            currency:
+              cannot_change_once_used: kan inte ändras när presentkortet väl har använts
+        spree/gift_card_recipient:
+          attributes:
+            line_item:
+              not_a_gift_card: är inte ett presentkort
+            send_at:
+              too_far_ahead: får vara högst 90 dagar framåt i tiden
         spree/import:
           attributes:
             attachment:
@@ -229,7 +381,9 @@ sv:
         spree/line_item:
           attributes:
             currency:
-              must_match_order_currency: Måste matcha orderns valuta
+              must_match_order_currency: måste matcha orderns valuta
+            quantity:
+              below_issued_gift_cards: kan inte vara lägre än de %{count} presentkort som redan har utfärdats för den här orderraden
         spree/market:
           attributes:
             base:
@@ -238,34 +392,82 @@ sv:
         spree/market_country:
           attributes:
             country:
-              already_in_market: är redan tilldelat en annan marknad i denna butik
-              not_in_shipping_zone: omfattas inte av någon fraktzon. Ställ in en fraktzon först.
+              already_in_market: är redan tilldelat en annan marknad i den här butiken
+              not_in_shipping_zone: omfattas inte av någon fraktzon. Skapa en fraktzon först.
+        spree/media:
+          attributes:
+            attachment:
+              attachment_must_be_present: måste bifogas
+              not_allowed_content_type: har en otillåten innehållstyp
+            external_video_url:
+              unsupported_video_provider: måste vara en länk till YouTube eller Vimeo
+        spree/option_type:
+          attributes:
+            option_values:
+              in_use: 'kan inte ta bort %{labels}: varianter använder dem. Byt namn på ett värde i stället för att ta bort det'
+        spree/package_type:
+          attributes:
+            default:
+              cannot_be_given_up: kan inte stängas av på den enda standardförpackningen – gör en annan till standard i stället
+            kind:
+              cannot_stop_being_a_carton: kan inte ändras medan produkter är förpackade i den här kartongen – packa om dem först
         spree/payment:
           attributes:
             amount:
               greater_than_max_amount: är större än det tillåtna maxbeloppet på %{max_amount}
+        spree/price:
+          attributes:
+            amount:
+              leaves_a_rising_ladder: skulle ge ett pris från %{quantity} enheter på %{amount}, vilket är högre än de %{floor} en köpare betalar under det antalet
+            min_quantity:
+              requires_price_list: stafflingsnivåer kan bara anges i en prislista
+              too_many_breaks: en variant kan ha högst %{count} stafflingsnivåer i en och samma prislista
+        spree/price_adjustment_tier:
+          attributes:
+            base:
+              too_many_tiers: en prislista kan ha högst %{count} mängdnivåer
         spree/price_list:
           attributes:
+            base:
+              duplicate_quantity: varje stafflingsnivå måste ha ett eget antal
+              invalid_quantity: varje stafflingsnivå måste börja på ett helt antal enheter
+              malformed_price: ett pris måste vara ett tal som 16.50
+              negative_price: ett pris kan inte vara lägre än noll
+              nothing_to_apply_to: har inga regler, ingen katalog och inga produkter, så den skulle inte gälla något. Lägg till något av dessa innan du aktiverar.
+              price_rises_with_quantity: en stafflingsnivå kan inte kosta mer än priset som en köpare betalar under den nivån
+              quantity_on_base_price: ett ordinarie butikspris gäller för alla antal och kan därför inte ha ett startantal. Ta bort antalet eller välj en prislista att lägga stafflingsnivån i.
             ends_at:
-              must_be_after_starts_at: måste vara efter startdatum
+              must_be_after_starts_at: måste vara efter starttidpunkten
+            price_adjustment_percentage:
+              requires_catalog: kan bara anges i en prislista som tillhör en katalog
+            price_adjustment_tiers:
+              requires_catalog: kan bara anges i en prislista som tillhör en katalog
         spree/product:
           attributes:
             base:
-              cannot_destroy_if_attached_to_line_items: Det går inte att ta bort produkter när de är kopplade till rader.
+              cannot_destroy_if_attached_to_line_items: Det går inte att ta bort produkter som ingår i lagda ordrar. Låt dem i stället utgå ur sortimentet.
+              cannot_propose: Endast ett utkast eller en produkt som kräver ändringar kan skickas in för granskning.
+              not_awaiting_review: Den här produkten väntar inte på granskning.
+              status_decided_by_review: En produkt under granskning ändrar status genom att godkännas eller skickas tillbaka, inte genom att redigeras.
             discontinue_on:
-              invalid_date_range: Måste vara senare än tillgängligt datum
+              invalid_date_range: måste vara senare än tillgänglighetsdatumet
+            gift_card:
+              already_sold: kan inte ändras när produkten väl har beställts. Skapa en ny produkt i stället.
+              seller_not_allowed: kan bara anges på butikens egna produkter, inte en säljares
+            market_ids:
+              market_required: måste ange minst en marknad när produkten inte säljs på alla marknader
         spree/product_publication:
           attributes:
             unpublished_at:
-              must_be_after_published_at: måste vara efter publiceringsdatum
+              must_be_after_published_at: måste vara efter publiceringsdatumet
         spree/promotion:
           attributes:
             expires_at:
-              invalid_date_range: Måste vara senare än startdatumet
+              invalid_date_range: måste vara senare än startdatumet
         spree/refund:
           attributes:
             amount:
-              greater_than_allowed: är större än tillåten mängd.
+              greater_than_allowed: är större än det tillåtna beloppet.
         spree/store:
           attributes:
             base:
@@ -273,26 +475,62 @@ sv:
         spree/store_credit:
           attributes:
             amount_authorized:
-              exceeds_total_credits: Överstiger totala poäng.
+              exceeds_total_credits: Överstiger total butikskredit.
             amount_used:
               cannot_be_greater_than_amount: Får inte vara större än beloppet.
-              greater_than_zero_restrict_delete: Är större än noll. Det går inte att ta bort butikskredit.
+              greater_than_zero_restrict_delete: är större än noll. Det går inte att ta bort butikskrediten.
+        spree/tax_exemption_certificate:
+          attributes:
+            company:
+              must_be_legal_entity: måste vara en juridisk person, inte en division
+            tax_exemption_reason:
+              not_offered: är inte en orsak till skattebefrielse som den här butiken erbjuder
+        spree/tax_exemption_reason:
+          attributes:
+            base:
+              in_use: används på intyg om skattebefrielse och kan inte tas bort
+        spree/tax_identifier:
+          attributes:
+            company:
+              must_be_legal_entity: måste vara en juridisk person, inte en division
+            owner:
+              must_be_legal_entity: måste vara den juridiska personen, inte en division
+            value:
+              country_taken: är ett andra %{kind}-nummer för %{country}, och en företagsenhet kan bara ha ett per land
+              invalid: ser inte ut som en giltig registrering för %{kind}
+              kind_taken: är ett andra %{kind}-nummer, och en företagsenhet kan bara ha ett
         spree/user:
           attributes:
             bill_address_id:
               belongs_to_other_user: tillhör en annan användare
-              deprecated_in_completed_order: föråldrad i slutförd order
+              deprecated_in_completed_order: inaktuell i slutförd order
             ship_address_id:
               belongs_to_other_user: tillhör en annan användare
-              deprecated_in_completed_order: föråldrad i slutförd order
+              deprecated_in_completed_order: inaktuell i slutförd order
         spree/variant:
           attributes:
             base:
-              cannot_destroy_if_attached_to_line_items: Det går inte att ta bort varianter när de är kopplade till rader.
+              cannot_destroy_if_attached_to_line_items: Det går inte att ta bort varianter som ingår i lagda ordrar. Låt dem i stället utgå ur sortimentet.
+            carton_package_type:
+              must_be_a_carton: måste vara en förpackningstyp av typen kartong
+            order_multiple:
+              incompatible_with_carton: måste gå jämnt upp i eller vara en multipel av %{units_per_carton} enheter per kartong
+            seller:
+              gift_card_not_allowed: kan inte anges på ett presentkort, eftersom endast butiken säljer dessa
+            units_per_carton:
+              required_for_carton_purchase_unit: krävs när inköpsenheten är kartonger
         spree/webhook_endpoint:
           attributes:
+            subscriptions:
+              invalid_pattern: 'måste innehålla händelsenamn eller mönster som order.* eller *.created (avvisade: %{entries})'
+              too_many: får innehålla högst %{count} poster
             url:
               internal_address_not_allowed: får inte peka på en intern eller privat nätverksadress
+              invalid_url: måste vara en giltig http- eller https-URL
+        spree/wishlist_item:
+          attributes:
+            variant:
+              taken: Du har redan lagt till den här artikeln i din önskelista
     models:
       spree/address:
         one: Adress
@@ -312,6 +550,9 @@ sv:
       spree/customer_group_user:
         one: Kundgruppsanvändare
         other: Kundgruppsanvändare
+      spree/digital_asset:
+        one: Digital fil
+        other: Digitala filer
       spree/export:
         one: Export
         other: Exporter
@@ -319,11 +560,11 @@ sv:
         one: Integration
         other: Integrationer
       spree/inventory_unit:
-        one: Inventarie-enhet
-        other: Inventarie-enheter
+        one: Lagerenhet
+        other: Lagerenheter
       spree/line_item:
-        one: Radartikel
-        other: Radartiklar
+        one: Orderrad
+        other: Orderrader
       spree/option_type:
         one: Tillvalstyp
         other: Tillvalstyper
@@ -351,6 +592,9 @@ sv:
       spree/product:
         one: Produkt
         other: Produkter
+      spree/product_type:
+        one: Produkttyp
+        other: Produkttyper
       spree/promotion:
         one: Kampanj
         other: Kampanjer
@@ -360,11 +604,22 @@ sv:
       spree/property:
         one: Egenskap
         other: Egenskaper
+      spree/purchase_order:
+        one: Inköpsorder
+        other: Inköpsordrar
+      spree/purchase_order_item:
+        one: Inköpsorderrad
+        other: Inköpsorderrader
       spree/refund_reason:
         one: Återbetalningsorsak
         other: Återbetalningsorsaker
+      spree/return:
+        one: Retur
+        other: Returer
+      spree/return_reason:
+        one: Returorsak
+        other: Returorsaker
       spree/role:
-        few: Roller
         one: Roll
         other: Roller
       spree/shipment:
@@ -374,8 +629,11 @@ sv:
         one: Leveransmetod
         other: Leveransmetoder
       spree/state:
-        one: Län
-        other: Län
+        one: Län / Region
+        other: Län / Regioner
+      spree/stock_level:
+        one: Lagersaldo
+        other: Lagersaldon
       spree/stock_location:
         one: Lagerplats
         other: Lagerplatser
@@ -385,24 +643,30 @@ sv:
       spree/stock_transfer:
         one: Lageröverföring
         other: Lageröverföringar
+      spree/stock_transfer_item:
+        one: Lageröverföringsrad
+        other: Lageröverföringsrader
       spree/store:
         one: Butik
         other: Butiker
       spree/store_credit:
         one: Butikskredit
-        other: Lagra poäng
+        other: Butikskrediter
+      spree/supplier:
+        one: Leverantör
+        other: Leverantörer
       spree/tax_category:
-        one: Momsgrupp
-        other: Momsgrupper
+        one: Skattekategori
+        other: Skattekategorier
       spree/tax_rate:
-        one: Momsats
-        other: Momsatser
+        one: Skattesats
+        other: Skattesatser
       spree/taxon:
-        one: Klass
-        other: Klasser
+        one: Kategori
+        other: Kategorier
       spree/taxonomy:
-        one: Klassifisering
-        other: Klassifiseringar
+        one: Kategori
+        other: Kategorier
       spree/user:
         one: Användare
         other: Användare
@@ -410,27 +674,48 @@ sv:
         one: Variant
         other: Varianter
       spree/zone:
-        one: Zone
+        one: Zon
         other: Zoner
   errors:
     messages:
       already_confirmed: var redan bekräftad
-      not_found: hittas inte
+      forbidden_reporting_member: refererar till data som du inte har behörighet att läsa
+      fragment_present: får inte innehålla ett fragment
+      invalid_document_number_affix: 'får bara innehålla versaler, siffror, bindestreck och #'
+      invalid_system_key: får bara innehålla gemener, siffror och understreck
+      invalid_uri: måste vara en giltig URL
+      invalid_url: måste vara en giltig http- eller https-URL
+      locked_after_first_number: kan inte ändras när numreringen har påbörjats
+      locked_once_shipped: kan inte ändras när varor väl har skickats från den här platsen. Lägg till en ny plats för det nya landet i stället.
+      not_a_number: är inte ett tal
+      not_found: hittades inte
       not_locked: var inte låst
       not_saved:
-        one: '1 fel hindrade detta %{resource} från att sparas:'
-        other: "%{count} fel hindrade detta %{resource} från att sparas:"
+        one: '1 fel hindrade att %{resource} kunde sparas:'
+        other: "%{count} fel hindrade att %{resource} kunde sparas:"
+      origin_locked_once_shipped: kan inte ändras när varorna har skickats
+      relative_uri: måste vara en absolut URL
+      secured_uri: måste börja med https, eftersom auktoriseringskoder skickas dit
+      seeded_report_read_only: är en inbyggd rapport och kan inte ändras – spara en kopia i stället
+      unspecified_scheme: måste innehålla ett schema, till exempel https
   number:
+    currency:
+      format:
+        delimiter: " "
+        separator: ","
     percentage:
       format:
         precision: 1
   spree:
-    accept: Accept
+    accept: Godkänn
     accepted: Godkänd
     accepts_email_marketing: Accepterar e-postmarknadsföring
     account: Konto
     active: Aktiv
-    address: adress
+    activity_edit_window_passed: En kommentar kan bara redigeras under de första %{minutes} minuterna efter att den publicerades.
+    activity_not_deletable: Endast en kommentar kan tas bort, och bara av personen som skrev den.
+    activity_not_editable: Endast en kommentar kan redigeras, och bara av personen som skrev den.
+    address: Adress
     address1: Adress
     address2: Adress (forts.)
     adjustment: Justering
@@ -445,10 +730,14 @@ sv:
         expiry_notice: Den här länken för återställning av lösenord upphör snart att gälla. Om du inte begärde detta behöver du inte göra något.
         greeting: Hej %{name},
         ignore_notice: Om du inte begärde en återställning av lösenordet kan du ignorera det här e-postmeddelandet. Ditt lösenord ändras inte.
-        instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt %{store_name}-administratörskonto. Klicka på knappen nedan för att välja ett nytt lösenord.
+        instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt administratörskonto i %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
     all: Alla
     amount: Belopp
+    any: Valfri
+    api_key_channel_immutable: kan inte ändras efter att nyckeln har skapats; skapa en ny nyckel kopplad till den kanal du behöver och återkalla den här
+    api_key_channel_must_belong_to_store: måste tillhöra samma butik som nyckeln
+    api_key_channel_publishable_only: kan bara anges för publicerbara nycklar
     api_key_mailer:
       secret_key_created:
         action: Granska API-nycklar
@@ -463,108 +752,359 @@ sv:
         name_label: Namn
         scopes_label: Behörigheter
         subject: Ny Admin API-nyckel skapad i %{store_name}
-        warning: Om du inte känner igen den här nyckeln, återkalla den nu och kontrollera med personen som skapade den. Personens konto kan ha komprometterats.
-    api_key_no_current_key: Ingen API-nyckel autentiserade denna begäran
-    api_key_scopes_immutable: kan inte ändras efter att nyckeln har skapats; skapa en ny nyckel med de behörigheter du behöver och återkalla denna
-    approver: Attestant
-    authorized: Medgivna
-    availability: Tillgänglighet
-    backorderable: Möjligt att restnotera
+        warning: Om du inte känner igen den här nyckeln ska du återkalla den nu och kontrollera med personen som skapade den. Personens konto kan ha komprometterats.
+      server_side_key_created:
+        heading: Ny Store API-nyckel för serversidan i %{store_name}
+        message: '%{creator_name} skapade en ny Store API-nyckel för serversidan med namnet "%{key_name}" i %{store_name}.'
+        message_without_creator: En ny Store API-nyckel för serversidan med namnet "%{key_name}" skapades i %{store_name}.
+        subject: Ny Store API-nyckel för serversidan skapad i %{store_name}
+        warning: En nyckel för serversidan kan ange vilken kund-IP-adress som Store API tillämpar sin anropsgräns på, inklusive vid inloggningsförsök. Om du inte känner igen den här nyckeln ska du återkalla den nu och kontrollera med personen som skapade den. Personens konto kan ha komprometterats.
+      server_side_key_enabled:
+        changed_by_label: Ändrad av
+        heading: En API-nyckel i %{store_name} är nu inställd för serversidan
+        message: Store API-nyckeln med namnet "%{key_name}" i %{store_name} ställdes in för serversidan.
+        subject: Store API-nyckel inställd för serversidan i %{store_name}
+        warning: En nyckel för serversidan kan ange vilken kund-IP-adress som Store API tillämpar sin anropsgräns på, inklusive vid inloggningsförsök. Om du inte förväntade dig den här ändringen ska du stänga av det i inställningarna för API-nycklar och kontrollera vem som gjorde den.
+    api_key_no_current_key: Ingen API-nyckel autentiserade den här begäran
+    api_key_scopes_immutable: kan inte ändras efter att nyckeln har skapats; skapa en ny nyckel med de behörigheter du behöver och återkalla den här
+    apply_gift_card_on_completed_order_error: Du kan inte använda ett presentkort efter att ordern har lagts
+    approver: Godkänd av
+    authorized: Reserverad
+    availability: tillgänglighet
+    backorderable: Kan restnoteras
+    backordered: Restnoterad
+    balance_buying_gift_card_error: Ett presentkort kan inte betalas med ett presentkort eller butikskredit.
     bill_address: Faktureringsadress
     billing_address: Faktureringsadress
     calculator: Kalkylator
-    canceled: Avbrutna
-    canceler: Avbeställare
+    canceled: Annullerad
+    canceler: Annullerad av
     cannot_be_destroyed: Ordern kan inte tas bort.
-    capture: Fullgör betalning
+    capture: Debitera
+    capture_amount_not_positive: Debiteringsbeloppet måste vara större än noll.
+    capture_exceeds_amount_owed: Debiteringsbeloppet får inte överstiga återstående belopp på %{amount} för ordern.
+    capture_exceeds_payment_amount: Debiteringsbeloppet får inte överstiga betalningsbeloppet.
     cart: Varukorg
     cart_already_updated: Varukorgen har redan uppdaterats.
+    cart_completion_in_progress: Varukorgen håller på att slutföras. Försök igen om en stund.
     cart_line_item:
+      currency_unavailable: "%{li_name} är inte tillgänglig i %{currency}"
       delivery_unavailable: "%{li_name} kan inte levereras till den valda adressen"
       discontinued: "%{li_name} togs bort eftersom den har utgått"
+      invalid_price: Priset måste vara ett icke-negativt tal
+      not_available_in_market: "%{li_name} är inte tillgänglig i %{market}. Ta bort den för att fortsätta."
+      not_orderable: "%{li_name} kan inte beställas. Ta bort den för att fortsätta."
       out_of_stock: "%{li_name} togs bort eftersom den var slutsåld"
+      price_override_not_allowed: Priser kan inte ändras på en lagd order — använd avgifter eller rabatter i stället
+      pricing_unavailable: Priserna kunde inte bekräftas. Försök igen.
+      quantity_must_be_positive: Antalet måste vara minst 1. Använd DELETE för att ta bort artikeln.
+      quantity_rule_violated: "%{li_name} kan inte beställas i det antalet. Prova %{quantities}."
+      recipient_not_allowed: En mottagare kan bara anges för ett presentkort.
+      tax_unavailable: Skatten kunde inte beräknas. Försök igen.
+    catalogs:
+      no_price_list_to_import: Den här katalogen har ingen prislista att importera produkter från.
+      product_not_in_store: En av de produkterna tillhör en annan butik.
     categories: Kategorier
     category: Kategori
-    channel: Kanal
+    channel: Försäljningskanal
     channels: Försäljningskanaler
     checkout: Kassa
     checkout_requirements:
+      company_unavailable: Du kan inte längre handla åt det här företaget. Ta bort det eller välj ett annat företag.
+      custom_field_required: "%{label} är obligatoriskt"
+      delivery_method_required: Välj en leveransmetod för alla leveranser
       email_required: E-postadress krävs
+      gift_card_paid_with_balance: Ett presentkort kan inte betalas med ett presentkort eller butikskredit. Ta bort presentkortet eller butikskrediten från din varukorg.
+      line_item_custom_field_required: "%{label} är obligatoriskt för %{item}"
       line_items_required: Lägg till minst en artikel i din varukorg
+      order_minimum_not_met: Ordrar måste uppgå till minst %{minimum}. Lägg till %{shortfall} till för att gå till kassan.
+      payment_method_unavailable: "%{name} är inte längre tillgänglig för den här ordern. Välj en annan betalningsmetod"
       payment_required: Lägg till en betalningsmetod
+      po_number_required: Ett inköpsordernummer krävs för det här kontot
+      ship_address_outside_market: Den här ordern kan inte skickas till %{country}. Välj en annan leveransadress.
       ship_address_required: Leveransadress krävs
     city: Ort
+    collection_rule_types:
+      available_on:
+        description: Produkter publicerade under de senaste N dagarna
+        name: Nyligen publicerade
+      category:
+        description: Produkter i en kategori, valfritt inklusive dess underkategorier
+        name: Kategori
+      custom_field:
+        description: Produkter vars anpassade fält matchar ett värde
+        name: Anpassat fält
+      in_stock:
+        description: Produkter med en variant som kan säljas nu
+        name: I lager
+      price:
+        description: Produkter med en variant med pris över eller under ett belopp
+        name: Pris
+      product_type:
+        description: Produkter av en viss produkttyp
+        name: Produkttyp
+      sale:
+        description: Produkter som för närvarande har ett pris lägre än sitt jämförelsepris
+        name: På rea
+      seller:
+        description: Produkter som en säljare på marknadsplatsen erbjuder
+        name: Säljare
+      tag:
+        description: Produkter med en matchande tagg
+        name: Tagg
+      title:
+        description: Produkter vars namn matchar en text
+        name: Titel
     color_code: Färgkod
+    commission_rule_types:
+      category_rule:
+        description: Tillämpar den här satsen endast för produkter i de valda kategorierna och i alla deras underkategorier
+        name: Kategori
+      item_total_rule:
+        description: Tillämpar den här satsen endast på försäljningar inom ett värdeintervall
+        name: Försäljningsvärde
+      product_rule:
+        description: Tillämpar den här satsen endast för de valda produkterna
+        name: Produkt
+      seller_rule:
+        description: Tillämpar den här satsen endast när säljaren är en av de valda
+        name: Säljare
     company: Företag
+    company_invitations:
+      not_pending: Den här inbjudan är inte längre väntande och kan inte återkallas.
     compare_at_amount: Jämförelsebelopp
-    compare_at_price: Jämför till pris
-    complete: komplett
+    compare_at_price: Jämförelsepris
+    complete: slutförd
     confirm: Bekräfta
-    cost_price: Kostnadspris
-    count_on_hand: Tillgängligt
+    cost_price: Inköpspris
+    count_on_hand: Antal i lager
     country: Land
-    coupon_code: Värdekupongskod
-    coupon_code_already_applied: Kupongkoden har redan använts på denna order
-    coupon_code_applied: Kupongkoden registrerades på din order.
-    coupon_code_better_exists: Den föregående kupongkoden ger dig en bättre affär
-    coupon_code_expired: Kupongkoden har upphört att gälla
-    coupon_code_max_usage: Kupongkodens brukbarhet överskriden
-    coupon_code_not_eligible: Denna kupongkod är inte giltig för denna order
-    coupon_code_not_found: Kupongkoden du angav finns ej. Försök på nytt
-    coupon_code_unknown_error: Denna kupongkod kunde inte tillämpas i varukorgen vid denna tidpunkt.
+    coupon_code: Rabattkod
+    coupon_code_already_applied: Rabattkoden har redan använts på den här ordern
+    coupon_code_applied: Rabattkoden har lagts till på din order.
+    coupon_code_better_exists: Den tidigare använda rabattkoden ger ett bättre erbjudande
+    coupon_code_expired: Rabattkoden har gått ut
+    coupon_code_max_usage: Användningsgränsen för rabattkoden har överskridits
+    coupon_code_not_eligible: Den här rabattkoden är inte giltig för den här ordern
+    coupon_code_not_found: Rabattkoden du angav finns inte. Försök igen.
+    coupon_code_unavailable: Rabattkoden i din varukorg är inte längre tillgänglig.
+    coupon_code_unknown_error: Den här rabattkoden kunde inte användas i varukorgen just nu.
     coupon_code_used: Rabattkoden du angav har redan använts. Försök igen.
     created_at: Skapad
     credit_card: Kreditkort
     currency: Valuta
-    currency_not_supported_by_store: stöds inte av denna butik
+    currency_does_not_match_market: måste vara %{currency}, valutan för den valda marknaden
+    currency_not_supported_by_store: stöds inte av den här butiken
+    custom_field_definitions: Definitioner för anpassade fält
+    custom_fields: Anpassade fält
     customer: Kund
+    customer_errors:
+      anonymize_failed: Raderingen kunde inte slutföras och ingenting ändrades
     customers: Kunder
-    default: Förvald
-    default_stock_location_name: Butiksplats
+    data_request_errors:
+      address_changed: Kontots e-postadress ändrades efter att den här begäran gjordes
+      already_anonymized: Den här kundens personuppgifter har redan raderats
+      confirmation_invalid: Den här bekräftelselänken har gått ut eller är inte längre giltig
+      download_unavailable: Den här nedladdningslänken har gått ut eller är inte längre giltig
+      not_pending: Den här begäran har redan behandlats
+    default: Standard
+    default_stock_location_name: Butikslager
     default_wishlist_name: Önskelista
-    delivery: Leverera
+    deliveries:
+      errors:
+        delivered: Den här försändelsen har redan kommit fram — returfristen räknas från ankomsten, så den kan inte tas bort
+        has_label: Den här leveransen skapades av en fraktetikett — återbetala etiketten i stället för att ta bort leveransen
+    delivery: Leverans
+    delivery_method_rule_types:
+      channel_rule:
+        description: Erbjuder leveransmetoden endast i de valda kanalerna
+        name: Kanal
+      company_rule:
+        description: Erbjuder leveransmetoden endast för ordrar som lagts för ett företag, eller endast för ordrar som inte gjort det
+        name: Företag
+      excluded_products_rule:
+        description: Blockerar leveransmetoden för paket som innehåller de valda produkterna
+        name: Undantagna produkter
+      item_total_rule:
+        description: Begränsar leveransmetoden till varukorgar inom ett intervall för artikelsumman
+        name: Artikelsumma
+      volume_rule:
+        description: Begränsar leveransmetoden till leveranser inom ett volymintervall, i kubikmeter
+        name: Volym
+      weight_rule:
+        description: Begränsar leveransmetoden till paket inom ett viktintervall
+        name: Vikt
+    delivery_rates:
+      quoted_after_review: Offereras efter granskning
     depth: Djup
     description: Beskrivning
     destination: Destination
-    destroy: Förstöra
+    destroy: Ta bort
     details: Detaljer
     digital:
       digital_delivery: Digital leverans
     digital_assets: Digitala tillgångar
-    discontinued: Avbruten
-    discontinued_variants_present: Vissa rader i den här beställningen har produkter som inte längre är tillgängliga.
+    digital_assets_attachment_must_be_private: Ladda upp filen till privat lagring innan du bifogar den
+    digital_assets_content_type_list_invalid: 'Inte en innehållstyp: %{types}. Använd formen typ/undertyp, till exempel application/pdf'
+    digital_assets_content_type_not_accepted: Filer av typen %{content_type} accepteras inte på den här marknadsplatsen
+    digital_assets_provider_takes_no_file: Den här filen levereras via marknadsplatsens eget system, så det går inte att ladda upp en ersättningsfil
+    digital_assets_sellers_disabled: Den här marknadsplatsen tillåter inte säljare att lägga till eller ändra digitala filer
+    digital_assets_upload_not_found: Den uppladdade filen kunde inte hittas. Ladda upp den igen
+    discontinued: Utgången
+    discontinued_variants_present: Vissa orderrader i den här ordern har produkter som inte längre är tillgängliga.
     display_delivery_range: Leverans inom %{delivery_range} arbetsdagar
     draft: Utkast
     eligibility_errors:
       messages:
-        item_total_less_than: Denna kupongkod kan inte tillämpas på ordrar med färre än %{amount}.
-        item_total_less_than_or_equal: Denna kupongkod kan inte tillämpas på ordrar med färre än eller lika med %{amount}.
-        item_total_more_than: Denna kupongkod kan inte tillämpas på ordrar högre än %{amount}.
-        item_total_more_than_or_equal: Denna kupongkod kan inte tillämpas på ordrar högre eller lika med %{amount}.
-        limit_once_per_user: Denna kupongkod kan bara användas en gång per användare.
-        missing_product: Denna kupongkod kan inte tillämpas eftersom du inte har alla nödvändiga produkter i din varukorg.
-        missing_taxon: Du måste lägga till en produkt från alla nödvändiga klass innan du använder denna kupongkod.
-        no_applicable_products: Du måste lägga till en gällande produkt innan tillämpa denna kupongkod.
+        item_total_less_than: Den här rabattkoden kan inte användas på ordrar under %{amount}.
+        item_total_less_than_or_equal: Den här rabattkoden kan inte användas på ordrar på %{amount} eller lägre.
+        item_total_more_than: Den här rabattkoden kan inte användas på ordrar över %{amount}.
+        item_total_more_than_or_equal: Den här rabattkoden kan inte användas på ordrar på %{amount} eller högre.
+        limit_once_per_user: Den här rabattkoden kan bara användas en gång per användare.
+        missing_collection: Du måste lägga till en produkt från alla gällande samlingar innan du använder den här rabattkoden.
+        missing_product: Den här rabattkoden kan inte användas eftersom du inte har alla nödvändiga produkter i din varukorg.
+        missing_tag: Du måste lägga till en produkt med varje gällande tagg innan du använder den här rabattkoden.
+        missing_taxon: Du måste lägga till en produkt från alla gällande kategorier innan du använder den här rabattkoden.
+        no_applicable_products: Du måste lägga till en gällande produkt innan du använder den här rabattkoden.
         no_matching_channel: Den här rabattkoden är inte giltig för den här försäljningskanalen.
+        no_matching_collections: Du måste lägga till en produkt från en gällande samling innan du använder den här rabattkoden.
         no_matching_market: Den här rabattkoden är inte giltig på din marknad.
-        no_matching_taxons: Du måste lägga till en produkt från en gällande klass innan du applicerar denna kupongkod.
-        no_user_or_email_specified: Du måste logga in eller lämna din e-post innan tillämpa denna kupongkod.
-        no_user_specified: Du måste logga in innan du applicerar denna kupongkod.
-        not_first_order: Denna kupongkod kan endast tillämpas på din första order.
-        only_excluded_products: Den här kupongkoden gäller inte för produkterna i din varukorg.
-        wrong_country: Denna rabattkod är inte giltig i ditt land
-    email: Epost
+        no_matching_tags: Du måste lägga till en produkt med en gällande tagg innan du använder den här rabattkoden.
+        no_matching_taxons: Du måste lägga till en produkt från en gällande kategori innan du använder den här rabattkoden.
+        no_user_or_email_specified: Du måste logga in eller ange din e-postadress innan du använder den här rabattkoden.
+        no_user_specified: Du måste logga in innan du använder den här rabattkoden.
+        not_first_order: Den här rabattkoden kan bara användas på din första order.
+        only_excluded_products: Den här rabattkoden gäller inte för produkterna i din varukorg.
+        wrong_country: Den här rabattkoden är inte giltig i ditt land
+        wrong_currency: Den här rabattkoden är inte giltig för ordrar i den här valutan.
+    email: E-post
+    email_templates:
+      another_admin: en annan administratör
+      no_sample_record: Det finns ännu ingen post av typen %{record} i den här butiken att förhandsgranska det här e-postmeddelandet med.
+      sample_needs_permission: Förhandsgranskning av det här e-postmeddelandet visar uppgifter från din butik, vilket kräver behörigheten %{permissions}.
+      stale_draft: "%{name} sparade det här utkastet efter att du öppnade det. Ladda om sidan för att se ändringarna innan du sparar dina egna."
+      test_email_needs_admin: Ett testmeddelande skickas till den inloggade administratören, så en administratör måste vara inloggad.
+      test_email_subject: "[Test] %{subject}"
     error: fel
-    error_user_destroy_with_orders: Användare som är associerade med beställningar kan inte förstöras
+    error_user_destroy_with_orders: Användare som är kopplade till ordrar kan inte tas bort
     error_user_does_not_have_any_store_credits: Användaren har inga tillgängliga butikskrediter
     errors:
       messages:
+        already_a_member: finns redan
+        cannot_delete_channel_with_active_api_keys: Kanalen kan inte tas bort medan aktiva API-nycklar är kopplade till den. Återkalla de nycklarna först.
         cannot_delete_default_channel: Standardkanalen kan inte tas bort. Gör en annan kanal till standard först.
+        cannot_delete_default_package_type: Standardpaketet kan inte tas bort. Gör ett annat paket till standard först.
+        cannot_delete_default_tax_category: Standardskattekategorin kan inte tas bort. Gör en annan skattekategori till standard först.
+        cart_currency_mismatch: varukorgar i olika valutor kan inte slås ihop
         channel_store_mismatch: måste tillhöra samma butik
+        commission_rate_needs_an_amount: kräver ett fast avgiftsbelopp i minst en valuta
+        coupon_code_frozen_after_completion: rabattkoder kan inte ändras på en slutförd order — lägg till en manuell rabatt i stället
+        custom_field_after_max: måste vara %{bound} eller tidigare
+        custom_field_before_min: måste vara %{bound} eller senare
+        custom_field_blank: får inte vara tomt
+        custom_field_choice_not_offered: innehåller %{value}, som inte är ett av valalternativen för det här fältet
+        custom_field_definition_mismatch: måste stämma överens med definitionen för det anpassade fältet
+        custom_field_greater_than_max: måste vara mindre än eller lika med %{bound}
+        custom_field_invalid_date: måste vara ett datum i formatet YYYY-MM-DD
+        custom_field_invalid_date_time: måste vara ett datum och en tid i ISO 8601-format
+        custom_field_less_than_min: måste vara större än eller lika med %{bound}
+        custom_field_named_twice: angavs mer än en gång i den här begäran
+        custom_field_not_storefront_writable: är inte ett anpassat fält som du kan fylla i
+        custom_field_not_taken_by_product: är inte ett fält som gäller för %{item}
+        custom_field_not_translatable: "%{label} kan inte översättas: endast fält för kort text, lång text och formaterad text kan översättas"
+        custom_field_regex_mismatch: matchar inte det format som krävs
+        custom_field_resource_not_storefront_writable: är endast tillgängligt för fält på ordrar, kunder och orderrader
+        custom_field_single_choice_only: tillåter bara ett val
+        custom_field_sortable_single_choice_only: stöds inte för ett valfält som tillåter flera värden
+        custom_field_too_long: är för långt (högst %{bound} tecken)
+        custom_field_too_short: är för kort (minst %{bound} tecken)
+        custom_field_type_cannot_change: kan inte ändras när definitionen för det anpassade fältet väl har skapats — skapa en ny definition i stället
+        custom_field_type_not_storefront_writable: är inte tillgängligt för JSON-fält och fält med formaterad text
+        custom_field_validation_choices_invalid: måste vara en lista med valalternativ, vart och ett med ett värde och en etikett
+        custom_field_validation_choices_not_unique: får inte upprepa ett valvärde
+        custom_field_validation_choices_required: måste innehålla minst ett valalternativ
+        custom_field_validation_invalid_bound: "%{rule} är inte en giltig gräns för den här fälttypen"
+        custom_field_validation_invalid_regex: regex måste vara ett giltigt mönster på högst 255 tecken, utan bakåtreferenser
+        custom_field_validation_min_above_max: min får inte vara större än max
+        custom_field_validation_multiple_in_use: multiple kan inte stängas av medan värden innehåller flera val
+        custom_field_validation_not_a_boolean: "%{rule} måste vara true eller false"
+        custom_field_validation_unknown_rule: "%{rules} gäller inte för den här fälttypen"
+        custom_field_validations_not_an_object: måste vara ett objekt med regler
+        custom_field_writable_requires_visible: kräver att fältet är synligt i webbutiken
+        custom_field_wrong_shape: är inte ett värde som det här fältet accepterar
+        delivery_zone_not_in_origin_group: måste tillhöra leveransmetodens ursprungsgrupp
+        delivery_zone_not_in_profile: måste tillhöra leveransmetodens leveransprofil
+        delivery_zone_postal_definition_required: postnummerregeln kräver ett prefix eller ett från/till-intervall
+        delivery_zone_prefix_and_range_exclusive: kan inte kombineras med ett från/till-intervall
+        delivery_zone_range_inverted: måste vara större än eller lika med postal_code_from
+        delivery_zone_range_not_supported: postnummerintervall stöds inte för det här landet — använd prefix
+        discount_has_no_effect: rabatten skulle inte ha någon effekt på den här ordern
+        discount_value_must_be_positive: rabattvärdet måste vara ett positivt tal
+        discount_value_type_invalid: value_type måste vara flat eller percent
+        duplicate_variant: kan inte innehålla samma variant två gånger
+        exactly_one_adjustable: måste kopplas till exakt ett justerbart objekt
+        exactly_one_of_cart_or_order: måste tillhöra exakt en varukorg eller order
+        exactly_one_of_line_item_or_fulfillment: måste debiteras på exakt en orderrad eller leverans
+        flat_fee_cannot_charge_delivery: är inte tillgängligt för en fast avgift, som redan debiterar försäljningen som leveransen tillhör — lägg till en separat sats för att debitera leverans
+        gift_card_not_discountable: ett presentkort säljs till sitt nominella värde och kan inte rabatteras
+        integration_connection_failed: kunde inte ansluta med de sparade autentiseringsuppgifterna
+        integration_type_not_registered: är inte en registrerad integration
+        invalid_collection_rule: är inte en registrerad samlingsregel
+        invalid_commission_rule: är inte en typ av provisionsregel som den här butiken har
+        invalid_commission_rule_type: "%{type} är inte en typ av provisionsregel som den här butiken har"
+        invalid_delivery_method_rule: är inte en registrerad leveransmetodsregel
+        invalid_json: 'måste vara giltig JSON: %{detail}'
         invalid_order_routing_rule: är inte en registrerad orderdirigeringsregel
         invalid_order_routing_strategy: är inte en registrerad orderdirigeringsstrategi
+        invalid_payment_method_rule: är inte en registrerad betalningsmetodsregel
+        invalid_refund_method: måste vara något av original_payment, store_credit
+        invalid_seller_requirement: är inte ett registrerat säljarkrav
+        invalid_status: Ogiltig status
+        invalid_storefront_access: är inte en giltig åtkomstnivå för webbutiken
+        items_not_a_list: items måste vara en lista med objekt
+        min_total_above_max: Lägsta ordersumma för %{currency} är högre än högsta ordersumma
+        missing_row_type: 'krävs (förväntade något av: %{types})'
+        money_preference_too_many_decimals: har fler än %{count} decimaler för %{currency}
+        must_be_greater_than_min_amount: måste vara större än eller lika med minimibeloppet
+        negative_total: Ordersumman för %{currency} kan inte vara negativ
+        no_pickup_point_provider: den här leveransmetoden har ingen leverantör av utlämningsställen konfigurerad
+        not_cancellable: kan inte annulleras när varorna väl har skickats
+        oidc_account_not_provisioned: Det här kontot har inte behörighet till den här butiken. Be en administratör om en inbjudan.
+        oidc_authentication_failed: Vi kunde inte logga in dig med den här leverantören. Försök igen.
+        oidc_missing_code: Identitetsleverantören returnerade ingen auktoriseringskod.
+        oidc_requires_redirect: Den här leverantören kräver inloggning via sin egen inloggningssida.
+        option_latin_name_required: behövs med latinska bokstäver eftersom %{label} inte innehåller några
+        option_name_required: anger %{label}, som behöver ett namn med latinska bokstäver. Lägg till det i produktformuläret först, där ett namn kan anges
+        option_name_too_long: anger %{label}, som är längre än %{count} tecken
+        payout_provider_unavailable: "%{provider} kan inte betala ut till säljare i den här butiken ännu. Kontrollera kraven, till exempel att ha exakt en aktiv betalningsmetod från den leverantören"
+        pickup_point_not_found: utlämningsstället kunde inte hittas hos den här leverantören
+        product_in_review: En produkt som väntar på granskning godkänns eller avslås, och flyttas inte till en annan status
+        product_not_in_store: måste alla tillhöra den här butiken
+        product_type_custom_field_definition_not_applicable: "%{key} är inte ett anpassat produktfält eller ett orderradsfält som kunder fyller i"
+        product_type_unknown_custom_field_definition: 'anger en okänd definition för anpassat fält: %{id}'
+        profile_does_not_accept_provider: Leveranser via %{provider} kan inte läggas till i profilen %{profile}
+        promotion_discount_not_editable: kampanjrabatter hanteras genom omräkning och kan inte redigeras
+        rate_provider_requires_shipping: "%{provider} beräknar fraktpriser för försändelser, så den här metoden måste leverera till en adress"
+        rate_provider_unavailable: är inte tillgänglig för den här butiken — anslut dess integration först
+        received_during_fulfillment: ändrades medan det här bytet expedierades. Ladda om och försök igen.
+        refund_amount_requires_shared_payment: kan bara anges när betalningen delas i en uppdelad kassa
+        same_as_inviter: kan inte vara samma person som den som bjuder in
+        seller_delivery_method_not_shareable: endast marknadsplatsens egna leveransmetoder kan delas med säljare
+        seller_delivery_method_provider: en säljares leveransmetod sätter sina egna priser och expedieras manuellt — transportörskonton tillhör marknadsplatsen
+        seller_requirement_store_mismatch: måste tillhöra samma butik som säljaren
+        stock_level_immutable: kan inte ändras efter att reservationen har gjorts — släpp reservationen och gör om den
         store_association_can_not_be_changed: Butikskopplingen kan inte ändras
-        store_is_already_set: Butiken är redan inställd
+        store_is_already_set: Butiken är redan angiven
+        too_many_new_options: lägger till %{count} nya tillval; en sparning kan lägga till högst %{max}
+        unknown_calculator_type: "%{type} är inte en kalkylator som erbjuds här"
+        unknown_custom_field_type: 'är inte en känd typ av anpassat fält (förväntade något av: %{types})'
+        unknown_option_type: anger %{name}, som inte är en av marknadsplatsens tillvalstyper. Marknadsplatsen hanterar sina tillvalstyper
+        unknown_option_value: anger %{value}, som inte är ett av värdena för %{option_type}. Marknadsplatsen hanterar sina tillvalsvärden
+        unknown_row_type: "%{type} är inte en giltig typ av %{family} här (förväntade något av: %{types})"
+        unknown_scopes: 'innehåller okända behörigheter: %{scopes}'
+        unregistered_actor: är inte en registrerad aktörsklass
+        variant_product_mismatch: måste tillhöra samma produkt som varianten
+    exchange_fee_label: Byte %{number}
     expired: Utgången
     export_mailer:
       export_done:
@@ -574,33 +1114,79 @@ sv:
     field: Fält
     first_name: Förnamn
     flat_percent: Fast procentsats
-    flat_rate_per_order: Fast pris (per order)
-    flexible_rate: Flexibelt sats
+    flat_rate_per_order: Fast pris
+    flexible_rate: Flexibelt pris
     free: Gratis
+    fulfillments:
+      errors:
+        backordered_units: Den här leveransen innehåller restnoterade enheter och kan inte lämnas över ännu
+        cannot_cancel: Den här leveransen kan inte annulleras i sin nuvarande status
+        cannot_fulfill: Den här leveransen kan inte expedieras i sin nuvarande status
+        cannot_mark_delivered: Endast en expedierad leverans kan markeras som levererad
+        cannot_purchase_label: Fraktetiketter kan bara köpas innan leveransen skickas
+        insufficient_quantity: Begärt antal (%{requested}) för artikeln %{item} överstiger dess olevererade antal (%{available})
+        insufficient_stock_on_hand: Den här leveransen kräver %{requested} av %{item}, men bara %{on_hand} finns i lager på den här lagerplatsen — korrigera lagersaldot eller tvinga leveransen
+        invalid_cost: cost måste vara ett icke-negativt tal
+        invalid_quantity: Antalet för artikeln %{item} måste vara ett positivt heltal
+        invalid_status: status måste vara 'shipped' när det anges
+        label_purchase_failed: Fraktetiketten kunde inte köpas — kontrollera anslutningen till transportören och försök igen
+        no_items_to_fulfill: Ordern har inga olevererade artiklar
+        not_in_fulfillment: Begärt antal (%{requested}) för artikeln %{item} överstiger det antal (%{available}) som ingår i den här leveransen
+        order_canceled: Leveranser kan inte skapas för en annullerad order
+        order_draft: Orderutkast kan inte expedieras — slutför ordern först
+        order_not_completed: Leveranser kan bara skapas manuellt för slutförda ordrar
+        order_not_paid: Den här ordern är inte betald ännu
+        unknown_tracking_status: "%{status} är inte en känd spårningsstatus"
     gateway: Gateway
     gateway_error: Gateway-fel
     gift_card: Presentkort
+    gift_card_already_canceled: Presentkortet har redan annullerats.
     gift_card_already_redeemed: Presentkortet har redan lösts in.
     gift_card_applied: Presentkortet har lagts till på din order!
+    gift_card_canceled: Presentkortet har annullerats.
     gift_card_customer_not_logged_in: Presentkort kan inte användas som gästanvändare.
     gift_card_expired: Presentkortet har gått ut.
+    gift_card_held_by_another_order: Presentkortet används av en annan order som fortfarande håller på att läggas. Försök igen om några minuter.
     gift_card_mismatched_currency: Presentkortet kan inte användas med den aktuella valutan.
     gift_card_mismatched_customer: Detta presentkort är kopplat till en annan användare.
+    gift_card_no_amount_remaining: Det finns inget återstående belopp på presentkortet.
+    gift_card_not_applied: Presentkortet kunde inte användas.
     gift_card_not_found: Presentkortet hittades inte.
+    gift_card_paid_by_previous_customer: Den tidigare kundens presentkort har redan använts på den här ordern. Återbetala eller makulera den betalningen innan du byter kund.
     gift_card_removed: Presentkortet har tagits bort från din order
     gift_card_using_store_credit_error: Du kan inte använda presentkortet efter att du har använt butikskrediten.
+    guest_checkout_not_allowed: Du måste vara inloggad för att slutföra köpet.
     height: Höjd
     i18n:
       this_file_language: Svenska (SE)
-    idempotency_key_reused: Denna Idempotency-Key har redan använts med andra begäranparametrar.
+    idempotency_key_in_progress: En begäran med den här Idempotency-Key behandlas fortfarande. Försök igen när den är klar.
+    idempotency_key_reused: Den här Idempotency-Key har redan använts med andra parametrar för begäran.
     image: Bild
     import: Importera
-    in_stock: På lager
+    import_has_no_failed_rows: Den här importen har inga misslyckade rader att försöka igen med.
+    import_header_too_long: har en rubrikrad som är längre än %{size}. Korta ner kolumnnamnen och ladda upp filen igen.
+    import_invalid_number: "%{column} måste vara ett tal som 16.50, fick %{value}."
+    import_mailer:
+      greeting: Hej %{user_name},
+      import_done:
+        failed_message: 'Antal rader som inte kunde importeras: %{failed_count} — granska och försök igen i importrapporten.'
+        message: 'Din import är klar. Antal importerade rader: %{completed_count}.'
+        subject: Din import %{import_number} har bearbetats klart
+        view_results: Visa importrapport
+    import_mapping_not_completed: Kolumnmappningen för importen är inte klar ännu.
+    import_not_mapping: Den här importen befinner sig inte i mappningsfasen.
+    import_not_processing: Den här importen bearbetas inte.
+    in_stock: I lager
     inactive: Inaktiv
     incomplete: Ofullständig
-    insufficient_stock_lines_present: Vissa poster i denna order har otillräcklig mängd.
+    insufficient_stock_for_reservation: "%{item} har bara %{available} i lager"
+    insufficient_stock_lines_present: Vissa orderrader i den här ordern har otillräckligt antal.
     internal_note: Intern anteckning
-    inventory: Inventarie
+    invalid_password: Ogiltigt lösenord.
+    inventory: Lager
+    invitation_already_accepted: Den här inbjudan har redan accepterats.
+    invitation_expired: Den här inbjudan har gått ut. Bjud in personen igen för att skicka en ny.
+    invitation_invitee_missing: Den här inbjudan saknar en inbjuden person.
     invitation_mailer:
       greeting: Hej %{user_name},
       invitation_accepted:
@@ -608,11 +1194,84 @@ sv:
         subject: "%{invitee_name} har accepterat din inbjudan att gå med i %{resource_name}"
       invitation_email:
         body: "%{inviter_name} har bjudit in dig att gå med i %{resource_name}"
-        link_description: 'För att acceptera denna inbjudan, klicka på länken nedan:'
+        link_description: 'Klicka på länken nedan för att acceptera den här inbjudan:'
         subject: Inbjudan att gå med i %{resource_name}
+    invitation_not_acceptable: Inbjudan hittades inte, har gått ut eller har redan accepterats.
+    invitation_revoked: Den här inbjudan har återkallats. Bjud in personen igen för att skicka en ny.
+    invitation_role_resource_mismatch: måste tillhöra samma butik eller säljare som inbjudan
+    invitation_seller_rejected: Den här säljaren har avvisats, så ingen kan gå med i dess team.
+    invoice_requests:
+      errors:
+        already_invoiced: Den här ordern har redan en faktura.
+        not_placed: En faktura kan bara begäras för en lagd order.
+        window_closed: Tidsfristen för att begära en faktura för den här ordern har löpt ut.
+    invoices:
+      errors:
+        already_issued: Den här ordern har redan det här dokumentet. Utfärda en kreditnota för att korrigera det.
+        amount_invalid: Beloppet måste vara större än noll och högst det belopp som orderns kreditnotor ännu inte har krediterat.
+        business_entity_incomplete: "%{name} behöver %{details} innan det här dokumentet kan utfärdas. Lägg till uppgifterna under Inställningar → Företagsenheter."
+        cannot_be_resent: Den här fakturan har ingen mottagare, eller så har butiken stängt av e-post till mottagaren.
+        kind_invalid: Dokumentet måste vara en faktura, ett kvitto eller en kreditnota.
+        no_business_entity: Lägg till ditt företags uppgifter under Inställningar → Företagsenheter innan du utfärdar fakturor.
+        no_consumer_document: Den här företagsenheten utfärdar inget dokument till konsumenter. Välj ett för att utfärda det ändå.
+        nothing_left_to_credit: Orderns kreditnotor täcker redan hela ordersumman.
+        nothing_to_correct: Den här ordern har ingen faktura eller något kvitto som en kreditnota kan korrigera.
+        order_not_placed: Endast en lagd order kan ha fakturor, kvitton eller kreditnotor.
+        refund_already_credited: Orderns dokument debiterar redan inte mer än vad köparen har betalat, så den här återbetalningen kräver ingen kreditnota.
+        seller_invoices_order: Säljaren fakturerar den här ordern, så fakturorna laddas upp av säljaren.
+        store_invoices_order: Marknadsplatsen fakturerar den här ordern, så fakturorna laddas upp av marknadsplatsen.
+        unsupported_characters: 'Fakturans teckensnitt kan inte skriva ut följande tecken: %{characters}. Ange ett teckensnitt som stöder dem i fakturarenderaren, eller ladda upp fakturan.'
+      missing_details:
+        address: en adress
+        tax_identifier: ett skatteregistreringsnummer
+      pdf:
+        buyer: Köpare
+        correction_of: Korrigering av %{number}
+        corrects: Korrigerar
+        delivery: Leverans
+        description: Beskrivning
+        issued_on: Utfärdandedatum
+        kinds:
+          credit_note: Kreditnota
+          invoice: Faktura
+          receipt: Kvitto
+        net: Netto
+        order: Order
+        other_adjustments: Övriga justeringar
+        quantity: Antal
+        reasons:
+          customer_exempt: Köparen är skattebefriad.
+          export: Export av varor, momsbefriad.
+          gift_card: Presentkort beskattas inte vid försäljning. Skatt tas ut på det de används till.
+          intra_community_supply: Gemenskapsintern leverans av varor, momsbefriad.
+          not_subject_to_tax: Inte föremål för skatt.
+          product_exempt: Skattebefriad.
+          reverse_charge: 'Omvänd skattskyldighet: köparen redovisar momsen.'
+        reasons_eu:
+          customer_exempt: Köparen är momsbefriad.
+          export: Momsbefriad export av varor utanför EU (artikel 146 i direktiv 2006/112/EG).
+          gift_card: Flerfunktionsvoucher, inte föremål för moms vid försäljning (artikel 30b i direktiv 2006/112/EG). Moms tas ut på det den används till.
+          intra_community_supply: Momsbefriad gemenskapsintern leverans av varor (artikel 138 i direktiv 2006/112/EG).
+          not_subject_to_tax: Inte föremål för moms.
+          product_exempt: Momsbefriad.
+          reverse_charge: 'Omvänd skattskyldighet: köparen redovisar momsen (artikel 196 i direktiv 2006/112/EG).'
+        registration_number: Registreringsnummer
+        seller: Säljare
+        supplied_on: Leveransdatum
+        tax: Skatt
+        tax_id: Skatteregistreringsnummer
+        tax_id_kinds:
+          au_abn: ABN
+          ch_vat: Momsnummer
+          eu_vat: Momsregistreringsnummer
+          gb_vat: Momsregistreringsnummer
+          us_ein: EIN
+        tax_rate: Skattesats
+        total: Totalt
+        unit_price: Enhetspris
     iso: ISO Alpha-2
     item: Artikel
-    items_cannot_be_shipped: Vi kan inte skicka till den angivna adressen. Var vänlig välj en annan adress.
+    items_cannot_be_shipped: Vi kan inte beräkna fraktpriser för de valda artiklarna.
     key: Nyckel
     kind: Typ
     label: Etikett
@@ -621,53 +1280,200 @@ sv:
     line_items: Orderrader
     link: Länk
     locale: Språk
-    locale_not_supported_by_store: stöds inte av denna butik
+    locale_not_supported_by_market: erbjuds inte av den valda marknaden
+    locale_not_supported_by_store: stöds inte av den här butiken
+    locales_not_listed: 'innehåller språk som Spree inte stöder: %{codes}'
+    maintenance_tasks_turned_off: Underhållsuppgifter är avstängda för den här installationen. Kör uppgraderingsstegen från kommandoraden med `spree upgrade` (eller `bin/rake spree:upgrade`).
     manual: Manuell
     market: Marknad
-    me_no_current_user: Ingen administratör autentiserade denna begäran
+    me_no_current_user: Ingen administratör autentiserade den här begäran
     media: Media
     meta_description: Metabeskrivning
     meta_keywords: Metanyckelord
-    meta_title: Rubrik
+    meta_title: Metatitel
     metadata: Metadata
-    min_quantity: Minantal
+    min_quantity: Minsta antal
     month: Månad
     name: Namn
     new_variant: Ny variant
     no_cc_type: Ej tillämpligt
+    no_maximum: Ingen maxgräns
     no_payment_found: Ingen betalning hittades
+    no_refundable_payments: Det finns ingen betalning kvar på den här ordern att återbetala.
     none: Ingen
+    not_received: Den här returen kan inte återbetalas förrän artiklarna har markerats som mottagna.
+    nothing_to_refund: Det finns inget kvar att återbetala på den här returen.
     number: Nummer
-    on_hand: Tillgängligt
-    only_active_products_can_be_added_to_cart: Produkter som är utkast eller arkiverade kan inte läggas i varukorgen, markera produkten som aktiv först.
+    on_hand: I lager
+    only_active_products_can_be_added_to_cart: Produkter som är utkast eller arkiverade kan inte läggas i varukorgen. Markera produkten som aktiv först.
     open: Öppen
-    option_name: Alternativnamn
+    option_name: Tillvalsnamn
     option_type: Tillvalstyp
     option_value: Tillvalsvärde
     options: Tillval
     or: eller
     order: Order
-    order_canceled: Ordern annullerad
+    order_canceled: Order annullerad
+    order_cannot_be_deleted: Slutförda ordrar och ordrar med genomförda betalningar kan inte tas bort
+    order_change_actions_malformed: Varje åtgärd måste vara ett objekt med fältet kind.
+    order_change_empty: Lägg till minst en ändring innan du skickar in den.
+    order_change_in_progress: En annan ändring av den här ordern pågår redan. Bekräfta eller avbryt den först.
+    order_change_line_item_gone: En orderrad som den här ändringen redigerar finns inte längre på ordern. Avbryt ändringen och gör om den.
+    order_change_not_open: Den här ändringen har redan bekräftats eller avbrutits.
+    order_change_not_pending: Den här ändringen har redan skickats in och kan inte längre redigeras.
+    order_change_not_requested: Endast en inskickad ändring kan bekräftas.
+    order_change_order_canceled: En annullerad order kan inte ändras.
+    order_change_order_not_placed: Endast en lagd order kan ändras på det här sättet. Redigera ett orderutkast direkt.
+    order_change_requires_post_sale_record: görs via returer, byten och reklamationer, som först kontrollerar vad som kommit tillbaka och vilket belopp som gäller
+    order_change_update_discount_empty: Ge rabatten en ny etikett eller ett nytt belopp.
+    order_item_quantity_must_be_positive: Antalet måste vara minst 1 (artikel %{position})
+    order_line_items_required: Lägg till minst en artikel i ordern
+    order_payment_already_covered: Orderns övriga betalningar täcker redan det återstående beloppet, så den här betalningen debiterades inte.
+    order_payments_short: Orderns betalningar saknar %{amount} för att täcka beloppet i kassan.
     order_routing:
       strategies:
         legacy: Äldre
         rules: Regler (ordnade)
+    order_routing_rule_types:
+      default_location:
+        description: Föredra den lagerplats som är markerad som standard
+        name: Standardlagerplats
+      minimize_splits:
+        description: Föredra den lagerplats som kan expediera flest artiklar på egen hand för att undvika delade leveranser
+        name: Minimera uppdelningar
+      preferred_location:
+        description: Expediera från den lagerplats som är kopplad till ordern, när en sådan är angiven
+        name: Föredragen lagerplats
     order_summary: Ordersammanfattning
     orders: Ordrar
-    out_of_stock: Ej i lager
+    out_of_stock: Slut i lager
+    package_types:
+      default_name: Fraktkartong
     password: Lösenord
+    password_required_to_create_account: Lösenord krävs för att skapa ditt konto.
     path: Sökväg
     payment: Betalning
     payment_method: Betalningsmetod
-    payment_method_not_supported: Den betalningsmetoden stöds inte. Vänligen välj en annan.
+    payment_method_cannot_charge_saved_source: Den här betalningsmetoden kan inte debitera ett sparat kort. Kunden betalar med den i kassan.
+    payment_method_cannot_charge_unattended: Den här betalningsmetoden kan inte debitera en sparad betalningskälla utan att köparen är närvarande.
+    payment_method_not_supported: Den betalningsmetoden stöds inte. Välj en annan.
+    payment_method_rule_types:
+      channel_rule:
+        description: Erbjuder betalningsmetoden endast i de valda kanalerna
+        name: Kanal
+      company_rule:
+        description: Erbjuder betalningsmetoden endast för ordrar som läggs för ett företag, eller för de valda företagen och deras divisioner
+        name: Företag
+      customer_group_rule:
+        description: Erbjuder betalningsmetoden endast till kunder i de valda grupperna
+        name: Kundgrupp
+      market_rule:
+        description: Erbjuder betalningsmetoden endast på de valda marknaderna
+        name: Marknad
+      order_total_rule:
+        description: Begränsar betalningsmetoden till ordrar inom ett beloppsintervall som anges per valuta
+        name: Ordersumma
     payment_methods: Betalningsmetoder
-    payment_processing_failed: Betalningen kunde inte behandlas, var god kolla att uppgifterna som du skrev in är korrekta
+    payment_not_authorizable: Endast en betalning på ett sparat kort som aldrig har reserverats kan reserveras.
+    payment_processing_failed: Betalningen kunde inte behandlas. Kontrollera uppgifterna du angav.
+    payment_requested_awaiting_provider: Betalningsleverantören har inte svarat ännu. Försök igen när svar har inkommit.
+    payment_return_pending: Vi kunde inte lägga din order. Vi återbetalar din betalning, men den har inte återförts ännu, så kontakta oss innan du betalar igen.
+    payment_returned: Vi kunde inte lägga din order, så din betalning återbetalas. Kontrollera din varukorg och betala igen.
     payment_source: Betalningskälla
-    pending: Avvaktande
+    pending: Väntande
     percent: Procent
     percent_per_item: Procent per artikel
+    permissions_catalog:
+      groups:
+        access: Åtkomst
+        analytics: Analys
+        catalog: Katalog
+        customers: Kunder
+        loyalty: Lojalitet
+        marketing: Marknadsföring
+        orders: Ordrar
+        seller: Säljare
+        sellers: Säljare
+        settings: Inställningar
+      kinds:
+        read: Visa
+        write: Hantera
+      resources:
+        api_keys:
+          description: Skapa och återkalla autentiseringsuppgifter för API
+          label: API-nycklar
+        categories:
+          description: Kategoriträd och taxonomier
+          label: Kategorier
+        collections:
+          description: Manuella och regelbaserade produktsamlingar
+          label: Samlingar
+        customers:
+          description: Kundkonton, adresser, kort och grupper
+          label: Kunder
+        dashboard:
+          description: Försäljnings- och resultatanalys
+          label: Analysöversikt
+        email_templates:
+          description: E-postmallar för kunder och e-postlayout
+          label: E-postmallar
+        fulfillments:
+          description: Packa, skicka och spåra orderleveranser
+          label: Leveranser
+        gift_cards:
+          description: Presentkort och presentkortspartier
+          label: Presentkort
+        orders:
+          description: Ordrar, orderrader, returer, byten och reklamationer
+          label: Ordrar
+        payments:
+          description: Orderbetalningar och debitering av betalningar
+          label: Betalningar
+        products:
+          description: Produkter, varianter, tillval, priser och media
+          label: Produkter
+        promotions:
+          description: Kampanjer, regler och rabattkoder
+          label: Kampanjer
+        purchasing:
+          description: Leverantörer och inköpsordrar
+          label: Inköp
+        refunds:
+          description: Utfärda och visa återbetalningar
+          label: Återbetalningar
+        settings:
+          description: Konfiguration av butik, betalning, leverans, skatt och kanaler
+          label: Butiksinställningar
+        staff:
+          description: Teammedlemmar, inbjudningar, roller och deras behörigheter
+          label: Personal och roller
+        stock:
+          description: Lagersaldon, lagerplatser, lagerrörelser och lageröverföringar
+          label: Lager
+        store_credits:
+          description: Kunders saldon för butikskredit
+          label: Butikskrediter
+        webhooks:
+          description: Webhook-slutpunkter och leveranser
+          label: Webhooks
     phone: Telefon
+    pickup:
+      store_pickup: Hämta i butik
+    po_document_invalid: Ett inköpsorderdokument måste vara en PDF, bild, ett Word-dokument, kalkylblad eller en CSV-fil på högst %{size}.
+    po_document_missing: Den här ordern har inget bifogat inköpsorderdokument.
+    po_document_too_large: är större än %{size}.
+    po_document_upload_incomplete: Inköpsorderdokumentet laddades inte upp helt. Försök bifoga det igen.
     price: Pris
+    price_list_import_ambiguous_sku: Fler än en produkt i den här butiken har SKU %{sku}. Ge varje produkt en egen SKU innan du importerar priser för den.
+    price_list_import_failed: Priset kunde inte sparas.
+    price_list_import_invalid_amount: "%{column} måste vara ett tal som 16.50, angivet värde: %{value}."
+    price_list_import_invalid_quantity: 'min_quantity måste vara ett helt antal enheter, angivet värde: %{value}.'
+    price_list_import_no_price_list: Den här importen är inte kopplad till någon prislista.
+    price_list_import_price_rises_with_quantity: Priset från %{quantity} enheter får inte vara högre än %{floor}, vilket är vad en köpare betalar under det antalet. Filen tillämpas en rad i taget, så ange de högre antalen först när du sänker en hel pristrappa.
+    price_list_import_sku_required: SKU krävs.
+    price_list_import_too_many_breaks: En variant kan ha högst %{count} mängdnivåer i en och samma prislista.
+    price_list_import_unknown_sku: Ingen produkt i den här butiken har SKU %{sku}.
+    price_list_import_unsupported_currency: Den här butiken säljer inte i %{currency}.
     price_range: Prisintervall
     price_rules:
       channel_rule:
@@ -677,97 +1483,605 @@ sv:
     price_sack: Prisgräns
     prices: Priser
     privacy_policy: Integritetspolicy
-    processing: Bearbetar
+    private_document_too_large: är större än %{size}.
+    private_document_upload_incomplete: laddades inte upp helt. Försök ladda upp igen.
+    processing: Behandlas
     product: Produkt
+    product_import_no_stock_location: Du har ingen aktiv lagerplats att förvara det här lagret på.
+    product_import_option_name_required: "%{label} behöver ett namn med latinska bokstäver. Lägg till tillvalet i produktformuläret först, där ett namn kan anges."
+    product_import_option_name_too_long: "%{label} är längre än %{count} tecken."
+    product_import_option_value_limit: Den här importen har redan lagt till %{count} nya tillvalsvärden, vilket är det högsta antal som en import får lägga till. Kontrollera att tillvalskolumnerna är korrekt mappade.
+    product_import_unknown_channel: Du har ingen försäljningskanal med namnet %{name}.
+    product_import_unknown_option_type: Marknadsplatsen har ingen tillvalstyp med namnet %{name}, och den hanterar sina egna tillvalstyper.
+    product_import_unknown_option_value: "%{option_type} har inget värde med namnet %{value}, och marknadsplatsen hanterar sina egna tillvalsvärden."
+    product_import_unknown_stock_location: Du har ingen lagerplats med namnet %{name}.
     product_translations: Produktöversättningar
     products: Produkter
     products_cannot_be_shipped: Vi kan inte skicka %{product_names} till din nuvarande plats just nu. Ändra din leveransadress eller ta bort %{product_names} från din varukorg.
     promotion: Kampanj
     promotion_action_types:
       create_adjustment:
-        description: Skapa en justerad kampanjkredit på ordern
-        name: Skapa ändring
+        description: Skapar en rabattjustering för kampanjen på ordern
+        name: Skapa justering på hela ordern
+      create_item_adjustments:
+        description: Skapar en rabattjustering för kampanjen på en orderrad
+        name: Skapa justering per orderrad
       create_line_items:
-        description: Fyll varukorgen med det angivna antalet av variant
-        name: Skapa radartiklar
+        description: Lägger till det angivna antalet av en variant i varukorgen kostnadsfritt
+        name: Skapa orderrader
       free_shipping:
-        description: Gör alla leveranser kostnadsfria
-        name: Fri leverans
-    promotion_actions: Åtgärd
+        description: Gör alla leveranser för ordern kostnadsfria
+        name: Fri frakt
+    promotion_actions: Åtgärder
     promotion_already_used: Du kan inte ta bort en kampanj som redan har tillämpats
+    promotion_label: Kampanj (%{name})
+    promotion_redemption_limit_reached: 'Kampanjen är inte längre tillgänglig för den här ordern: %{names}. Ta bort den för att slutföra ordern.'
     promotion_rule_types:
       category:
         description: Ordern innehåller produkter i angivna kategorier
         name: Kategorier
       channel:
-        description: Begränsa till beställningar som görs via angivna kanal(er)
+        description: Begränsa till ordrar som läggs via angivna kanaler
         name: Kanal(er)
+      collection:
+        description: Ordern innehåller produkter i angivna samlingar
+        name: Samlingar
       country:
-        description: Order skickas till rätt (eller standard) land
-        name: land
+        description: Begränsa till ordrar med leveransadress i ett visst land
+        name: Land
       currency:
-        description: Begränsa till order i en specifik valuta
+        description: Begränsa till ordrar i en viss valuta
         name: Valuta
       customer:
         description: Endast tillgänglig för angivna kunder
         name: Kunder
       customer_group:
-        description: Endast tillgänglig för kunder i angiven kundgrupp(er)
+        description: Endast tillgänglig för kunder i angivna kundgrupper
         name: Kundgrupp(er)
       customer_logged_in:
         description: Endast tillgänglig för inloggade kunder
         name: Endast inloggade kunder
       first_order:
         description: Måste vara kundens första order
-        name: Första order
+        name: Första ordern
       item_total:
-        description: Totalpriset möter dessa kriterier
-        name: Artiklar totalt
+        description: Ordersumman uppfyller dessa villkor
+        name: Artikelsumma
       market:
-        description: Begränsa till beställningar som görs på angivna marknad(er)
+        description: Begränsa till ordrar som läggs på angivna marknader
         name: Marknad(er)
       one_use_per_user:
-        description: Endast ett bruk per användare
-        name: Endast ett bruk per användare
+        description: Kan endast användas en gång per användare
+        name: En användning per användare
       option_value:
-        description: Ordern innehåller angivna produkt(er) med matchande alternativvärde(n)
+        description: Ordern innehåller produkter med matchande tillvalsvärden
         name: Tillvalsvärde(n)
       product:
-        description: Order inkluderar angivna produkt(er)
+        description: Ordern innehåller angivna produkter
         name: Produkt(er)
+      tag:
+        description: Ordern innehåller produkter med angivna taggar
+        name: Produkttaggar
     promotions: Kampanjer
+    promotions_changed_during_completion: Orderns kampanjer ändrades medan den slutfördes. Försök igen.
+    purchase_order:
+      errors:
+        already_closed: Den här inköpsordern har redan tagits emot eller annullerats
+        already_receiving: En leverans har redan registrerats mot den här inköpsordern, så den kan inte återgå till utkast
+        destination_location_deleted: Mottagarlagret har tagits bort — annullera inköpsordern i stället
+        invalid_receipt_quantity: Antalen för %{variant} kan inte vara negativa
+        item_not_on_document: En av raderna tillhör inte den här inköpsordern
+        must_have_variant: Du måste lägga till minst en variant
+        no_items_received: Inga enheter togs emot
+        not_draft: Endast en inköpsorder i utkastläge kan markeras som beställd
+        not_editable: Endast en inköpsorder i utkastläge kan redigeras
+        not_ordered: Endast en inköpsorder som har beställts kan tas emot
+        not_ordered_for_draft: Endast en beställd inköpsorder kan återgå till utkast
+        not_partially_received: Endast en delvis mottagen inköpsorder kan stängas med brist
+        only_draft_can_be_deleted: Endast en inköpsorder i utkastläge kan tas bort — annullera den i stället
+        repeated_item: "%{variant} angavs mer än en gång. Skicka en post per rad med det som den här leveransen innehöll"
+    purchase_order_import_ambiguous_sku: Fler än en produkt i den här butiken har SKU %{sku}. Ge varje produkt en egen SKU innan du importerar en order för den.
+    purchase_order_import_destination_required: Destination krävs.
+    purchase_order_import_failed: Inköpsordern kunde inte sparas.
+    purchase_order_import_invalid_cost: 'unit_cost måste vara ett tal som 16.50, angivet värde: %{value}.'
+    purchase_order_import_invalid_date: "%{column} måste vara ett fullständigt datum som 2026-03-31, angivet värde: %{value}."
+    purchase_order_import_invalid_quantity: 'quantity måste vara ett heltal större än noll, angivet värde: %{value}.'
+    purchase_order_import_reference_required: Referens krävs — den används för att gruppera filens rader till ordrar.
+    purchase_order_import_sku_required: SKU krävs.
+    purchase_order_import_supplier_required: Leverantör krävs.
+    purchase_order_import_unknown_destination: Den här butiken har inget lager med namnet %{name}.
+    purchase_order_import_unknown_sku: Ingen produkt i den här butiken har SKU %{sku}.
+    purchase_order_import_unknown_supplier: Den här butiken har ingen leverantör med namnet %{name}. Lägg till leverantören först.
+    purchase_order_import_unsupported_currency: Den här butiken gör inte inköp i %{currency}.
     quantity: Antal
     query: Fråga
     reason: Orsak
-    received: Mottaget
+    received: Mottagen
     reference: Referens
-    refund: Återbetala
+    refund: Återbetalning
     refund_amount: Återbetalningsbelopp
-    refunds: Återbetalning
+    refund_amount_negative: Återbetalningsbeloppet kan inte vara negativt.
+    refund_amount_required: Ange ett belopp större än noll, eftersom kunden fortfarande har pengar tillgodo på den här returen.
+    refund_exceeds_balance: Det är mer än det belopp som fortfarande kan återbetalas.
+    refunds: Återbetalningar
     registration: Registrering
     rejected: Avvisad
     remove: Ta bort
     remove_gift_card_on_completed_order_error: Du kan inte ta bort presentkortet efter att ordern har lagts
+    reporting:
+      dimensions:
+        cart_channel:
+          description: Kanalen där varukorgen startades.
+          label: Försäljningskanal
+        cart_status:
+          description: Om varukorgen konverterades till en order, övergavs eller fortfarande är aktiv.
+          label: Varukorgsstatus
+        category:
+          description: Kategorin som den sålda produkten tillhör.
+          label: Kategori
+        channel:
+          description: Kanalen som ordern kom in via.
+          label: Försäljningskanal
+        company:
+          description: Organisationen som köpet gjordes för.
+          label: Företag
+        completed_at:
+          description: När ordern lades, grupperat per dag, vecka eller månad i butikens tidszon.
+          label: Datum
+        country:
+          description: Land för leveransadressen (ISO-kod).
+          label: Leveransland
+        coupon_code:
+          description: Den inlösta rabattkoden, såsom den registrerats på ordern.
+          label: Rabattkod
+        customer:
+          description: Kunden som lade ordern, efter e-postadress.
+          label: Kund
+        customer_type:
+          description: Om köparen hade lagt en tidigare order vid tidpunkten för den här ordern.
+          label: Kundtyp
+        failure_category:
+          description: 'Vad en misslyckad betalning behöver härnäst: ett nytt försök senare, att kunden autentiserar sig eller rättar sina kortuppgifter, en annan betalningsmetod, en bedrägerikontroll eller en åtgärd i betalningsinställningarna. Grupperar felorsakerna.'
+          label: Felkategori
+        failure_kind:
+          description: 'Varför en misslyckad betalning misslyckades, så exakt som betalningsleverantören angav: till exempel otillräckligt saldo, ett utgånget kort eller fel säkerhetskod. Räknar kort som nekats i kassan efter att ordern lagts samt debiteringar som Spree gjort, till exempel debiteringar av sparade kort.'
+          label: Felorsak
+        fulfillment_status:
+          description: Orderns leveransstatus.
+          label: Leveransstatus
+        market:
+          description: Marknaden där ordern lades.
+          label: Marknad
+        moved_at:
+          description: När lagerrörelsen skedde, grupperat per dag, vecka eller månad i butikens tidszon.
+          label: Rörelsedatum
+        moved_variant:
+          description: Varianten som lagerrörelsen avser.
+          label: Berörd variant
+        movement_kind:
+          description: Vad som hände med lagret.
+          label: Rörelsetyp
+        paid_at:
+          description: När betalningen togs emot, grupperat per dag, vecka eller månad i butikens tidszon.
+          label: Betalningsdatum
+        payment_method:
+          description: Betalningsmedlet som användes för betalningen.
+          label: Betalningsmetod
+        payment_result:
+          description: Om en enskild debitering lyckades.
+          label: Betalningsresultat
+        payment_status:
+          description: Orderns betalningsstatus.
+          label: Betalningsstatus
+        product:
+          description: Den sålda produkten.
+          label: Produkt
+        promotion:
+          description: Kampanjen som rabatten kom från.
+          label: Kampanj
+        seller:
+          description: Säljaren som sålde artikeln.
+          label: Säljare
+        started_at:
+          description: När varukorgen startades, grupperat per timme, dag, vecka eller månad i butikens tidszon.
+          label: Varukorg startad
+        stock_location:
+          description: Lagerplatsen som lagret flyttades in till eller ut från.
+          label: Lagerplats
+        variant:
+          description: Den sålda produktvarianten (SKU).
+          label: Variant
+      export:
+        total: Totalt
+      families:
+        carts:
+          description: Startade, konverterade och övergivna varukorgar.
+          label: Varukorgar
+        inventory:
+          label: Lager
+        payments:
+          label: Betalningar
+        sales:
+          label: Försäljning
+      metrics:
+        abandoned_value:
+          description: Värdet på de övergivna varukorgarna. Varukorgar tas bort när de löper ut, så ett tidsintervall som är längre än giltighetstiden för varukorgar ger för låga siffror.
+          label: Värde på övergivna varukorgar
+        average_order_value:
+          description: Total försäljning delat med antalet ordrar.
+          label: Genomsnittligt ordervärde
+        cart_conversion_rate:
+          description: Andel varukorgar som startades under perioden och blev ordrar. Detta räknar varukorgar, inte besök — det är inte en konverteringsgrad för webbutiken.
+          label: Konverteringsgrad för varukorgar
+        carts_abandoned:
+          description: Varukorgar som aldrig slutfördes och som varit orörda längre än butikens tidsgräns för övergivna varukorgar.
+          label: Övergivna varukorgar
+        carts_converted:
+          description: Varukorgar som blev en order. En varukorg som delas upp mellan flera säljare räknas en gång.
+          label: Konverterade varukorgar
+        carts_started:
+          description: Varukorgar som skapades under perioden.
+          label: Startade varukorgar
+        commission:
+          description: Vad marknadsplatsen tjänade på den här försäljningen, inklusive tillhörande skatt.
+          label: Provision
+        cost_of_goods:
+          description: Vad de sålda varorna kostade dig. Varianter utan inköpspris räknas som noll.
+          label: Kostnad för sålda varor
+        customer_lifetime_value:
+          description: 'Allt en kund någonsin har spenderat, efter avdrag för återbetalningar. Ignorerar rapportens datumintervall: intervallet avgör vilka kunder som visas, inte vilka av deras ordrar som räknas in.'
+          label: Kundlivstidsvärde
+        customers:
+          description: Unika e-postadresser för kunder som har lagt ordrar.
+          label: Kunder
+        discounts:
+          description: Rabatter som tillämpats på de sålda artiklarna.
+          label: Rabatter
+        duties:
+          description: Tullavgifter som debiterats på ordern.
+          label: Tullavgifter
+        fees:
+          description: Avgifter som visas för kunden, förutom tullavgifter.
+          label: Avgifter
+        gross_margin:
+          description: Bruttovinst som andel av nettoförsäljningen.
+          label: Bruttomarginal
+        gross_profit:
+          description: Nettoförsäljning minus kostnaden för sålda varor.
+          label: Bruttovinst
+        gross_sales:
+          description: Artikelpriser multiplicerat med antal, före rabatter, returer och skatt.
+          label: Bruttoförsäljning
+        net_payments:
+          description: Mottagna belopp minus återbetalda belopp, per betalningsmedel som användes.
+          label: Nettobetalningar
+        net_sales:
+          description: Bruttoförsäljning minus rabatter och returer. Det du faktiskt har sålt.
+          label: Nettoförsäljning
+        orders:
+          description: Antal lagda ordrar.
+          label: Ordrar
+        orders_lifetime:
+          description: Hur många ordrar en kund någonsin har lagt. Ignorerar rapportens datumintervall, precis som kundlivstidsvärdet.
+          label: Livstidsordrar
+        payments_count:
+          description: Antal lyckade debiteringar.
+          label: Betalningar
+        payments_failed:
+          description: Antal misslyckade debiteringar.
+          label: Misslyckade betalningar
+        payments_received:
+          description: Mottagna belopp från lyckade betalningar, räknat när betalningen gjordes.
+          label: Mottagna betalningar
+        payments_refunded:
+          description: Belopp som återbetalats via dessa betalningar.
+          label: Återbetalda betalningar
+        promotion_discounts:
+          description: Belopp som rabatterats genom kampanjer, visat som ett positivt belopp.
+          label: Kampanjrabatter
+        promotion_redemptions:
+          description: Hur många köp i kassan som använde en kampanj. En varukorg som delas upp mellan flera säljare räknas en gång.
+          label: Inlösta kampanjer
+        returns:
+          description: Återbetalda belopp, räknat i den period då återbetalningen utfärdades.
+          label: Returer
+        sell_through:
+          description: Skickade enheter som andel av mottagna enheter.
+          label: Genomförsäljning
+        seller_payout:
+          description: Vad säljarna har tillgodo på den här försäljningen, efter provision.
+          label: Utbetalning till säljare
+        shipping:
+          description: Frakt som debiterats kunden.
+          label: Frakt
+        taxes:
+          description: Summan av tillkommande och inkluderade skatter.
+          label: Skatter
+        total_sales:
+          description: Nettoförsäljning plus frakt, tullavgifter, avgifter och skatter. Det mottagna beloppet.
+          label: Total försäljning
+        units_adjusted:
+          description: Enheter som lagts till eller tagits bort genom lagerjusteringar.
+          label: Justerade enheter
+        units_received:
+          description: Enheter som bokats in i lagret.
+          label: Mottagna enheter
+        units_shipped:
+          description: Enheter som skickats från lagret.
+          label: Skickade enheter
+        units_sold:
+          description: Summan av antalet på orderraderna.
+          label: Sålda enheter
+      presets:
+        last_12_months:
+          label: Senaste 12 månaderna
+        last_30_days:
+          label: Senaste 30 dagarna
+        last_4_weeks:
+          label: Senaste 4 veckorna
+        last_7_days:
+          label: Senaste 7 dagarna
+        last_90_days:
+          label: Senaste 90 dagarna
+        last_month:
+          label: Förra månaden
+        last_quarter:
+          label: Förra kvartalet
+        last_week:
+          label: Förra veckan
+        month_to_date:
+          label: Hittills denna månad
+        quarter_to_date:
+          label: Hittills detta kvartal
+        today:
+          label: Idag
+        week_to_date:
+          label: Hittills denna vecka
+        year_to_date:
+          label: Hittills i år
+        yesterday:
+          label: Igår
+      seeds:
+        failed_payments:
+          description: Debiteringar som misslyckats under de senaste fyra veckorna, per betalningsmetod.
+          name: Misslyckade betalningar
+        failed_payments_by_category:
+          description: Debiteringar som misslyckats under de senaste fyra veckorna, efter vad som krävs härnäst.
+          name: Misslyckade betalningar per kategori
+        failed_payments_by_reason:
+          description: Debiteringar som misslyckats under de senaste fyra veckorna, efter den orsak som betalningsleverantören angav.
+          name: Misslyckade betalningar per orsak
+        first_time_vs_returning:
+          description: Försäljning uppdelad mellan förstagångsköpare och återkommande köpare under de senaste fyra veckorna.
+          name: Förstagångsköpare kontra återkommande
+        net_sales_over_time:
+          description: Veckovis bruttoförsäljning, rabatter, returer och nettoförsäljning under de senaste tolv månaderna.
+          name: Nettoförsäljning över tid
+        orders_by_fulfillment_status:
+          description: Antal ordrar och försäljning grupperat efter leveransstatus under de senaste fyra veckorna.
+          name: Ordrar per leveransstatus
+        orders_by_payment_status:
+          description: Antal ordrar och försäljning grupperat efter betalningsstatus under de senaste fyra veckorna.
+          name: Ordrar per betalningsstatus
+        payments_by_method:
+          description: Vad varje betalningsmetod tog emot, efter avdrag för återbetalningar, under de senaste fyra veckorna.
+          name: Betalningar per metod
+        payments_over_time:
+          description: Dagliga mottagna och återbetalda betalningar under de senaste fyra veckorna, jämfört med föregående period.
+          name: Betalningar över tid
+        product_margin:
+          description: Produkter rankade efter bruttovinst under de senaste fyra veckorna, med kostnad och marginal.
+          name: Produktmarginal
+        returns_over_time:
+          description: Månatliga återbetalningar under de senaste tolv månaderna, jämfört med föregående period.
+          name: Returer över tid
+        sales_by_channel:
+          description: Försäljning och ordrar per försäljningskanal under de senaste fyra veckorna.
+          name: Försäljning per kanal
+        sales_by_country:
+          description: Försäljning och ordrar per leveransland under de senaste fyra veckorna.
+          name: Försäljning per land
+        sales_by_market:
+          description: Försäljning och ordrar per marknad under de senaste fyra veckorna.
+          name: Försäljning per marknad
+        sales_over_time:
+          description: Daglig försäljning, antal ordrar och genomsnittligt ordervärde under de senaste fyra veckorna, jämfört med föregående period.
+          name: Försäljning över tid
+        sell_through_by_variant:
+          description: Skickade enheter jämfört med mottagna enheter per variant under de senaste fyra veckorna.
+          name: Genomförsäljning per variant
+        seller_payouts:
+          description: Vad varje säljare tjänade förra månaden, efter marknadsplatsens provision.
+          name: Utbetalningar till säljare
+        stock_movement_over_time:
+          description: Mottagna och skickade enheter per vecka under de senaste tolv månaderna.
+          name: Lagerrörelser över tid
+        top_categories:
+          description: Bästsäljande kategorier efter nettoförsäljning under de senaste fyra veckorna.
+          name: Bästsäljande kategorier
+        top_companies:
+          description: Organisationer rankade efter köpbelopp under de senaste fyra veckorna.
+          name: Största företag
+        top_customers:
+          description: Kunder rankade efter köpbelopp under de senaste fyra veckorna.
+          name: Största kunder
+        top_products:
+          description: Bästsäljande produkter efter nettoförsäljning under de senaste fyra veckorna.
+          name: Bästsäljande produkter
+      unassigned: Ej tilldelad
+      values:
+        failure_category:
+          action_required: Kräver kundautentisering
+          declined: Nekad
+          fraud_suspected: Misstänkt bedrägeri
+          incorrect_details: Felaktiga kortuppgifter
+          processing_error: Behandlingsfel
+          source_invalid: Betalningsmetoden kan inte användas
+        failure_kind:
+          action_required: Kräver kundautentisering
+          amount_too_large: För stort belopp
+          amount_too_small: För litet belopp
+          authentication_failed: Autentisering misslyckades
+          authentication_required: Autentisering krävs
+          authorization_revoked: Kunden återkallade medgivandet
+          call_issuer: Kunden måste kontakta sin bank
+          card_testing: Korttestning
+          currency_unsupported: Valutan stöds inte
+          declined: Nekad
+          expired_card: Utgånget kort
+          fraud_suspected: Misstänkt bedrägeri
+          incorrect_address: Fel faktureringsadress
+          incorrect_cvc: Fel säkerhetskod
+          incorrect_details: Felaktiga kortuppgifter
+          incorrect_number: Ogiltigt kortnummer
+          incorrect_pin: Fel PIN-kod
+          incorrect_postal_code: Fel postnummer
+          insufficient_funds: Otillräckligt saldo
+          issuer_unavailable: Kortutgivaren är otillgänglig
+          lost_or_stolen: Borttappat eller stulet kort
+          payment_method_misconfigured: Betalningsmetoden är felaktigt konfigurerad
+          processing_error: Behandlingsfel
+          provider_account_error: Kontoproblem hos betalningsleverantören
+          provider_error: Fel hos betalningsleverantören
+          risk_rule: Blockerad av en riskregel
+          source_invalid: Betalningsmetoden kan inte användas
+          source_unsupported: Betalningsmetoden stöds inte
+          test_mode_live_card: Riktigt kort i testläge
+          transaction_limit_exceeded: Kortgräns uppnådd
+        fulfillment_status:
+          backorder: Restnoterad
+          canceled: Annullerad
+          delivered: Levererad
+          fulfilled: Expedierad
+          partial: Delvis expedierad
+          unfulfilled: Ej expedierad
+        payment_status:
+          authorized: Reserverad
+          none: Obetald
+          overcharged: Överdebiterad
+          paid: Betald
+          partially_paid: Delvis betald
+          partially_refunded: Delvis återbetald
+          refunded: Återbetald
+          voided: Makulerad
     resellable: Kan säljas igen
     resend: Skicka igen
     response_code: Svarskod
-    return: returera
+    return: returnera
+    return_errors:
+      not_shipped: "%{name} har inte skickats ännu"
+      outside_window: Den här ordern ligger utanför returperioden på %{days} dagar
     returned: Returnerad
     returns_policy: Returpolicy
+    role_cannot_be_deleted: Den här rollen är skyddad eller används fortfarande av personal eller väntande inbjudningar och kan inte tas bort
+    role_immutable: kan inte ändras på en skyddad roll
+    role_permissions_not_grantable_for_audience: 'kan inte beviljas en roll av typen %{audience}: %{keys}'
+    role_permissions_unknown: 'innehåller okända behörigheter: %{keys}'
+    role_resource_immutable: kan inte ändras när rollen väl har skapats
     row: Rad
     rules: Regler
     say_no: Nej
     say_yes: Ja
     scope: Omfång
-    ship: leverera
+    seed:
+      commission_rates:
+        marketplace_default: Standard för marknadsplats
+      delivery_profiles:
+        digital: Digital
+      product_types:
+        default: Standard
+        digital: Digital
+    selected_quantity_not_available: valt av %{item} är inte tillgängligt.
+    seller: Säljare
+    seller_access_denied: Du har inte åtkomst till den här säljaren.
+    seller_membership_required: Det här kontot tillhör ingen säljare.
+    seller_option_types_managed: Marknadsplatsen hanterar sina tillvalstyper, så säljare kan inte lägga till någon.
+    seller_option_values_managed: Marknadsplatsen hanterar sina tillvalsvärden, så säljare kan inte lägga till något.
+    seller_payout_nothing_to_settle: Den här säljaren har inget att avräkna just nu.
+    seller_payout_provider_changed: Utbetalningsleverantören är nu %{provider}. Granska avräkningen och bekräfta den igen.
+    seller_requirement_types:
+      accept_terms:
+        description: Läs och godkänn marknadsplatsens villkor
+        name: Godkänn villkor
+      attestation:
+        description: Bekräfta detta själv innan du godkänns
+        name: Säljarbekräftelse
+      billing_address:
+        description: Adressen som dina utbetalningar faktureras från
+        name: Faktureringsadress
+      complete_profile:
+        description: Fyll i den offentliga profilen som kunderna ser
+        fields:
+          about: en beskrivning
+          contact_email: en e-postadress för kontakt
+          cover_photo: en omslagsbild
+          logo: en logotyp
+          name: ett namn
+        missing: 'Saknas fortfarande: %{fields}.'
+        name: Slutför profil
+      delivery_method:
+        description: Erbjud minst ett sätt att skicka dina ordrar
+        name: Leveransmetod
+      document:
+        description: Ladda upp det här dokumentet så att marknadsplatsen kan granska det
+        name: Dokument
+      minimum_products:
+        description: Lägg upp minst så här många produkter
+        name: Minsta antal produkter
+      operator_review:
+        description: Marknadsplatsen kontrollerar detta manuellt innan du godkänns
+        name: Manuell kontroll
+      package_type:
+        description: Ange mått och vikt för kartongen du skickar ordrar i
+        name: Fraktkartong
+      policy:
+        description: Publicera en policy med det här namnet
+        name: Säljarpolicy
+      required_custom_fields:
+        description: Fyll i uppgifterna som marknadsplatsen efterfrågar
+        name: Obligatoriska anpassade fält
+      returns_address:
+        description: Adressen dit kundreturer skickas
+        name: Returadress
+    seller_requirements:
+      custom_field_not_for_sellers: måste vara ett anpassat fält definierat för säljare
+      file_required: En fil krävs för det här kravet
+      incomplete: "%{name} är inte slutfört"
+      invalid_terms_effective_from: Villkor gäller från är inte ett datum
+    seller_submission_no_file: Den här inlämningen har ingen bifogad fil.
+    seller_team_last_member: En säljare måste ha minst en teammedlem. Bjud in någon annan innan du tar bort den här.
+    seller_user_mailer:
+      password_reset_email:
+        action: Återställ lösenord
+        expiry_notice: Den här länken för lösenordsåterställning går snart ut. Om du inte begärde detta behöver du inte göra något.
+        greeting: Hej %{name},
+        ignore_notice: Om du inte begärde en lösenordsåterställning kan du bortse från det här e-postmeddelandet. Ditt lösenord ändras inte.
+        instructions: Vi har fått en begäran om att återställa lösenordet för ditt säljarkonto hos %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
+        subject: Instruktioner för återställning av lösenord
+    ship: Skicka
     ship_address: Leveransadress
     shipment: Leverans
-    shipped: Levererad
-    shipping: Leverans
+    shipped: Skickad
+    shipping: Frakt
     shipping_address: Leveransadress
-    shipping_flat_rate_per_item: Fast pris per paket
+    shipping_flat_rate_per_item: Fast pris per artikel i paket
     shipping_flat_rate_per_order: Fast pris
-    shipping_flexible_rate: Flexibelt pris per paket
+    shipping_flexible_rate: Flexibelt pris per artikel i paket
+    shipping_labels:
+      errors:
+        already_purchased: Det här paketet har redan en aktiv fraktetikett
+        file_fetch_failed: Etikettfilen kunde inte hämtas från transportören (HTTP %{status})
+        file_renamed: Skicka den uppladdade etikettens signerade ID som file_signed_id
+        file_required: En uppladdad etikett kräver en fil
+        no_file_url: Transportören tillhandahöll ingen fil för den här etiketten
+        not_refund_requested: Endast en etikett som väntar på transportörens beslut om återbetalning kan bekräftas som återbetald
+        not_refundable: Endast en köpt etikett som inte har återbetalats kan återbetalas
+        provider_has_no_labels: Leverantören för den här leveransmetoden skapar inte etiketter
+        purchased_not_deletable: En köpt etikett återbetalas och tas aldrig bort
+        refund_failed: Transportören nekade återbetalning för den här etiketten
+        return_closed: En returetikett kan endast köpas medan returen är öppen
+        tracking_number_required: En uppladdad etikett kräver ett spårningsnummer
+        uploaded_not_refundable: En uppladdad etikett köptes inte via Spree och kan inte återbetalas — ta bort den i stället
     shipping_policy: Fraktpolicy
     shipping_price_sack: Prisgräns
     shipping_rates:
@@ -775,47 +2089,119 @@ sv:
         excluding_tax: "%{price} (+ %{tax_amount} %{tax_rate_name})"
         including_tax: "%{price} (inkl. %{tax_amount} %{tax_rate_name})"
     sku: SKU
-    slug: Permalänk
+    slug: Slug
+    sort_a_to_z: A–Ö
+    sort_high_to_low: högt–lågt
+    sort_low_to_high: lågt–högt
+    sort_newest_first: nyaste först
+    sort_oldest_first: äldsta först
+    sort_z_to_a: Ö–A
     source: Källa
     status: Status
+    stock_level:
+      errors:
+        adjustment_exclusive_with_count_on_hand: Skicka antingen ett lagersaldo eller en justering, inte båda
+        adjustment_not_an_integer: Justeringen måste vara ett heltal
+        count_on_hand_not_an_integer: Lagersaldot måste vara ett heltal
+    stock_levels: Lagersaldon
     stock_location: Lagerplats
     stock_locations: Lagerplatser
+    stock_movement:
+      reasons:
+        correction: Korrigering
+        count: Inventering
+        damaged: Skadat
+        inventory_feed: Lagerflöde
+        manual_adjustment: Manuell justering
+        promotion_or_donation: Kampanj eller donation
+        received: Mottaget
+        return_restock: Retur åter i lager
+        theft_or_loss: Stöld eller förlust
+    stock_receipt:
+      errors:
+        nothing_counted: En rad i en leverans måste ange minst en godkänd eller avvisad enhet
     stock_transfer:
       errors:
-        must_have_variant: Du måste lägga till minst en variant.
-        same_location: kan inte vara samma som destinationsplatsen
+        already_closed: Den här överföringen har redan slutförts eller avbrutits
+        destination_location_deleted: Mottagarlagret har tagits bort — avbryt överföringen i stället
+        in_transit_resolution_required: Välj om enheterna ska återgå till ursprungslagret eller skrivas av
+        invalid_receipt_quantity: Antalen för %{variant} kan inte vara negativa
+        item_not_on_document: En av raderna tillhör inte den här överföringen
+        locations_in_different_stores: måste tillhöra samma butik som ursprungslagerplatsen
+        must_have_variant: Du måste lägga till minst en variant
+        no_items_received: Inga enheter togs emot
+        not_draft: Endast en överföring i utkastläge kan markeras som redo att skickas
+        not_editable: Endast en överföring i utkastläge kan redigeras
+        not_in_transit: Endast en överföring under transport kan tas emot
+        not_partially_received: Endast en delvis mottagen överföring kan avslutas med brist
+        not_ready_to_ship: Endast en överföring som är redo att skickas kan återgå till utkast
+        not_shippable: Endast en överföring i utkastläge eller som är redo att skickas kan markeras som under transport
+        only_draft_can_be_deleted: Endast en överföring i utkastläge kan tas bort — avbryt den i stället
+        repeated_item: "%{variant} angavs mer än en gång. Skicka en post per rad med det som den här leveransen innehöll"
+        same_location: kan inte vara samma som mållagerplatsen
+        source_location_deleted: Ursprungslagret har tagits bort — skriv av enheterna i stället
+        source_location_deleted_before_shipping: Ursprungslagret har tagits bort — avbryt överföringen i stället
         variants_unavailable: Vissa varianter är inte tillgängliga på %{stock}
     store: Butik
     store_credit:
-      allocated: ökad
-      authorized: befogad
-      captured: begagnad
-      credit: kreditera
+      allocated: Tillagd
+      authorized: Reserverad
+      captured: Använd
+      credit: Kreditering
       eligible: Berättigad
-    store_credit_name: Tillgodohavande
+    store_credit_name: Butikskredit
+    store_credit_not_applied: Ingen butikskredit kunde användas på den här ordern.
+    store_credit_paid_by_previous_customer: Butikskredit från den tidigare kunden har redan använts på den här ordern. Återbetala eller makulera den betalningen innan du byter kund.
     store_credit_payment_method:
-      currency_mismatch: Butikskreditvalutan matchar inte ordervalutan
-      insufficient_authorized_amount: Det går inte att fånga mer än det godkända beloppet
-      insufficient_funds: Återstående kreditbelopp räcker inte
-      successful_action: Framgångsrik butikskredit %{action}
-      unable_to_credit: 'Det går inte att kreditera kod: %{auth_code}'
-      unable_to_find: Det gick inte att hitta butikskredit
-      unable_to_find_for_action: 'Det gick inte att hitta butikskredit för auth-kod: %{auth_code} för åtgärd: %{action}'
-      unable_to_void: 'Det går inte att ogiltigförklara koden: %{auth_code}'
-    success: Succé
+      currency_mismatch: Butikskreditens valuta matchar inte orderns valuta
+      insufficient_authorized_amount: Det går inte att debitera mer än det reserverade beloppet
+      insufficient_funds: Återstående butikskredit räcker inte
+      successful_action: 'Lyckad butikskreditåtgärd: %{action}'
+      unable_to_credit: 'Det går inte att kreditera koden: %{auth_code}'
+      unable_to_find: Det gick inte att hitta någon butikskredit
+      unable_to_find_for_action: 'Det gick inte att hitta butikskredit för auktoriseringskod: %{auth_code} och åtgärd: %{action}'
+      unable_to_void: 'Det går inte att makulera koden: %{auth_code}'
+    store_credit_using_gift_card_error: Du kan inte använda butikskredit efter att du har använt ett presentkort.
+    success: Lyckades
     tags: Taggar
-    tax: Moms
-    tax_category: Momsgrupp
+    tax: Skatt
+    tax_capabilities:
+      oss_thresholds:
+        description: Att passera den EU-gemensamma tröskeln för gränsöverskridande försäljning växlar inte automatiskt till destinationslandets skattesatser, eftersom det beror på årsomsättningen för alla destinationer snarare än på en enskild order.
+        label: Tröskelvärden för distansförsäljning
+      proportional_delivery_tax:
+        description: Leveransen beskattas med den enda skattesats som leveransmetoden anger och fördelas inte över skattesatserna för varorna som levereras. En varukorg med blandade skattesatser debiterar fel skattebelopp på leveransen.
+        label: Proportionell skatt på leverans
+      reverse_charge:
+        description: En momsregistrerad företagskund debiteras skatt i stället för att få en faktura med nollskattesats. Registreringsnumret sparas men ändrar inte skatten.
+        label: Omvänd skattskyldighet inom EU
+      us_local_tax:
+        description: Skattesatser för county, stad och distrikt tillämpas inte — endast de skattesatser som har konfigurerats per land eller delstat. Vid försäljning till amerikanska delstater som tar ut lokal skatt tas för lite skatt ut.
+        label: Lokal skatt i USA
+    tax_category: Skattekategori
+    tax_identifier_kinds:
+      au_abn: Australiskt företagsnummer (ABN)
+      ch_vat: Schweizisk moms
+      eu_vat: EU-moms
+      gb_vat: Brittisk moms
+      us_ein: Amerikanskt EIN
+    tax_provider_unavailable: Skattetjänsten kunde inte beräkna skatten som ska återbetalas. Försök igen om några minuter.
+    tax_providers:
+      internal: Spree-skattesatser
     terms_of_service: Användarvillkor
-    there_are_no_items_for_this_order: Det finns inga produkter för denna order. Lägg till en produkt för att fortsätta.
+    there_are_no_items_for_this_order: Det finns inga artiklar i den här ordern
+    tiered_flat_rate: Nivåbaserat fast pris
+    tiered_percent: Nivåbaserad procent
     total: Totalt
-    track_inventory: Spåra inventering
+    track_inventory: Spåra lagersaldo
     tracking: Spårning
-    tracking_number: Spårnings-nummer
-    tracking_url: Spårnings URL
+    tracking_number: Spårningsnummer
+    tracking_url: Spårnings-URL
     type: Typ
-    unable_to_connect_to_gateway: Kunde inte ansluta till betalningsleverantör.
+    unable_to_connect_to_gateway: Kunde inte ansluta till betalningsleverantören.
     updated_at: Uppdaterad
+    upload_reference_invalid: En signerad referens i den här begäran är ogiltig eller har gått ut. Om det gäller en fil laddar du upp den igen.
+    upload_wrong_visibility: måste laddas upp med synligheten %{visibility}
     url: URL
     user: Användare
     validation:
@@ -824,7 +2210,7 @@ sv:
     variant: Variant
     variants: Varianter
     verified: Verifierad
-    void: Tom
+    void: Makulera
     webhook_mailer:
       endpoint_disabled:
         disabled_at_label: Inaktiverad
@@ -839,4 +2225,4 @@ sv:
     weight_unit: Viktenhet
     width: Bredd
     year: År
-    zip: Postnr.
+    zip: Postnummer
