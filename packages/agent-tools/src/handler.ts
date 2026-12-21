@@ -6,6 +6,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
+import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { bindStore } from './store'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
@@ -80,7 +81,17 @@ export function createAgentToolsHandler(
       )
     }
 
-    const callerAddress = await getCallerAddress(request)
+    let callerAddress: string | null | undefined
+    try {
+      callerAddress = await untilAborted(Promise.resolve(getCallerAddress(request)), deadline)
+    } catch (error) {
+      if (!deadline.aborted) throw error
+      return apiError(
+        504,
+        'gateway_timeout',
+        'The store could not tell where this request came from in time.',
+      )
+    }
     if (typeof callerAddress !== 'string' || isIP(callerAddress) === 0) {
       console.error(
         '@spree/agent-tools: getCallerAddress returned no single IP address, so the request was refused. It must ' +
@@ -139,6 +150,7 @@ export function createAgentToolsHandler(
       : await serveModern(server, forwarded, message)
     if (keyRefused) {
       checkKey.forget()
+      forgetProfile(client)
       logKeyRefused(keyRefused)
       return apiError(502, 'bad_gateway', KEY_REFUSED)
     }
@@ -257,6 +269,7 @@ function keyChecker(
         }
       }
       if (isKeyRefusal(caught)) {
+        forgetProfile(client)
         logKeyRefused(caught)
         return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
       }

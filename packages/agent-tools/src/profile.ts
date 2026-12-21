@@ -47,6 +47,11 @@ async function readProfile(client: Client): Promise<UcpProfile | null> {
     : null
 }
 
+/** Drops the kept profile, so the next request reads the store again: the handler found the key refused. */
+export function forgetProfile(client: Client): void {
+  profiles.delete(client)
+}
+
 const PROFILE_TTL_MS = 30_000
 /** A read in flight has no `until`; a finished one is kept until then. */
 const profiles = new WeakMap<Client, { profile: Promise<UcpProfile | null>; until?: number }>()

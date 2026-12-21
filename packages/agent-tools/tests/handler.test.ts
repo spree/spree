@@ -1,7 +1,7 @@
 import { createClient } from '@spree/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAgentToolsHandler } from '../src'
-import { MAX_BODY_BYTES } from '../src/handler'
+import { buildUcpProfile, createAgentToolsHandler } from '../src'
+import { MAX_BODY_BYTES, REQUEST_TIMEOUT_MS } from '../src/handler'
 import {
   AGENT_IP,
   apiError,
@@ -21,6 +21,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
 })
+
+/** Makes the request's 30-second limit run out after 10 ms; Node's AbortSignal.timeout ignores fake timers. */
+function expireRequestDeadlineSoon() {
+  const timeout = AbortSignal.timeout.bind(AbortSignal)
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) =>
+    timeout(ms === REQUEST_TIMEOUT_MS ? 10 : ms),
+  )
+}
 
 describe('createAgentToolsHandler', () => {
   it('refuses a client that retries', () => {
@@ -243,18 +251,29 @@ describe('createAgentToolsHandler', () => {
         retryEnabled: false,
         store: { get: () => new Promise(() => {}) },
       } as unknown as Parameters<typeof handlerFor>[0]
-      const controller = new AbortController()
-      const request = new Request(rpc('tools/list'), { signal: controller.signal })
-      setTimeout(() => controller.abort(), 10)
+      expireRequestDeadlineSoon()
 
-      const response = await handlerFor(client)(request)
+      const response = await handlerFor(client)(rpc('tools/list'))
+
+      expect(response.status).toBe(504)
+    })
+
+    it('stops waiting for the caller address when the request runs out of time', async () => {
+      const { client } = stubApi()
+      expireRequestDeadlineSoon()
+      const handler = createAgentToolsHandler({
+        client,
+        getCallerAddress: () => new Promise(() => {}),
+      })
+
+      const response = await handler(rpc('tools/list'))
 
       expect(response.status).toBe(504)
     })
 
     it('answers 408 when the body is still arriving at the deadline, even if the stream never closes', async () => {
       const { client } = stubApi()
-      const controller = new AbortController()
+      expireRequestDeadlineSoon()
       const body = new ReadableStream({
         // Neither sends the rest of the body nor settles its own cancellation.
         cancel: () => new Promise(() => {}),
@@ -263,11 +282,9 @@ describe('createAgentToolsHandler', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body,
-        signal: controller.signal,
         // @ts-expect-error Node's fetch needs it for a streamed body.
         duplex: 'half',
       })
-      setTimeout(() => controller.abort(), 10)
 
       const response = await handlerFor(client)(request)
 
@@ -322,6 +339,18 @@ describe('createAgentToolsHandler', () => {
         expect(calls.filter((call) => call.path === '/store')).toHaveLength(2)
       },
     )
+
+    it('drops the kept UCP profile when a tool finds the key refused', async () => {
+      const { client, calls } = stubApi({
+        'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+        'GET /categories': apiError(401, 'invalid_token', 'No'),
+      })
+      await buildUcpProfile({ client })
+      await callTool(handlerFor(client), 'list_categories', {})
+      await buildUcpProfile({ client })
+
+      expect(calls.filter((call) => call.path === '/store')).toHaveLength(3)
+    })
   })
 
   describe('rate limits', () => {
