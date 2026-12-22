@@ -46,6 +46,9 @@ module Spree
             new_version = order.lock_version + 1
             order.update_column(:lock_version, new_version)
 
+            # A caller's handled exception can already sit in $ERROR_INFO, so
+            # only one raised by this operation counts as in flight.
+            exception_before = $ERROR_INFO
             begin
               yield
             ensure
@@ -53,7 +56,8 @@ module Spree
               # a refusal that leaves the action with `return` skips anything
               # after the yield, and the transaction still commits. With an
               # exception in flight the rollback takes the increment with it.
-              order.update_column(:lock_version, new_version - 1) if $ERROR_INFO.nil? && performed? && response.status >= 400
+              raised = !$ERROR_INFO.equal?(exception_before)
+              order.update_column(:lock_version, new_version - 1) if !raised && performed? && response.status >= 400
             end
           end
         end
