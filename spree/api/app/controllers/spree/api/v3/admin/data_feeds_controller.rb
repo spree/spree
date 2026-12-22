@@ -23,7 +23,8 @@ module Spree
                                         'A new feed without one gets a random one; an update without one keeps the current one. ' \
                                         'Changing it changes the address a shopping service must be given.'
             body.attribute :active, :boolean,
-                           description: 'A new feed is active unless this is false. Turning a feed off deletes its files; turning it on generates them again.'
+                           description: 'A new feed is active unless this is false. ' \
+                                        'Turning a feed off deletes its files; turning it on generates them again.'
           end
 
           # GET /api/v3/admin/data_feeds/types
