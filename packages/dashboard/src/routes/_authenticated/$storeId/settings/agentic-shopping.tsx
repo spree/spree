@@ -40,8 +40,15 @@ function AgenticShoppingPage() {
   const { t } = useTranslation()
   const { storeId } = useStore()
   const { permissions } = usePermissions()
-  const { data: guide, error, refetch } = useAgenticShoppingGuide()
-  const { data: store } = useStoreSettings()
+  const guideQuery = useAgenticShoppingGuide()
+  const storeQuery = useStoreSettings()
+  const guide = guideQuery.data
+  const store = storeQuery.data
+  const error = guideQuery.error ?? storeQuery.error
+  const retry = () => {
+    if (guideQuery.error) void guideQuery.refetch()
+    if (storeQuery.error) void storeQuery.refetch()
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +61,7 @@ function AgenticShoppingPage() {
       {guide && store ? (
         <Steps guide={guide} store={store} />
       ) : error ? (
-        <ErrorState error={error} onRetry={() => void refetch()} />
+        <ErrorState error={error} onRetry={retry} />
       ) : (
         <Skeleton className="h-72 w-full" />
       )}
@@ -131,12 +138,14 @@ function StorefrontStep({ step, store }: { step: AgenticShoppingStep; store: Sto
   const { permissions } = usePermissions()
   const [sheetOpen, setSheetOpen] = useState(false)
   const done = step.status === 'done'
+  // Saving the URL also allows its origin, which only an admin may do.
+  const canConnect = permissions.can('manage', Subject.All)
 
   return (
     <>
       {done && <p className="text-base">{store.storefront_url}</p>}
       <RequirementList requirements={step.requirements} />
-      {permissions.can('update', Subject.Store) && (
+      {canConnect && (
         <Button size="sm" variant={done ? 'outline' : 'default'} onClick={() => setSheetOpen(true)}>
           {t(`${KEY}.steps.storefront.${done ? 'change' : 'connect'}`)}
         </Button>
@@ -155,8 +164,11 @@ function AgentAddressStep({
 }) {
   const { t } = useTranslation()
   const { storeId } = useStore()
+  const { permissions } = usePermissions()
   const check = useCheckAgentAddress()
-  const needsKey = step.requirements.some(({ code }) => code === 'storefront_key_not_server_side')
+  const needsKey =
+    permissions.can('create', Subject.ApiKey) &&
+    step.requirements.some(({ code }) => code === 'storefront_key_not_server_side')
 
   return (
     <>

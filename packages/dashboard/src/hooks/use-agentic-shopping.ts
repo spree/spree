@@ -7,6 +7,9 @@ export function useAgenticShoppingGuide() {
   return useQuery({
     queryKey: useResourceKey('agentic-shopping'),
     queryFn: () => adminClient.agenticShopping.get(),
+    // Its steps follow policies, delivery methods and payment methods, which
+    // the merchant leaves this page to change.
+    staleTime: 0,
   })
 }
 

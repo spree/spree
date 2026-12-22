@@ -1,4 +1,5 @@
 import type {
+  AgenticShoppingGuide,
   PaymentMethod,
   PaymentMethodCreateParams,
   PaymentMethodUpdateParams,
@@ -125,6 +126,9 @@ export function useUpdatePaymentMethod(
   id: string,
   { showValidationErrors = false }: { showValidationErrors?: boolean } = {},
 ) {
+  const queryClient = useQueryClient()
+  const guideKey = useResourceKey('agentic-shopping')
+
   return useResourceMutation<PaymentMethod, Error, PaymentMethodUpdateParams>({
     showValidationErrors,
     mutationFn: (params) => adminClient.paymentMethods.update(id, params),
@@ -136,6 +140,22 @@ export function useUpdatePaymentMethod(
     ],
     successMessage: i18n.t('admin.payment_methods.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
+    // Reading the guide again asks every provider, so its switch would show
+    // the old value until they answer.
+    onSuccess: (method) => {
+      queryClient.setQueryData<AgenticShoppingGuide>(
+        guideKey,
+        (guide) =>
+          guide && {
+            ...guide,
+            payment_methods: guide.payment_methods.map((setup) =>
+              setup.id === method.id
+                ? { ...setup, agent_payments_enabled: method.agent_payments_enabled }
+                : setup,
+            ),
+          },
+      )
+    },
   })
 }
 
