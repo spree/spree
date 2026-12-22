@@ -275,7 +275,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
   describe 'PATCH #update' do
     it 'updates the payment session' do
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:ok)
       expect(json_response['id']).to eq(payment_session.prefixed_id)
@@ -285,7 +285,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'rejects the update once a rule excludes the method from the cart' do
       create(:company_payment_method_rule, payment_method: payment_method)
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_method_unavailable')
@@ -296,7 +296,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'refuses the update once the cart has changed currency' do
       payment_session.update_columns(currency: 'JPY')
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('currency_changed')
@@ -310,7 +310,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       it "refuses a #{status} session without asking the gateway" do
         payment_session.update_columns(status: status)
 
-        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('payment_session_closed')
@@ -323,7 +323,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'refuses a pending session past its expiry' do
       payment_session.update_columns(expires_at: 1.minute.ago)
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_session_closed')
@@ -336,7 +336,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       payment_session.update_columns(status: 'canceled')
 
       expect do
-        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
       end.not_to(change { order.reload.lock_version })
       expect(response).to have_http_status(:unprocessable_content)
     end
@@ -345,7 +345,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'updates a failed session' do
       payment_session.update_columns(status: 'failed')
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:ok)
       expect(json_response['amount']).to eq('50.00')
@@ -360,7 +360,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
       allow_any_instance_of(Spree::PaymentSession).to receive(:payment_method).and_return(gateway)
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_session_closed')
@@ -373,7 +373,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       order.update!(company: company)
       membership.destroy!
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('company_unavailable')
@@ -384,7 +384,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       before { order.update_columns(completed_at: Time.current) }
 
       it 'returns not found' do
-        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
         expect(response).to have_http_status(:not_found)
       end
