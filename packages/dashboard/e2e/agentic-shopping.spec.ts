@@ -68,6 +68,11 @@ test.describe('agentic shopping', () => {
       const sheet = page.getByRole('dialog')
       await sheet.getByLabel('Storefront URL').fill(READY)
       await sheet.getByRole('button', { name: /save/i }).click()
+      // Saving also connects storefront sync, whose endpoint is removed below.
+      await expect(sheet.getByLabel('Sync key')).toHaveValue(/^[0-9a-f]{64}$/, {
+        timeout: 15_000,
+      })
+      await page.keyboard.press('Escape')
 
       await expect(status(page, 'storefront')).toHaveText('Done', { timeout: 15_000 })
       await expect(status(page, 'agent_address')).toHaveText('Done')
