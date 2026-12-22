@@ -113,6 +113,20 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
     expect(events.first.metadata).to include('previous_amount' => '10.00')
   end
 
+  it 'changes the price in force rather than an older placeholder' do
+    price.update_columns(amount: nil, compare_at_amount: nil)
+    now = Time.current
+    Spree::Price.insert_all([{ variant_id: variant.id, currency: 'USD', amount: 30, min_quantity: 1, created_at: now, updated_at: now }])
+    in_force = variant.prices.listing.find_by!(currency: 'USD')
+
+    events = published { write!(25) }
+
+    expect(events.map(&:name)).to eq(['price.updated'])
+    expect(events.first.payload['id']).to eq(in_force.prefixed_id)
+    expect(events.first.metadata).to include('previous_amount' => '30.00')
+    expect(Spree::Price.where(variant_id: variant.id, currency: 'USD').pluck(:id, :amount)).to eq([[in_force.id, 25]])
+  end
+
   context 'when the caller is working in another store' do
     let(:store) { create(:store) }
 

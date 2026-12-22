@@ -606,11 +606,13 @@ module Spree
       def upsert_base_rows_for_mysql(rows)
         rows_by_key = rows.index_by { |r| [r[:variant_id], r[:currency]] }
 
+        # Prices charging an amount come first: filling in a placeholder
+        # beside one would leave the variant with two prices.
         Spree::Price.where(
           variant_id: rows.map { |r| r[:variant_id] }.uniq,
           currency: rows.map { |r| r[:currency] }.uniq,
           price_list_id: nil
-        ).find_each do |price|
+        ).sort_by { |price| [price.amount.nil? ? 1 : 0, price.id] }.each do |price|
           # The `IN (...)` query can return cross-pairs (e.g. `v=1,c=EUR`
           # exists in the DB even though the caller only passed `v=1,c=USD`
           # and `v=2,c=EUR`). Skip rows the caller didn't request.
