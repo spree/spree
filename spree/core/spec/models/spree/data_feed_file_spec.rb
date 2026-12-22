@@ -18,6 +18,19 @@ describe Spree::DataFeedFile, type: :model do
     expect(described_class.reflect_on_attachment(:file).options[:service_name]).to eq(Spree.private_storage_service_name)
   end
 
+  describe '#storefront_url' do
+    it "is the storefront's address for the market and language" do
+      expect(feed_file.storefront_url).
+        to eq("https://shop.example.com/#{market.default_country.iso.downcase}/#{market.default_locale}/feeds/google.xml")
+    end
+
+    it 'is nil while the storefront URL setting is blank' do
+      store.update!(preferred_storefront_url: nil)
+
+      expect(feed_file.storefront_url).to be_nil
+    end
+  end
+
   describe '#generate' do
     it 'writes the file and records when and how many items' do
       freeze_time do

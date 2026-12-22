@@ -5,6 +5,9 @@ module Spree
   class DataFeed < Spree.base_class
     has_prefix_id :df
 
+    self.whitelisted_ransackable_attributes = %w[name slug type active]
+    search_by :name, :slug
+
     # How long a change waits before the feed is regenerated, so a burst of
     # changes costs one run.
     REGENERATE_DELAY = 10.minutes
@@ -141,6 +144,16 @@ module Spree
 
       def presenter_class
         raise NotImplementedError
+      end
+
+      # @return [String] the feed's type on the wire
+      def api_type
+        self == Spree::DataFeed ? super : provider_name
+      end
+
+      # @return [Array<Hash>] the registered types and their names
+      def types_listing
+        available_types.map { |klass| { type: klass.api_type, label: klass.label } }
       end
 
       # @return [String] the MIME type of the feed's files

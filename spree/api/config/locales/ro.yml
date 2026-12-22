@@ -4,6 +4,10 @@ ro:
     api:
       cannot_delete: "%{model} nu poate fi șters"
       current_password_invalid: Parola curentă este invalidă sau lipsește
+      errors:
+        data_feed_inactive: Acest feed este dezactivat. Activați-l pentru a-i genera fișierele.
+        data_feed_not_ready: Acest feed nu are încă un fișier pentru țara și limba respectivă. Este generat în fundal; încercați din nou în câteva minute.
+        data_feed_server_side_key_required: Feedurile de produse pot fi citite doar cu o cheie publică de pe server.
       newsletter_verification_token_invalid: Tokenul de verificare a newsletterului este invalid sau a expirat.
       password_reset_requested: Dacă există un cont pentru acel e-mail, instrucțiunile de resetare a parolei au fost trimise.
       password_reset_token_invalid: Tokenul de resetare a parolei este invalid sau a expirat.

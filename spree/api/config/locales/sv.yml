@@ -11,6 +11,9 @@ sv:
         api_version_removed: 'API %{version} togs bort i Spree 6. Använd API v3: Store API (/api/v3/store) för webbutiker och appar, eller Admin API (/api/v3/admin) för administration. Se https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanalen som den här API-nyckeln är kopplad till är inte aktiv.
         channel_mismatch: Den begärda kanalen matchar inte kanalen som den här API-nyckeln är kopplad till.
+        data_feed_inactive: Det här flödet är avstängt. Slå på det för att generera dess filer.
+        data_feed_not_ready: Det här flödet har ännu ingen fil för det landet och språket. Den genereras i bakgrunden; försök igen om några minuter.
+        data_feed_server_side_key_required: Produktflöden kan bara läsas med en publicerbar nyckel på serversidan.
         guest_checkout_not_allowed: Du måste vara inloggad för att slutföra köpet.
         invalid_buyer_ip: X-Spree-Buyer-IP måste vara en enskild IPv4- eller IPv6-adress, till exempel 203.0.113.7.
         invalid_position: new_position måste vara ett heltal

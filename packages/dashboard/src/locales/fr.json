@@ -939,6 +939,56 @@
         }
       }
     },
+    "data_feeds": {
+      "create_description": "Un flux répertorie vos produits dans des fichiers lus par un service d'achat, un pour chaque marché et chaque langue.",
+      "create_label": "Créer le flux",
+      "create_title": "Nouveau flux de produits",
+      "delete_confirm": {
+        "message": "{{name}} et ses fichiers seront supprimés, et ses adresses cesseront de fonctionner.",
+        "title": "Supprimer le flux de produits ?"
+      },
+      "details_title": "Détails",
+      "edit_title": "Modifier le flux de produits",
+      "empty": "Aucun flux de produits pour l'instant",
+      "files": {
+        "copy_address_aria": "Copier l'adresse pour {{market}}, {{language}}",
+        "empty": "Aucun fichier pour l'instant",
+        "empty_generating": "Génération des fichiers. Cela peut prendre quelques minutes.",
+        "empty_inactive": "Ce flux est désactivé, il n'a donc aucun fichier.",
+        "generated_at": "Dernière génération",
+        "items": "Articles",
+        "market": "Marché et langue",
+        "title": "Fichiers"
+      },
+      "inactive": "Inactif",
+      "load_failed": "Impossible de charger ce flux de produits",
+      "messages": {
+        "created": "Flux de produits créé",
+        "deleted": "Flux de produits supprimé",
+        "regenerate_failed": "Impossible de régénérer le flux",
+        "regenerating": "Génération de nouveaux fichiers",
+        "updated": "Flux de produits mis à jour"
+      },
+      "new_cta": "Nouveau flux",
+      "regenerate": "Régénérer maintenant",
+      "search_placeholder": "Rechercher par nom…",
+      "state_help": {
+        "generation_failed": "La dernière exécution a échoué. S'il existe un fichier antérieur, il reste disponible à cette adresse.",
+        "storefront_url_missing": "Les liens du fichier nécessitent l'URL de votre boutique. Saisissez-la dans les paramètres de la boutique, puis régénérez le flux."
+      },
+      "states": {
+        "generating": "Génération en cours",
+        "generation_failed": "Échec",
+        "pending": "Pas encore généré",
+        "ready": "Prêt",
+        "storefront_url_missing": "Pas d'URL de boutique"
+      },
+      "storefront_url_notice": {
+        "link": "Paramètres de la boutique",
+        "text": "Ce flux n'a pas d'adresse tant que vous n'avez pas saisi l'URL de votre boutique."
+      },
+      "title": "Flux de produits"
+    },
     "delivery_methods": {
       "add_sheet_title": "Nouvelle méthode de livraison",
       "cards": {
@@ -1814,6 +1864,22 @@
       },
       "customer_id": {
         "label": "Client"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Désactiver un flux supprime ses fichiers."
+        },
+        "name": {
+          "placeholder": "Google Shopping"
+        },
+        "slug": {
+          "change_help": "La dernière partie de l'adresse de chaque fichier. Si vous la modifiez, enregistrez les nouvelles adresses auprès du service d'achat.",
+          "help": "La dernière partie de l'adresse de chaque fichier. Si ce champ est vide, une valeur aléatoire est utilisée.",
+          "placeholder": "google-shopping"
+        },
+        "type": {
+          "label": "Type"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6403,6 +6469,7 @@
         "markets": "Pays où vous vendez et leurs devises",
         "payment_methods": "Prestataires de paiement, méthodes manuelles et moment de l’encaissement",
         "policies": "Conditions, confidentialité, retours et livraison",
+        "product_feeds": "Votre catalogue en fichiers pour les services d'achat",
         "product_types": "Modèles qui préremplissent les nouveaux produits",
         "reasons": "Motifs proposés pour retours, remboursements et réclamations",
         "roles": "Ensembles d'autorisations attribués au personnel",
@@ -6445,6 +6512,7 @@
         "markets": "Marchés",
         "payment_methods": "Paiements",
         "policies": "Politiques",
+        "product_feeds": "Flux de produits",
         "product_types": "Types de produit",
         "profile": "Profil",
         "reasons": "Retours et motifs",
@@ -6800,6 +6868,7 @@
       "collections": "Des groupes de produits mis en avant ensemble, choisis à la main ou par règle.",
       "companies": "Les acheteurs professionnels, leurs équipes et leurs conditions d’achat.",
       "customer_groups": "Les groupes dans lesquels vous classez vos clients, pour les prix et les promotions.",
+      "data_feeds": "Votre catalogue en fichiers lus par des services d'achat tels que Google Merchant Center, un par marché et par langue.",
       "delivery_profiles": "Les règles d’expédition d’un produit, appliquées produit par produit.",
       "options": "Des choix comme la taille ou la couleur qui déclinent un produit en variantes.",
       "price_lists": "Des prix alternatifs qui s’appliquent quand leurs règles correspondent.",

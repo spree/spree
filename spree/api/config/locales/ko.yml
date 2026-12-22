@@ -4,6 +4,10 @@ ko:
     api:
       cannot_delete: "%{model}을(를) 삭제할 수 없습니다"
       current_password_invalid: 현재 비밀번호가 올바르지 않거나 입력되지 않았습니다
+      errors:
+        data_feed_inactive: 이 피드는 꺼져 있습니다. 파일을 생성하려면 피드를 켜세요.
+        data_feed_not_ready: 이 피드에는 아직 해당 국가와 언어의 파일이 없습니다. 백그라운드에서 생성되니 몇 분 후에 다시 시도하세요.
+        data_feed_server_side_key_required: 상품 피드는 서버 측 공개 키로만 읽을 수 있습니다.
       newsletter_verification_token_invalid: 뉴스레터 확인 토큰이 유효하지 않거나 만료되었습니다.
       password_reset_requested: 해당 이메일로 등록된 계정이 있는 경우, 비밀번호 재설정 안내가 발송되었습니다.
       password_reset_token_invalid: 비밀번호 재설정 토큰이 유효하지 않거나 만료되었습니다.

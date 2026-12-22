@@ -951,6 +951,56 @@
         }
       }
     },
+    "data_feeds": {
+      "create_description": "Feed zawiera listę produktów w plikach odczytywanych przez serwis zakupowy, po jednym na każdy rynek i język.",
+      "create_label": "Utwórz feed",
+      "create_title": "Nowy feed produktowy",
+      "delete_confirm": {
+        "message": "{{name}} i jego pliki zostaną usunięte, a jego adresy przestaną działać.",
+        "title": "Usunąć feed produktowy?"
+      },
+      "details_title": "Szczegóły",
+      "edit_title": "Edytuj feed produktowy",
+      "empty": "Brak feedów produktowych",
+      "files": {
+        "copy_address_aria": "Kopiuj adres: {{market}}, {{language}}",
+        "empty": "Brak plików",
+        "empty_generating": "Generowanie plików. Może to potrwać kilka minut.",
+        "empty_inactive": "Ten feed jest wyłączony, więc nie ma plików.",
+        "generated_at": "Ostatnio wygenerowano",
+        "items": "Pozycje",
+        "market": "Rynek i język",
+        "title": "Pliki"
+      },
+      "inactive": "Nieaktywny",
+      "load_failed": "Nie udało się załadować tego feedu produktowego",
+      "messages": {
+        "created": "Feed produktowy utworzony",
+        "deleted": "Feed produktowy usunięty",
+        "regenerate_failed": "Nie udało się ponownie wygenerować feedu",
+        "regenerating": "Generowanie nowych plików",
+        "updated": "Feed produktowy zaktualizowany"
+      },
+      "new_cta": "Nowy feed",
+      "regenerate": "Wygeneruj ponownie",
+      "search_placeholder": "Szukaj po nazwie…",
+      "state_help": {
+        "generation_failed": "Ostatnie generowanie nie powiodło się. Jeśli istnieje wcześniejszy plik, jest nadal dostępny pod tym adresem.",
+        "storefront_url_missing": "Linki w pliku wymagają adresu URL sklepu. Podaj go w ustawieniach sklepu, a następnie wygeneruj feed ponownie."
+      },
+      "states": {
+        "generating": "Generowanie",
+        "generation_failed": "Błąd",
+        "pending": "Jeszcze nie wygenerowano",
+        "ready": "Gotowy",
+        "storefront_url_missing": "Brak adresu URL sklepu"
+      },
+      "storefront_url_notice": {
+        "link": "Ustawienia sklepu",
+        "text": "Ten feed nie ma adresów, dopóki nie podasz adresu URL sklepu."
+      },
+      "title": "Feedy produktowe"
+    },
     "delivery_methods": {
       "add_sheet_title": "Nowa metoda dostawy",
       "cards": {
@@ -1832,6 +1882,22 @@
       },
       "customer_id": {
         "label": "Klient"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Wyłączenie feedu usuwa jego pliki."
+        },
+        "name": {
+          "placeholder": "Google Shopping"
+        },
+        "slug": {
+          "change_help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym.",
+          "help": "Ostatnia część adresu każdego pliku. Jeśli pole jest puste, używana jest losowa wartość.",
+          "placeholder": "google-shopping"
+        },
+        "type": {
+          "label": "Typ"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6467,6 +6533,7 @@
         "markets": "Kraje, do których sprzedajesz, i ich waluty",
         "payment_methods": "Dostawcy płatności, metody ręczne i moment pobierania płatności",
         "policies": "Regulamin, prywatność, zwroty i wysyłka",
+        "product_feeds": "Twój katalog w plikach dla serwisów zakupowych",
         "product_types": "Szablony wstępnie wypełniające nowe produkty",
         "reasons": "Powody zwrotów, refundacji i reklamacji",
         "roles": "Zestawy uprawnień przypisywane pracownikom",
@@ -6509,6 +6576,7 @@
         "markets": "Rynki",
         "payment_methods": "Płatności",
         "policies": "Polityki",
+        "product_feeds": "Feedy produktowe",
         "product_types": "Typy produktów",
         "profile": "Profil",
         "reasons": "Zwroty i powody",
@@ -6866,6 +6934,7 @@
       "collections": "Grupy produktów prezentowane razem, wybrane ręcznie lub regułą.",
       "companies": "Klienci biznesowi, ich zespoły i warunki, na jakich kupują.",
       "customer_groups": "Grupy, do których przypisujesz klientów — dla cen i promocji.",
+      "data_feeds": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center, po jednym na rynek i język.",
       "delivery_profiles": "Reguły wysyłki produktu, stosowane dla każdego produktu.",
       "options": "Cechy takie jak rozmiar czy kolor, które tworzą warianty produktu.",
       "price_lists": "Alternatywne ceny, które obowiązują, gdy pasują ich reguły.",

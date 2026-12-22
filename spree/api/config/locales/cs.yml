@@ -4,6 +4,10 @@ cs:
     api:
       cannot_delete: "%{model} nelze odstranit"
       current_password_invalid: Aktuální heslo je neplatné nebo chybí
+      errors:
+        data_feed_inactive: Tento feed je vypnutý. Zapněte ho, aby se vygenerovaly jeho soubory.
+        data_feed_not_ready: Tento feed zatím nemá soubor pro tuto zemi a jazyk. Generuje se na pozadí; zkuste to znovu za několik minut.
+        data_feed_server_side_key_required: Produktové feedy lze číst pouze pomocí veřejného klíče na straně serveru.
       newsletter_verification_token_invalid: Ověřovací token newsletteru je neplatný nebo vypršela jeho platnost.
       password_reset_requested: Pokud pro tento e-mail existuje účet, byly odeslány pokyny k obnovení hesla.
       password_reset_token_invalid: Token pro obnovení hesla je neplatný nebo vypršela jeho platnost.

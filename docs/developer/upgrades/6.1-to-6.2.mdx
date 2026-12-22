@@ -117,7 +117,7 @@ Feed jobs run on the `default` queue. A large catalog can keep a worker busy for
 
 Every product link in a feed starts with **Settings → Storefront**, followed by the file's `/{country}/{locale}`. A store with that setting empty gets no feed file: an allowed origin does not count. Fill it in before you upgrade.
 
-The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Register those addresses with Google Merchant Center, one per market and language.
+The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Copy each one from **Settings → Product feeds** in the dashboard and register it with Google Merchant Center. See [Product Feeds](/user/settings/product-feeds), and [Product feeds](/developer/storefront/product-feeds) for adding the route to a custom storefront.
 
 A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
 

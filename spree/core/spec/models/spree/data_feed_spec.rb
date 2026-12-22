@@ -89,6 +89,14 @@ describe Spree::DataFeed, type: :model do
     end
   end
 
+  describe '.api_type' do
+    it "is the provider's name, never the class" do
+      expect(described_class.api_type).to eq('data_feed')
+      expect(described_class.api_type_for('Spree::DataFeed::Google')).to eq('google')
+      expect(described_class.types_listing).to include(type: 'google', label: 'Google Merchant Center Feed')
+    end
+  end
+
   describe 'market' do
     it "must be one of the feed's store's markets" do
       data_feed = build(:google_data_feed, store: store, market: create(:market, store: create(:store)))

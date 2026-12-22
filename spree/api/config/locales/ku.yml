@@ -4,6 +4,10 @@ ku:
     api:
       cannot_delete: "%{model} nayê jêbirin"
       current_password_invalid: Şîfreya niha nederbasdar e an kêm e
+      errors:
+        data_feed_inactive: Ev feed girtî ye. Ji bo çêkirina pelên wê, wê veke.
+        data_feed_not_ready: Ji bo wî welatî û wî zimanî hîn pelê vê feedê tune ye. Ew di paşperdeyê de tê çêkirin; piştî çend deqeyan dîsa biceribîne.
+        data_feed_server_side_key_required: Feedên berheman tenê bi mifteyeke giştî ya aliyê serverê tên xwendin.
       newsletter_verification_token_invalid: Tokena piştrastkirina newsletterê nederbasdar e an qediyaye.
       password_reset_requested: Heke ji bo wê e-nameyê hesabek hebe, talîmatên nûkirina şîfreyê hatin şandin.
       password_reset_token_invalid: Tokena nûkirina şîfreyê nederbasdar e an qediyaye.

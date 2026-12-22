@@ -45814,6 +45814,577 @@ paths:
             schema:
               "$ref": "#/components/schemas/PriceBulkDestroyParams"
         required: true
+  "/api/v3/admin/data_feeds":
+    get:
+      summary: List product feeds
+      operationId: data_feeds_list
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the store's product feeds: its catalog as files a shopping service reads. Expand `files` for the
+        address, state and item count of each file. A `google` feed has one file per market and language.
+
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: dataFeeds } = await client.dataFeeds.list({ expand: ['files'] })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /data_feeds --expand files
+      x-spree-sdk-call: client.dataFeeds.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name and slug (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: expand
+        in: query
+        required: false
+        description: 'Comma-separated associations to expand: files.'
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `active` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `type` | Type | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `active`, `created_at`, `id`, `name`, `slug`, `type`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: DataFeed
+        sortable:
+        - active
+        - created_at
+        - id
+        - name
+        - slug
+        - type
+        - updated_at
+      responses:
+        '200':
+          description: product feeds found
+          content:
+            application/json:
+              example:
+                data:
+                - id: df_UkLWZg9DAJ
+                  type: google
+                  name: Google Shopping
+                  slug: google-shopping
+                  active: true
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  files:
+                  - id: dff_UkLWZg9DAJ
+                    market_id: mkt_UkLWZg9DAJ
+                    locale: en
+                    storefront_url: https://shop.example.com/us/en/feeds/google-shopping.xml
+                    item_count: 1
+                    error_code:
+                    generated_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
+                    market_name: United States
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/DataFeed"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Create a product feed
+      operationId: data_feeds_create
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Creates a feed and generates its files in the background. Until the store's storefront URL is set, no
+        file is written and each one reports `storefront_url_missing`.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const dataFeed = await client.dataFeeds.create({
+            type: 'google',
+            name: 'Google Shopping',
+            slug: 'google-shopping',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /data_feeds -d '{"type":"google","name":"Google Shopping","slug":"google-shopping"}'
+      x-spree-sdk-call: client.dataFeeds.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: product feed created
+          content:
+            application/json:
+              example:
+                id: df_gbHJdmfrXB
+                type: google
+                name: Google free listings
+                slug: google-free
+                active: true
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/DataFeed"
+        '422':
+          description: unknown type
+          content:
+            application/json:
+              example:
+                error:
+                  code: unknown_data_feed_type
+                  message: Unknown type
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/DataFeedCreateParams"
+        required: true
+  "/api/v3/admin/data_feeds/types":
+    get:
+      summary: List product feed types
+      operationId: data_feeds_types
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the feed types the store can create, including any an extension registers.
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: types } = await client.dataFeeds.types()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /data_feeds/types
+      x-spree-sdk-call: client.dataFeeds.types
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: product feed types found
+          content:
+            application/json:
+              example:
+                data:
+                - type: google
+                  label: Google Merchant Center Feed
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/DataFeedType"
+                required:
+                - data
+  "/api/v3/admin/data_feeds/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get a product feed
+      operationId: data_feeds_get
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: "**Required scope:** `read_settings` (for API-key authentication)."
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const dataFeed = await client.dataFeeds.get('df_UkLWZg9DAJ', { expand: ['files'] })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /data_feeds/{id} --expand files
+      x-spree-sdk-call: client.dataFeeds.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: 'Comma-separated associations to expand: files.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: product feed found
+          content:
+            application/json:
+              example:
+                id: df_UkLWZg9DAJ
+                type: google
+                name: Google Shopping
+                slug: google-shopping
+                active: true
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                files:
+                - id: dff_UkLWZg9DAJ
+                  market_id: mkt_UkLWZg9DAJ
+                  locale: en
+                  storefront_url: https://shop.example.com/us/en/feeds/google-shopping.xml
+                  item_count: 1
+                  error_code:
+                  generated_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  market_name: United States
+              schema:
+                "$ref": "#/components/schemas/DataFeed"
+        '404':
+          description: product feed not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Data feed not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update a product feed
+      operationId: data_feeds_update
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Setting `active` to false deletes the feed's files; setting it back to true generates them again.
+        Changing `slug` changes the address the shopping service must be given. The type cannot be changed.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const dataFeed = await client.dataFeeds.update('df_UkLWZg9DAJ', {
+            active: false,
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /data_feeds/{id} -d '{"active":false}'
+      x-spree-sdk-call: client.dataFeeds.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: product feed updated
+          content:
+            application/json:
+              example:
+                id: df_UkLWZg9DAJ
+                type: google
+                name: Google Ads
+                slug: google-shopping
+                active: false
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/DataFeed"
+        '422':
+          description: invalid params
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Name can't be blank
+                  details:
+                    name:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/DataFeedUpdateParams"
+        required: true
+    delete:
+      summary: Delete a product feed
+      operationId: data_feeds_delete
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Deletes the feed and its files. Its addresses stop working at once.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.dataFeeds.delete('df_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /data_feeds/{id}
+      x-spree-sdk-call: client.dataFeeds.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: product feed deleted
+  "/api/v3/admin/data_feeds/{id}/regenerate":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Regenerate a product feed
+      operationId: data_feeds_regenerate
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Generates the feed's files again in the background, without waiting for the next scheduled run. The
+        current files are served until the new ones are ready; `generated_at` on each file says when it was made.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const dataFeed = await client.dataFeeds.regenerate('df_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /data_feeds/{id}/regenerate
+      x-spree-sdk-call: client.dataFeeds.regenerate
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: regeneration queued
+          content:
+            application/json:
+              example:
+                id: df_UkLWZg9DAJ
+                type: google
+                name: Google Shopping
+                slug: google-shopping
+                active: true
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/DataFeed"
+        '422':
+          description: the feed is turned off
+          content:
+            application/json:
+              example:
+                error:
+                  code: data_feed_inactive
+                  message: This feed is turned off. Turn it on to generate its files.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/product_types/{product_type_id}/custom_fields":
     get:
       summary: List product type custom fields
@@ -72042,6 +72613,7 @@ tags:
 - name: Pricing
   description: Prices and price lists for currency-, market-, and customer-group-specific
     pricing
+- name: Product Feeds
 - name: Product Types
 - name: Products
   description: Products, taxons/categories, product custom field values, and bulk
@@ -78054,6 +78626,297 @@ components:
       - value
       - link
       - nav
+      x-typelizer: true
+    DataFeedFile:
+      type: object
+      properties:
+        id:
+          type: string
+        market_id:
+          type: string
+        locale:
+          type: string
+          enum:
+          - aa
+          - ab
+          - ae
+          - af
+          - ak
+          - am
+          - an
+          - ar
+          - as
+          - av
+          - ay
+          - az
+          - ba
+          - be
+          - bg
+          - bh
+          - bi
+          - bm
+          - bn
+          - bo
+          - br
+          - bs
+          - ca
+          - ce
+          - ch
+          - co
+          - cr
+          - cs
+          - cu
+          - cv
+          - cy
+          - da
+          - de
+          - de-AT
+          - de-CH
+          - dv
+          - dz
+          - ee
+          - el
+          - en
+          - en-AU
+          - en-CA
+          - en-GB
+          - en-IN
+          - en-NZ
+          - en-US
+          - eo
+          - es
+          - es-419
+          - es-CL
+          - es-EC
+          - es-MX
+          - et
+          - eu
+          - fa
+          - ff
+          - fi
+          - fj
+          - fo
+          - fr
+          - fr-CA
+          - fy
+          - ga
+          - gd
+          - gl
+          - gn
+          - gu
+          - gv
+          - ha
+          - he
+          - hi
+          - ho
+          - hr
+          - ht
+          - hu
+          - hy
+          - hz
+          - ia
+          - id
+          - ie
+          - ig
+          - ii
+          - ik
+          - io
+          - is
+          - it
+          - iu
+          - ja
+          - jv
+          - ka
+          - kg
+          - ki
+          - kj
+          - kk
+          - kl
+          - km
+          - kn
+          - ko
+          - kr
+          - ks
+          - ku
+          - kv
+          - kw
+          - ky
+          - la
+          - lb
+          - lg
+          - li
+          - ln
+          - lo
+          - lt
+          - lu
+          - lv
+          - mg
+          - mh
+          - mi
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - mt
+          - my
+          - na
+          - nb
+          - nd
+          - ne
+          - ng
+          - nl
+          - nn
+          - 'no'
+          - nr
+          - nv
+          - ny
+          - oc
+          - oj
+          - om
+          - or
+          - os
+          - pa
+          - pi
+          - pl
+          - ps
+          - pt
+          - pt-BR
+          - pt-PT
+          - qu
+          - rm
+          - rn
+          - ro
+          - ru
+          - rw
+          - sa
+          - sc
+          - sd
+          - se
+          - sg
+          - si
+          - sk
+          - sl
+          - sl-SI
+          - sm
+          - sn
+          - so
+          - sq
+          - sr
+          - ss
+          - st
+          - su
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - ti
+          - tk
+          - tl
+          - tn
+          - to
+          - tr
+          - ts
+          - tt
+          - tw
+          - ty
+          - ug
+          - uk
+          - ur
+          - uz
+          - ve
+          - vi
+          - vo
+          - wa
+          - wo
+          - xh
+          - yi
+          - yo
+          - za
+          - zh-CN
+          - zh-HK
+          - zh-TW
+          - zu
+        storefront_url:
+          type: string
+          nullable: true
+          description: The address to give the shopping service. Null while the storefront
+            URL setting is blank.
+        item_count:
+          type: number
+          description: How many items the file lists
+        error_code:
+          type: string
+          nullable: true
+          description: Why the last run wrote no file. The last good file is still
+            served after `generation_failed`.
+          enum:
+          - storefront_url_missing
+          - generation_failed
+        generated_at:
+          type: string
+          nullable: true
+          description: When the file served now was generated. Null until the first
+            run.
+        updated_at:
+          type: string
+        market_name:
+          type: string
+      required:
+      - id
+      - market_id
+      - locale
+      - storefront_url
+      - item_count
+      - error_code
+      - generated_at
+      - updated_at
+      - market_name
+      x-typelizer: true
+    DataFeed:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: 'Feed type. Built-in: google.'
+        name:
+          type: string
+        slug:
+          type: string
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        files:
+          type: array
+          items:
+            "$ref": "#/components/schemas/DataFeedFile"
+      required:
+      - id
+      - type
+      - name
+      - slug
+      - active
+      - created_at
+      - updated_at
+      x-typelizer: true
+    DataFeedType:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The value to send as `type`, e.g. google
+        label:
+          type: string
+      required:
+      - type
+      - label
       x-typelizer: true
     DataRequest:
       type: object
@@ -100091,6 +100954,45 @@ components:
           items:
             type: string
           description: Replaces the customer's group membership.
+    DataFeedCreateParams:
+      type: object
+      properties:
+        type:
+          type: string
+          description: A type from the data feed types endpoint.
+          example: google
+        name:
+          type: string
+          example: Google Shopping
+        slug:
+          type: string
+          description: The last part of the feed's storefront address. A random one
+            is chosen when it is left out. Changing it changes the address a shopping
+            service must be given.
+          example: google-shopping
+        active:
+          type: boolean
+          description: Defaults to true. Turning a feed off deletes its files; turning
+            it on generates them again.
+      required:
+      - type
+      - name
+    DataFeedUpdateParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Google Shopping
+        slug:
+          type: string
+          description: The last part of the feed's storefront address. A random one
+            is chosen when it is left out. Changing it changes the address a shopping
+            service must be given.
+          example: google-shopping
+        active:
+          type: boolean
+          description: Defaults to true. Turning a feed off deletes its files; turning
+            it on generates them again.
     DataRequestCreateParams:
       type: object
       properties:
@@ -106777,6 +107679,18 @@ components:
         created_at: datetime
         id: id
         name: text
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
+    DataFeed:
+      attributes:
+        active: boolean
+        created_at: datetime
+        id: id
+        name: text
+        slug: text
+        type: type
         updated_at: datetime
       associations: {}
       scopes:

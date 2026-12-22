@@ -136,6 +136,7 @@ export {
   RepeatIcon,
   RotateCcwIcon,
   RotateCcwIcon as ReturnRequestIcon,
+  RssIcon,
   ScrollTextIcon,
   SearchIcon,
   SendIcon,

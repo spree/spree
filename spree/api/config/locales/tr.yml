@@ -4,6 +4,10 @@ tr:
     api:
       cannot_delete: "%{model} silinemez"
       current_password_invalid: Mevcut parola geçersiz veya eksik
+      errors:
+        data_feed_inactive: Bu akış kapalı. Dosyalarını oluşturmak için akışı açın.
+        data_feed_not_ready: Bu akışın o ülke ve dil için henüz bir dosyası yok. Arka planda oluşturuluyor; birkaç dakika sonra tekrar deneyin.
+        data_feed_server_side_key_required: Ürün akışları yalnızca sunucu tarafı yayımlanabilir anahtarla okunabilir.
       newsletter_verification_token_invalid: Bülten doğrulama belirteci geçersiz veya süresi dolmuş.
       password_reset_requested: Bu e-posta için bir hesap varsa, parola sıfırlama talimatları gönderildi.
       password_reset_token_invalid: Parola sıfırlama belirteci geçersiz veya süresi dolmuş.

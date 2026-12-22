@@ -55,6 +55,9 @@ export { CustomFieldValidationsSchema, type CustomFieldValidations } from './Cus
 export { CustomerSchema, type Customer } from './Customer';
 export { CustomerGroupSchema, type CustomerGroup } from './CustomerGroup';
 export { DashboardCounterSchema, type DashboardCounter } from './DashboardCounter';
+export { DataFeedSchema, type DataFeed } from './DataFeed';
+export { DataFeedFileSchema, type DataFeedFile } from './DataFeedFile';
+export { DataFeedTypeSchema, type DataFeedType } from './DataFeedType';
 export { DataRequestSchema, type DataRequest } from './DataRequest';
 export { DeliverySchema, type Delivery } from './Delivery';
 export { DeliveryMethodSchema, type DeliveryMethod } from './DeliveryMethod';

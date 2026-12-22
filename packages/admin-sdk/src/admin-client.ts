@@ -71,6 +71,8 @@ import type {
   CustomFieldDefinitionSort,
   CustomFieldFilters,
   CustomFieldSort,
+  DataFeedFilters,
+  DataFeedSort,
   DataRequestFilters,
   DataRequestSort,
   DeliveryMethodFilters,
@@ -453,6 +455,8 @@ import type {
   CustomFieldOwnerType,
   CustomFieldResourceType,
   CustomFieldUpdateParams,
+  DataFeedCreateParams,
+  DataFeedUpdateParams,
   DataRequestCreateParams,
   DeliveryCreateParams,
   DeliveryMarkDeliveredParams,
@@ -682,6 +686,8 @@ import type {
   CustomField,
   CustomFieldDefinition,
   DashboardCounter,
+  DataFeed,
+  DataFeedType,
   DataRequest,
   Delivery,
   DeliveryMethod,
@@ -10882,6 +10888,114 @@ export class AdminClient {
      */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/business_entities/${id}`, options),
+  }
+
+  // ============================================
+  // Product Feeds
+  // ============================================
+
+  /**
+   * The store's catalog as files a shopping service reads, generated in the
+   * background. Expand `files` for the address and state of each one.
+   */
+  readonly dataFeeds = {
+    /**
+     * @example
+     * ```ts
+     * const { data: dataFeeds } = await client.dataFeeds.list({ expand: ['files'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feeds | API reference}
+     */
+    list: (
+      params?: ListParams<DataFeedFilters, DataFeedSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<DataFeed>> =>
+      this.request<PaginatedResponse<DataFeed>>('GET', '/data_feeds', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * The feed types the store can create.
+     *
+     * @example
+     * ```ts
+     * const { data: types } = await client.dataFeeds.types()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feed-types | API reference}
+     */
+    types: (options?: RequestOptions): Promise<{ data: DataFeedType[] }> =>
+      this.request<{ data: DataFeedType[] }>('GET', '/data_feeds/types', options),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.get('df_UkLWZg9DAJ', { expand: ['files'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/get-a-product-feed | API reference}
+     */
+    get: (
+      id: string,
+      params?: { expand?: string[] },
+      options?: RequestOptions,
+    ): Promise<DataFeed> =>
+      this.request<DataFeed>('GET', `/data_feeds/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.create({
+     *   type: 'google',
+     *   name: 'Google Shopping',
+     *   slug: 'google-shopping',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/create-a-product-feed | API reference}
+     */
+    create: (params: DataFeedCreateParams, options?: RequestOptions): Promise<DataFeed> =>
+      this.request<DataFeed>('POST', '/data_feeds', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.update('df_UkLWZg9DAJ', {
+     *   active: false,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/update-a-product-feed | API reference}
+     */
+    update: (
+      id: string,
+      params: DataFeedUpdateParams,
+      options?: RequestOptions,
+    ): Promise<DataFeed> =>
+      this.request<DataFeed>('PATCH', `/data_feeds/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.dataFeeds.delete('df_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/delete-a-product-feed | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/data_feeds/${id}`, options),
+
+    /**
+     * Generates the feed's files again in the background. The current files
+     * are served until the new ones are ready.
+     *
+     * @example
+     * ```ts
+     * const dataFeed = await client.dataFeeds.regenerate('df_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/regenerate-a-product-feed | API reference}
+     */
+    regenerate: (id: string, options?: RequestOptions): Promise<DataFeed> =>
+      this.request<DataFeed>('POST', `/data_feeds/${id}/regenerate`, options),
   }
 
   // ============================================

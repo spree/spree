@@ -2,6 +2,10 @@
 de-CH:
   spree:
     api:
+      errors:
+        data_feed_inactive: Dieser Feed ist deaktiviert. Aktivieren Sie ihn, um seine Dateien zu erzeugen.
+        data_feed_not_ready: Für dieses Land und diese Sprache hat der Feed noch keine Datei. Sie wird im Hintergrund erzeugt; versuchen Sie es in einigen Minuten erneut.
+        data_feed_server_side_key_required: Produkt-Feeds können nur mit einem serverseitigen öffentlichen Schlüssel gelesen werden.
       newsletter_verification_token_invalid: Der Newsletter-Bestätigungstoken ist ungültig oder abgelaufen.
       password_reset_requested: Falls für diese E-Mail-Adresse ein Konto besteht, wurden Anweisungen zum Zurücksetzen des Passworts versendet.
       password_reset_token_invalid: Der Token zum Zurücksetzen des Passworts ist ungültig oder abgelaufen.

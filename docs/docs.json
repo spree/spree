@@ -1930,7 +1930,8 @@
                           "developer/storefront/nextjs/environment-variables",
                           "developer/storefront/nextjs/deployment"
                         ]
-                      }
+                      },
+                      "developer/storefront/product-feeds"
                     ],
                     "icon": "store"
                   },
@@ -2422,6 +2423,7 @@
                           "user/settings/markets",
                           "user/settings/business-entities",
                           "user/settings/payments",
+                          "user/settings/product-feeds",
                           "user/settings/taxes",
                           "user/settings/tax-categories",
                           "user/settings/tax-rates"

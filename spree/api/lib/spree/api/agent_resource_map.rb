@@ -30,6 +30,7 @@ module Spree
         'promotions' => '/promotions/%<id>s',
         'channels' => '/settings/channels',
         'markets' => '/settings/markets',
+        'data_feeds' => '/settings/product-feeds/%{id}',
         'payment_methods' => '/settings/payment-methods',
         'delivery_profiles' => '/settings/delivery-profiles',
         'stock_locations' => '/settings/stock-locations',

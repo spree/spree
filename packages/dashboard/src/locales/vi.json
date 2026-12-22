@@ -939,6 +939,56 @@
         }
       }
     },
+    "data_feeds": {
+      "create_description": "Nguồn cấp liệt kê sản phẩm của bạn trong các tệp mà dịch vụ mua sắm đọc, mỗi thị trường và ngôn ngữ một tệp.",
+      "create_label": "Tạo nguồn cấp",
+      "create_title": "Nguồn cấp sản phẩm mới",
+      "delete_confirm": {
+        "message": "{{name}} và các tệp của nó sẽ bị xóa, và các địa chỉ của nó sẽ ngừng hoạt động.",
+        "title": "Xóa nguồn cấp sản phẩm?"
+      },
+      "details_title": "Chi tiết",
+      "edit_title": "Chỉnh sửa nguồn cấp sản phẩm",
+      "empty": "Chưa có nguồn cấp sản phẩm",
+      "files": {
+        "copy_address_aria": "Sao chép địa chỉ cho {{market}}, {{language}}",
+        "empty": "Chưa có tệp",
+        "empty_generating": "Đang tạo tệp. Quá trình này có thể mất vài phút.",
+        "empty_inactive": "Nguồn cấp này đang tắt nên không có tệp nào.",
+        "generated_at": "Lần tạo gần nhất",
+        "items": "Mục",
+        "market": "Thị trường và ngôn ngữ",
+        "title": "Tệp"
+      },
+      "inactive": "Không hoạt động",
+      "load_failed": "Không thể tải nguồn cấp sản phẩm này",
+      "messages": {
+        "created": "Đã tạo nguồn cấp sản phẩm",
+        "deleted": "Đã xóa nguồn cấp sản phẩm",
+        "regenerate_failed": "Không thể tạo lại nguồn cấp",
+        "regenerating": "Đang tạo tệp mới",
+        "updated": "Đã cập nhật nguồn cấp sản phẩm"
+      },
+      "new_cta": "Nguồn cấp mới",
+      "regenerate": "Tạo lại ngay",
+      "search_placeholder": "Tìm kiếm theo tên…",
+      "state_help": {
+        "generation_failed": "Lần chạy gần nhất đã thất bại. Nếu có tệp trước đó, tệp vẫn có tại địa chỉ này.",
+        "storefront_url_missing": "Các liên kết trong tệp cần URL cửa hàng của bạn. Hãy nhập URL trong cài đặt cửa hàng rồi tạo lại nguồn cấp."
+      },
+      "states": {
+        "generating": "Đang tạo",
+        "generation_failed": "Thất bại",
+        "pending": "Chưa được tạo",
+        "ready": "Sẵn sàng",
+        "storefront_url_missing": "Chưa có URL cửa hàng"
+      },
+      "storefront_url_notice": {
+        "link": "Cài đặt cửa hàng",
+        "text": "Nguồn cấp này chưa có địa chỉ cho đến khi bạn nhập URL cửa hàng."
+      },
+      "title": "Nguồn cấp sản phẩm"
+    },
     "delivery_methods": {
       "add_sheet_title": "Phương thức giao hàng mới",
       "cards": {
@@ -1814,6 +1864,22 @@
       },
       "customer_id": {
         "label": "Khách hàng"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Tắt nguồn cấp sẽ xóa các tệp của nó."
+        },
+        "name": {
+          "placeholder": "Google Shopping"
+        },
+        "slug": {
+          "change_help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm.",
+          "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu để trống, một giá trị ngẫu nhiên sẽ được dùng.",
+          "placeholder": "google-shopping"
+        },
+        "type": {
+          "label": "Loại"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6400,6 +6466,7 @@
         "markets": "Các quốc gia bạn bán hàng và đơn vị tiền tệ của họ",
         "payment_methods": "Nhà cung cấp thanh toán, phương thức thủ công và thời điểm thu tiền",
         "policies": "Điều khoản, quyền riêng tư, tài liệu trả lại và vận chuyển",
+        "product_feeds": "Danh mục của bạn dưới dạng tệp cho các dịch vụ mua sắm",
         "product_types": "Mẫu điền sẵn sản phẩm mới",
         "reasons": "Lý do đưa ra để trả lại, hoàn tiền và yêu cầu bồi thường",
         "roles": "Bộ quyền bạn gán cho nhân viên",
@@ -6442,6 +6509,7 @@
         "markets": "Thị trường",
         "payment_methods": "Thanh toán",
         "policies": "Chính sách",
+        "product_feeds": "Nguồn cấp sản phẩm",
         "product_types": "Các loại sản phẩm",
         "profile": "Hồ sơ",
         "reasons": "Trả lại & lý do",
@@ -6797,6 +6865,7 @@
       "collections": "Các nhóm sản phẩm bạn buôn bán cùng nhau, được chọn thủ công hoặc theo quy tắc.",
       "companies": "Người mua doanh nghiệp, nhóm của họ và các điều khoản họ mua.",
       "customer_groups": "Nhóm bạn sắp xếp khách hàng vào để định giá và khuyến mãi.",
+      "data_feeds": "Danh mục của bạn dưới dạng tệp để các dịch vụ mua sắm như Google Merchant Center đọc, mỗi thị trường và ngôn ngữ một tệp.",
       "delivery_profiles": "Quy tắc về cách vận chuyển sản phẩm, áp dụng cho mỗi sản phẩm.",
       "options": "Các lựa chọn như kích thước hoặc màu sắc biến một sản phẩm thành nhiều biến thể.",
       "price_lists": "Giá thay thế được áp dụng khi quy tắc của chúng phù hợp.",

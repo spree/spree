@@ -4,6 +4,10 @@ hu:
     api:
       cannot_delete: "%{model} nem törölhető"
       current_password_invalid: A jelenlegi jelszó érvénytelen vagy hiányzik
+      errors:
+        data_feed_inactive: Ez a feed ki van kapcsolva. Kapcsolja be a fájljai létrehozásához.
+        data_feed_not_ready: Ehhez az országhoz és nyelvhez a feednek még nincs fájlja. A háttérben készül; próbálja újra néhány perc múlva.
+        data_feed_server_side_key_required: A termékfeedek csak szerveroldali nyilvános kulccsal olvashatók.
       newsletter_verification_token_invalid: A hírlevél megerősítő tokenje érvénytelen vagy lejárt.
       password_reset_requested: Ha létezik fiók ezzel az e-mail-címmel, elküldtük a jelszó-visszaállítási utasításokat.
       password_reset_token_invalid: A jelszó-visszaállítási token érvénytelen vagy lejárt.
