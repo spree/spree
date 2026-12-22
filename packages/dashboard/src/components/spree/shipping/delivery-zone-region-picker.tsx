@@ -391,6 +391,10 @@ function PostalRulesSection({
   }
 
   const countryOptions = countries.map((country) => ({ value: country.iso, label: country.name }))
+  // A new rule starts on a country a market covers. Off-market options only
+  // exist so saved rules keep showing their country, so none is picked for the
+  // merchant.
+  const defaultCountry = countries.find((country) => !country.offMarket)?.iso
 
   function update(index: number, patch: Partial<DeliveryZoneMemberValues>) {
     onChange(rules.map((rule, position) => (position === index ? { ...rule, ...patch } : rule)))
@@ -481,15 +485,15 @@ function PostalRulesSection({
           type="button"
           variant="outline"
           size="sm"
-          // With every country already covered whole there is nothing a rule
-          // could narrow, and a rule without a country is refused on save.
-          disabled={countryOptions.length === 0}
+          // With every market country already covered whole there is nothing a
+          // rule could narrow, and a rule without a country is refused on save.
+          disabled={!defaultCountry}
           onClick={() =>
             onChange([
               ...rules,
               {
                 member_type: 'postal_code',
-                country_code: countryOptions[0]?.value ?? '',
+                country_code: defaultCountry ?? '',
                 postal_code_prefix: '',
                 postal_code_from: '',
                 postal_code_to: '',
