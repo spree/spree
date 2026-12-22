@@ -1,3 +1,109 @@
+## 2026-12-21: The store MCP package builds the checkout link, and the Store API's cart has no `checkout_url`
+
+**Context:** `6.2-store-mcp-and-ucp.md` gave the Store API's cart a `checkout_url`, built from the storefront URL setting, because the store MCP server was a Rails endpoint. That server is now `@spree/mcp`, mounted inside the storefront, which owns the link route and already reads the store record's `storefront_url` for the UCP profile.
+
+**Decision:**
+- `@spree/mcp` builds `continue_url` from the store record's `storefront_url`, never the address the request arrived on, followed by the path the storefront returns from `createStoreMcpHandler`'s `checkoutPath` option for the cart's id and token. The package never guesses a storefront route. Tools read the link from `ctx.checkoutUrl`. The link requires `https`, or a loopback host in development.
+- The Store API's cart has no `checkout_url`. It was in no release, so it is removed with no deprecation.
+
+**Rejected:** keeping `checkout_url` in the Store API, which would hard-code a storefront route in the API and send a second copy of the token in every cart response with no reader.
+
+**Consequences:** A storefront that passes no `checkoutPath` gives agents no checkout link. A store whose storefront URL setting is blank still has no checkout link.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in spree/spree#15657.
+
+## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
+
+**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint reads `Spree::Store.default` instead of the store a key selects and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
+
+**Decision:**
+- Feeds are generated in Rails by a background job, kept in storage, and never built per request. A Google feed is one file per market and language the default channel sells in, since Google takes one data source per language and currency. A ChatGPT feed is one file for one market the merchant agreed with OpenAI, uploaded to OpenAI, since its feed has one currency and standard uploads target the US. A recurring job regenerates them every four hours, and product, price and stock changes schedule one regeneration ten minutes later.
+- The storefront serves Google feeds at its own address, reading them through `GET /api/v3/store/data_feeds/:slug` with its server-side publishable key. No other key reads a feed.
+- The keyless URL keeps working, deprecated, until 6.5, served from storage for the default store's default market.
+- Product links use the storefront URL setting alone, never `Spree::Store#storefront_url`; a store with the setting blank gets no feed.
+- Feeds gain an Admin API, a "Product feeds" settings page after Agentic Shopping, and docs. A second type, `openai`, writes OpenAI's Agentic Commerce Protocol feed format.
+
+**Rejected:** generating feeds in the storefront, which could only page through the Store API; any publishable key reading a feed; requiring a key on the released URL at once; one channel and market per feed record; keeping the storefront URL fallbacks for feed links.
+
+**Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks), in spree/spree#15683.
+
+## 2026-12-21: The store MCP server is a TypeScript package, `@spree/mcp`, mounted by the storefront
+
+**Context:** `6.2-store-mcp-and-ucp.md` built the store MCP server as a Rails endpoint, `POST /api/v3/store/mcp` in `spree_mcp`, which the storefront forwarded `/mcp` to. Step 1 merged (spree/spree#15656, changed by #15678) and was in no release. The storefront is being rebuilt as packages that Next.js host apps install, and Spree 7 moves the server to TypeScript, so a Ruby server would be rewritten within a major release.
+
+**Decision:**
+- The store MCP server is `@spree/mcp`, a package in this monorepo. It imports no framework: it takes a `Request` and returns a `Response`. The storefront mounts it at `/mcp`, and the Spree 7 server will mount the same package.
+- Tools call named `@spree/sdk` Store API methods with the storefront's server-side key, as operations rather than an HTTP client (`6.2-typescript-subscribers.md`), so the same tools run in-process in Spree 7.
+- The Ruby store endpoint is removed with no deprecation, since none of it was released: the route and controller, its tools, `StoreResourceMap`, `rate_limit_store_mcp`, the store call log, `GET /api/v3/store/ucp_profile`, and spree/storefront#427's forward. `Spree.store_agent_tools` and `audience :store`, which Spree 6.1 shipped as an empty registry no tool used, are removed too, with no deprecation and no mention in the docs.
+- Developers add store tools in the host app with `defineStoreTool` and pass the list to `createStoreMcpHandler`; feature packages export their own. UCP tool names are reserved for the specification's shapes.
+- The package builds the UCP profile, which the storefront serves at `/.well-known/ucp`, and checks agents' signatures with its own guarded fetcher.
+- The package is `@spree/mcp`, with the store server at `@spree/mcp/store`; the admin server becomes `@spree/mcp/admin` when it moves to TypeScript in Spree 7.
+- Each Store API call is an HTTP round trip in 6.x, so a tool makes at most three calls, and the docs require the storefront to run in the same region as the API.
+- Agents are rate limited by the Store API's own limits per server-side key and reported caller address. There is no store tool call log in 6.2.
+- The agent behind a cart reaches `POST carts` in `X-Spree-Agent-*` headers, read only from a server-side key.
+- Rails keeps the Store API fields and endpoints, payment handlers and Stripe, the signing key and order webhooks with `Spree::GuardedFetch`, and the authorization server for customer sign-in. The admin MCP server stays Ruby in 6.x.
+
+**Rejected:** putting the server inside `@spree/storefront` in the storefront repository, which would tie it to one storefront and keep it out of the Spree 7 server; a Rails endpoint for signature checks; keeping `ucp_profile` in Rails; a rate limit counter in the package, which would need a shared store on every host; logging store tool calls through the Store API.
+
+**Consequences:** A store with no storefront has no server for agents until Spree 7. Two guarded fetchers keep the same rules, one per language. The dashboard shows no store tool calls.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Request flow, The `/mcp` route, Discovery, signing, customer sign-in, Migration Path, the tracks, the contracts and the constraints), `6.0-mcp-oauth.md` (constraints).
+
+## 2026-12-20: A store's storefront address is its storefront URL setting alone
+
+**Context:** `6.2-store-mcp-and-ucp.md` names one address for agents, the store's storefront address followed by `/mcp`. Step 1 (spree/spree#15656) read that address through `Spree::Store#configured_storefront_url`: the `storefront_url` preference, or else the oldest allowed origin that is not loopback. Customer sign-in already counted the preference only, so one store could publish a profile and offer no sign-in.
+
+**Decision:**
+- The storefront address is the `storefront_url` preference and nothing else. The UCP profile, the address a signature is checked against, the store's OAuth resource, a product's `storefront_url`, a cart's `checkout_url` and the Agentic Shopping page all read it.
+- `Spree::Store#configured_storefront_url` is removed. It was in no release, so nothing is deprecated.
+- `Spree::Store#storefront_url` keeps the fallbacks it had in 6.1, for the links in emails. It is not the test for "has a storefront".
+
+**Rejected:** counting the oldest allowed origin. An allowed origin says which sites may call the API from a browser, not which one shoppers use, and a store may list several.
+
+**Consequences:** A store that listed its storefront as an allowed origin and never filled in the setting publishes no profile and gives no product or checkout links until the merchant sets it. The 6.1 to 6.2 upgrade guide and the Agentic Shopping page say so.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, Discovery, customer sign-in, step 1, the contracts and the constraints).
+
+## 2026-12-20: Shoppers' agents reach the store MCP endpoint only through the storefront, with no Agentic channel or key
+
+**Context:** `6.2-store-mcp-and-ucp.md` gave agents a publishable key of their own, published in the store's profile as part of the API's address, and a sales channel of their own, Agentic. Both merged (spree/spree#15653, spree/spree#15656) and neither was in a release. The plan also had the storefront forward `/mcp` to the same endpoint, so there were two ways in. The channel meant a merchant published every new product twice, and one channel could not stand for a store with two storefronts.
+
+**Decision:**
+- An agent's only address for a store is `/mcp` on its storefront. The storefront forwards the call to `POST /api/v3/store/mcp` with its own publishable key, and reports the agent's address in `X-Spree-Buyer-IP`.
+- The endpoint takes a server-side publishable key only. A key that is not server-side is refused, and the form with the key in the address is removed. This reverses the 2026-12-18 rule that the endpoint refuses server-side keys.
+- The Agentic channel, the Agentic key, `spree_stores.agentic_channel_id`, the 6.2 upgrade step and the job that copied publications are removed. Nothing is deprecated, because none of it shipped.
+- The endpoint runs in the channel the storefront's key resolves to, by the Store API's own resolution. Agent orders are told apart by the agent columns on carts and orders, never by a channel.
+- `GET /api/v3/store/ucp_profile` names the store's storefront address followed by `/mcp`, carries no key, takes a server-side key only, and answers `404` for a store with no storefront address. A signature is checked against that address.
+- The forward never shows an agent a refusal of the storefront's own key: it answers `502`. The endpoint refuses an `Authorization` header with `400` until sign-in ships, so a chat app is not told to start a sign-in that does not exist.
+- The store's OAuth resource for customer sign-in has one name, the storefront's `/mcp`. Its second name on the API's origin is dropped.
+
+Rejected: keeping the direct address beside the forward, with the Agentic key as its credential; and keeping the Agentic channel as an option that is off by default.
+
+**Consequences:** A store with no storefront has no endpoint for agents, and a custom storefront builds the forward itself. A merchant cannot offer agents a different set of products from the storefront's, and a report by channel does not separate agent orders. A store has one address for agents, so a second storefront of the same store is not offered to agents in 6.2. Nothing tells the forward apart from a merchant who pastes the storefront's key into a chat app, so the docs warn against it. A store upgraded from before 6.1 creates a new server-side key for its storefront; a key that was ever public is never made server-side. The entries of 2026-12-18 below still say "Agentic key" and "a channel of their own"; this entry replaces those parts.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, The storefront's forward, the Agentic Shopping page, Discovery, the store's protected resource, step 1, the contracts and the constraints).
+
+## 2026-12-18: The agent payment contract in core: one place decides what agents are offered
+
+**Context:** `6.2-store-mcp-and-ucp.md` gives every payment method `agent_payment_handlers`, `agent_payment_requirements`, a switch and a test payment, and leaves provider gems to fill them in. Each provider would otherwise repeat the check of the switch and the requirements, and the first to forget it would offer a handler the merchant never turned on.
+
+**Decision:**
+- A payment method says whether agents can pay with it at all with `agent_payments_supported?`, false by default; a provider gem answers true. The Admin API returns it as `agent_payments_supported`, so the dashboard offers the switch only there, and turning the switch on is refused for a method that answers false, before any requirement is read.
+- `Spree::PaymentMethod#offered_agent_payment_handlers` is the only answer to "what may agents use". It is empty unless the method supports agent payments, is active and `agent_payments_enabled` is on. It reads no requirement, because requirements may call the provider and the Store API serializes the handlers inside every cart, payment and payment session. The Store and Admin API records serialize it as `agent_payment_handlers`. Provider gems override `agent_payment_handlers`, build it from stored values and never check the switch.
+- The switch is a boolean preference, `agent_payments_enabled`, marked internal so it stays out of the provider's settings form. It is read and written under that name, never inside `preferences`. Turning it on is refused while a requirement is `unmet`, or has a status outside the four, or the provider cannot be reached; `optional` and `unknown` block nothing. Only turning it on is checked, so a requirement that lapses later never blocks saving anything else, and never takes the handlers away by itself.
+- The Admin API returns `agent_payment_requirements` only under `expand=agent_payment_requirements`. Reading requirements or running a test payment never fails with the provider: a `Spree::Core::GatewayError` is answered in the provider's own words, any other error is reported and answered as the provider being unreachable. A status a provider gem misspells reads as `unmet`. Expanding `agent_payment_requirements` anywhere in an expand path needs `read_settings`, so payments staff and order readers never see a provider's setup. The switch shares the `preferences` column with the provider's settings, and the column is written whole, so a payment method update lays only the keys its copy changed over the stored row, locked until the save commits, and does it before validation, for the plain and the secret preferences column alike. Turning the switch on is checked against the stored switch and on exactly the settings and credentials the save writes. A save that sets the switch writes it even when the copy loaded that value.
+- A payment method refuses `external_data.agent_instrument` on every payment session call (create, update, complete) unless its `handler_id` names a handler the method offers now (`PaymentMethod#agent_instrument_allowed?`). The check is prepended to every provider's session methods, as tracing is, so it holds for any caller, and the Store API answers 422 `agent_instrument_not_accepted`. A replay of `complete` on a finished session never reaches the check, because the workflow answers with its result first.
+- `test_agent_payment` returns a `Spree::AgentPayments::TestPayment` that is `succeeded`, `failed` or `unsupported`. The default is `unsupported`, and a provider answers it outside its test mode too. The Admin API answers `unsupported` with 422 `agent_payment_test_unsupported` and the provider's message, and the other two with 200 `{ succeeded, error_message }`.
+- `Spree::AgentPayments::Handler.id_for(provider, payment_method)` builds a handler id.
+
+Rejected: a migration for the switch, which a preference makes unnecessary; reading support from whether a method has handlers, which a supported method has none of until the merchant finishes its setup; and raising an error for an unsupported test payment, which would make the provider's own refusal outside test mode a second path.
+
+**Consequences:** The order emails do not carry `agent_payment_handlers`. A provider whose setup lapses after the switch is on keeps offering its handlers until the merchant turns the switch off or the provider gem answers no handlers; the Agentic Shopping page shows the lapsed requirement.
+
+**Plans amended:** none.
+
 ## 2026-12-18: The UCP catalog tools read one product per id, and the profile needs an Agentic key
 
 **Context:** Step 1 of `6.2-store-mcp-and-ucp.md` ports the UCP catalog tools onto the Store API. UCP's lookup takes product and variant ids together. A search provider may ignore an id filter it does not index, and would then answer with the whole catalog. The profile must name an endpoint address with a key in it.

@@ -1,4 +1,4 @@
-import type { ListParams } from '@spree/sdk-core'
+import type { ListParams, PaginationMeta } from '@spree/sdk-core'
 import type {
   CategoryFilters,
   CategorySort,
@@ -12,6 +12,7 @@ import type {
 import type {
   AppliedPromotion,
   Cart as CartType,
+  Product,
   ProductFilterAvailability,
   ProductFilterAvailabilityOption,
   ProductFilterCategory,
@@ -135,6 +136,27 @@ export interface AuthTokens {
 export type { EmailPasswordLogin, LoginCredentials, ProviderLogin } from '@spree/sdk-core'
 
 export type ProductListParams = ListParams<ProductFilters, ProductSort>
+
+export type ProductLookupParams = {
+  /**
+   * Up to 100 products at once, each by product ID, variant ID or slug, as
+   * `products.get` takes them. Products come back in the order asked, each
+   * once; an ID that matches nothing is left out. Search, filters, sort and
+   * paging do not apply.
+   */
+  ids?: string[]
+}
+
+/** A product list's meta. A lookup by `ids` says which product each ID found. */
+export interface ProductListMeta extends PaginationMeta {
+  /** Each ID that matched, mapped to its product's ID. Only on a lookup by `ids`. */
+  ids?: Record<string, string>
+}
+
+export interface ProductListResponse {
+  data: Product[]
+  meta: ProductListMeta
+}
 
 export type CategoryListParams = ListParams<CategoryFilters, CategorySort>
 

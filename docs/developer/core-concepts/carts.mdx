@@ -50,6 +50,7 @@ erDiagram
 | `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
 | `warnings` | Items removed or changed since the customer last looked |
 | `completed_at` | Set once checkout succeeded |
+| `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 
 Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.
 
@@ -121,6 +122,66 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/associate' \
 </CodeGroup>
 
 Once a cart belongs to a customer, its token no longer opens it, or the order it becomes. Send the customer's JWT from then on.
+
+## Replacing the whole cart in one request
+
+A client that keeps its own copy of the cart, such as a shopping agent, can send the whole list of items and discount codes at once instead of one change per request. With `replace_items: true`, every line not listed in `items` is removed. `discount_codes` is always the full list: codes not listed are taken off, and new ones are applied.
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.update(cartId, {
+  replace_items: true,
+  items: [
+    { variant_id: 'var_xxx', quantity: 2 },
+    { variant_id: 'var_yyy', quantity: 1 },
+  ],
+  discount_codes: ['SAVE20'],
+}, { spreeToken: 'abc123' })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Content-Type: application/json' \
+  -d '{ "replace_items": true, "items": [{ "variant_id": "var_xxx", "quantity": 2 }], "discount_codes": ["SAVE20"] }'
+```
+
+</CodeGroup>
+
+A code that cannot be applied does not fail the request: the cart comes back with a warning that names the code in `discount_code`. A list of more than 10 codes is refused. Without `replace_items`, `items` adds and updates lines as before and removes none.
+
+## Handing a cart to another browser
+
+A shopping agent hands a cart to the buyer with a link to the storefront that carries the cart's id and token. The store's MCP server runs inside the storefront and builds that link from the storefront's own address. The storefront's link page shows the cart and the agent's `agent_name`, and takes the cart over only when the buyer presses Continue, so a link preview does not use the link up.
+
+Taking a cart over means replacing its token. After that the old token, and every copy of the link, stops opening the cart:
+
+<CodeGroup>
+
+```typescript Store SDK
+const cart = await client.carts.rotateToken(cartId, {
+  spreeToken: 'abc123',
+  idempotencyKey: 'continue-cart_xxx-1',
+})
+// cart.token is the new token: keep it in place of the old one
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/token' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Idempotency-Key: continue-cart_xxx-1'
+```
+
+</CodeGroup>
+
+Send an `Idempotency-Key` with the request so it is safe to retry. If the answer is lost, the same request with the same key, the same publishable key and the old token returns the same new token, for 24 hours. Without the key, or with a different one, the old token is refused once it has been replaced. So the agent, which holds only the old token from the checkout link, can never learn the new one.
+
+The agent behind a cart is recorded when the cart is created, from three headers on `POST /api/v3/store/carts`: `X-Spree-Agent-User-Agent`, `X-Spree-Agent-Profile-Url` and `X-Spree-Agent-Verified`. The Store API reads them only from a request made with a server-side publishable key, as it reads `X-Spree-Buyer-IP`, and ignores them from any other key and on every other route. The store's MCP server sets them itself. A server that holds a server-side key drops any `X-Spree-*` header that arrives from outside before it calls the Store API.
+
+In the admin dashboard, an order whose cart an agent started shows the agent, whether its request was verified, and whether the buyer took the cart over from its checkout link.
 
 ## Checkout requirements
 

@@ -9,14 +9,27 @@ module Spree
         # anchored at the application root, and these routes are drawn inside
         # an isolated engine, which cannot generate from such a name. The
         # injected resolver answers from the engine's own router instead.
+        #
+        # Endpoints are on the request's origin when this installation answers
+        # there, and on the configured origin otherwise, never on a Host
+        # header off that list.
         class ServerMetadataController < ::Doorkeeper::MetadataController
           private
 
           def metadata_response
             @metadata_response ||= ::Doorkeeper::OAuth::MetadataResponse.new(
-              request.base_url,
+              origin,
               ->(**arguments) { resolve_endpoint(**arguments) }
             )
+          end
+
+          def origin
+            @origin ||= Spree::Api::Oauth.answering_origin(request.base_url) || request.base_url
+          end
+
+          def origin_url_options
+            uri = URI.parse(origin)
+            { host: uri.host, protocol: uri.scheme, port: (uri.port unless uri.port == uri.default_port) }
           end
 
           # Doorkeeper hands over a controller name anchored at the
@@ -35,9 +48,7 @@ module Spree
                 **arguments.except(:controller),
                 controller: "/#{name}",
                 only_path: false,
-                host: request.host,
-                protocol: request.protocol,
-                port: request.optional_port
+                **origin_url_options
               )
             end
 
@@ -45,9 +56,7 @@ module Spree
               **arguments.except(:controller),
               controller: "spree/#{name}",
               only_path: false,
-              host: request.host,
-              protocol: request.protocol,
-              port: request.optional_port
+              **origin_url_options
             )
           end
         end

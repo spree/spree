@@ -452,10 +452,10 @@ module Spree
     # locale: the path names no locale, and a storefront finds a product by
     # that slug in any locale but by a translated one only in its own.
     #
-    # @param origin [String, nil] the storefront's origin
-    #   ({Spree::Store#configured_storefront_url})
+    # @param origin [String, nil] the storefront's origin, the store's
+    #   storefront URL setting
     # @return [String, nil] nil when there is no storefront to link to
-    def storefront_url(origin = store&.configured_storefront_url)
+    def storefront_url(origin = store&.preferred_storefront_url.presence)
       "#{origin}/products/#{self[:slug]}" if origin.present?
     end
 
@@ -635,9 +635,11 @@ module Spree
     end
 
     def in_stock?
-      return @in_stock unless @in_stock.nil?
-
-      @in_stock = sellable_variants.any?(&:in_stock?)
+      # Not memoized here: a discontinue date, a seller's holiday and stock can
+      # each change while the product is held. Each variant memoizes its own
+      # stock. A discontinued variant's stock cannot be bought, as
+      # Product.in_stock reads it.
+      sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
     end
 
     def backorderable?

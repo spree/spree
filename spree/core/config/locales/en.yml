@@ -415,6 +415,11 @@ en:
           attributes:
             amount:
               greater_than_max_amount: is greater than the allowed maximum amount of %{max_amount}
+        spree/payment_method:
+          attributes:
+            agent_payments_enabled:
+              agent_payment_requirements_unmet: 'cannot be turned on until the provider''s setup is finished: %{requirements}'
+              agent_payments_unsupported: cannot be turned on, because this payment method does not take payment from AI agents
         spree/price:
           attributes:
             amount:
@@ -732,6 +737,10 @@ en:
         ignore_notice: If you did not request a password reset, you can safely ignore this email. Your password will not be changed.
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
+    agent_payments:
+      instrument_not_accepted: This payment method does not take payment from AI agents.
+      provider_unavailable: The payment provider could not be reached. Try again later.
+      test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount
     any: Any
@@ -801,6 +810,7 @@ en:
       quantity_rule_violated: "%{li_name} cannot be ordered in that quantity. Try %{quantities}."
       recipient_not_allowed: A recipient can only be given for a gift card.
       tax_unavailable: Tax could not be calculated. Please try again.
+    cart_token_replaced: This cart was handed to someone else with a new link. Open the cart again to continue.
     catalogs:
       no_price_list_to_import: This catalog has no price list to import products from.
       product_not_in_store: One of those products belongs to another store.
@@ -962,6 +972,8 @@ en:
     digital_assets_upload_not_found: The uploaded file could not be found. Upload it again
     discontinued: Discontinued
     discontinued_variants_present: Some line items in this order have products that are no longer available.
+    discount_code_not_kept: Only one discount code can wait for the cart to qualify, so this one was not kept
+    discount_codes_too_many: List at most %{count} discount codes
     display_delivery_range: Delivery in %{delivery_range} business days
     draft: Draft
     eligibility_errors:

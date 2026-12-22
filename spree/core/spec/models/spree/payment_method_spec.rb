@@ -123,6 +123,361 @@ describe Spree::PaymentMethod, type: :model do
     end
   end
 
+  describe 'agent payments' do
+    let(:payment_method) { create(:credit_card_payment_method, store: store) }
+    let(:handler) do
+      Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
+                                        version: '2026-08-25', instruments: ['card'])
+    end
+
+    def requirement(status)
+      Spree::AgentPayments::Requirement.new(code: 'profile', status: status, message: 'Create a profile', url: 'https://example.com')
+    end
+
+    it 'answers a test payment the provider raised on as failed, in its own words for a refusal' do
+      allow(payment_method).to receive(:test_agent_payment).and_raise(Spree::Core::GatewayError, 'Test mode is off')
+      expect(payment_method.checked_test_agent_payment).to have_attributes(status: 'failed', message: 'Test mode is off')
+
+      allow(payment_method).to receive(:test_agent_payment).and_raise(Timeout::Error)
+      allow(Rails.error).to receive(:report)
+      expect(payment_method.checked_test_agent_payment).
+        to have_attributes(status: 'failed', message: I18n.t('spree.agent_payments.provider_unavailable'))
+      expect(Rails.error).to have_received(:report).with(an_instance_of(Timeout::Error), source: 'spree.agent_payments')
+    end
+
+    it 'offers nothing and cannot run a test payment by default' do
+      expect(payment_method.agent_payments_enabled).to be(false)
+      expect(payment_method.agent_payment_handlers).to eq([])
+      expect(payment_method.agent_payment_requirements).to eq([])
+      expect(payment_method.test_agent_payment).to be_unsupported
+    end
+
+    describe '#agent_payments_supported?' do
+      let(:check) { create(:check_payment_method, store: store) }
+
+      it 'is false until a method says agents can pay with it' do
+        expect(check.agent_payments_supported?).to be(false)
+        expect(payment_method.agent_payments_supported?).to be(true)
+      end
+
+      it 'refuses to turn agent payments on without asking the provider' do
+        allow(check).to receive(:agent_payment_requirements)
+
+        expect(check.update(agent_payments_enabled: true)).to be(false)
+        expect(check.errors[:agent_payments_enabled].first).to include('does not take payment from AI agents')
+        expect(check).not_to have_received(:agent_payment_requirements)
+      end
+
+      it 'offers nothing once a method stops supporting agent payments' do
+        allow(payment_method).to receive(:agent_payment_handlers).and_return([handler])
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payments_supported?).and_return(false)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+      end
+    end
+
+    it 'keeps the switch out of the provider settings form' do
+      expect(Spree::PaymentMethod::Check.serialized_preference_schema.pluck(:key)).not_to include(:agent_payments_enabled)
+      expect(payment_method.serialized_preferences).not_to have_key('agent_payments_enabled')
+    end
+
+    describe '#offered_agent_payment_handlers' do
+      before { allow(payment_method).to receive(:agent_payment_handlers).and_return([handler]) }
+
+      it 'offers nothing until the merchant turns agent payments on' do
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+      end
+
+      it 'never asks for the requirements, which may call the provider' do
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payment_requirements)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+        expect(payment_method).not_to have_received(:agent_payment_requirements)
+      end
+
+      it 'drops a handler missing what an agent needs' do
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payment_handlers).and_return([handler, Spree::AgentPayments::Handler.new(name: 'com.example.broken')])
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+      end
+
+      it "accepts an agent instrument only for one of this method's offered handlers" do
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => { 'handler_id' => handler.id })).to be(false)
+
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => { 'handler_id' => handler.id })).to be(true)
+        expect(payment_method.agent_instrument_allowed?(agent_instrument: { handler_id: 'example_pm_other' })).to be(false)
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => 'a string')).to be(false)
+        expect(payment_method.agent_instrument_allowed?('client_secret' => 'secret')).to be(true)
+        expect(payment_method.agent_instrument_allowed?(nil)).to be(true)
+      end
+
+      it 'refuses an agent instrument on every session call, whoever makes it' do
+        external_data = { agent_instrument: { handler_id: handler.id } }
+
+        expect { payment_method.create_payment_session(order: nil, external_data: external_data) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+        expect { payment_method.update_payment_session(payment_session: nil, external_data: external_data) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+        expect { payment_method.complete_payment_session(payment_session: nil, params: { external_data: external_data }) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+      end
+
+      it 'offers nothing from an inactive method' do
+        payment_method.update!(agent_payments_enabled: true, active: false)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+      end
+    end
+
+    describe 'turning agent payments on' do
+      before { allow(payment_method).to receive(:agent_payment_requirements).and_return([requirement('unmet')]) }
+
+      it 'is refused while a requirement is unmet, naming it' do
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include('Create a profile')
+      end
+
+      it 'is not held back by optional requirements or ones the provider cannot check' do
+        allow(payment_method).to receive(:agent_payment_requirements).
+          and_return([requirement('met'), requirement('optional'), requirement('unknown')])
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(true)
+      end
+
+      it 'keeps the stored switch when a stale copy saves other settings' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: true)
+
+        stale.update!(preferred_dummy_key: 'STALEKEY')
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: true, preferred_dummy_key: 'STALEKEY')
+      end
+
+      it 'turns the switch off when a stale copy asks to, alone or with other settings' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        other_stale = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: true)
+
+        stale.update!(agent_payments_enabled: false)
+        expect(gateway.reload.agent_payments_enabled).to be(false)
+
+        gateway.update!(agent_payments_enabled: true)
+        other_stale.update!(agent_payments_enabled: false, preferred_dummy_key: 'STALEKEY')
+        expect(gateway.reload.agent_payments_enabled).to be(false)
+      end
+
+      it "keeps another save's provider settings when a stale copy sets the switch" do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'NEWKEY')
+      end
+
+      it 'checks the requirements on the settings another save stored meanwhile' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: '')
+        allow(stale).to receive(:agent_payment_requirements) do
+          [requirement(stale.preferred_dummy_key.present? ? 'met' : 'unmet')]
+        end
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
+      it 'never reads a stored value as its own change when validated twice' do
+        gateway = create(:credit_card_payment_method, store: store)
+        copy = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: true)
+        copy.preferred_dummy_key = 'COPYKEY'
+
+        expect(copy).to be_valid
+        gateway.update!(agent_payments_enabled: false)
+        copy.save!
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'COPYKEY')
+      end
+
+      it 'removes a key the caller drops after validating a change to it' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.preferred_dummy_key = 'NEWKEY'
+        expect(gateway).to be_valid
+
+        gateway.preferences = gateway.preferences.except('dummy_key', :dummy_key)
+        gateway.save!
+
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_key')
+      end
+
+      it 'checks the requirements on the credential another save stored meanwhile' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_secret_key: '')
+        allow(stale).to receive(:agent_payment_requirements) do
+          [requirement(stale.preferred_dummy_secret_key.present? ? 'met' : 'unmet')]
+        end
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
+      it 'keeps a newer secret over one assigned in the whole hash before validating' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.preferences = gateway.preferences.merge('dummy_secret_key' => 'sk_old')
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_secret_key = 'sk_new'
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_new')
+        expect(gateway.preferences).not_to have_key('dummy_secret_key')
+      end
+
+      it 'never brings back a legacy plaintext secret over a newer one' do
+        gateway = create(:credit_card_payment_method, store: store)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
+        gateway = described_class.find(gateway.id)
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_secret_key = 'sk_new'
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_new')
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_secret_key')
+      end
+
+      it 'keeps a secret another save rotated when a stale copy sets the switch' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_secret_key: 'sk_rotated')
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_rotated')
+      end
+
+      it 'never writes a legacy secret back over one another save rotated' do
+        gateway = create(:credit_card_payment_method, store: store)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
+        stale = described_class.find(gateway.id)
+        described_class.find(gateway.id).update!(preferred_dummy_secret_key: 'sk_rotated')
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_rotated')
+      end
+
+      it 'merges a stale save that changes only a secret' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
+
+        stale.update!(preferred_dummy_secret_key: 'sk_stale')
+
+        expect(gateway.reload).to have_attributes(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true,
+                                                  preferred_dummy_secret_key: 'sk_stale')
+      end
+
+      it 'forgets a refused switch assignment on reload' do
+        gateway = create(:credit_card_payment_method, store: store)
+        allow(gateway).to receive(:agent_payment_requirements).and_return([requirement('unmet')])
+        expect(gateway.update(agent_payments_enabled: true)).to be(false)
+        gateway.reload
+        described_class.find(gateway.id).update!(agent_payments_enabled: true)
+
+        gateway.update!(preferred_dummy_key: 'OTHER')
+
+        expect(described_class.find(gateway.id).agent_payments_enabled).to be(true)
+      end
+
+      it 'sees a value changed in place after validating' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.agent_payments_enabled = false
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_key.replace('INPLACE')
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_key).to eq('INPLACE')
+      end
+
+      it 'never restores a key another save removed' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.update!(preferred_dummy_key: 'CUSTOM')
+        stale = described_class.find(gateway.id)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.except('dummy_key', :dummy_key))
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_key')
+      end
+
+      it 'merges again when a validated copy saves without validation' do
+        gateway = create(:credit_card_payment_method, store: store)
+        copy = described_class.find(gateway.id)
+        copy.preferred_dummy_key = 'COPYKEY'
+
+        expect(copy).to be_valid
+        gateway.update!(agent_payments_enabled: true)
+        copy.save!(validate: false)
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: true, preferred_dummy_key: 'COPYKEY')
+      end
+
+      it 'checks the requirements when a stale copy turns the switch on' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.update!(agent_payments_enabled: true)
+        stale = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: false)
+        allow(stale).to receive(:agent_payment_requirements).and_return([requirement('unmet')])
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
+      it 'is refused for a status the provider misspelled, which reads as unmet' do
+        allow(payment_method).to receive(:agent_payment_requirements).and_return([requirement('missing')])
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(requirement('missing').status).to eq('unmet')
+      end
+
+      it "names a provider's refusal in its own words" do
+        allow(payment_method).to receive(:agent_payment_requirements).
+          and_raise(Spree::Core::GatewayError, 'Your account cannot take agent payments')
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include('Your account cannot take agent payments')
+      end
+
+      it 'is refused, not raised, when the provider cannot be reached' do
+        allow(payment_method).to receive(:agent_payment_requirements).and_raise(Timeout::Error)
+        allow(Rails.error).to receive(:report)
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include(I18n.t('spree.agent_payments.provider_unavailable'))
+        expect(Rails.error).to have_received(:report).with(an_instance_of(Timeout::Error), source: 'spree.agent_payments')
+      end
+
+      it 'does not block other changes once it is on' do
+        payment_method.update_columns(preferences: payment_method.preferences.merge(agent_payments_enabled: true))
+
+        expect(payment_method.reload.update(name: 'Renamed')).to be(true)
+      end
+    end
+  end
+
   describe '#webhook_url' do
     let(:payment_method) { create(:credit_card_payment_method) }
 

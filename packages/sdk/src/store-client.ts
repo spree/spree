@@ -81,6 +81,8 @@ import type {
   ProductFiltersParams,
   ProductFiltersResponse,
   ProductListParams,
+  ProductListResponse,
+  ProductLookupParams,
   RefreshTokenParams,
   RegisterParams,
   RequestNewsletterUnsubscribeParams,
@@ -153,6 +155,19 @@ interface ApplyStoreCredit {
 
 type CartReadParams = { expand?: string[]; fields?: string[] }
 
+/** A page of a paginated list. */
+type PageParams = { page?: number; limit?: number }
+
+interface ListPolicies {
+  /**
+   * List store policies (return policy, privacy policy, terms of service, etc.)
+   * @param params - The page to read and how many policies it holds
+   */
+  (params?: PageParams, options?: RequestOptions): Promise<PaginatedResponse<Policy>>
+  /** @deprecated Pass request options as the second argument: `list({}, options)`. Removed in 6.5. */
+  (options: RequestOptions): Promise<PaginatedResponse<Policy>>
+}
+
 // Every request option key; typed so that adding an option without listing it fails to compile.
 const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
   token: true,
@@ -163,6 +178,7 @@ const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
   channel: true,
   idempotencyKey: true,
   headers: true,
+  signal: true,
   buyerIp: true,
   orderToken: true,
   bearerToken: true,
@@ -275,13 +291,15 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/product-catalog/list-products | API reference}
      */
     list: (
-      params?: ProductListParams,
+      params?: ProductListParams & ProductLookupParams,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Product>> =>
-      this.request<PaginatedResponse<Product>>('GET', '/products', {
+    ): Promise<ProductListResponse> => {
+      const { ids, ...rest } = params ?? {}
+      return this.request<ProductListResponse>('GET', '/products', {
         ...options,
-        params: transformListParams({ ...params }),
-      }),
+        params: { ...transformListParams(rest), ...(ids && { 'ids[]': ids }) },
+      })
+    },
 
     /**
      * Get a product by ID or slug
@@ -597,10 +615,12 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/delivery/list-delivery-methods | API reference}
      */
     list: (
-      params?: { fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point' },
+      params?: {
+        fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point'
+      } & PageParams,
       options?: RequestOptions,
-    ): Promise<ListResponse<DeliveryMethod>> =>
-      this.request<ListResponse<DeliveryMethod>>('GET', '/delivery_methods', {
+    ): Promise<PaginatedResponse<DeliveryMethod>> =>
+      this.request<PaginatedResponse<DeliveryMethod>>('GET', '/delivery_methods', {
         ...options,
         params: params,
       }),
@@ -657,8 +677,20 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/policies/list-store-policies | API reference}
      */
-    list: (options?: RequestOptions): Promise<ListResponse<Policy>> =>
-      this.request<ListResponse<Policy>>('GET', '/policies', options),
+    list: ((params?: PageParams | RequestOptions, options?: RequestOptions) => {
+      // The one-argument call with request options, from before `params`.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<PaginatedResponse<Policy>>('GET', '/policies', params as RequestOptions)
+      }
+      return this.request<PaginatedResponse<Policy>>('GET', '/policies', {
+        ...options,
+        params: params as PageParams | undefined,
+      })
+    }) as ListPolicies,
 
     /**
      * Get a policy by slug or prefixed ID
@@ -934,6 +966,33 @@ export class StoreClient {
      */
     associate: (cartId: string, options: RequestOptions): Promise<Cart> =>
       this.request<Cart>('PATCH', `/carts/${cartId}/associate`, options),
+
+    /**
+     * Replace a guest cart's token, so whoever built the cart (a shopping
+     * agent, or anyone who sent its checkout link) loses access to it.
+     * Returns the cart carrying the new token; store it in place of the old one.
+     *
+     * Pass `idempotencyKey` to make the call safe to retry. If the answer is
+     * lost, calling again with the same key, publishable key and old token
+     * returns the same new token for 24 hours. Without a key, the old token is
+     * refused once it has been replaced, and the cart cannot be recovered.
+     * @param cartId - Cart prefixed ID
+     * @param options - Must include `spreeToken` (the current cart token); pass
+     *   `idempotencyKey` so a retry gets the same new token
+     * @example
+     * ```ts
+     * const cart = await client.carts.rotateToken('cart_abc123', {
+     *   spreeToken: '<cart-token>',
+     *   // Reuse this key when retrying: the retry gets the same new token
+     *   idempotencyKey: '<idempotency-key>',
+     * })
+     *
+     * // cart.token is the new token; the old one no longer opens the cart
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/replace-the-cart-token | API reference}
+     */
+    rotateToken: (cartId: string, options: RequestOptions): Promise<Cart> =>
+      this.request<Cart>('PATCH', `/carts/${cartId}/token`, options),
 
     /**
      * Complete the cart and finalize the purchase.

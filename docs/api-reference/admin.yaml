@@ -790,7 +790,7 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjMxNDk4ZjNmLWYxNGUtNGYzNy1hM2YwLWJmMjIwMGMyN2JhMCIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.7gH0H_8l2tKy9C1YCfkSZfmLT2G9EXriKvvjtR9yG00
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjMxNDk4ZjNmLWYxNGUtNGYzNy1hM2YwLWJmMjIwMGMyN2JhMCIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.9sithON3tFEpSIL7aiJSUI45Si9imRmnLcXfq2gKDic
                 user:
                   id: adm_UkLWZg9DAJ
                   email: admin@example.com
@@ -6903,22 +6903,14 @@ paths:
                   hidden_by_ancestor_id:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                - id: ctgpub_gbHJdmfrXB
-                  published_at:
-                  unpublished_at:
-                  channel_id: ch_gbHJdmfrXB
-                  category_id: ctg_UkLWZg9DAJ
-                  hidden_by_ancestor_id:
-                  created_at: '2026-01-15T12:00:00.000Z'
-                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 2
+                  count: 1
                   pages: 1
                   from: 1
-                  to: 2
-                  in: 2
+                  to: 1
+                  in: 1
                   previous:
                   next:
               schema:
@@ -6999,7 +6991,7 @@ paths:
           content:
             application/json:
               example:
-                id: ctgpub_EfhxLZ9ck8
+                id: ctgpub_gbHJdmfrXB
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
                 channel_id: ch_UkLWZg9DAJ
@@ -7407,18 +7399,6 @@ paths:
                   stock_location_ids: []
                   default_catalog_id:
                 - id: ch_gbHJdmfrXB
-                  name: Agentic
-                  code: agentic
-                  active: true
-                  default: false
-                  storefront_access:
-                  guest_checkout:
-                  created_at: '2026-01-15T12:00:00.000Z'
-                  updated_at: '2026-01-15T12:00:00.000Z'
-                  order_routing_strategy:
-                  stock_location_ids: []
-                  default_catalog_id:
-                - id: ch_EfhxLZ9ck8
                   name: Wholesale
                   code: wholesale
                   active: true
@@ -7433,11 +7413,11 @@ paths:
                 meta:
                   page: 1
                   limit: 25
-                  count: 3
+                  count: 2
                   pages: 1
                   from: 1
-                  to: 3
-                  in: 3
+                  to: 2
+                  in: 2
                   previous:
                   next:
               schema:
@@ -7506,7 +7486,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_VqXmZF31wY
+                id: ch_EfhxLZ9ck8
                 name: Marketplace
                 code: marketplace
                 active: true
@@ -7575,7 +7555,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_EfhxLZ9ck8
+                id: ch_gbHJdmfrXB
                 name: Wholesale
                 code: wholesale
                 active: true
@@ -7634,7 +7614,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_EfhxLZ9ck8
+                id: ch_gbHJdmfrXB
                 name: Wholesale (Updated)
                 code: wholesale
                 active: true
@@ -8277,7 +8257,7 @@ paths:
           content:
             application/json:
               example:
-                id: orule_AXs1igzRC6
+                id: orule_VqXmZF31wY
                 position: 3
                 active: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -9680,21 +9660,14 @@ paths:
                   collection_id: coll_UkLWZg9DAJ
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                - id: cpub_gbHJdmfrXB
-                  published_at:
-                  unpublished_at:
-                  channel_id: ch_gbHJdmfrXB
-                  collection_id: coll_UkLWZg9DAJ
-                  created_at: '2026-01-15T12:00:00.000Z'
-                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 2
+                  count: 1
                   pages: 1
                   from: 1
-                  to: 2
-                  in: 2
+                  to: 1
+                  in: 1
                   previous:
                   next:
               schema:
@@ -9775,7 +9748,7 @@ paths:
           content:
             application/json:
               example:
-                id: cpub_EfhxLZ9ck8
+                id: cpub_gbHJdmfrXB
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
                 channel_id: ch_UkLWZg9DAJ
@@ -16325,6 +16298,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -16334,6 +16308,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: true
+                  agent_payments_supported: true
+                  agent_payments_enabled: false
                   preferences:
                     dummy_key: PUBLICKEY123
                     dummy_secret_key:
@@ -16606,6 +16582,7 @@ paths:
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -16615,6 +16592,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
+                  agent_payments_enabled: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -16803,7 +16782,7 @@ paths:
           | `customer_addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `customer_orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `customer_orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `customer_ship_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_spree_roles_` | `created_at`, `id`, `name`, `updated_at` |
           | `customer_tags_` | `created_at`, `id`, `name`, `updated_at` |
@@ -17501,7 +17480,7 @@ paths:
           | `addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `orders_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `orders_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `orders_fulfillments_` | `created_at`, `id`, `number`, `updated_at` |
@@ -24016,11 +23995,11 @@ paths:
           | `customers_addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customers_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customers_customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `customers_orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `customers_orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `customers_ship_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customers_spree_roles_` | `created_at`, `id`, `name`, `updated_at` |
           | `customers_tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `orders_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `orders_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `orders_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -24037,7 +24016,7 @@ paths:
           | `users_addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `users_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `users_customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `users_orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `users_orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `users_ship_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `users_spree_roles_` | `created_at`, `id`, `name`, `updated_at` |
           | `users_tags_` | `created_at`, `id`, `name`, `updated_at` |
@@ -27072,7 +27051,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -27785,7 +27764,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -28215,7 +28194,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -32609,6 +32588,7 @@ paths:
 
           | Attribute | Kind | Predicates |
           |---|---|---|
+          | `agent_user_agent` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `channel_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `currency` | One of the `CurrencyCode` codes | `eq` `not_eq` `in` `not_in` `null` `not_null` |
@@ -32630,16 +32610,17 @@ paths:
           |---|---|
           | `bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `line_items_` | `additional_tax_total`, `adjustment_total`, `cost_price`, `created_at`, `discount_total`, `id`, `included_tax_total`, `non_taxable_adjustment_total`, `order_id`, `pre_tax_amount`, `price`, `quantity`, `seller_id`, `tax_category_id`, `taxable_adjustment_total`, `updated_at`, `variant_id` |
-          | `line_items_order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `line_items_order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `line_items_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `line_items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
 
           </Accordion>
 
-          **Sort by:** `channel_id`, `created_at`, `currency`, `customer_id`, `email`, `id`, `locale`, `market_id`, `po_number`, `total`, `total_quantity`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `agent_user_agent`, `channel_id`, `created_at`, `currency`, `customer_id`, `email`, `id`, `locale`, `market_id`, `po_number`, `total`, `total_quantity`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Cart
         sortable:
+        - agent_user_agent
         - channel_id
         - created_at
         - currency
@@ -32660,6 +32641,11 @@ paths:
               example:
                 data:
                 - id: cart_UkLWZg9DAJ
+                  agent_name:
+                  agent_user_agent:
+                  agent_profile_url:
+                  agent_verified: false
+                  agent_handed_off_at:
                   currency: USD
                   locale: en
                   po_number:
@@ -32774,6 +32760,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 discount_total: '0.00'
                 tax_total: '0.00'
@@ -32860,6 +32847,10 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
                   business_entity_id:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 metadata: {}
                 completed_at:
                 created_at: '2026-01-12T12:00:00.000Z'
@@ -32975,7 +32966,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -33141,7 +33132,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -34604,7 +34595,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -34770,7 +34761,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -36143,11 +36134,11 @@ paths:
           | `customer_addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `customer_orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `customer_orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `customer_ship_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_spree_roles_` | `created_at`, `id`, `name`, `updated_at` |
           | `customer_tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `orders_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `orders_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `orders_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -36760,6 +36751,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -37049,7 +37045,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -38291,6 +38287,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -38516,6 +38517,7 @@ paths:
 
           | Attribute | Kind | Predicates |
           |---|---|---|
+          | `agent_user_agent` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `channel_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `completed_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `considered_risky` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
@@ -38571,10 +38573,11 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Order
         sortable:
+        - agent_user_agent
         - channel_id
         - completed_at
         - considered_risky
@@ -38659,6 +38662,11 @@ paths:
                     tax_provider:
                     business_entity_id:
                   external_references: {}
+                  agent_name:
+                  agent_user_agent:
+                  agent_profile_url:
+                  agent_verified: false
+                  agent_handed_off_at:
                   status: draft
                   last_ip_address:
                   considered_risky: false
@@ -38901,6 +38909,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -39064,6 +39077,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -39217,6 +39235,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -39429,6 +39452,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -39614,6 +39642,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: canceled
                 last_ip_address:
                 considered_risky: false
@@ -39760,6 +39793,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -39900,6 +39938,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -40045,6 +40088,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -40171,7 +40219,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -40344,7 +40392,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -41960,6 +42008,7 @@ paths:
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
                   metadata: {}
                   active: true
                   capture_method:
@@ -41969,6 +42018,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
+                  agent_payments_enabled: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -42058,6 +42109,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method: manual
@@ -42067,6 +42119,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -42214,7 +42268,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Returns a payment method by ID. Pass `expand=rules` to include its rules.
+        Returns a payment method by ID. Pass `expand=rules` to include its rules, and `expand=agent_payment_requirements` for what its provider still needs before shoppers' AI agents can pay with it.
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-codeSamples:
@@ -42276,6 +42330,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method:
@@ -42285,6 +42340,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -42300,7 +42357,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Updates a payment method. Its `type` is fixed once created.
+        Updates a payment method. Its `type` is fixed once created. `agent_payments_enabled: true` lets shoppers' AI agents pay with it. It is refused with 422 on a method whose `agent_payments_supported` is false, and while any of its `agent_payment_requirements` is `unmet`.
 
         **Required scope:** `write_settings` (for API-key authentication).
       x-codeSamples:
@@ -42352,6 +42409,7 @@ paths:
                 session_required: false
                 source_required: false
                 public_preferences: {}
+                agent_payment_handlers: []
                 metadata: {}
                 active: true
                 capture_method:
@@ -42361,18 +42419,107 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
                 third_party: false
               schema:
                 "$ref": "#/components/schemas/PaymentMethod"
+        '422':
+          description: agent payments not supported by the payment method
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Agent payments enabled cannot be turned on, because this
+                    payment method does not take payment from AI agents
+                  details:
+                    agent_payments_enabled:
+                    - code: agent_payments_unsupported
+                      message: cannot be turned on, because this payment method does
+                        not take payment from AI agents
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentMethodUpdateParams"
         required: true
+  "/api/v3/admin/payment_methods/{id}/test_agent_payment":
+    post:
+      summary: Run a test payment for AI agents
+      operationId: payment_methods_test_agent_payment
+      tags:
+      - Payment Methods
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Checks that shoppers' AI agents can pay with this payment method. The provider issues a test
+        credential, authorizes a small amount and cancels it, in its test mode only, so no money moves
+        and no order is created. A failed payment answers 200 with the provider's error message. A
+        payment method whose provider cannot run one, or one that is not in its provider's test mode,
+        answers 422 with `agent_payment_test_unsupported`.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /payment_methods/{id}/test_agent_payment
+      x-spree-sdk-call: client.paymentMethods.testAgentPayment
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: test payment run
+          content:
+            application/json:
+              example:
+                succeeded: true
+                error_message:
+              schema:
+                "$ref": "#/components/schemas/AgentPaymentTestResult"
+        '422':
+          description: test payment not supported
+          content:
+            application/json:
+              example:
+                error:
+                  code: agent_payment_test_unsupported
+                  message: This payment method cannot run a test payment for AI agents.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/payment_methods/{payment_method_id}/rules":
     get:
       summary: List payment method rules
@@ -42942,7 +43089,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -49469,7 +49616,7 @@ paths:
                 id: pp_gbHJdmfrXB
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
-                channel_id: ch_EfhxLZ9ck8
+                channel_id: ch_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
@@ -59275,6 +59422,7 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -59288,7 +59436,6 @@ paths:
                 payout_provider:
                 admin_locale:
                 timezone: UTC
-                storefront_url:
                 weight_unit: lb
                 unit_system: imperial
                 storefront_access: public
@@ -59590,7 +59737,6 @@ paths:
                 - zh-TW
                 - zu
                 mailer_logo_url:
-                agentic_channel_id: ch_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Store"
         '401':
@@ -59661,6 +59807,7 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -59674,7 +59821,6 @@ paths:
                 payout_provider:
                 admin_locale:
                 timezone: UTC
-                storefront_url:
                 weight_unit: lb
                 unit_system: imperial
                 storefront_access: public
@@ -59976,7 +60122,6 @@ paths:
                 - zh-TW
                 - zu
                 mailer_logo_url:
-                agentic_channel_id: ch_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Store"
         '422':
@@ -63822,10 +63967,10 @@ paths:
           | Prefix | Attributes |
           |---|---|
           | `line_item_` | `additional_tax_total`, `adjustment_total`, `cost_price`, `created_at`, `discount_total`, `id`, `included_tax_total`, `non_taxable_adjustment_total`, `order_id`, `pre_tax_amount`, `price`, `quantity`, `seller_id`, `tax_category_id`, `taxable_adjustment_total`, `updated_at`, `variant_id` |
-          | `line_item_order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `line_item_order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `line_item_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `line_item_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `order_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `order_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
@@ -66471,7 +66616,7 @@ paths:
           | `customer_addresses_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_customer_groups_` | `created_at`, `id`, `name`, `updated_at` |
-          | `customer_orders_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
+          | `customer_orders_` | `agent_user_agent`, `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `customer_ship_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `customer_spree_roles_` | `created_at`, `id`, `name`, `updated_at` |
           | `customer_tags_` | `created_at`, `id`, `name`, `updated_at` |
@@ -69976,6 +70121,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: category.created
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: category.deleted
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: category.published
                   group: category
                   credential_permission:
@@ -69983,6 +70140,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: category.unpublished
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: category.updated
                   group: category
                   credential_permission:
                   credential: false
@@ -70036,6 +70199,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: collection.created
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: collection.deleted
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: collection.published
                   group: collection
                   credential_permission:
@@ -70043,6 +70218,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: collection.unpublished
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: collection.updated
                   group: collection
                   credential_permission:
                   credential: false
@@ -71754,12 +71935,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 305
-                  count: 305
+                  limit: 311
+                  count: 311
                   pages: 1
                   from: 1
-                  to: 305
-                  in: 305
+                  to: 311
+                  in: 311
                   previous:
                   next:
               schema:
@@ -72906,6 +73087,85 @@ components:
       - roles
       - stores
       x-typelizer: true
+    AgentPaymentHandler:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The handler name agents look for, such as com.example.payments
+        id:
+          type: string
+          description: The provider's short name and the payment method's id. An instrument
+            names it as handler_id.
+        version:
+          type: string
+        spec:
+          type: string
+          nullable: true
+          description: Address of the handler's specification
+        schema:
+          type: string
+          nullable: true
+          description: Address of the JSON Schema of config
+        config:
+          type: object
+          description: Public values the agent needs to issue a credential
+        instruments:
+          type: array
+          items:
+            type: string
+          description: Instrument types the handler accepts, such as card
+      required:
+      - name
+      - id
+      - version
+      - spec
+      - schema
+      - config
+      - instruments
+      x-typelizer: true
+    AgentPaymentRequirement:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable code a client translates. Provider gems define their
+            own.
+        status:
+          type: string
+          description: Only unmet holds agent payments back. unknown is something
+            the provider cannot check.
+          enum:
+          - met
+          - unmet
+          - optional
+          - unknown
+        message:
+          type: string
+          description: Fallback text for a code the client has no words for
+        url:
+          type: string
+          nullable: true
+          description: Where the merchant fixes it
+      required:
+      - code
+      - status
+      - message
+      - url
+      x-typelizer: true
+    AgentPaymentTestResult:
+      type: object
+      properties:
+        succeeded:
+          type: boolean
+        error_message:
+          type: string
+          nullable: true
+          description: What the provider answered when the test payment failed
+      required:
+      - succeeded
+      - error_message
+      x-typelizer: true
     AllowedOrigin:
       type: object
       properties:
@@ -73604,6 +73864,10 @@ components:
                 type: number
                 description: Position in the submitted items, for a warning raised
                   while applying a batch of item changes
+              discount_code:
+                type: string
+                description: The discount code the warning is about, for a full list
+                  of codes sent on update
             required:
             - code
             - message
@@ -73612,6 +73876,11 @@ components:
         coupon_code:
           type: string
           nullable: true
+        agent_name:
+          type: string
+          nullable: true
+          description: 'The agent''s name: its profile''s host, or else the product
+            in its user agent'
         item_total:
           type: string
           nullable: true
@@ -73746,6 +74015,22 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        agent_user_agent:
+          type: string
+          nullable: true
+          description: The user agent the agent sent when it created the cart
+        agent_profile_url:
+          type: string
+          nullable: true
+          description: The address of the agent's Universal Commerce Protocol profile
+        agent_verified:
+          type: boolean
+          description: Whether the call that created the cart was signed and its signature
+            verified
+        agent_handed_off_at:
+          type: string
+          nullable: true
+          description: When the buyer took the cart over in the store's checkout
         metadata:
           type: object
         completed_at:
@@ -73822,6 +74107,7 @@ components:
       - total_quantity
       - warnings
       - coupon_code
+      - agent_name
       - item_total
       - discount_total
       - tax_total
@@ -73847,6 +74133,10 @@ components:
       - billing_address
       - shipping_address
       - market
+      - agent_user_agent
+      - agent_profile_url
+      - agent_verified
+      - agent_handed_off_at
       - metadata
       - completed_at
       - created_at
@@ -73867,6 +74157,27 @@ components:
       properties:
         id:
           type: string
+        agent_name:
+          type: string
+          nullable: true
+          description: 'The agent''s name: its profile''s host, or else the product
+            in its user agent'
+        agent_user_agent:
+          type: string
+          nullable: true
+          description: The user agent the agent sent when it created the cart
+        agent_profile_url:
+          type: string
+          nullable: true
+          description: The address of the agent's Universal Commerce Protocol profile
+        agent_verified:
+          type: boolean
+          description: Whether the call that created the cart was signed and its signature
+            verified
+        agent_handed_off_at:
+          type: string
+          nullable: true
+          description: When the buyer took the cart over in the store's checkout
         currency:
           type: string
           enum:
@@ -74290,6 +74601,11 @@ components:
           type: string
       required:
       - id
+      - agent_name
+      - agent_user_agent
+      - agent_profile_url
+      - agent_verified
+      - agent_handed_off_at
       - currency
       - locale
       - po_number
@@ -75370,7 +75686,7 @@ components:
           type: string
           nullable: true
           description: The product's page on the store's storefront. Null when the
-            store has no storefront address.
+            store has no storefront URL.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"
@@ -84257,6 +84573,27 @@ components:
             "$ref": "#/components/schemas/CustomField"
         external_references:
           type: object
+        agent_name:
+          type: string
+          nullable: true
+          description: 'The agent''s name: its profile''s host, or else the product
+            in its user agent'
+        agent_user_agent:
+          type: string
+          nullable: true
+          description: The user agent the agent sent when it created the cart
+        agent_profile_url:
+          type: string
+          nullable: true
+          description: The address of the agent's Universal Commerce Protocol profile
+        agent_verified:
+          type: boolean
+          description: Whether the call that created the cart was signed and its signature
+            verified
+        agent_handed_off_at:
+          type: string
+          nullable: true
+          description: When the buyer took the cart over in the store's checkout
         status:
           type: string
           enum:
@@ -84474,6 +84811,11 @@ components:
       - gift_card
       - market
       - external_references
+      - agent_name
+      - agent_user_agent
+      - agent_profile_url
+      - agent_verified
+      - agent_handed_off_at
       - status
       - last_ip_address
       - considered_risky
@@ -84677,6 +85019,10 @@ components:
           description: Configuration the storefront needs to load this method, such
             as a Stripe publishable key. Each provider decides which of its preferences
             are public; most have none.
+        agent_payment_handlers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentHandler"
         custom_fields:
           type: array
           items:
@@ -84710,6 +85056,16 @@ components:
           type: boolean
           description: Whether the method can charge a saved payment source with no
             buyer present, as `source_id` on an order payment asks it to.
+        agent_payments_supported:
+          type: boolean
+          description: Whether shoppers' AI agents can pay with the method, so `agent_payments_enabled`
+            can be turned on.
+        agent_payments_enabled:
+          type: boolean
+        agent_payment_requirements:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentRequirement"
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -84732,6 +85088,7 @@ components:
       - session_required
       - source_required
       - public_preferences
+      - agent_payment_handlers
       - metadata
       - active
       - capture_method
@@ -84741,6 +85098,8 @@ components:
       - created_at
       - updated_at
       - unattended_payments_supported
+      - agent_payments_supported
+      - agent_payments_enabled
       - preferences
       - logo_url
       - docs_url
@@ -86010,7 +86369,7 @@ components:
           type: string
           nullable: true
           description: The product's page on the store's storefront. Null when the
-            store has no storefront address.
+            store has no storefront URL.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"
@@ -90861,6 +91220,11 @@ components:
         logo_url:
           type: string
           nullable: true
+        storefront_url:
+          type: string
+          nullable: true
+          description: Where shoppers buy from this store, as the merchant set it.
+            Null when it is not set.
         custom_fields:
           type: array
           items:
@@ -91868,9 +92232,6 @@ components:
           - type: string
           description: Common IANA time zones; any other IANA time zone identifier
             is accepted too.
-        storefront_url:
-          type: string
-          nullable: true
         weight_unit:
           type: string
           enum:
@@ -92633,11 +92994,6 @@ components:
         mailer_logo_url:
           type: string
           nullable: true
-        agentic_channel_id:
-          type: string
-          nullable: true
-        agentic_channel:
-          "$ref": "#/components/schemas/Channel"
       required:
       - id
       - name
@@ -92649,6 +93005,7 @@ components:
       - instagram
       - customer_support_email
       - logo_url
+      - storefront_url
       - metadata
       - code
       - default_currency
@@ -92662,7 +93019,6 @@ components:
       - payout_provider
       - admin_locale
       - timezone
-      - storefront_url
       - weight_unit
       - unit_system
       - storefront_access
@@ -92720,7 +93076,6 @@ components:
       - supported_locales
       - available_locales
       - mailer_logo_url
-      - agentic_channel_id
       x-typelizer: true
     Supplier:
       type: object
@@ -102368,6 +102723,10 @@ components:
           description: When customers are charged for this method. Null inherits the
             store setting.
           nullable: true
+        agent_payments_enabled:
+          type: boolean
+          description: Lets shoppers' AI agents pay with this method. Turning it on
+            is refused while a requirement is unmet.
         position:
           type: integer
         metadata:
@@ -102439,6 +102798,10 @@ components:
           description: When customers are charged for this method. Null inherits the
             store setting.
           nullable: true
+        agent_payments_enabled:
+          type: boolean
+          description: Lets shoppers' AI agents pay with this method. Turning it on
+            is refused while a requirement is unmet.
         position:
           type: integer
         metadata:
@@ -105364,11 +105727,6 @@ components:
             `roboto`, `lato` or `merriweather`.'
           example: inter
           nullable: true
-        agentic_channel_id:
-          type: string
-          description: The channel (`ch_...`) orders from shoppers' AI agents land
-            in. Null leaves agents on the default channel.
-          nullable: true
         logo_signed_id:
           type: string
           description: A `signed_id` from `files.upload()` for the store logo, or
@@ -106109,6 +106467,7 @@ components:
       scopes: {}
     Cart:
       attributes:
+        agent_user_agent: text
         channel_id: id
         created_at: datetime
         currency:
@@ -106830,6 +107189,7 @@ components:
       scopes: {}
     Order:
       attributes:
+        agent_user_agent: text
         channel_id: id
         completed_at: datetime
         considered_risky: boolean

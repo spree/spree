@@ -17,7 +17,7 @@ RSpec.describe Spree::Categories::Update do
     result = described_class.call(category: category, attributes: { name: '', publications: [] })
 
     expect(result).to be_failure
-    expect(category.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
+    expect(category.reload.channels).to contain_exactly(store.default_channel, pos)
   end
 
   describe 'hooks' do

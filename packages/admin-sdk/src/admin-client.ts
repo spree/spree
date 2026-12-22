@@ -644,6 +644,7 @@ import type {
   Activity,
   Address,
   AdminUser,
+  AgentPaymentTestResult,
   AllowedOrigin,
   ApiKey,
   BulkProductResult,
@@ -5136,6 +5137,23 @@ export class AdminClient {
       options?: RequestOptions,
     ): Promise<PaymentMethod> =>
       this.request<PaymentMethod>('PATCH', `/payment_methods/${id}`, { ...options, body: params }),
+
+    /**
+     * Runs a test payment for AI agents in the provider's test mode. It creates
+     * no order. A method that cannot run one answers `agent_payment_test_unsupported`.
+     *
+     * @example
+     * ```ts
+     * const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/run-a-test-payment-for-ai-agents | API reference}
+     */
+    testAgentPayment: (id: string, options?: RequestOptions): Promise<AgentPaymentTestResult> =>
+      this.request<AgentPaymentTestResult>(
+        'POST',
+        `/payment_methods/${id}/test_agent_payment`,
+        options,
+      ),
 
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/payment_methods/${id}`, options),

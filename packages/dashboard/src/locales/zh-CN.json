@@ -3355,6 +3355,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "购物代理",
         "customer": "客户",
         "date": "日期",
         "fulfillment": "履约",
@@ -3843,6 +3844,14 @@
           "submitting": "正在退款…",
           "created": "已退款",
           "failed": "无法完成退款。"
+        },
+        "agent": {
+          "title": "购物代理",
+          "verified": "已验证",
+          "unverified": "未验证",
+          "verified_help": "代理已对创建此购物车的调用签名，且签名有效。",
+          "unverified_help": "创建此购物车的代理调用未签名，或其签名无法验证，因此其名称仅为代理自述。",
+          "handed_off": "买家已通过代理的结账链接接管此购物车。"
         }
       },
       "edit": {
@@ -5161,6 +5170,52 @@
             "connect": "连接",
             "change": "更改",
             "help": "客户购物的地方。Spree 会在邮件和后台中链接到这里，并允许它调用 Store API。"
+          },
+          "sync": {
+            "title": "店面同步",
+            "description": "您的店面会将页面保存在缓存中，以便快速加载。每当您更改商品、商品集合、分类、卖家或店铺信息时，店面同步会清除该缓存，让顾客立即看到您的更改。",
+            "status": {
+              "off": "已关闭",
+              "needs_update": "需要更新",
+              "paused": "已暂停",
+              "checking": "检查中…",
+              "unknown": "尚未检查",
+              "working": "正常",
+              "key_missing": "未正常工作",
+              "key_mismatch": "未正常工作",
+              "unsupported": "不支持",
+              "unreachable": "未正常工作"
+            },
+            "help": {
+              "off": "开启后，您的更改会立即显示。在此之前，更改会在缓存过期后显示。",
+              "needs_update": "您的店面地址或其接收的更改已变化。请更新店面同步，以继续清除缓存。",
+              "paused": "店面同步已暂停，您的更改只会在缓存过期后显示。",
+              "unknown": "请检查您的店面是否有响应。",
+              "key_missing": "您的店面还没有同步密钥。请将其作为 SPREE_WEBHOOK_SECRET 添加到店面的环境变量中，重新部署后再检查一次。",
+              "key_mismatch": "您的店面使用了不同的同步密钥。请在其环境变量中将 SPREE_WEBHOOK_SECRET 设为当前密钥，重新部署后再检查一次。",
+              "unsupported": "您的店面不支持店面同步。Spree Next.js 店面支持该功能。",
+              "unreachable": "Spree 无法连接到您的店面。请确认店面在线后再检查一次。"
+            },
+            "key": {
+              "label": "同步密钥",
+              "help": "仅显示一次。请立即复制，将其作为 SPREE_WEBHOOK_SECRET 添加到店面的环境变量中并重新部署。"
+            },
+            "actions": {
+              "turn_on": "开启",
+              "update": "更新",
+              "resume": "恢复",
+              "check": "再次检查",
+              "new_key": "获取新密钥"
+            },
+            "errors": {
+              "turn_on_failed": "无法开启店面同步。",
+              "check_failed": "无法检查店面同步。",
+              "new_key_failed": "无法创建新的同步密钥。"
+            },
+            "new_key_confirm": {
+              "title": "获取新的同步密钥？",
+              "message": "当前密钥将失效。新密钥仅显示一次：请在店面中将其设为 SPREE_WEBHOOK_SECRET 并重新部署。"
+            }
           }
         }
       },

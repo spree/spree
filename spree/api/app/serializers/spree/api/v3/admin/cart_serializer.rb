@@ -14,6 +14,7 @@ module Spree
         # reference store serializers.
         class CartSerializer < V3::CartSerializer
           without_formatted_money
+          include AgentAttributes
 
           %i[fulfillments payments payment_methods gift_card discounts fees number token].each { |key| _attributes.delete(key) }
 

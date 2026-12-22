@@ -15,6 +15,9 @@ module Spree
           customer ||= @params.delete(:user)
         end
 
+        # Set by the API from a server-side key's headers, never from the body.
+        agent = @params.delete(:agent).to_h.slice(*Spree::Purchase::Agent::ATTRIBUTES)
+
         cart = nil
         failed = nil
         # One transaction, so fields the update refuses leave no empty cart behind.
@@ -24,7 +27,8 @@ module Spree
             market: @params.delete(:market) || Spree::Current.market,
             channel: @params.delete(:channel) || Spree::Current.channel,
             currency: @params.delete(:currency) || store.default_currency,
-            locale: @params.delete(:locale) || Spree::Current.locale
+            locale: @params.delete(:locale) || Spree::Current.locale,
+            **agent
           )
 
           # Delegate all attribute/address/item processing to Carts::Update

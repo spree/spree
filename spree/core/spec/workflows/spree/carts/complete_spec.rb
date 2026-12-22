@@ -99,6 +99,30 @@ module Spree
         expect(Spree::Order.where(cart_id: ready_cart.id).count).to eq(1)
       end
 
+      it 'refuses a cart whose token was replaced before the lock was taken' do
+        allow(ready_cart).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+          Spree::Cart.where(id: ready_cart.id).update_all(token: 'replaced-token')
+          original.call(*args, &block)
+        end
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_token_replaced')
+        expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
+      end
+
+      it 'does not hand the order to a caller whose token was replaced before it completed' do
+        stale = Spree::Cart.find(ready_cart.id)
+        described_class.call(cart: ready_cart)
+        Spree::Cart.where(id: ready_cart.id).update_all(token: 'replaced-token')
+
+        result = described_class.call(cart: stale)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_token_replaced')
+      end
+
       it 'rejects a concurrent completion in flight' do
         ready_cart.update_columns(completing_at: Time.current)
 
@@ -801,6 +825,22 @@ module Spree
 
         expect(order.reload.line_items.first.get_custom_field('custom.engraving').value).to eq('Anna')
         expect(ready_cart.line_items.first.custom_fields.count).to eq(1)
+      end
+    end
+
+    describe 'the agent behind the cart' do
+      it 'carries it onto the order' do
+        handed_off_at = 1.hour.ago.change(usec: 0)
+        Spree::Cart.where(id: ready_cart.id).update_all(
+          agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile',
+          agent_verified: true, agent_handed_off_at: handed_off_at
+        )
+        ready_cart.reload
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order).to have_attributes(agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile',
+                                         agent_verified: true, agent_handed_off_at: handed_off_at, agent_name: 'agent.example.com')
       end
     end
 

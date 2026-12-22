@@ -6,10 +6,10 @@ description: "Let an AI assistant browse your catalog for a shopper through the 
 
 Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany".
 
-It is the shopper's counterpart of the [back-office server](/developer/mcp/overview), at its own address:
+It is the shopper's counterpart of the [back-office server](/developer/mcp/overview). Assistants reach it on your storefront's own domain:
 
 ```text
-https://your-store.com/api/v3/store/mcp
+https://your-store.com/mcp
 ```
 
 <Note>
@@ -18,23 +18,19 @@ https://your-store.com/api/v3/store/mcp
 
 ## Connect an assistant
 
-The server takes your store's **publishable key** (`pk_…`) in the `X-Spree-Api-Key` header, the same key your storefront sends to the [Store API](/api-reference/store-api/introduction). Copy it from **Settings → API keys** in your dashboard. A publishable key is public, so there is no sign-in and nothing to approve.
+Give the assistant your storefront's address followed by `/mcp`. There is no key to copy and no sign-in.
 
 <Tabs>
   <Tab title="Claude Code">
     ```bash
-    claude mcp add --transport http spree-store https://your-store.com/api/v3/store/mcp \
-      --header "X-Spree-Api-Key: pk_your_key"
+    claude mcp add --transport http spree-store https://your-store.com/mcp
     ```
   </Tab>
   <Tab title="Cursor">
     ```json .cursor/mcp.json
     {
       "mcpServers": {
-        "spree-store": {
-          "url": "https://your-store.com/api/v3/store/mcp",
-          "headers": { "X-Spree-Api-Key": "pk_your_key" }
-        }
+        "spree-store": { "url": "https://your-store.com/mcp" }
       }
     }
     ```
@@ -43,44 +39,28 @@ The server takes your store's **publishable key** (`pk_…`) in the `X-Spree-Api
     ```json .vscode/mcp.json
     {
       "servers": {
-        "spree-store": {
-          "type": "http",
-          "url": "https://your-store.com/api/v3/store/mcp",
-          "headers": { "X-Spree-Api-Key": "pk_your_key" }
-        }
+        "spree-store": { "type": "http", "url": "https://your-store.com/mcp" }
       }
     }
     ```
   </Tab>
 </Tabs>
 
-The server refuses a secret key (`sk_…`) and any `Authorization` header. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start), and shopper sign-in is not offered yet.
+A chat app's custom connector, such as one in claude.ai, Claude Desktop or ChatGPT, takes the same address. Choose no sign-in when the app asks how to authenticate. In claude.ai, a custom connector is added from **Customize → Connectors**, with **Add custom connector**.
 
-The server refuses a server-side key too. That key is your storefront's own, and may name a shopper's address to the Store API, so it must never be handed to an assistant.
+## How a request reaches your store
 
-### Which channel it answers for
+Your storefront runs the server itself, with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package. Each tool reads the [Store API](/api-reference/store-api/introduction) with the storefront's own server-side publishable key, the way the rest of your storefront does. An assistant never holds a Spree key and never calls your API's address, so that address can stay private or change without breaking an assistant, and your storefront's firewall and bot rules apply to every call.
 
-The server answers for one [channel](/developer/core-concepts/channels), chosen from the key alone:
+- An `Authorization` header is refused with `400` and a message that says to remove it, because shopper sign-in is not offered yet. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start).
+- When the Store API refuses the storefront's key, or reports that it is not server-side, every request is answered with `502` and the storefront's log says what to fix. The assistant cannot fix either, and a chat app reads a bare `401` as "sign in".
+- The server never sends on an `X-Spree-*` header, a cookie or a credential from the assistant.
 
-1. The channel the key is bound to, when it is bound to one.
-2. Otherwise your store's **Agentic** channel, when it is active.
-3. Otherwise your default channel.
+New publishable keys are server-side by default. A key created before Spree 6.1 is not. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
 
-An assistant cannot choose another: the server ignores an `X-Spree-Channel` header. To control what assistants see, publish products on the Agentic channel, or give them a key bound to the channel you want.
-
-### Connect a chat app
-
-A chat app's custom connector, such as one in claude.ai, Claude Desktop or ChatGPT, is set up with a URL and may not be able to send the `X-Spree-Api-Key` header. For those, put the publishable key at the end of the address:
-
-```text
-https://your-store.com/api/v3/store/mcp/pk_your_key
-```
-
-Choose no sign-in when the app asks how to authenticate. In claude.ai, a custom connector is added from **Customize → Connectors**, with **Add custom connector**.
-
-The key in the URL is treated exactly as the header: it selects the store and its channel, and counts against the same rate limit. Clients that can send a header should keep using `X-Spree-Api-Key`. When both are sent, the header is used.
-
-Only a publishable key works there. Never put a secret key (`sk_…`) in a URL: URLs are kept in browser history, server logs and the connector's own settings. The server refuses one, and you should revoke it in your dashboard and create another.
+<Warning>
+  Never paste your storefront's server-side key into an assistant or a chat app. A server-side key may name any shopper's address, so whoever holds it can also choose the rate limit its requests count against.
+</Warning>
 
 ## What an assistant can do
 
@@ -88,7 +68,7 @@ Thirteen tools, all read-only. The three product tools follow the [Universal Com
 
 | Tool | What it does |
 | --- | --- |
-| `search_catalog` | Finds products by words, with filters for categories, price, options such as color and size, and stock, a page at a time |
+| `search_catalog` | Finds products by words, with filters for categories, a collection, price, options such as color and size, and stock, in the order asked for, a page at a time |
 | `lookup_catalog` | Reads up to 10 products at once, by product id, variant id or slug |
 | `get_product` | Reads one product in full, by product id, variant id or slug, with the shopper's chosen options first |
 | `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
@@ -123,48 +103,122 @@ They take their parameters under `catalog`, as UCP nests them, and an optional `
 - A product's `categories[].value` is the category's id, which `filters.categories` takes back.
 - `filters.options` takes option value ids, which `get_product_filters` lists under each option, such as a color and a size. A product matches when one of its variants has one of the values named for every option: a blue XL, not a blue small beside a red XL.
 - `filters.in_stock: true` keeps products that can be bought now: in stock, or on backorder.
-- `filters.options` and `filters.in_stock` are Spree's own filters, which UCP lets a store add beside its standard `categories` and `price`.
-- Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL, and no allowed origin other than localhost, gets no `url`.
+- `filters.collection` takes one collection id, as `list_collections` returns it, and lists that collection's products, in your hand-set order unless a sort is given. `get_collection` and `get_category` read the grouping itself and tell the assistant to list its products this way.
+- `filters.collection`, `filters.options` and `filters.in_stock` are Spree's own filters, which UCP lets a store add beside its standard `categories` and `price`.
+- Each product carries `published_at`, when it went on sale (your product's available-on date, in ISO 8601), so an assistant can show it.
+- Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL gets no `url`.
 - A problem the assistant can fix, such as a product it cannot see or a price that is not a whole number, comes back as a normal answer with `ucp.status` set to `error` and a message naming the field.
 
 The other tools keep Spree's names and return [Store API](/api-reference/store-api/introduction) records, with prices as decimal strings.
 
+### Sorting
+
+`catalog.sort` is another of Spree's own additions. It takes one of the sort orders `get_product_filters` lists in `sort_options`:
+
+| Sort | Order |
+| --- | --- |
+| `-available_on` | Newest first |
+| `available_on` | Oldest first |
+| `price`, `-price` | Cheapest or dearest first |
+| `best_selling` | Best sellers first. An assistant asked for best sellers uses this when your store has no collection of them |
+| `name`, `-name` | By name |
+| `manual` | Your hand-set order within a category or collection |
+| `cf_…`, `-cf_…` | A sortable custom field, up or down |
+
+Leave it out for the Store API's default: relevance for a query, and your hand-set order for a collection. A sort that is not one of these is answered with a message naming the field, so the assistant can try again. A channel that hides prices from guests ignores a price sort. Sorting adds no Store API call.
+
 ## How an assistant finds the server
 
-An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The Store API serves that profile:
+An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The storefront builds it with `@spree/mcp` from your store's details.
 
-```text
-GET /api/v3/store/ucp_profile
-```
+It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. A storefront whose key is not server-side serves no profile.
 
-It names this server's address, with your Agentic key at its end, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. A storefront serves it at `/.well-known/ucp` with its own key: the address inside always carries the Agentic key, never the caller's.
-
-The Agentic key is the newest active publishable key bound to the Agentic channel and to no other, and never a server-side one. Until your store has one, the endpoint answers `404`.
+The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
 
 ## What it sees
 
-Exactly what your storefront sees with the same key, because every tool reads the [Store API](/api-reference/store-api/introduction):
+Exactly what a guest on your storefront sees, because every tool reads the [Store API](/api-reference/store-api/introduction) with the storefront's key:
 
-- Only active products, and only those published on the storefront's channel and available in the shopper's market.
+- The [channel](/developer/core-concepts/channels) is chosen as for any Store API request from the storefront: the channel the key is bound to, else the one the storefront names in `X-Spree-Channel`, else your default channel. A product you publish there is offered to assistants at once.
+- Only active products, and only those published on that channel and available in the shopper's market.
 - Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
 - When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
 
-Each request to the server counts against a rate limit of its own, per publishable key and the address the request came from: 120 a minute by default, set with `SPREE_RATE_LIMIT_STORE_MCP`. The Store API calls a tool makes are not counted again, so one search costs the shopper's assistant one request. A lookup of 10 products makes 10 such calls, which is why the limit is lower than the Store API's own. The server never reads `X-Spree-Buyer-IP`.
+Each Store API call a tool makes counts against the Store API's [rate limit](/api-reference/store-api/rate-limitting) for the assistant's address, which the server sends in `X-Spree-Buyer-IP`: 300 a minute by default. A search or a lookup of up to 10 products is one call; a search with a price filter may also read your markets. No tool makes more than three. An assistant that goes over the limit is answered with `429` and the Store API's `Retry-After`.
 
-The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`), and a larger one is refused with `413` whether or not it states its length.
+The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A notification is answered with `202`, and `GET` and `DELETE` with `405`. A request body is limited to 100 KB, and a larger one is refused with `413`. A Store API call that takes longer than 15 seconds is given up, and the assistant is told to try again.
+
+## A custom storefront
+
+The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront of your own mounts the same package, from its `@spree/mcp/store` export. It runs on Node.js 20.3 or later and imports no framework: the handler takes a standard `Request` and answers with a `Response`.
+
+<Warning>
+  Run the storefront in the same region as your Spree API. Every Store API call a tool makes is a round trip from the storefront to the API, up to three per tool. The server keeps its connections to the API open between calls, but a storefront far from the API still pays that distance on every call.
+</Warning>
+
+```bash
+npm install @spree/mcp @spree/sdk zod
+```
+
+The handler needs a Store API client created with the storefront's server-side publishable key and with retries turned off, since a `429` goes straight back to the assistant. In Next.js:
+
+```ts lib/store-mcp.ts
+import { createClient } from '@spree/sdk'
+
+export const client = createClient({
+  baseUrl: process.env.SPREE_API_URL!,
+  publishableKey: process.env.SPREE_PUBLISHABLE_KEY!,
+  retry: false,
+})
+```
+
+```ts app/mcp/route.ts
+import { createStoreMcpHandler } from '@spree/mcp/store'
+import { client } from '@/lib/store-mcp'
+
+const handler = createStoreMcpHandler({
+  client,
+  getCallerAddress: (request) => callerAddress(request),
+})
+
+export { handler as POST, handler as GET, handler as DELETE }
+```
+
+```ts app/.well-known/ucp/route.ts
+import { serveUcpProfile } from '@spree/mcp/store'
+import { client } from '@/lib/store-mcp'
+
+export function GET() {
+  return serveUcpProfile({ client })
+}
+```
+
+`callerAddress` stands for however your storefront reads a shopper's address. In another framework, pass the handler the route's standard `Request` and return its `Response`.
+
+| Option | Rule |
+| --- | --- |
+| `client` | A `@spree/sdk` client with `retry: false` and the publishable key the storefront uses for a guest on its default surface. It must be server-side |
+| `getCallerAddress` | Returns the assistant's IP address, read the way the storefront reads a shopper's: only from a proxy you trust (the rightmost trusted hop), never from a header the assistant wrote. It is the assistant's rate limit key. A value that is not a single address is refused with `500` |
+| `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
+| `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
+| `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link |
+| `tools` | Optional. The tools assistants are offered: `defaultStoreTools` unless given. See [store tools](/developer/mcp/custom-tools#store-tools) to add, leave out or replace one |
+| `context` | Optional. An object passed to every tool, such as a client for your own endpoints |
+
+`serveUcpProfile` answers:
+
+- `404` when the store has no storefront URL or the client's key is not server-side
+- the Store API's `429` with its `Retry-After`, when the read is rate limited
+- `502` when the Store API cannot be read
+
+`buildUcpProfile` returns the profile itself, or `null`, for a storefront that builds its own response.
+
+## A store with no storefront
+
+The server runs in a storefront, so a store with no storefront has no server for assistants.
 
 ## Turning it off
 
-The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has a publishable key can use it, and your storefront shows its key to every visitor. It reads only what a storefront on the same channel already shows.
+There is no setting for it. To turn it off, take the `/mcp` route off your storefront, or answer it with `404`. Take `/.well-known/ucp` off too, so no assistant is sent to an address that no longer answers.
 
-There is no setting for it. To keep the back-office server and turn this one off, answer its addresses in your own routes, ahead of Spree's:
-
-```ruby config/routes.rb
-Rails.application.routes.draw do
-  match '/api/v3/store/mcp(/*key)', to: proc { [404, {}, []] }, via: :all
-  get '/api/v3/store/ucp_profile', to: proc { [404, {}, []] }
-  mount Spree::Core::Engine, at: '/'
-end
-```
-
-Removing the `spree_mcp` gem turns off both servers.
+The `spree_mcp` gem serves only the back-office server, so removing it leaves this one running.

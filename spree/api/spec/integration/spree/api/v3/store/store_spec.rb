@@ -31,6 +31,7 @@ RSpec.describe 'Store API', type: :request, swagger_doc: 'api-reference/store.ya
           expect(data['id']).to eq(store.prefixed_id)
           expect(data['name']).to eq(store.name)
           expect(data['customer_support_email']).to eq(store.customer_support_email)
+          expect(data).to include('storefront_url', 'server_side_key' => false)
         end
       end
 

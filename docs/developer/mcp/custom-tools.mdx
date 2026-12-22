@@ -155,22 +155,57 @@ A tool is offered only to a credential holding its `permission`, so a key that c
   `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering through 6.0.x, and a call that uses one says what to send instead.
 </Note>
 
-## Which registry
+## Store tools
 
-There is one registry per surface, named the way the authentication strategies are:
+Everything above is for the back office. The [store server](/developer/mcp/store) runs in your storefront, in the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, so you add a tool for shoppers' assistants in your storefront's code, in TypeScript, with `defineStoreTool`:
 
-```ruby
-Spree.admin_agent_tools   # the back office
-Spree.store_agent_tools   # the storefront (no catalog yet)
+```ts lib/gift-wrap-tool.ts
+import { defineStoreTool } from '@spree/mcp/store'
+import { z } from 'zod'
+
+export const checkGiftWrap = defineStoreTool({
+  name: 'check_gift_wrap',
+  description: 'Says whether a product can be gift wrapped, and what it costs.',
+  input: z.object({ product_id: z.string().describe('The product id, such as prod_86Rf07xd4z') }),
+  handler: async ({ store }, { product_id }) => {
+    const product = await store.products.get(product_id)
+    return { product_id: product.id, gift_wrap: product.tags.includes('gift-wrap') }
+  },
+})
 ```
 
-A tool declares the surface it belongs to, defaulting to `:admin`, so registering one in the wrong place raises rather than being discovered when a storefront visitor is offered the back office:
+- `name` is `snake_case`. An assistant chooses a tool by its `description`, so say what it does and when to use it.
+- `input` is a Zod object schema. The assistant is shown its JSON Schema, and `handler` receives the arguments once the schema has parsed them. Arguments that do not fit are refused, and the assistant is told which ones.
+- `handler` receives the same `{ store, meta, context, signal }` as the built-in tools. `store` holds the Store API methods. Its calls carry the assistant's address, so they count against the same [rate limit](/api-reference/store-api/rate-limitting), and a `429` goes back to the assistant. `context` is the object you pass to `createStoreMcpHandler`, such as a client for your own endpoints. `signal` aborts when the assistant's request is cancelled or runs out of time: pass it to any other service the tool calls.
+- Return an object. One with an `error` string is a refusal: the assistant reads the message and corrects itself. A Store API error the handler throws is answered the same way. Any other error is logged and answered with a general message, so its text never reaches the assistant.
 
-```ruby
-class SupplierStock < Spree::AgentTool
-  audience :admin   # the default; state it when a tool is storefront-facing
-end
+`defaultStoreTools` is a plain array of the built-in tools, so you add a tool, leave one out, or replace one by name:
+
+```ts app/mcp/route.ts
+import { createStoreMcpHandler, defaultStoreTools } from '@spree/mcp/store'
+import { client, wholesaleApi } from '@/lib/store-mcp'
+import { checkGiftWrap } from '@/lib/gift-wrap-tool'
+import { searchCatalog } from '@/lib/search-tool'
+
+const handler = createStoreMcpHandler({
+  client,
+  getCallerAddress: (request) => callerAddress(request),
+  tools: [
+    // Leave out list_policies, and replace search_catalog with your own.
+    ...defaultStoreTools.filter((tool) => !['list_policies', 'search_catalog'].includes(tool.name)),
+    searchCatalog,
+    checkGiftWrap,
+  ],
+  context: { wholesaleApi },
+})
 ```
+
+The handler checks the list when it is created, and throws for:
+
+- two tools with one name
+- a custom tool with a name the [Universal Commerce Protocol](https://ucp.dev) defines, such as `create_checkout`, unless it replaces the built-in tool of that name. An assistant built for UCP calls those tools by name, so a replacement must keep the specification's arguments and answers.
+
+Each built-in tool makes at most three Store API calls. Your own tools should keep to the same: each call is a round trip from your storefront to the API. A custom tool is not marked read-only to the assistant, since it may write through your own endpoints.
 
 ## Seeing what assistants do
 

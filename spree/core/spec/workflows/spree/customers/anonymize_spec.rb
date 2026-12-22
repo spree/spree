@@ -334,6 +334,19 @@ RSpec.describe Spree::Customers::Anonymize do
     it 'signs the account out everywhere' do
       expect { result }.to change { Spree::RefreshToken.where(user_id: customer.id).count }.to(0)
     end
+
+    it 'revokes the access of apps the person connected' do
+      application = store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://example.test/cb', confidential: false)
+      owner = { resource_owner_type: customer.class.polymorphic_name, resource_owner_id: customer.id }
+      token = Spree::OauthAccessToken.create!(application: application, scopes: 'read_products', expires_in: 3600, **owner)
+      grant = Spree::OauthAccessGrant.create!(application: application, scopes: 'read_products', expires_in: 600,
+                                              redirect_uri: application.redirect_uri, **owner)
+
+      result
+
+      expect(token.reload).to be_revoked
+      expect(grant.reload).to be_revoked
+    end
   end
 
   describe 'consent history' do

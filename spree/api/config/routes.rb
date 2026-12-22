@@ -66,6 +66,7 @@ Spree::Core::Engine.add_routes do
           resource :store_credits, only: [:create, :destroy], controller: 'carts/store_credits'
           resource :tax_identifier, only: [:show, :update, :destroy], controller: 'carts/tax_identifiers'
           resource :po_document, only: [:show, :create, :destroy], controller: 'carts/po_documents'
+          resource :token, only: [:update], controller: 'carts/tokens'
         end
 
         # Delivery methods (pickup discovery)
@@ -554,6 +555,7 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          post :test_agent_payment, on: :member
           resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
         get 'payment_method_rules/types', to: 'payment_methods/rules#types'

@@ -18,13 +18,12 @@ The Store API limits how many requests a client can make, to protect against abu
 | `POST /password_resets`, `PATCH /password_resets/:token` | 3 requests | Client IP address | 1 minute |
 | `POST /newsletter_subscribers`, `/verify`, `/request_unsubscribe` | 3 requests | Client IP address | 1 minute |
 | `POST /customers/me/data_requests` | 3 requests | Client IP address | 1 minute |
-| `POST /mcp`, `POST /mcp/:publishable_key` | 120 requests | API key and client IP address | 1 minute |
 
 The general limit counts each visitor separately: the bucket is your publishable API key (`X-Spree-Api-Key`) together with the client's IP address. One busy visitor cannot use up the limit for everyone else on the same key. A request without a key is counted by IP address alone.
 
 Authentication, sign-up and password reset endpoints have their own, stricter limits per IP address. A request counts against both the general limit and the endpoint's own limit.
 
-The [store MCP server](/developer/mcp/store) is the exception: its requests count only against its own limit, not the general one. The Store API calls its tools make are not counted again.
+Shoppers' assistants are counted the same way. The [store MCP server](/developer/mcp/store) runs in your storefront and sends each assistant's address in `X-Spree-Buyer-IP`, so every Store API call a tool makes counts against that assistant's own bucket. A search or a lookup of up to 10 products is one call, and no tool makes more than three. When an assistant goes over the limit, the storefront answers it with `429` and the Store API's `Retry-After`.
 
 ## Server-side storefronts
 
@@ -163,7 +162,6 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 | `rate_limit_register` | `SPREE_RATE_LIMIT_REGISTER` | 3 | Sign-ups and newsletter requests, per client IP |
 | `rate_limit_refresh` | `SPREE_RATE_LIMIT_REFRESH` | 10 | Token refreshes and sign-outs, per client IP |
 | `rate_limit_password_reset` | `SPREE_RATE_LIMIT_PASSWORD_RESET` | 3 | Password resets and data requests, per client IP |
-| `rate_limit_store_mcp` | `SPREE_RATE_LIMIT_STORE_MCP` | 120 | Requests to the store MCP server, per publishable key and client IP |
 | `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |
 
 ```ruby

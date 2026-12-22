@@ -71,8 +71,17 @@ module Spree
             # staffer who holds only `read_products` — and a grant is a
             # standing ceiling, so it would widen on its own the day that
             # person is promoted.
+            #
+            # The approver's row is locked first. A password change holds that
+            # lock while it revokes the person's grants and tokens, so a
+            # consent from a credential that change ended waits for it, and is
+            # then refused rather than leaving a grant the revocation never saw.
             def create
-              render_redirect(granted_code_request.authorize.redirect_uri)
+              current_actor.with_lock do
+                next render_credential_ended unless credential_still_live?
+
+                render_redirect(granted_code_request.authorize.redirect_uri)
+              end
             end
 
             def destroy
@@ -80,6 +89,24 @@ module Spree
             end
 
             private
+
+            # Read again under the lock: the request authenticated before it
+            # was taken, and a password change may have ended its credential
+            # since. An OAuth token is then revoked; a dashboard session was
+            # signed for the old password.
+            def credential_still_live?
+              return admin_oauth_token.reload.accessible? if admin_oauth_token
+
+              jwt_for_current_password?
+            end
+
+            def render_credential_ended
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:authentication_required],
+                message: 'Your password changed after you signed in. Sign in again to connect this application.',
+                status: :unauthorized
+              )
+            end
 
             def render_redirect(uri)
               redirect = Spree::OauthRedirect.new(redirect_uri: uri)
@@ -226,10 +253,12 @@ module Spree
             # API with this same token, is not left carrying a credential
             # bound to a path the Admin API does not serve.
             #
-            # The indicator a client sends is honoured only when it names this
-            # installation's own address. An indicator that already names
-            # the Admin API is kept as sent, because the token request repeats
-            # it and is compared with the grant character for character.
+            # The indicator a client sends is honoured only when it names the
+            # Admin API at an address this installation answers on
+            # (Spree::Api::Oauth.application_origins), and is then kept as
+            # sent, because the token request repeats it and is compared with
+            # the grant character for character. Any other origin is never
+            # copied into a grant.
             def requested_resource
               indicator = requested_indicators.first
               return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)

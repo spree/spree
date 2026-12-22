@@ -33,6 +33,23 @@ module Spree
 
     validates :capture_method, inclusion: { in: Spree::CaptureMethod::CAPTURE_METHODS }, allow_nil: true
 
+    # Internal keeps it out of the provider's settings form: it is read and
+    # written as #agent_payments_enabled.
+    preference :agent_payments_enabled, :boolean, default: false, internal: true
+    exposes_preferences :agent_payments_enabled
+
+    def agent_payments_enabled=(value)
+      @agent_payments_switch_assigned = true
+      self.preferred_agent_payments_enabled = value
+    end
+
+    # Merged before validation, so the requirements are checked on what the
+    # save writes, and again under the lock the write holds.
+    before_validation :merge_preferences_into_stored, on: :update, if: :preferences_to_merge?
+    before_update :merge_preferences_into_stored, if: :preferences_to_merge?
+    validate :agent_payments_can_be_enabled, if: :enabling_agent_payments?
+    after_save :forget_merged_preferences
+
     # Provider subclasses override the payment-session methods wholesale, so
     # tracing instrumentation must be prepended to each subclass — prepended
     # to this base class it would sit below the override and never run.
@@ -42,6 +59,7 @@ module Spree
     def self.inherited(subclass)
       super
       subclass.prepend(Spree::PaymentMethod::SessionInstrumentation)
+      subclass.prepend(Spree::PaymentMethod::AgentInstrumentGuard)
     end
 
     scope :active,    -> { where(active: true).order(position: :asc) }
@@ -151,6 +169,96 @@ module Spree
     # @return [Boolean]
     def unattended_payments_supported?
       false
+    end
+
+    # Whether shoppers' AI agents can pay with this method at all. Only a
+    # method that answers true can have agent payments turned on, and the
+    # Admin API reports it so the dashboard offers the switch only there. A
+    # gateway that answers true overrides {#agent_payment_handlers}, and
+    # usually {#agent_payment_requirements} and {#test_agent_payment}.
+    #
+    # @return [Boolean]
+    def agent_payments_supported?
+      false
+    end
+
+    # The UCP payment handlers this method can offer to shoppers' AI agents;
+    # a provider gem overrides it. Built from stored values only, never by
+    # calling the provider: the Store API serializes the offered ones inside
+    # every cart, payment and payment session.
+    #
+    # @return [Array<Spree::AgentPayments::Handler>]
+    def agent_payment_handlers
+      []
+    end
+
+    # What the provider still needs before agents can pay with this method,
+    # such as an account profile. A provider gem overrides it, and may call
+    # its provider to answer.
+    #
+    # @return [Array<Spree::AgentPayments::Requirement>]
+    def agent_payment_requirements
+      []
+    end
+
+    # Runs a payment in the provider's test mode that creates no order, so a
+    # merchant can check the setup. A provider gem overrides it, and answers
+    # +unsupported+ outside its test mode.
+    #
+    # @return [Spree::AgentPayments::TestPayment]
+    def test_agent_payment
+      Spree::AgentPayments::TestPayment.new(status: 'unsupported', message: I18n.t('spree.agent_payments.test_unsupported'))
+    end
+
+    # What agents are offered: nothing unless the method supports agent
+    # payments, is active and the merchant turned them on. Provider gems never repeat the check.
+    # It reads no requirement, so it never calls the provider.
+    #
+    # @return [Array<Spree::AgentPayments::Handler>]
+    def offered_agent_payment_handlers
+      return [] unless active? && agent_payments_supported? && agent_payments_enabled?
+
+      # A handler missing its name, id or version would only confuse an agent.
+      agent_payment_handlers.select(&:valid?)
+    end
+
+    # Whether a payment session may take this +external_data+: one with no
+    # agent instrument, or one whose instrument's +handler_id+ names a handler
+    # this method offers now. Any Store API caller can send +external_data+.
+    #
+    # @param external_data [Hash, ActionController::Parameters, nil]
+    # @return [Boolean]
+    def agent_instrument_allowed?(external_data)
+      return true unless external_data.respond_to?(:key?)
+
+      data = external_data.respond_to?(:to_unsafe_h) ? external_data.to_unsafe_h : external_data.to_h.with_indifferent_access
+      return true unless data.key?(:agent_instrument)
+
+      instrument = data[:agent_instrument]
+      return false unless instrument.is_a?(Hash) && instrument[:handler_id].present?
+
+      offered_agent_payment_handlers.any? { |handler| handler.id == instrument[:handler_id].to_s }
+    end
+
+    # {#agent_payment_requirements} for a reader that must not fail with the
+    # provider: a refusal is answered as one unmet requirement in the
+    # provider's words, any other error the same way once reported.
+    #
+    # @return [Array<Spree::AgentPayments::Requirement>]
+    def checked_agent_payment_requirements
+      agent_payment_requirements
+    rescue StandardError => e
+      [Spree::AgentPayments::Requirement.new(code: 'provider_unavailable', status: 'unmet', message: agent_payment_error_message(e))]
+    end
+
+    # {#test_agent_payment} answered as +failed+ when the provider raises,
+    # in its own words for a refusal.
+    #
+    # @return [Spree::AgentPayments::TestPayment]
+    def checked_test_agent_payment
+      test_agent_payment
+    rescue StandardError => e
+      Spree::AgentPayments::TestPayment.new(status: 'failed', message: agent_payment_error_message(e))
     end
 
     # Creates a payment session via the provider.
@@ -541,6 +649,115 @@ module Spree
 
     def set_name
       self.name ||= default_name
+    end
+
+    # Only turning it on is checked, so a requirement that lapses later never
+    # blocks saving anything else on the method.
+    def enabling_agent_payments?
+      return false unless agent_payments_enabled?
+      return true if new_record?
+
+      agent_payments_switch_assigned? && !@stored_agent_payments_enabled
+    end
+
+    def preferences_to_merge?
+      will_save_change_to_preferences? || will_save_change_to_secret_preferences? || agent_payments_switch_assigned?
+    end
+
+    def agent_payments_switch_assigned?
+      return true if @agent_payments_switch_assigned
+      return @preference_merges[:preferences][:changes].key?('agent_payments_enabled') if @preference_merges
+
+      preferred_agent_payments_enabled_changed?
+    end
+
+    # The switch shares the preferences column with the provider's settings,
+    # and each preferences column is written whole. So an update reads the
+    # stored row, locked until the save commits, and lays over each column
+    # only the keys this copy changed, and a switch it set even to the value
+    # it loaded: a stale copy never undoes another save, and the requirements
+    # are checked on the settings and credentials the save writes. Secrets are
+    # moved to their own column first, so the plain column never merges one.
+    #
+    # The caller's changes are kept apart from what a merge took from the
+    # stored row, so validating twice never reads a stored value as one.
+    def merge_preferences_into_stored
+      move_secret_preferences
+      secrets = self.class.secret_preference_names.map(&:to_s)
+      stored_plain, stored_secret = self.class.lock.where(id: id).pick(:preferences, :secret_preferences)
+      stored = preference_columns_with_legacy_secrets(stored_plain, stored_secret, secrets)
+      loaded_columns = preference_columns_with_legacy_secrets(preferences_in_database, secret_preferences_in_database, secrets)
+      @preference_merges ||= {}
+
+      stored.each do |column, stored_values|
+        loaded = loaded_columns[column]
+        merge = @preference_merges[column] ||= { changes: {}, removed: [] }
+        base = merge[:baseline] || loaded
+        current = public_send(column).to_h.stringify_keys
+        changed = current.reject { |key, value| base.key?(key) && base[key] == value }
+        removed = base.keys - current.keys
+        merge[:changes] = merge[:changes].except(*removed).merge(changed)
+        merge[:removed] = (merge[:removed] | removed) - changed.keys
+        merge[:changes]['agent_payments_enabled'] = agent_payments_enabled? if column == :preferences && @agent_payments_switch_assigned
+
+        merged = default_preferences_read_as_loaded(loaded, stored_values, column).merge(stored_values)
+        merged = merged.except(*merge[:removed]).merge(merge[:changes])
+        merge[:baseline] = merged.deep_dup
+        next if column == :secret_preferences && merged.empty? && public_send(column).nil?
+
+        public_send(:"#{column}=", merged.with_indifferent_access)
+        attribute_will_change!(column.to_s)
+      end
+
+      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored[:preferences]['agent_payments_enabled']) || false
+    end
+
+    # Both columns as the secrets move would leave them: a legacy secret still
+    # in the plain column counts as one already in the secret column, so
+    # moving it is never read as the caller assigning it.
+    def preference_columns_with_legacy_secrets(plain, secret, secrets)
+      plain = plain.to_h.stringify_keys
+      { preferences: plain.except(*secrets), secret_preferences: secret.to_h.stringify_keys.merge(plain.slice(*secrets)) }
+    end
+
+    # Of what this copy loaded and the row does not hold, the defaults filled
+    # in on read, never a key another save removed.
+    def default_preferences_read_as_loaded(loaded, stored_values, column)
+      return {} unless column == :preferences
+
+      defaults = default_preferences.stringify_keys
+      loaded.select { |key, value| !stored_values.key?(key) && defaults.key?(key) && defaults[key] == value }
+    end
+
+    def forget_merged_preferences
+      @agent_payments_switch_assigned = false
+      @preference_merges = nil
+    end
+
+    public
+
+    # A reload discards what this copy was asked to change.
+    def reload(*)
+      forget_merged_preferences
+      super
+    end
+
+    protected
+
+    def agent_payment_error_message(error)
+      return error.message if error.is_a?(Spree::Core::GatewayError)
+
+      Rails.error.report(error, source: 'spree.agent_payments')
+      I18n.t('spree.agent_payments.provider_unavailable')
+    end
+
+    def agent_payments_can_be_enabled
+      return errors.add(:agent_payments_enabled, :agent_payments_unsupported) unless agent_payments_supported?
+
+      unmet = checked_agent_payment_requirements.select(&:blocking?)
+      return if unmet.empty?
+
+      errors.add(:agent_payments_enabled, :agent_payment_requirements_unmet, requirements: unmet.map(&:message).to_sentence)
     end
 
     def warn_about_hundredths

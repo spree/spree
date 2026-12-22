@@ -35,9 +35,12 @@ module Spree
 
         # immediately persist the changes we just made, but don't use save
         # since we might have an invalid address associated
-        ActiveRecord::Base.connected_to(role: :writing) do
-          guest_cart.class.unscoped.where(id: guest_cart.id).update_all(changes)
+        # Keyed on the token the cart was loaded with: a cart whose token was
+        # replaced since, handed to another buyer, is not taken over.
+        written = ActiveRecord::Base.connected_to(role: :writing) do
+          guest_cart.class.unscoped.where(id: guest_cart.id, token: guest_cart.token).update_all(changes)
         end
+        return failure(guest_cart, I18n.t('spree.cart_token_replaced')) if written.zero?
 
         # Manually publish the update event since update_all bypasses
         # callbacks — under the record's own prefix (cart.updated for carts).

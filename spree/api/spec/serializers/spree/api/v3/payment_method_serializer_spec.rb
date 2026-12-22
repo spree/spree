@@ -27,4 +27,30 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
       expect(payload['public_preferences']).to eq({})
     end
   end
+
+  describe 'agent_payment_handlers' do
+    let(:payment_method) { create(:credit_card_payment_method, store: store) }
+    let(:handler) do
+      Spree::AgentPayments::Handler.new(
+        name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method), version: '2026-08-25',
+        spec: 'https://example.com/spec', schema: 'https://example.com/schema.json', config: { 'profile' => 'prof_1' }, instruments: ['card']
+      )
+    end
+
+    before { allow(payment_method).to receive(:agent_payment_handlers).and_return([handler]) }
+
+    it 'lists none until the merchant turns agent payments on' do
+      expect(payload['agent_payment_handlers']).to eq([])
+    end
+
+    it 'lists what the method offers once it is on' do
+      payment_method.update!(agent_payments_enabled: true)
+
+      expect(payload['agent_payment_handlers']).to eq(
+        [{ 'name' => 'com.example.payments', 'id' => "example_#{payment_method.prefixed_id}", 'version' => '2026-08-25',
+           'spec' => 'https://example.com/spec', 'schema' => 'https://example.com/schema.json',
+           'config' => { 'profile' => 'prof_1' }, 'instruments' => ['card'] }]
+      )
+    end
+  end
 end

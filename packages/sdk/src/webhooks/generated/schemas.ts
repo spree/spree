@@ -82,8 +82,11 @@ type WebhookEventName =
   | 'catalog.updated'
   | 'catalog_product.created'
   | 'catalog_product.deleted'
+  | 'category.created'
+  | 'category.deleted'
   | 'category.published'
   | 'category.unpublished'
+  | 'category.updated'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -92,8 +95,11 @@ type WebhookEventName =
   | 'claim.opened'
   | 'claim.resolved'
   | 'claim.updated'
+  | 'collection.created'
+  | 'collection.deleted'
   | 'collection.published'
   | 'collection.unpublished'
+  | 'collection.updated'
   | 'company.created'
   | 'company.deleted'
   | 'company.updated'
@@ -390,8 +396,11 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.updated': WebhookRecordReferenceSchema,
   'catalog_product.created': CatalogProductSchema,
   'catalog_product.deleted': CatalogProductSchema,
+  'category.created': CategorySchema,
+  'category.deleted': CategorySchema,
   'category.published': CategorySchema,
   'category.unpublished': CategorySchema,
+  'category.updated': CategorySchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,
@@ -400,8 +409,11 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'claim.opened': ClaimSchema,
   'claim.resolved': ClaimSchema,
   'claim.updated': ClaimSchema,
+  'collection.created': CollectionSchema,
+  'collection.deleted': CollectionSchema,
   'collection.published': CollectionSchema,
   'collection.unpublished': CollectionSchema,
+  'collection.updated': CollectionSchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
   'company.updated': CompanySchema,

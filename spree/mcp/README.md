@@ -20,12 +20,10 @@ A Spree secret API key (`sk_…`) is deliberately refused here. A nightly job or
 a server-side integration has no person behind it; it calls the Admin API with
 a key, or uses the `spree api` CLI.
 
-A second endpoint, `POST /api/v3/store/mcp`, serves shoppers: it takes the
-store's publishable key (`pk_…`) in `X-Spree-Api-Key`, or at the end of the
-URL (`/api/v3/store/mcp/pk_…`) for a client that cannot send a header, and
-offers read-only catalog tools (`Spree.store_agent_tools`) that read the Store API. See the
-[store server documentation](https://spreecommerce.org/docs/developer/mcp/store)
-and `docs/plans/6.2-store-mcp-and-ucp.md`.
+Shoppers' agents are served elsewhere: by the
+[`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp)
+package, which the storefront mounts at `/mcp` on its own domain. See the
+[store server documentation](https://spreecommerce.org/docs/developer/mcp/store).
 
 This gem is a protocol adapter and nothing more. The tools, their schemas and
 the permissions gating them live in `spree_core` as `Spree.admin_agent_tools`, which

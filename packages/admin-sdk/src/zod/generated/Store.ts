@@ -1,7 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
 import { CAPTURE_METHODS, CountryCode, CurrencyCode, DOCUMENT_NUMBER_FORMATS, EMAIL_FONTS, LocaleCode, PAYOUT_SCHEDULE_INTERVALS, PROVIDER_FAILURE_POLICIES, SELLER_OPTION_ADDITIONS, STOREFRONT_ACCESSES, UNIT_SYSTEMS, WeightUnit } from '@spree/sdk-core';
-import { ChannelSchema } from './Channel';
 import { CustomFieldSchema } from './CustomField';
 import { SetupTaskSchema } from './SetupTask';
 
@@ -16,6 +15,7 @@ export const StoreSchema = z.object({
   instagram: z.string().nullable(),
   customer_support_email: z.string().nullable(),
   logo_url: z.string().nullable(),
+  storefront_url: z.string().nullable(),
   custom_fields: z.array(CustomFieldSchema).optional(),
   metadata: z.record(z.string(), z.unknown()),
   code: z.string(),
@@ -30,7 +30,6 @@ export const StoreSchema = z.object({
   payout_provider: z.string().nullable(),
   admin_locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   timezone: z.string(),
-  storefront_url: z.string().nullable(),
   weight_unit: z.enum(Object.values(WeightUnit) as [WeightUnit, ...WeightUnit[]]),
   unit_system: z.enum(UNIT_SYSTEMS),
   storefront_access: z.enum(STOREFRONT_ACCESSES),
@@ -88,8 +87,6 @@ export const StoreSchema = z.object({
   supported_locales: z.array(z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]])),
   available_locales: z.array(z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]])),
   mailer_logo_url: z.string().nullable(),
-  agentic_channel_id: z.string().nullable(),
-  agentic_channel: ChannelSchema.optional(),
 });
 
 export type Store = z.infer<typeof StoreSchema>;

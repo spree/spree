@@ -20,7 +20,7 @@ module Spree
                  tags: [:string, multi: true],
                  storefront_url: [:string,
                                   { nullable: true,
-                                    comment: "The product's page on the store's storefront. Null when the store has no storefront address." }],
+                                    comment: "The product's page on the store's storefront. Null when the store has no storefront URL." }],
                  gift_card: [:boolean,
                              comment: 'True when the product is a gift card: each variant is a denomination, ' \
                                       'and buying one issues a card per unit when the order is paid.']
@@ -183,7 +183,7 @@ module Spree
         def storefront_origin
           return Spree::Current.storefront_origin if current_store.nil? || current_store == Spree::Current.store
 
-          current_store.configured_storefront_url
+          current_store.preferred_storefront_url.presence
         end
       end
     end

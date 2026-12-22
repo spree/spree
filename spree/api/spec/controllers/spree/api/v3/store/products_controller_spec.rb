@@ -332,7 +332,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         get :index, params: { q: { tags_name_cont: 'sale' } }
 
-        expect(json_response['data'].map { |p| p['id'] }).to eq([product.prefixed_id])
+        expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
       end
     end
 
@@ -370,14 +370,14 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         get :index, params: { q: { cf_custom_warranty_i_cont: '2 years' } }
 
         expect(response).to have_http_status(:ok)
-        expect(json_response['data'].map { |p| p['id'] }).to eq([product.prefixed_id])
+        expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
       end
 
       it 'sorts by a cf_* attribute' do
         get :index, params: { sort: '-cf_custom_warranty' }
 
         expect(response).to have_http_status(:ok)
-        expect(json_response['data'].map { |p| p['id'] }).to eq([product2.prefixed_id, product.prefixed_id])
+        expect(json_response['data'].pluck('id')).to eq([product2.prefixed_id, product.prefixed_id])
       end
 
       it 'ignores unknown cf_* predicates instead of erroring' do
@@ -385,6 +385,88 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response['data'].size).to eq(2)
+      end
+    end
+
+    context 'with ids' do
+      it 'returns the products by product id, variant id and handle, in the order asked' do
+        variant = create(:variant, product: product)
+        third = create(:product, status: 'active', slug: 'third-product')
+
+        get :index, params: { ids: ['third-product', variant.prefixed_id, product2.prefixed_id] }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to eq([third.prefixed_id, product.prefixed_id, product2.prefixed_id])
+        expect(json_response['meta']).to include('count' => 3, 'page' => 1, 'pages' => 1)
+      end
+
+      it 'lists a product once, at the first id that matched it' do
+        variant = create(:variant, product: product)
+
+        get :index, params: { ids: [product2.prefixed_id, variant.prefixed_id, product.slug, product2.slug] }
+
+        expect(json_response['data'].pluck('id')).to eq([product2.prefixed_id, product.prefixed_id])
+        expect(json_response['meta']['ids']).to eq(
+          product2.prefixed_id => product2.prefixed_id, variant.prefixed_id => product.prefixed_id,
+          product.slug => product.prefixed_id, product2.slug => product2.prefixed_id
+        )
+      end
+
+      it 'resolves an old handle' do
+        product.update!(slug: 'renamed-product')
+        old_slug = product.slugs.where.not(slug: 'renamed-product').pick(:slug)
+
+        get :index, params: { ids: [old_slug] }
+
+        expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+        expect(json_response['meta']['ids']).to eq(old_slug => product.prefixed_id)
+      end
+
+      it 'leaves out ids that match nothing the shopper may see' do
+        get :index, params: {
+          ids: ['no-such-product', draft_product.prefixed_id, other_store_product.prefixed_id,
+                other_store_product.default_variant.prefixed_id, product.prefixed_id, '']
+        }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+      end
+
+      it 'takes the ids comma-separated' do
+        get :index, params: { ids: "#{product.prefixed_id},#{product2.prefixed_id}" }
+
+        expect(json_response['data'].pluck('id')).to eq([product.prefixed_id, product2.prefixed_id])
+      end
+
+      it 'answers from the database, ignoring the search provider, search, filters, sort and paging' do
+        expect(Spree.search_provider).not_to receive(:constantize)
+
+        get :index, params: { ids: [product2.prefixed_id, product.prefixed_id], q: { search: 'nothing-matches' },
+                              sort: 'name', page: 2, limit: 1 }
+
+        expect(json_response['data'].pluck('id')).to eq([product2.prefixed_id, product.prefixed_id])
+      end
+
+      it 'expands associations' do
+        get :index, params: { ids: [product.prefixed_id], expand: 'variants' }
+
+        expect(json_response['data'].first).to have_key('variants')
+      end
+
+      it 'refuses more than 100 ids' do
+        get :index, params: { ids: Array.new(101) { |i| "product-#{i}" } }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('parameter_invalid')
+      end
+
+      it 'keeps a different set of ids out of the cached answer' do
+        get :index, params: { ids: [product.prefixed_id] }
+        etag = response.headers['ETag']
+
+        get :index, params: { ids: [product2.prefixed_id] }
+
+        expect(response.headers['ETag']).not_to eq(etag)
       end
     end
 

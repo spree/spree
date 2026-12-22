@@ -56,6 +56,7 @@ export {
   decimalPlaces,
   formatMoney,
   fractionToPercent,
+  fromMinorUnits,
   isDecimalString,
   isPositiveMoney,
   isZeroMoney,
@@ -67,6 +68,7 @@ export {
   shiftDecimalPoint,
   subtractMoney,
   sumMoney,
+  toMinorUnits,
 } from './money'
 export { currencyParts, isMoneyInput, normalizeMoneyInput } from './money-input'
 // Units
