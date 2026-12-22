@@ -496,6 +496,17 @@ it:
     city: Città
     color_code: Codice colore
     company: Azienda
+    company_invitation_account_exists: ha già un account. Acceda a quell'account, o ne reimposti la password, per accettare questo invito
+    company_member_already_member: è già membro di questa azienda
+    company_member_last_manager: Questo membro è l'ultimo che può gestire i membri dell'azienda. Assegni prima quel ruolo a qualcun altro.
+    company_member_not_permitted: Non può più modificare questo membro.
+    company_member_tree_changed: L'azienda è stata spostata durante il salvataggio di questa modifica. Riprovi.
+    company_role_cannot_be_deleted: Questo ruolo è ancora assegnato a membri o inviti e non può essere eliminato
+    company_role_name_cannot_be_changed: non può essere modificato per i ruoli Amministratore e Acquirente presenti in ogni azienda
+    company_role_not_grantable: Non può assegnare un ruolo con autorizzazioni che lei non possiede
+    company_role_not_in_company: deve essere uno dei ruoli di questa azienda
+    company_role_permissions_invalid: 'non sono autorizzazioni aziendali: %{keys}'
+    company_tree_changed: Un'altra modifica ha spostato queste aziende durante il salvataggio di questa. Riprovi.
     compare_at_amount: Importo di confronto
     compare_at_price: Prezzo di confronto
     complete: completo
@@ -601,6 +612,7 @@ it:
     insufficient_stock_lines_present: Alcune linee di questo ordine hanno quantità insufficiente.
     internal_note: Nota interna
     inventory: Inventario
+    invitation_email_mismatch: Questo invito è stato inviato a un altro indirizzo e-mail.
     invitation_mailer:
       greeting: Ciao %{user_name},
       invitation_accepted:
@@ -610,6 +622,9 @@ it:
         body: "%{inviter_name} ti ha invitato a unirti a %{resource_name}"
         link_description: 'Per accettare questo invito, fai clic sul link qui sotto:'
         subject: Invito a unirti a %{resource_name}
+    invitation_not_pending: Questo invito non è più in attesa.
+    invitation_role_not_grantable: La persona che ha inviato questo invito non può più assegnarne il ruolo.
+    invitation_tree_changed: L'azienda è stata spostata durante l'accettazione di questo invito. Riprovi.
     iso: ISO Alpha-2
     item: articolo
     items_cannot_be_shipped: Non siamo in grado di spedire l'articolo selezionato al tuo indirizzo. Per favore scegli un altro indirizzo di spedizione.

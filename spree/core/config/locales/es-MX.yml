@@ -213,6 +213,17 @@ es-MX:
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
     company: Compañía
+    company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_member_already_member: ya es miembro de esta empresa
+    company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
+    company_member_not_permitted: Ya no puede modificar este miembro.
+    company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
+    company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
+    company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
+    company_role_not_in_company: debe ser uno de los roles de esta empresa
+    company_role_permissions_invalid: 'no son permisos de empresa: %{keys}'
+    company_tree_changed: Otro cambio movió estas empresas mientras se guardaba este. Inténtelo de nuevo.
     compare_at_amount: Monto comparativo
     compare_at_price: Precio comparativo
     complete: completar
@@ -253,6 +264,7 @@ es-MX:
       this_file_language: Español (es-MX)
     idempotency_key_reused: Esta Idempotency-Key ya fue utilizada con parámetros de solicitud distintos.
     in_stock: En existencia
+    invitation_email_mismatch: Esta invitación se envió a otra dirección de correo electrónico.
     invitation_mailer:
       invitation_accepted:
         body: "%{invitee_name} aceptó tu invitación para unirse a %{resource_name}"
@@ -260,6 +272,9 @@ es-MX:
       invitation_email:
         body: "%{inviter_name} te invitó a unirte a %{resource_name}"
         link_description: 'Para aceptar esta invitación, por favor haz clic en el siguiente enlace:'
+    invitation_not_pending: Esta invitación ya no está pendiente.
+    invitation_role_not_grantable: La persona que envió esta invitación ya no puede asignar su rol.
+    invitation_tree_changed: La empresa se movió mientras se aceptaba esta invitación. Inténtelo de nuevo.
     item: artículo
     line_item: Artículo de pedido
     line_items: Artículos de pedido

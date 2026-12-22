@@ -856,8 +856,19 @@ nl:
         description: Rekent dit tarief alleen als de verkoper een van de geselecteerde verkopers is
         name: Verkoper
     company: Bedrijf
+    company_invitation_account_exists: heeft al een account. Log daarop in, of stel het wachtwoord opnieuw in, om deze uitnodiging te accepteren
     company_invitations:
       not_pending: Deze uitnodiging is niet meer in afwachting en kan niet worden ingetrokken.
+    company_member_already_member: is al lid van dit bedrijf
+    company_member_last_manager: Dit lid is het laatste dat de leden van het bedrijf kan beheren. Geef eerst iemand anders die rol.
+    company_member_not_permitted: U kunt dit lid niet meer wijzigen.
+    company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
+    company_role_cannot_be_deleted: Deze rol is nog in gebruik bij leden of uitnodigingen en kan niet worden verwijderd
+    company_role_name_cannot_be_changed: kan niet worden gewijzigd voor de rollen Beheerder en Koper die elk bedrijf heeft
+    company_role_not_grantable: U kunt geen rol geven met rechten die u zelf niet hebt
+    company_role_not_in_company: moet een van de rollen van dit bedrijf zijn
+    company_role_permissions_invalid: 'zijn geen bedrijfsrechten: %{keys}'
+    company_tree_changed: Een andere wijziging heeft deze bedrijven verplaatst terwijl deze werd opgeslagen. Probeer het opnieuw.
     compare_at_amount: Vergelijkbaar bedrag
     compare_at_price: Vergelijkbare prijs
     complete: Voltooid
@@ -1166,6 +1177,7 @@ nl:
     invalid_password: Ongeldig wachtwoord.
     inventory: Voorraad
     invitation_already_accepted: Deze uitnodiging is al geaccepteerd.
+    invitation_email_mismatch: Deze uitnodiging is naar een ander e-mailadres gestuurd.
     invitation_expired: Deze uitnodiging is verlopen. Nodig opnieuw uit om een nieuwe te versturen.
     invitation_invitee_missing: Deze uitnodiging heeft geen genodigde.
     invitation_mailer:
@@ -1178,9 +1190,12 @@ nl:
         link_description: 'Klik op de onderstaande link om deze uitnodiging te accepteren:'
         subject: Uitnodiging om lid te worden van %{resource_name}
     invitation_not_acceptable: Uitnodiging niet gevonden, verlopen of al geaccepteerd.
+    invitation_not_pending: Deze uitnodiging staat niet meer open.
     invitation_revoked: Deze uitnodiging is ingetrokken. Nodig opnieuw uit om een nieuwe te versturen.
+    invitation_role_not_grantable: De persoon die deze uitnodiging heeft gestuurd, kan de rol ervan niet meer geven.
     invitation_role_resource_mismatch: moet bij dezelfde winkel of verkoper horen als de uitnodiging
     invitation_seller_rejected: Deze verkoper is afgewezen, dus niemand kan lid worden van het team.
+    invitation_tree_changed: Het bedrijf is verplaatst terwijl deze uitnodiging werd geaccepteerd. Probeer het opnieuw.
     invoice_requests:
       errors:
         already_invoiced: Deze bestelling heeft al een factuur.

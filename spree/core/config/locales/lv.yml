@@ -436,6 +436,17 @@ lv:
       ship_address_required: Nepieciešama piegādes adrese
     city: Pilsēta
     color_code: Krāsas kods
+    company_invitation_account_exists: jau ir konts. Lai pieņemtu šo ielūgumu, pierakstieties tajā vai atiestatiet tā paroli
+    company_member_already_member: jau ir šī uzņēmuma dalībnieks
+    company_member_last_manager: Šis dalībnieks ir pēdējais, kas var pārvaldīt uzņēmuma dalībniekus. Vispirms piešķiriet šo lomu kādam citam.
+    company_member_not_permitted: Jūs vairs nevarat mainīt šo dalībnieku.
+    company_member_tree_changed: Uzņēmums tika pārvietots, kamēr šīs izmaiņas tika saglabātas. Mēģiniet vēlreiz.
+    company_role_cannot_be_deleted: Šī loma joprojām ir piešķirta dalībniekiem vai ielūgumiem, un to nevar dzēst
+    company_role_name_cannot_be_changed: nevar mainīt lomām Administrators un Pircējs, kas ir katram uzņēmumam
+    company_role_not_grantable: Jūs nevarat piešķirt lomu ar atļaujām, kuru jums nav
+    company_role_not_in_company: jābūt vienai no šī uzņēmuma lomām
+    company_role_permissions_invalid: 'nav uzņēmuma atļaujas: %{keys}'
+    company_tree_changed: Citas izmaiņas pārvietoja šos uzņēmumus, kamēr tika saglabātas šīs. Mēģiniet vēlreiz.
     compare_at_amount: Salīdzinājuma summa
     compare_at_price: Salīdzinājuma cena
     complete: Pabeigts
@@ -512,6 +523,7 @@ lv:
     in_stock: Pieejams noliktavā
     internal_note: Iekšējā piezīme
     inventory: Inventūra
+    invitation_email_mismatch: Šis ielūgums tika nosūtīts uz citu e-pasta adresi.
     invitation_mailer:
       greeting: Sveiki, %{user_name}!
       invitation_accepted:
@@ -521,6 +533,9 @@ lv:
         body: "%{inviter_name} jūs uzaicināja pievienoties %{resource_name}"
         link_description: 'Lai pieņemtu šo uzaicinājumu, lūdzu, noklikšķiniet uz zemāk esošās saites:'
         subject: Uzaicinājums pievienoties %{resource_name}
+    invitation_not_pending: Šis ielūgums vairs negaida atbildi.
+    invitation_role_not_grantable: Persona, kas nosūtīja šo ielūgumu, vairs nevar piešķirt tā lomu.
+    invitation_tree_changed: Uzņēmums tika pārvietots, kamēr šis ielūgums tika pieņemts. Mēģiniet vēlreiz.
     iso: ISO Alpha-2
     item: Prece
     key: Atslēga

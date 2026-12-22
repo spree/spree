@@ -870,8 +870,19 @@ sv:
         description: Tillämpar den här satsen endast när säljaren är en av de valda
         name: Säljare
     company: Företag
+    company_invitation_account_exists: har redan ett konto. Logga in på det, eller återställ lösenordet, för att acceptera inbjudan
     company_invitations:
       not_pending: Den här inbjudan är inte längre väntande och kan inte återkallas.
+    company_member_already_member: är redan medlem i det här företaget
+    company_member_last_manager: Den här medlemmen är den sista som kan hantera företagets medlemmar. Ge först någon annan den rollen.
+    company_member_not_permitted: Du kan inte längre ändra den här medlemmen.
+    company_member_tree_changed: Företaget flyttades medan ändringen sparades. Försök igen.
+    company_role_cannot_be_deleted: Den här rollen används fortfarande av medlemmar eller inbjudningar och kan inte tas bort
+    company_role_name_cannot_be_changed: kan inte ändras för rollerna Administratör och Köpare som varje företag har
+    company_role_not_grantable: Du kan inte ge en roll med behörigheter som du inte själv har
+    company_role_not_in_company: måste vara en av det här företagets roller
+    company_role_permissions_invalid: 'är inte företagsbehörigheter: %{keys}'
+    company_tree_changed: En annan ändring flyttade de här företagen medan den här sparades. Försök igen.
     compare_at_amount: Jämförelsebelopp
     compare_at_price: Jämförelsepris
     complete: slutförd
@@ -1185,6 +1196,7 @@ sv:
     invalid_password: Ogiltigt lösenord.
     inventory: Lager
     invitation_already_accepted: Den här inbjudan har redan accepterats.
+    invitation_email_mismatch: Inbjudan skickades till en annan e-postadress.
     invitation_expired: Den här inbjudan har gått ut. Bjud in personen igen för att skicka en ny.
     invitation_invitee_missing: Den här inbjudan saknar en inbjuden person.
     invitation_mailer:
@@ -1197,9 +1209,12 @@ sv:
         link_description: 'Klicka på länken nedan för att acceptera den här inbjudan:'
         subject: Inbjudan att gå med i %{resource_name}
     invitation_not_acceptable: Inbjudan hittades inte, har gått ut eller har redan accepterats.
+    invitation_not_pending: Inbjudan väntar inte längre på svar.
     invitation_revoked: Den här inbjudan har återkallats. Bjud in personen igen för att skicka en ny.
+    invitation_role_not_grantable: Personen som skickade inbjudan kan inte längre ge dess roll.
     invitation_role_resource_mismatch: måste tillhöra samma butik eller säljare som inbjudan
     invitation_seller_rejected: Den här säljaren har avvisats, så ingen kan gå med i dess team.
+    invitation_tree_changed: Företaget flyttades medan inbjudan accepterades. Försök igen.
     invoice_requests:
       errors:
         already_invoiced: Den här ordern har redan en faktura.

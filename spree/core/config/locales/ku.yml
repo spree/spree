@@ -459,6 +459,17 @@ ku:
     city: Town / City
     color_code: Koda Rengê
     company: Company
+    company_invitation_account_exists: jixwe hesabek heye. Ji bo qebûlkirina vê vexwendinê têkevin wî hesabî an şîfreya wî ji nû ve saz bikin
+    company_member_already_member: jixwe endamê vê şîrketê ye
+    company_member_last_manager: Ev endam kesê dawî ye ku dikare endamên şîrketê bi rê ve bibe. Pêşî vê rolê bidin kesekî din.
+    company_member_not_permitted: Hûn êdî nikarin vî endamî biguherînin.
+    company_member_tree_changed: Dema ku ev guhertin dihat tomarkirin şîrket hat veguhastin. Dîsa biceribînin.
+    company_role_cannot_be_deleted: Ev rol hîn jî ji aliyê endam an vexwendinan ve tê bikaranîn û nayê jêbirin
+    company_role_name_cannot_be_changed: ji bo rolên Rêveber û Kiryar ên ku her şîrket hene nayê guhertin
+    company_role_not_grantable: Hûn nikarin roleke bi destûrên ku we nînin bidin
+    company_role_not_in_company: divê yek ji rolên vê şîrketê be
+    company_role_permissions_invalid: 'ne destûrên şîrketê ne: %{keys}'
+    company_tree_changed: Dema ku ev guhertin dihat tomarkirin guhertineke din ev şîrket veguhastin. Dîsa biceribînin.
     compare_at_amount: Mîqdara berawirdkirinê
     compare_at_price: Bihayê berawirdkirinê
     complete: complete
@@ -546,6 +557,7 @@ ku:
     in_stock: Di Embarê de
     internal_note: Têbîniya Hundirîn
     inventory: Inventory
+    invitation_email_mismatch: Ev vexwendin ji navnîşaneke e-nameyê ya din re hat şandin.
     invitation_mailer:
       greeting: Silav %{user_name},
       invitation_accepted:
@@ -555,6 +567,9 @@ ku:
         body: "%{inviter_name} tu vexwendî ku beşdarî %{resource_name} bibî"
         link_description: 'Ji bo qebûlkirina vê vexwendinê, ji kerema xwe lînka jêrîn bitikîne:'
         subject: Vexwendin ji bo beşdarbûna %{resource_name}
+    invitation_not_pending: Ev vexwendin êdî ne li bendê ye.
+    invitation_role_not_grantable: Kesê ku ev vexwendin şandiye êdî nikare rola wê bide.
+    invitation_tree_changed: Dema ku ev vexwendin dihat qebûlkirin şîrket hat veguhastin. Dîsa biceribînin.
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to ship the selected items to your shipping address. Please choose another shipping address.

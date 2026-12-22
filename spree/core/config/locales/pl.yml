@@ -497,6 +497,17 @@ pl:
     city: Miasto
     color_code: Kod koloru
     company: Firma
+    company_invitation_account_exists: ma już konto. Zaloguj się na nie lub zresetuj hasło, aby przyjąć to zaproszenie
+    company_member_already_member: już należy do tej firmy
+    company_member_last_manager: Ten członek jako ostatni może zarządzać członkami firmy. Najpierw nadaj tę rolę komuś innemu.
+    company_member_not_permitted: Nie możesz już zmienić tego członka.
+    company_member_tree_changed: Firma została przeniesiona podczas zapisywania tej zmiany. Spróbuj ponownie.
+    company_role_cannot_be_deleted: Ta rola jest nadal przypisana do członków lub zaproszeń i nie można jej usunąć
+    company_role_name_cannot_be_changed: nie może zostać zmieniona w rolach Administrator i Kupujący, które ma każda firma
+    company_role_not_grantable: Nie możesz nadać roli z uprawnieniami, których nie masz
+    company_role_not_in_company: musi być jedną z ról tej firmy
+    company_role_permissions_invalid: 'nie są uprawnieniami firmy: %{keys}'
+    company_tree_changed: Inna zmiana przeniosła te firmy podczas zapisywania tej. Spróbuj ponownie.
     compare_at_amount: Kwota porównawcza
     compare_at_price: Cena porównawcza
     complete: zakończono
@@ -602,6 +613,7 @@ pl:
     insufficient_stock_lines_present: Niektóre elementy zamówienia w tym zamówieniu mają niewystarczającą liczbę.
     internal_note: Notatka wewnętrzna
     inventory: Inwentarz
+    invitation_email_mismatch: To zaproszenie wysłano na inny adres e-mail.
     invitation_mailer:
       greeting: Cześć %{user_name},
       invitation_accepted:
@@ -611,6 +623,9 @@ pl:
         body: "%{inviter_name} zaprosił(a) Cię do dołączenia do %{resource_name}"
         link_description: 'Aby zaakceptować to zaproszenie, kliknij poniższy link:'
         subject: Zaproszenie do dołączenia do %{resource_name}
+    invitation_not_pending: To zaproszenie nie jest już oczekujące.
+    invitation_role_not_grantable: Osoba, która wysłała to zaproszenie, nie może już nadać jego roli.
+    invitation_tree_changed: Firma została przeniesiona podczas przyjmowania tego zaproszenia. Spróbuj ponownie.
     iso: ISO Alpha-2
     item: Pozycja
     items_cannot_be_shipped: Nie można było obliczyć stawek wysyłki dla wybranych pozycji.
