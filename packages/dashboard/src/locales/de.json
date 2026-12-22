@@ -5164,7 +5164,7 @@
           },
           "sync": {
             "title": "Storefront-Synchronisierung",
-            "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
+            "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen, Kategorien, Verkäufer oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
             "status": {
               "off": "Aus",
               "needs_update": "Aktualisierung nötig",

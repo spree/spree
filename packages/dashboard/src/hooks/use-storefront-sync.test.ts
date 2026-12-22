@@ -63,7 +63,15 @@ describe('storefrontWebhookState', () => {
 
   it('is connected when the endpoint at the storefront URL receives every storefront event', () => {
     const current = endpoint({
-      subscriptions: ['product.*', 'collection.*', 'product_collection.*', 'store.*'],
+      subscriptions: [
+        'product.*',
+        'collection.*',
+        'product_collection.*',
+        'category.*',
+        'product_category.*',
+        'seller.*',
+        'store.*',
+      ],
     })
 
     expect(storefrontWebhookState(STOREFRONT, [current])).toMatchObject({

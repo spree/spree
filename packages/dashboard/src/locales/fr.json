@@ -5167,7 +5167,7 @@
           },
           "sync": {
             "title": "Synchronisation de la boutique",
-            "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
+            "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections, des catégories, des vendeurs ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
             "status": {
               "off": "Désactivée",
               "needs_update": "Mise à jour requise",

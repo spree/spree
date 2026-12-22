@@ -5164,7 +5164,7 @@
           },
           "sync": {
             "title": "Đồng bộ cửa hàng",
-            "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
+            "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập, danh mục, người bán hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
             "status": {
               "off": "Tắt",
               "needs_update": "Cần cập nhật",

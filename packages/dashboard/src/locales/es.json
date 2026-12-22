@@ -963,7 +963,7 @@
           },
           "sync": {
             "title": "Sincronización de la tienda",
-            "description": "Tu tienda guarda las páginas en caché para que carguen rápido. La sincronización vacía esa caché cada vez que cambias productos, colecciones o datos de la tienda, para que los clientes vean tus cambios al instante.",
+            "description": "Tu tienda guarda las páginas en caché para que carguen rápido. La sincronización vacía esa caché cada vez que cambias productos, colecciones, categorías, vendedores o datos de la tienda, para que los clientes vean tus cambios al instante.",
             "status": {
               "off": "Desactivada",
               "needs_update": "Necesita actualizarse",

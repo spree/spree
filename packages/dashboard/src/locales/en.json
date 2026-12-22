@@ -5164,7 +5164,7 @@
           },
           "sync": {
             "title": "Storefront sync",
-            "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections or store details, so shoppers see your changes right away.",
+            "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections, categories, sellers or store details, so shoppers see your changes right away.",
             "status": {
               "off": "Off",
               "needs_update": "Needs an update",

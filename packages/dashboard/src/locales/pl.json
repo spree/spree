@@ -5221,7 +5221,7 @@
           },
           "sync": {
             "title": "Synchronizacja sklepu",
-            "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
+            "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje, kategorie, sprzedawców lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
             "status": {
               "off": "Wyłączona",
               "needs_update": "Wymaga aktualizacji",

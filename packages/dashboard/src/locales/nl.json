@@ -5162,7 +5162,7 @@
           },
           "sync": {
             "title": "Winkelsynchronisatie",
-            "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
+            "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties, categorieën, verkopers of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
             "status": {
               "off": "Uit",
               "needs_update": "Moet bijgewerkt worden",
