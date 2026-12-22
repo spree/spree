@@ -69869,6 +69869,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: category.created
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: category.deleted
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: category.published
                   group: category
                   credential_permission:
@@ -69876,6 +69888,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: category.unpublished
+                  group: category
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: category.updated
                   group: category
                   credential_permission:
                   credential: false
@@ -69929,6 +69947,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: collection.created
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: collection.deleted
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: collection.published
                   group: collection
                   credential_permission:
@@ -69936,6 +69966,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: collection.unpublished
+                  group: collection
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: collection.updated
                   group: collection
                   credential_permission:
                   credential: false
