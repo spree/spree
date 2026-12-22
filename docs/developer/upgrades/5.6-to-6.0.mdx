@@ -23,6 +23,10 @@ The upgrade has four parts:
 3. **On production, after the deploy**, run the data backfills against the production database.
 4. **Review the behavioral changes.** This release changes runtime behavior, not just schema.
 
+<Note>
+  Running a Spree 5 marketplace on `spree_multi_vendor`? Read [Upgrading marketplace to Spree 6.0](/developer/upgrades/5.6-to-6.0-marketplace) before you start: it changes how you run `spree:upgrade`, and moves vendors, their orders, payouts and Shopify shops after it.
+</Note>
+
 ## How to upgrade
 
 ### 1. On your machine
