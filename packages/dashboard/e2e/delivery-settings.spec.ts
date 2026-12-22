@@ -483,6 +483,53 @@ test.describe('delivery profiles', () => {
     await expect(page.getByText(groupName)).toHaveCount(0, { timeout: 15_000 })
   })
 
+  // A country another zone holds whole cannot be ticked twice, but a postal
+  // rule only narrows it — a courier zone around a hub inside a nationwide
+  // zone — so the rule form must still offer that country.
+  test('adds a postal-code rule for a country another zone of the profile covers', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const nationwide = `E2E Nationwide ${stamp}`
+    const hub = `E2E Hub ${stamp}`
+    await createProfile(page, `E2E Postal Profile ${stamp}`)
+
+    await page.getByRole('button', { name: /add delivery zone/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toBeVisible()
+    await page.locator('#name').fill(nationwide)
+    const firstSheet = page.getByRole('dialog')
+    await firstSheet.getByPlaceholder(/search countries and regions/i).fill('United States')
+    await firstSheet.getByRole('checkbox', { name: /^united states$/i }).check()
+    await page.getByRole('button', { name: /create delivery zone/i }).click()
+    await expect(page.getByText(nationwide)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /add delivery zone/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toBeVisible()
+    await page.locator('#name').fill(hub)
+    const sheet = page.getByRole('dialog')
+    await sheet.getByPlaceholder(/search countries and regions/i).fill('United States')
+
+    // The whole country stays claimed by the nationwide zone.
+    await expect(sheet.getByRole('checkbox', { name: /^united states$/i })).toBeDisabled()
+
+    await sheet.getByRole('button', { name: /postal code rules/i }).click()
+    await sheet.getByRole('button', { name: /^add rule$/i }).click()
+    await sheet.getByRole('combobox').click()
+    await page.getByRole('option', { name: /^united states$/i }).click()
+    await sheet.getByRole('textbox', { name: /^prefix$/i }).fill('941')
+    await page.getByRole('button', { name: /create delivery zone/i }).click()
+
+    // Saved: the sheet closes and the hub's card names its postal rule.
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+    await expect(page.getByText(hub)).toBeVisible()
+    await expect(page.getByText('941*')).toBeVisible()
+  })
+
   // Profile kinds and fulfillment providers are both named by short values on
   // the wire; the digital kind must offer, preselect and persist the digital
   // provider, and reopening must find it in the provider catalog again.
