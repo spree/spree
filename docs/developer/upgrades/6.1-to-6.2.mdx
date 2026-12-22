@@ -114,7 +114,7 @@ What changes for code:
 
 ### Shoppers' assistants reach your store through the storefront
 
-Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. Your storefront runs it at `/mcp` with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, which reads the Store API with the storefront's own publishable key, and serves the store's profile at `/.well-known/ucp`. Update the Spree storefront to get both routes; a custom storefront [mounts the package](/developer/mcp/store#a-custom-storefront). The package needs a server-side key.
+Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. The [Agentic Shopping](/user/settings/agentic-shopping) settings page shows what is left to set up. Your storefront runs the server at `/mcp` with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, which reads the Store API with the storefront's own publishable key, and serves the store's profile at `/.well-known/ucp`. Update the Spree storefront to get both routes; a custom storefront [mounts the package](/developer/mcp/store#a-custom-storefront). The package needs a server-side key.
 
 Assistants find your store through its storefront URL, so fill in **Settings → Storefront** if it is empty: an allowed origin does not count. Until it is set, the profile answers `404`, products carry no `storefront_url`, and an assistant that fills a cart has no checkout link to give the shopper.
 

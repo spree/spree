@@ -2,6 +2,15 @@
 sk:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Váš internetový obchod dáva AI agentom inú adresu. Skontrolujte, či je pripojený k tomuto obchodu.
+        agent_routes_missing: Váš internetový obchod zatiaľ AI agentom neodpovedá. Aktualizujte ho na najnovšiu verziu.
+        delivery_methods_missing: Pridajte spôsob doručenia.
+        policies_missing: Napíšte zásady obchodu.
+        storefront_key_not_server_side: Kľúč API vášho internetového obchodu nie je serverový. Vytvorte preň serverový kľúč.
+        storefront_redirects: URL vášho internetového obchodu presmerúva na inú adresu. Uložte adresu, na ktorú presmerúva.
+        storefront_unreachable: Spree nedokázalo načítať váš internetový obchod. Skontrolujte, či je online a prístupný verejnosti.
+        storefront_url_missing: Uložte URL svojho internetového obchodu.
       cannot_delete: "%{model} nie je možné odstrániť"
       current_password_invalid: Aktuálne heslo je neplatné alebo chýba
       errors:

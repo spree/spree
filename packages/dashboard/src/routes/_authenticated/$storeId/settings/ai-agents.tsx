@@ -1,6 +1,6 @@
-import { PageHeader } from '@spree/dashboard-core'
+import { PageHeader, Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import { Button, Empty, Skeleton } from '@spree/dashboard-ui'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentConnectionsCard } from '../../../../components/spree/agent-connections-card'
@@ -15,6 +15,10 @@ function AiAgentsSettingsPage() {
   const { t } = useTranslation()
   const { data, isLoading } = useOauthApplications()
   const [connectOpen, setConnectOpen] = useState(false)
+  const { storeId } = useStore()
+  const { permissions } = usePermissions()
+  const canSetUpShopping =
+    permissions.can('update', Subject.Store) || permissions.can('update', Subject.PaymentMethod)
 
   const applications = data?.data ?? []
 
@@ -41,6 +45,15 @@ function AiAgentsSettingsPage() {
       {applications.map((application) => (
         <AgentConnectionsCard key={application.id} application={application} />
       ))}
+
+      {canSetUpShopping && (
+        <p className="text-base text-muted-foreground">
+          {t('admin.pages.settings.ai_agents.shopping_hint')}{' '}
+          <Link to="/$storeId/settings/agentic-shopping" params={{ storeId }} className="link">
+            {t('admin.pages.settings.ai_agents.shopping_link')}
+          </Link>
+        </p>
+      )}
     </div>
   )
 }

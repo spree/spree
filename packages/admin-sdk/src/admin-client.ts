@@ -648,6 +648,7 @@ import type {
   Activity,
   Address,
   AdminUser,
+  AgenticShoppingGuide,
   AgentPaymentTestResult,
   AllowedOrigin,
   ApiKey,
@@ -1486,6 +1487,29 @@ export class AdminClient {
       this.request<Diagnostics>('GET', '/diagnostics', {
         ...options,
         params: { packages: params?.packages?.join(',') },
+      }),
+  }
+
+  readonly agenticShopping = {
+    /**
+     * What is left to do before shoppers' AI agents can browse the store and
+     * pay in it. Spree keeps its check of the storefront for five minutes;
+     * `refresh` asks the storefront again.
+     *
+     * @example
+     * ```ts
+     * const guide = await client.agenticShopping.get()
+     * const unfinished = guide.steps.filter((step) => step.status === 'needs_action')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/get-the-agentic-shopping-guide | API reference}
+     */
+    get: (
+      params?: { refresh?: boolean },
+      options?: RequestOptions,
+    ): Promise<AgenticShoppingGuide> =>
+      this.request<AgenticShoppingGuide>('GET', '/agentic_shopping', {
+        ...options,
+        params: { refresh: params?.refresh },
       }),
   }
 

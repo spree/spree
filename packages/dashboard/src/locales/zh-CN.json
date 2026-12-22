@@ -5161,7 +5161,9 @@
             "count_one": "已连接 {{count}} 人",
             "count_other": "已连接 {{count}} 人",
             "connected": "连接时间"
-          }
+          },
+          "shopping_hint": "想让顾客通过 AI 助手向您购买？",
+          "shopping_link": "前往 AI 代理购物"
         },
         "oauth_clients": {
           "title": "OAuth 客户端",
@@ -5275,6 +5277,78 @@
             "new_key_confirm": {
               "title": "获取新的同步密钥？",
               "message": "当前密钥将失效。新密钥仅显示一次：请在店面中将其设为 SPREE_WEBHOOK_SECRET 并重新部署。"
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "AI 代理购物",
+          "description": "让顾客通过 ChatGPT 和 Claude 等 AI 助手查找并购买您的商品。",
+          "ai_agents_hint": "想让助手帮您管理商店？",
+          "ai_agents_link": "前往 AI 代理",
+          "status": {
+            "done": "已完成",
+            "needs_action": "需要处理",
+            "optional": "可选"
+          },
+          "requirements": {
+            "storefront_url_missing": "保存您的店面 URL。",
+            "storefront_unreachable": "Spree 无法读取您的店面。请检查它是否在线并向公众开放。",
+            "storefront_redirects": "您的店面 URL 会重定向到其他地址。请保存重定向后的地址。",
+            "agent_routes_missing": "您的店面尚未响应 AI 助手。请将其更新到最新版本。",
+            "storefront_key_not_server_side": "您店面的 API 密钥不是服务器端密钥。请创建服务器端密钥，并让店面使用它。",
+            "agent_address_mismatch": "您的店面向 AI 助手提供了其他地址。请检查它是否已连接到此商店。",
+            "policies_missing": "撰写商店政策。",
+            "delivery_methods_missing": "添加配送方式。",
+            "provider_unavailable": "Spree 无法检查此付款服务商。{{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "店面",
+              "description": "AI 助手通过您的店面访问商店，并将顾客引导到那里结账。",
+              "connect": "连接店面",
+              "change": "更改店面 URL"
+            },
+            "agent_address": {
+              "title": "供代理使用的商店地址",
+              "description": "AI 助手通过此地址打开您的商店。它是公开的，不包含任何密钥。",
+              "label": "供代理使用的地址",
+              "copy": "复制地址",
+              "check": "再次检查",
+              "checked": "上次检查",
+              "ready": "您的店面在此地址响应 AI 助手。",
+              "api_keys": "前往 API 密钥"
+            },
+            "shopper_information": {
+              "title": "代理可以告诉顾客的信息",
+              "description": "AI 助手根据这些设置回答有关退货、隐私和配送的问题。",
+              "policies": "政策",
+              "delivery_methods": "配送方式"
+            },
+            "payment": {
+              "title": "在代理中付款",
+              "description": "让顾客直接在助手中付款。否则，他们将在您的结账页面完成购买。",
+              "empty": "您的结账页面尚未提供任何付款方式。",
+              "manage": "前往付款",
+              "checkout_only": "买家在您的结账页面完成购买。",
+              "switch": "向 AI 代理提供",
+              "switch_label": "向 AI 代理提供 {{name}}",
+              "switch_help": "请先完成所有缺少的项目。",
+              "test": "运行测试付款",
+              "test_help": "在服务商的测试模式下运行。不会转移资金，也不会创建订单。",
+              "test_succeeded": "测试付款成功。",
+              "test_failed": "测试付款失败：{{message}}",
+              "test_unsupported": "此付款方式只能在其服务商的测试模式下运行测试付款。"
+            },
+            "try_it": {
+              "title": "试一试",
+              "description": "将您的商店添加到聊天应用，像顾客一样购物。",
+              "no_address": "您的商店需要先有供代理使用的地址。请完成上面的步骤。",
+              "claude": "在 Claude 中，打开 Customize → Connectors，然后选择 Add custom connector。",
+              "chatgpt": "在 ChatGPT 中，打开 Plugins → Add，然后选择 Add custom MCP server。",
+              "paste": "粘贴供代理使用的商店地址。如果应用询问登录方式，请选择无需登录。",
+              "ask": "询问有关您商店的问题，例如：",
+              "sample": "{{store}} 销售什么商品？配送需要多长时间？",
+              "copy_sample": "复制问题"
             }
           }
         }
@@ -6469,7 +6543,8 @@
         "ai_agents": "有权访问此店铺的 AI 代理",
         "oauth_clients": "注册并配置 OAuth 客户端",
         "storefront": "店面网址、谁可以浏览、结账和地址字段",
-        "system_info": "附加到错误报告中的版本和配置"
+        "system_info": "附加到错误报告中的版本和配置",
+        "agentic_shopping": "让顾客通过 AI 助手向您购买"
       },
       "groups": {
         "audit": "审计",
@@ -6515,7 +6590,8 @@
         "ai_agents": "AI 代理",
         "oauth_clients": "OAuth 客户端",
         "storefront": "店面与结账",
-        "system_info": "系统信息"
+        "system_info": "系统信息",
+        "agentic_shopping": "AI 代理购物"
       },
       "breadcrumbs": {
         "marketplace": "平台"

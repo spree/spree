@@ -74,7 +74,7 @@ export function useConnectStorefront() {
       await adminClient.store.update({ storefront_url: origin })
       return origin
     },
-    invalidate: [[STORE_QUERY_RESOURCE], ['allowed-origins']],
+    invalidate: [[STORE_QUERY_RESOURCE], ['allowed-origins'], ['agentic-shopping']],
     successMessage: false,
     errorMessage: false,
   })

@@ -5176,7 +5176,9 @@
             "count_one": "{{count}} personne connectée",
             "count_other": "{{count}} personnes connectées",
             "connected": "Connecté"
-          }
+          },
+          "shopping_hint": "Vous voulez que vos clients achètent via des assistants IA ?",
+          "shopping_link": "Aller aux Achats par agents IA"
         },
         "oauth_clients": {
           "title": "Clients OAuth",
@@ -5290,6 +5292,78 @@
             "new_key_confirm": {
               "title": "Obtenir une nouvelle clé de synchronisation ?",
               "message": "La clé actuelle ne fonctionnera plus. Spree affiche la nouvelle une seule fois : définissez-la comme SPREE_WEBHOOK_SECRET dans votre boutique et redéployez."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Achats par agents IA",
+          "description": "Laissez vos clients trouver et acheter vos produits via des assistants IA comme ChatGPT et Claude.",
+          "ai_agents_hint": "Vous voulez un assistant pour gérer votre boutique ?",
+          "ai_agents_link": "Aller aux Agents IA",
+          "status": {
+            "done": "Terminé",
+            "needs_action": "Action requise",
+            "optional": "Facultatif"
+          },
+          "requirements": {
+            "storefront_url_missing": "Enregistrez l'URL de votre vitrine.",
+            "storefront_unreachable": "Spree n'a pas pu lire votre vitrine. Vérifiez qu'elle est en ligne et ouverte au public.",
+            "storefront_redirects": "L'URL de votre vitrine redirige vers une autre adresse. Enregistrez l'adresse vers laquelle elle redirige.",
+            "agent_routes_missing": "Votre vitrine ne répond pas encore aux assistants IA. Mettez-la à jour vers la dernière version.",
+            "storefront_key_not_server_side": "La clé API de votre vitrine n'est pas côté serveur. Créez une clé côté serveur pour la vitrine et faites-la utiliser cette clé.",
+            "agent_address_mismatch": "Votre vitrine donne une autre adresse aux assistants IA. Vérifiez qu'elle est connectée à cette boutique.",
+            "policies_missing": "Rédigez les politiques de votre boutique.",
+            "delivery_methods_missing": "Ajoutez un mode de livraison.",
+            "provider_unavailable": "Spree n'a pas pu vérifier ce prestataire de paiement. {{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "Vitrine",
+              "description": "Les assistants IA accèdent à votre boutique par votre vitrine et y envoient les clients pour payer.",
+              "connect": "Connecter la vitrine",
+              "change": "Modifier l'URL de la vitrine"
+            },
+            "agent_address": {
+              "title": "L'adresse de votre boutique pour les agents",
+              "description": "Les assistants IA ouvrent votre boutique à cette adresse. Elle est publique et ne contient aucune clé.",
+              "label": "Adresse pour les agents",
+              "copy": "Copier l'adresse",
+              "check": "Vérifier à nouveau",
+              "checked": "Dernière vérification",
+              "ready": "Votre vitrine répond aux assistants IA à cette adresse.",
+              "api_keys": "Aller aux clés API"
+            },
+            "shopper_information": {
+              "title": "Ce que les agents peuvent dire aux clients",
+              "description": "Les assistants IA répondent aux questions sur les retours, la confidentialité et la livraison à partir de ces réglages.",
+              "policies": "Politiques",
+              "delivery_methods": "Modes de livraison"
+            },
+            "payment": {
+              "title": "Paiement dans les agents",
+              "description": "Laissez vos clients payer dans l'assistant. Sinon, ils terminent leur achat sur votre page de paiement.",
+              "empty": "Votre page de paiement ne propose encore aucun moyen de paiement.",
+              "manage": "Aller aux Paiements",
+              "checkout_only": "Les acheteurs terminent sur votre page de paiement.",
+              "switch": "Proposer aux agents IA",
+              "switch_label": "Proposer {{name}} aux agents IA",
+              "switch_help": "Terminez d'abord tout ce qui manque.",
+              "test": "Lancer un paiement test",
+              "test_help": "S'exécute dans le mode test du prestataire. Aucun argent n'est transféré et aucune commande n'est créée.",
+              "test_succeeded": "Le paiement test a réussi.",
+              "test_failed": "Le paiement test a échoué : {{message}}",
+              "test_unsupported": "Ce moyen de paiement ne peut lancer un paiement test que dans le mode test de son prestataire."
+            },
+            "try_it": {
+              "title": "Essayer",
+              "description": "Ajoutez votre boutique à une application de chat et achetez-y comme un client.",
+              "no_address": "Votre boutique a d'abord besoin d'une adresse pour les agents. Terminez les étapes ci-dessus.",
+              "claude": "Dans Claude, ouvrez Customize → Connectors et choisissez Add custom connector.",
+              "chatgpt": "Dans ChatGPT, ouvrez Plugins → Add et choisissez Add custom MCP server.",
+              "paste": "Collez l'adresse de votre boutique pour les agents. Si l'application demande comment se connecter, choisissez sans connexion.",
+              "ask": "Posez une question sur votre boutique, par exemple :",
+              "sample": "Que vend {{store}}, et quel est le délai de livraison ?",
+              "copy_sample": "Copier la demande"
             }
           }
         }
@@ -6485,7 +6559,8 @@
         "ai_agents": "Agents IA ayant accès à cette boutique",
         "oauth_clients": "Enregistrer et configurer des clients OAuth",
         "storefront": "URL de la boutique, qui peut la parcourir, paiement et champs d’adresse",
-        "system_info": "Versions et configuration à joindre à un rapport de bug"
+        "system_info": "Versions et configuration à joindre à un rapport de bug",
+        "agentic_shopping": "Laissez vos clients acheter chez vous via des assistants IA"
       },
       "groups": {
         "audit": "Audit",
@@ -6531,7 +6606,8 @@
         "ai_agents": "Agents IA",
         "oauth_clients": "Clients OAuth",
         "storefront": "Boutique et paiement",
-        "system_info": "Informations système"
+        "system_info": "Informations système",
+        "agentic_shopping": "Achats par agents IA"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"

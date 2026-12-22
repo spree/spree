@@ -3,6 +3,15 @@ en:
   spree:
     api:
       account_deactivated: This account has been deactivated. Contact an administrator to restore access.
+      agentic_shopping:
+        agent_address_mismatch: Your storefront gives AI agents another address. Check that it is connected to this store.
+        agent_routes_missing: Your storefront does not answer AI agents yet. Update it to the latest version.
+        delivery_methods_missing: Add a delivery method.
+        policies_missing: Write your store policies.
+        storefront_key_not_server_side: Your storefront's API key is not server-side. Create a server-side key for it.
+        storefront_redirects: Your storefront URL redirects to another address. Save the address it redirects to.
+        storefront_unreachable: Spree could not read your storefront. Check that it is online and open to the public.
+        storefront_url_missing: Save your storefront URL.
       api_key_server_side_staff_only: Only a signed-in staff member can make an API key server-side.
       cannot_delete: "%{model} cannot be deleted"
       cannot_modify_seller_import: This import belongs to a seller. It can be viewed here, but only the seller can retry or delete it.

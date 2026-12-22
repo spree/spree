@@ -2,6 +2,15 @@
 lv:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Jūsu interneta veikals sniedz MI aģentiem citu adresi. Pārbaudiet, vai tas ir savienots ar šo veikalu.
+        agent_routes_missing: Jūsu interneta veikals vēl neatbild MI aģentiem. Atjauniniet to uz jaunāko versiju.
+        delivery_methods_missing: Pievienojiet piegādes veidu.
+        policies_missing: Uzrakstiet veikala noteikumus.
+        storefront_key_not_server_side: Jūsu interneta veikala API atslēga nav servera atslēga. Izveidojiet tam servera atslēgu.
+        storefront_redirects: Jūsu interneta veikala URL novirza uz citu adresi. Saglabājiet adresi, uz kuru tas novirza.
+        storefront_unreachable: Spree nevarēja nolasīt jūsu interneta veikalu. Pārbaudiet, vai tas darbojas un ir publiski pieejams.
+        storefront_url_missing: Saglabājiet sava interneta veikala URL.
       cannot_delete: "%{model} nevar dzēst"
       current_password_invalid: Pašreizējā parole ir nederīga vai trūkst
       errors:

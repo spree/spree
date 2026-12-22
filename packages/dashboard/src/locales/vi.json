@@ -5173,7 +5173,9 @@
             "count_one": "{{count}} người được kết nối",
             "count_other": "{{count}} người đã kết nối",
             "connected": "Đã kết nối"
-          }
+          },
+          "shopping_hint": "Bạn muốn khách mua hàng qua trợ lý AI?",
+          "shopping_link": "Đến Mua sắm qua đại lý AI"
         },
         "oauth_clients": {
           "title": "Ứng dụng khách OAuth",
@@ -5287,6 +5289,78 @@
             "new_key_confirm": {
               "title": "Lấy khóa đồng bộ mới?",
               "message": "Khóa hiện tại sẽ ngừng hoạt động. Spree chỉ hiển thị khóa mới một lần: hãy đặt nó làm SPREE_WEBHOOK_SECRET trong cửa hàng và triển khai lại."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Mua sắm qua đại lý AI",
+          "description": "Cho phép khách tìm và mua sản phẩm của bạn qua các trợ lý AI như ChatGPT và Claude.",
+          "ai_agents_hint": "Bạn muốn một trợ lý giúp vận hành cửa hàng?",
+          "ai_agents_link": "Đến Đại lý AI",
+          "status": {
+            "done": "Hoàn tất",
+            "needs_action": "Cần xử lý",
+            "optional": "Không bắt buộc"
+          },
+          "requirements": {
+            "storefront_url_missing": "Lưu URL cửa hàng trực tuyến của bạn.",
+            "storefront_unreachable": "Spree không thể đọc cửa hàng trực tuyến của bạn. Hãy kiểm tra xem nó có đang hoạt động và mở công khai không.",
+            "storefront_redirects": "URL cửa hàng trực tuyến của bạn chuyển hướng đến địa chỉ khác. Hãy lưu địa chỉ mà nó chuyển hướng đến.",
+            "agent_routes_missing": "Cửa hàng trực tuyến của bạn chưa trả lời trợ lý AI. Hãy cập nhật lên phiên bản mới nhất.",
+            "storefront_key_not_server_side": "Khóa API của cửa hàng trực tuyến không phải là khóa phía máy chủ. Hãy tạo khóa phía máy chủ và cho cửa hàng trực tuyến dùng khóa đó.",
+            "agent_address_mismatch": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ khác cho trợ lý AI. Hãy kiểm tra xem nó đã kết nối với cửa hàng này chưa.",
+            "policies_missing": "Viết chính sách cửa hàng của bạn.",
+            "delivery_methods_missing": "Thêm một phương thức giao hàng.",
+            "provider_unavailable": "Spree không thể kiểm tra nhà cung cấp thanh toán này. {{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "Cửa hàng trực tuyến",
+              "description": "Trợ lý AI truy cập cửa hàng của bạn qua cửa hàng trực tuyến và đưa khách đến đó để thanh toán.",
+              "connect": "Kết nối cửa hàng trực tuyến",
+              "change": "Đổi URL cửa hàng trực tuyến"
+            },
+            "agent_address": {
+              "title": "Địa chỉ cửa hàng dành cho đại lý",
+              "description": "Trợ lý AI mở cửa hàng của bạn tại địa chỉ này. Địa chỉ này công khai và không chứa khóa.",
+              "label": "Địa chỉ dành cho đại lý",
+              "copy": "Sao chép địa chỉ",
+              "check": "Kiểm tra lại",
+              "checked": "Lần kiểm tra gần nhất",
+              "ready": "Cửa hàng trực tuyến của bạn trả lời trợ lý AI tại địa chỉ này.",
+              "api_keys": "Đến Khóa API"
+            },
+            "shopper_information": {
+              "title": "Những gì đại lý có thể cho khách biết",
+              "description": "Trợ lý AI trả lời câu hỏi về trả hàng, quyền riêng tư và giao hàng dựa trên các cài đặt này.",
+              "policies": "Chính sách",
+              "delivery_methods": "Phương thức giao hàng"
+            },
+            "payment": {
+              "title": "Thanh toán trong đại lý",
+              "description": "Cho phép khách thanh toán ngay trong trợ lý. Nếu không, họ hoàn tất tại trang thanh toán của bạn.",
+              "empty": "Trang thanh toán của bạn chưa có phương thức thanh toán nào.",
+              "manage": "Đến Thanh toán",
+              "checkout_only": "Người mua hoàn tất tại trang thanh toán của bạn.",
+              "switch": "Cung cấp cho đại lý AI",
+              "switch_label": "Cung cấp {{name}} cho đại lý AI",
+              "switch_help": "Hãy hoàn tất mọi mục còn thiếu trước.",
+              "test": "Chạy thanh toán thử",
+              "test_help": "Chạy trong chế độ thử nghiệm của nhà cung cấp. Không có tiền được chuyển và không tạo đơn hàng.",
+              "test_succeeded": "Thanh toán thử thành công.",
+              "test_failed": "Thanh toán thử thất bại: {{message}}",
+              "test_unsupported": "Phương thức thanh toán này chỉ có thể chạy thanh toán thử trong chế độ thử nghiệm của nhà cung cấp."
+            },
+            "try_it": {
+              "title": "Dùng thử",
+              "description": "Thêm cửa hàng vào một ứng dụng trò chuyện và mua sắm như một khách hàng.",
+              "no_address": "Cửa hàng của bạn cần có địa chỉ dành cho đại lý trước. Hãy hoàn tất các bước ở trên.",
+              "claude": "Trong Claude, mở Customize → Connectors và chọn Add custom connector.",
+              "chatgpt": "Trong ChatGPT, mở Plugins → Add và chọn Add custom MCP server.",
+              "paste": "Dán địa chỉ cửa hàng dành cho đại lý. Nếu ứng dụng hỏi cách đăng nhập, hãy chọn không đăng nhập.",
+              "ask": "Hỏi về cửa hàng của bạn, ví dụ:",
+              "sample": "{{store}} bán gì và giao hàng mất bao lâu?",
+              "copy_sample": "Sao chép câu hỏi"
             }
           }
         }
@@ -6482,7 +6556,8 @@
         "ai_agents": "Đại lý AI có quyền truy cập vào cửa hàng này",
         "oauth_clients": "Đăng ký và định cấu hình ứng dụng khách OAuth",
         "storefront": "URL cửa hàng, ai được xem, thanh toán và trường địa chỉ",
-        "system_info": "Phiên bản và cấu hình để đính kèm vào báo cáo lỗi"
+        "system_info": "Phiên bản và cấu hình để đính kèm vào báo cáo lỗi",
+        "agentic_shopping": "Cho phép khách mua hàng của bạn qua trợ lý AI"
       },
       "groups": {
         "audit": "Kiểm toán",
@@ -6528,7 +6603,8 @@
         "ai_agents": "Đại lý AI",
         "oauth_clients": "Ứng dụng khách OAuth",
         "storefront": "Cửa hàng & thanh toán",
-        "system_info": "Thông tin hệ thống"
+        "system_info": "Thông tin hệ thống",
+        "agentic_shopping": "Mua sắm qua đại lý AI"
       },
       "breadcrumbs": {
         "marketplace": "Sàn thương mại điện tử"

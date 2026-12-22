@@ -16,6 +16,10 @@ export type AdminUserStatus = (typeof ADMIN_USER_STATUSES)[number]
 export const AGENT_PAYMENT_REQUIREMENT_STATES = ['met', 'unmet', 'optional', 'unknown'] as const
 export type AgentPaymentRequirementState = (typeof AGENT_PAYMENT_REQUIREMENT_STATES)[number]
 
+/** Every value of `AgenticShoppingStatus`. */
+export const AGENTIC_SHOPPING_STATUSES = ['done', 'needs_action', 'optional'] as const
+export type AgenticShoppingStatus = (typeof AGENTIC_SHOPPING_STATUSES)[number]
+
 /** Every value of `ApiKeyType`. */
 export const API_KEY_TYPES = ['publishable', 'secret'] as const
 export type ApiKeyType = (typeof API_KEY_TYPES)[number]
@@ -808,6 +812,7 @@ export type UnitSystem = (typeof UNIT_SYSTEMS)[number]
 /** Every built-in value of every status list above. */
 export type BuiltInStatus =
   | (typeof ADMIN_USER_STATUSES)[number]
+  | (typeof AGENTIC_SHOPPING_STATUSES)[number]
   | (typeof CART_STATUSES)[number]
   | (typeof CLAIM_STATUSES)[number]
   | (typeof COMPANY_INVITATION_STATUSES)[number]

@@ -2,6 +2,15 @@
 hu:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: A webáruháza más címet ad az AI-ügynököknek. Ellenőrizze, hogy ehhez az áruházhoz csatlakozik-e.
+        agent_routes_missing: A webáruháza még nem válaszol az AI-ügynököknek. Frissítse a legújabb verzióra.
+        delivery_methods_missing: Adjon hozzá szállítási módot.
+        policies_missing: Írja meg az áruház szabályzatait.
+        storefront_key_not_server_side: A webáruháza API-kulcsa nem szerveroldali. Hozzon létre hozzá szerveroldali kulcsot.
+        storefront_redirects: A webáruháza URL-je másik címre irányít át. Mentse el azt a címet, amelyre átirányít.
+        storefront_unreachable: A Spree nem tudta beolvasni a webáruházát. Ellenőrizze, hogy elérhető-e, és nyitva áll-e mindenki előtt.
+        storefront_url_missing: Mentse el a webáruháza URL-jét.
       cannot_delete: "%{model} nem törölhető"
       current_password_invalid: A jelenlegi jelszó érvénytelen vagy hiányzik
       errors:

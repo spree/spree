@@ -3321,7 +3321,7 @@ paths:
                   created_by_type:
                   created_by_label:
                 - id: key_EfhxLZ9ck8
-                  name: Back office
+                  name: API key 16
                   key_type: secret
                   token_prefix: sk_vihKVmP6r
                   scopes:
@@ -3680,7 +3680,7 @@ paths:
             application/json:
               example:
                 id: key_EfhxLZ9ck8
-                name: Back office
+                name: API key 22
                 key_type: secret
                 token_prefix: sk_L5LVfygvH
                 scopes:
@@ -59425,6 +59425,133 @@ paths:
             schema:
               "$ref": "#/components/schemas/SellerPayoutCompleteParams"
         required: true
+  "/api/v3/admin/agentic_shopping":
+    get:
+      summary: Get the agentic shopping guide
+      operationId: agentic_shopping_get
+      tags:
+      - Settings
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        What is left to do before shoppers' AI agents can browse the store and pay in it, step by
+        step. Each step is `done`, `needs_action` or `optional`, and lists what is missing as
+        requirement codes, each with a fallback message.
+
+        To tell whether agents can find the store, Spree asks the storefront for its profile and
+        its MCP address, and keeps the answer for five minutes. Pass `refresh=true` to ask again.
+
+        `payment_methods` lists the methods the storefront offers, with everything the provider
+        reports for AI agents. Turn agent payments on by updating the payment method.
+
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-spree-agent: true
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const guide = await client.agenticShopping.get()
+          const unfinished = guide.steps.filter((step) => step.status === 'needs_action')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /agentic_shopping
+      x-spree-sdk-call: client.agenticShopping.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: refresh
+        in: query
+        required: false
+        description: Asks the storefront again instead of answering from the last
+          check.
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: agentic shopping guide
+          content:
+            application/json:
+              example:
+                agent_address: https://shop.example.com/mcp
+                checked_at: '2026-01-15T12:00:00.000Z'
+                steps:
+                - key: storefront
+                  status: done
+                  requirements: []
+                - key: agent_address
+                  status: needs_action
+                  requirements:
+                  - code: agent_routes_missing
+                    status: unmet
+                    message: Your storefront does not answer AI agents yet. Update
+                      it to the latest version.
+                    url: https://spreecommerce.org/docs/developer/upgrades/6.1-to-6.2#shoppers-assistants-reach-your-store-through-the-storefront
+                - key: shopper_information
+                  status: optional
+                  requirements:
+                  - code: policies_missing
+                    status: optional
+                    message: Write your store policies.
+                    url:
+                  - code: delivery_methods_missing
+                    status: optional
+                    message: Add a delivery method.
+                    url:
+                - key: payment
+                  status: needs_action
+                  requirements: []
+                - key: try_it
+                  status: optional
+                  requirements: []
+                payment_methods:
+                - id: pm_UkLWZg9DAJ
+                  name: Card
+                  type: bogus
+                  status: needs_action
+                  agent_payments_supported: true
+                  agent_payments_enabled: false
+                  requirements: []
+              schema:
+                "$ref": "#/components/schemas/AgenticShoppingGuide"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '403':
+          description: missing scope
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: 'API key lacks scope: read_settings'
+                  details:
+                    required_scope: read_settings
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/tax_rates/{tax_rate_id}/custom_fields":
     get:
       summary: List tax rate custom fields
@@ -73640,6 +73767,95 @@ components:
       required:
       - succeeded
       - error_message
+      x-typelizer: true
+    AgenticShoppingGuide:
+      type: object
+      properties:
+        agent_address:
+          type: string
+          nullable: true
+          description: Where shoppers' AI agents reach the store. Null without a storefront
+            URL.
+        checked_at:
+          type: string
+          nullable: true
+          description: When the storefront was last asked. Null without a storefront
+            URL.
+        steps:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgenticShoppingStep"
+        payment_methods:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgenticShoppingPaymentMethod"
+      required:
+      - agent_address
+      - checked_at
+      - steps
+      - payment_methods
+      x-typelizer: true
+    AgenticShoppingPaymentMethod:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          description: Payment method type, for example stripe
+        status:
+          type: string
+          description: 'done once every requirement is met and agent payments are
+            on. optional when agents cannot pay with the method: buyers finish on
+            the storefront checkout.'
+          enum:
+          - done
+          - needs_action
+          - optional
+        agent_payments_supported:
+          type: boolean
+        agent_payments_enabled:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentRequirement"
+      required:
+      - id
+      - name
+      - type
+      - status
+      - agent_payments_supported
+      - agent_payments_enabled
+      - requirements
+      x-typelizer: true
+    AgenticShoppingStep:
+      type: object
+      properties:
+        key:
+          type: string
+          enum:
+          - storefront
+          - agent_address
+          - shopper_information
+          - payment
+          - try_it
+        status:
+          type: string
+          enum:
+          - done
+          - needs_action
+          - optional
+        requirements:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentRequirement"
+      required:
+      - key
+      - status
+      - requirements
       x-typelizer: true
     AllowedOrigin:
       type: object

@@ -5173,7 +5173,9 @@
             "count_one": "{{count}} persoon verbonden",
             "count_other": "{{count}} personen verbonden",
             "connected": "Verbonden"
-          }
+          },
+          "shopping_hint": "Wil je dat klanten bij je kopen via AI-assistenten?",
+          "shopping_link": "Naar Winkelen via AI-agents"
         },
         "oauth_clients": {
           "title": "OAuth-clients",
@@ -5287,6 +5289,78 @@
             "new_key_confirm": {
               "title": "Nieuwe synchronisatiesleutel maken?",
               "message": "De huidige sleutel werkt dan niet meer. Spree toont de nieuwe één keer: zet hem als SPREE_WEBHOOK_SECRET in je webwinkel en deploy opnieuw."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Winkelen via AI-agents",
+          "description": "Laat klanten je producten vinden en kopen via AI-assistenten zoals ChatGPT en Claude.",
+          "ai_agents_hint": "Wil je dat een assistent je helpt je winkel te beheren?",
+          "ai_agents_link": "Naar AI-agents",
+          "status": {
+            "done": "Klaar",
+            "needs_action": "Actie nodig",
+            "optional": "Optioneel"
+          },
+          "requirements": {
+            "storefront_url_missing": "Sla je storefront-URL op.",
+            "storefront_unreachable": "Spree kon je storefront niet lezen. Controleer of deze online en openbaar toegankelijk is.",
+            "storefront_redirects": "Je storefront-URL verwijst door naar een ander adres. Sla het adres op waarnaar wordt doorverwezen.",
+            "agent_routes_missing": "Je storefront beantwoordt AI-assistenten nog niet. Werk deze bij naar de nieuwste versie.",
+            "storefront_key_not_server_side": "De API-sleutel van je storefront is niet server-side. Maak een server-side sleutel aan en laat de storefront die gebruiken.",
+            "agent_address_mismatch": "Je storefront geeft AI-assistenten een ander adres. Controleer of deze met deze winkel is verbonden.",
+            "policies_missing": "Schrijf je winkelbeleid.",
+            "delivery_methods_missing": "Voeg een bezorgmethode toe.",
+            "provider_unavailable": "Spree kon deze betaalprovider niet controleren. {{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "Storefront",
+              "description": "AI-assistenten bereiken je winkel via je storefront en sturen klanten daarheen om af te rekenen.",
+              "connect": "Storefront verbinden",
+              "change": "Storefront-URL wijzigen"
+            },
+            "agent_address": {
+              "title": "Het adres van je winkel voor agents",
+              "description": "AI-assistenten openen je winkel op dit adres. Het is openbaar en bevat geen sleutel.",
+              "label": "Adres voor agents",
+              "copy": "Adres kopiëren",
+              "check": "Opnieuw controleren",
+              "checked": "Laatst gecontroleerd",
+              "ready": "Je storefront beantwoordt AI-assistenten op dit adres.",
+              "api_keys": "Naar API-sleutels"
+            },
+            "shopper_information": {
+              "title": "Wat agents klanten kunnen vertellen",
+              "description": "AI-assistenten beantwoorden vragen over retouren, privacy en bezorging op basis van deze instellingen.",
+              "policies": "Beleid",
+              "delivery_methods": "Bezorgmethoden"
+            },
+            "payment": {
+              "title": "Betalen in agents",
+              "description": "Laat klanten in de assistent betalen. Anders ronden ze hun aankoop af in je kassa.",
+              "empty": "Je kassa biedt nog geen betaalmethoden aan.",
+              "manage": "Naar Betalingen",
+              "checkout_only": "Kopers ronden af in je kassa.",
+              "switch": "Aanbieden aan AI-agents",
+              "switch_label": "{{name}} aanbieden aan AI-agents",
+              "switch_help": "Rond eerst alles af wat ontbreekt.",
+              "test": "Testbetaling uitvoeren",
+              "test_help": "Draait in de testmodus van de provider. Er wordt geen geld overgemaakt en geen bestelling aangemaakt.",
+              "test_succeeded": "De testbetaling is gelukt.",
+              "test_failed": "De testbetaling is mislukt: {{message}}",
+              "test_unsupported": "Deze betaalmethode kan alleen een testbetaling uitvoeren in de testmodus van de provider."
+            },
+            "try_it": {
+              "title": "Probeer het",
+              "description": "Voeg je winkel toe aan een chat-app en winkel er zoals een klant dat zou doen.",
+              "no_address": "Je winkel heeft eerst een adres voor agents nodig. Rond de stappen hierboven af.",
+              "claude": "Open in Claude Customize → Connectors en kies Add custom connector.",
+              "chatgpt": "Open in ChatGPT Plugins → Add en kies Add custom MCP server.",
+              "paste": "Plak het adres van je winkel voor agents. Kies geen aanmelding als de app vraagt hoe je je aanmeldt.",
+              "ask": "Stel een vraag over je winkel, bijvoorbeeld:",
+              "sample": "Wat verkoopt {{store}} en hoe lang duurt de bezorging?",
+              "copy_sample": "Vraag kopiëren"
             }
           }
         }
@@ -6482,7 +6556,8 @@
         "ai_agents": "AI-agents met toegang tot deze winkel",
         "oauth_clients": "OAuth-clients registreren en configureren",
         "storefront": "Storefront-URL, wie mag rondkijken, afrekenen en adresvelden",
-        "system_info": "Versies en configuratie om bij een bugrapport te voegen"
+        "system_info": "Versies en configuratie om bij een bugrapport te voegen",
+        "agentic_shopping": "Laat klanten bij je kopen via AI-assistenten"
       },
       "groups": {
         "audit": "Audit",
@@ -6528,7 +6603,8 @@
         "ai_agents": "AI-agents",
         "oauth_clients": "OAuth-clients",
         "storefront": "Storefront en afrekenen",
-        "system_info": "Systeeminformatie"
+        "system_info": "Systeeminformatie",
+        "agentic_shopping": "Winkelen via AI-agents"
       },
       "breadcrumbs": {
         "marketplace": "Marktplaats"

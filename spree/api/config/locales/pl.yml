@@ -2,6 +2,15 @@
 pl:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Twój sklep internetowy podaje agentom AI inny adres. Sprawdź, czy jest połączony z tym sklepem.
+        agent_routes_missing: Twój sklep internetowy nie odpowiada jeszcze agentom AI. Zaktualizuj go do najnowszej wersji.
+        delivery_methods_missing: Dodaj metodę dostawy.
+        policies_missing: Napisz polityki sklepu.
+        storefront_key_not_server_side: Klucz API Twojego sklepu internetowego nie jest kluczem serwerowym. Utwórz dla niego klucz serwerowy.
+        storefront_redirects: Adres URL Twojego sklepu internetowego przekierowuje na inny adres. Zapisz adres, na który przekierowuje.
+        storefront_unreachable: Spree nie może odczytać Twojego sklepu internetowego. Sprawdź, czy działa i jest publicznie dostępny.
+        storefront_url_missing: Zapisz adres URL swojego sklepu internetowego.
       cannot_delete: "%{model} nie może zostać usunięty"
       current_password_invalid: Bieżące hasło jest nieprawidłowe lub go brakuje
       errors:

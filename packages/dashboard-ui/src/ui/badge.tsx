@@ -203,6 +203,10 @@ const statusToneMap: Record<string, StatusTone> = {
   cancelled: 'destructive',
   succeeded: 'success',
   errored: 'destructive',
+  // Steps of a setup guide.
+  done: 'success',
+  needs_action: 'warning',
+  optional: 'neutral',
 } satisfies Record<BuiltInStatus, StatusTone> & Record<string, StatusTone>
 
 // Dot fills, by tone. These read the same `--status-*` ramps the tinted Badge

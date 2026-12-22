@@ -2,6 +2,15 @@
 th:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: หน้าร้านออนไลน์ของคุณให้ที่อยู่อื่นแก่เอเจนต์ AI โปรดตรวจสอบว่าเชื่อมต่อกับร้านค้านี้แล้ว
+        agent_routes_missing: หน้าร้านออนไลน์ของคุณยังไม่ตอบเอเจนต์ AI โปรดอัปเดตเป็นเวอร์ชันล่าสุด
+        delivery_methods_missing: เพิ่มวิธีจัดส่ง
+        policies_missing: เขียนนโยบายของร้านค้า
+        storefront_key_not_server_side: คีย์ API ของหน้าร้านออนไลน์ไม่ใช่คีย์ฝั่งเซิร์ฟเวอร์ โปรดสร้างคีย์ฝั่งเซิร์ฟเวอร์ให้
+        storefront_redirects: URL หน้าร้านออนไลน์ของคุณเปลี่ยนเส้นทางไปยังที่อยู่อื่น โปรดบันทึกที่อยู่ปลายทาง
+        storefront_unreachable: Spree อ่านหน้าร้านออนไลน์ของคุณไม่ได้ โปรดตรวจสอบว่าออนไลน์และเปิดให้ทุกคนเข้าถึง
+        storefront_url_missing: บันทึก URL หน้าร้านออนไลน์ของคุณ
       cannot_delete: ไม่สามารถลบ %{model} ได้
       current_password_invalid: รหัสผ่านปัจจุบันไม่ถูกต้องหรือไม่ได้ระบุ
       errors:

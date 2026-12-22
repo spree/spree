@@ -940,7 +940,9 @@
             "count_one": "{{count}} persona conectada",
             "count_other": "{{count}} personas conectadas",
             "connected": "Conectado"
-          }
+          },
+          "shopping_hint": "¿Quieres que los clientes te compren a través de asistentes de IA?",
+          "shopping_link": "Ir a Compras con agentes de IA"
         },
         "oauth_clients": {
           "title": "Clientes OAuth",
@@ -1054,6 +1056,78 @@
             "new_key_confirm": {
               "title": "¿Obtener una clave de sincronización nueva?",
               "message": "La clave actual dejará de funcionar. Spree mostrará la nueva una sola vez: ponla como SPREE_WEBHOOK_SECRET en tu tienda y vuelve a desplegarla."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Compras con agentes de IA",
+          "description": "Deja que los clientes encuentren y compren tus productos a través de asistentes de IA como ChatGPT y Claude.",
+          "ai_agents_hint": "¿Quieres un asistente que te ayude a gestionar tu tienda?",
+          "ai_agents_link": "Ir a Agentes de IA",
+          "status": {
+            "done": "Hecho",
+            "needs_action": "Requiere acción",
+            "optional": "Opcional"
+          },
+          "requirements": {
+            "storefront_url_missing": "Guarda la URL de tu storefront.",
+            "storefront_unreachable": "Spree no pudo leer tu storefront. Comprueba que esté en línea y abierto al público.",
+            "storefront_redirects": "La URL de tu storefront redirige a otra dirección. Guarda la dirección a la que redirige.",
+            "agent_routes_missing": "Tu storefront todavía no responde a los asistentes de IA. Actualízalo a la última versión.",
+            "storefront_key_not_server_side": "La clave de API de tu storefront no es del lado del servidor. Crea una clave del lado del servidor y haz que el storefront la use.",
+            "agent_address_mismatch": "Tu storefront da otra dirección a los asistentes de IA. Comprueba que esté conectado a esta tienda.",
+            "policies_missing": "Escribe las políticas de tu tienda.",
+            "delivery_methods_missing": "Añade un método de entrega.",
+            "provider_unavailable": "Spree no pudo comprobar este proveedor de pago. {{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "Storefront",
+              "description": "Los asistentes de IA llegan a tu tienda a través de tu storefront y envían allí a los clientes para pagar.",
+              "connect": "Conectar storefront",
+              "change": "Cambiar la URL del storefront"
+            },
+            "agent_address": {
+              "title": "La dirección de tu tienda para agentes",
+              "description": "Los asistentes de IA abren tu tienda en esta dirección. Es pública y no contiene ninguna clave.",
+              "label": "Dirección para agentes",
+              "copy": "Copiar dirección",
+              "check": "Comprobar de nuevo",
+              "checked": "Última comprobación",
+              "ready": "Tu storefront responde a los asistentes de IA en esta dirección.",
+              "api_keys": "Ir a Claves de API"
+            },
+            "shopper_information": {
+              "title": "Qué pueden contar los agentes a los clientes",
+              "description": "Los asistentes de IA responden a preguntas sobre devoluciones, privacidad y entrega con estos ajustes.",
+              "policies": "Políticas",
+              "delivery_methods": "Métodos de entrega"
+            },
+            "payment": {
+              "title": "Pago en agentes",
+              "description": "Deja que los clientes paguen dentro del asistente. Si no, terminan en tu checkout.",
+              "empty": "Tu checkout todavía no ofrece métodos de pago.",
+              "manage": "Ir a Pagos",
+              "checkout_only": "Los compradores terminan en tu checkout.",
+              "switch": "Ofrecer a agentes de IA",
+              "switch_label": "Ofrecer {{name}} a agentes de IA",
+              "switch_help": "Completa primero todo lo que falta.",
+              "test": "Hacer un pago de prueba",
+              "test_help": "Se ejecuta en el modo de prueba del proveedor. No se mueve dinero ni se crea ningún pedido.",
+              "test_succeeded": "El pago de prueba se realizó correctamente.",
+              "test_failed": "El pago de prueba falló: {{message}}",
+              "test_unsupported": "Este método de pago solo puede hacer un pago de prueba en el modo de prueba de su proveedor."
+            },
+            "try_it": {
+              "title": "Pruébalo",
+              "description": "Añade tu tienda a una aplicación de chat y compra en ella como lo haría un cliente.",
+              "no_address": "Tu tienda necesita primero una dirección para agentes. Completa los pasos anteriores.",
+              "claude": "En Claude, abre Customize → Connectors y elige Add custom connector.",
+              "chatgpt": "En ChatGPT, abre Plugins → Add y elige Add custom MCP server.",
+              "paste": "Pega la dirección de tu tienda para agentes. Si la aplicación pregunta cómo iniciar sesión, elige sin inicio de sesión.",
+              "ask": "Pregunta por tu tienda, por ejemplo:",
+              "sample": "¿Qué vende {{store}} y cuánto tarda la entrega?",
+              "copy_sample": "Copiar solicitud"
             }
           }
         }
@@ -5181,7 +5255,8 @@
         "ai_agents": "Agentes de IA con acceso a esta tienda",
         "oauth_clients": "Registrar y configurar clientes OAuth",
         "storefront": "URL de la tienda, quién puede navegar, checkout y campos de dirección",
-        "system_info": "Versiones y configuración para adjuntar a un informe de error"
+        "system_info": "Versiones y configuración para adjuntar a un informe de error",
+        "agentic_shopping": "Deja que los clientes te compren a través de asistentes de IA"
       },
       "groups": {
         "audit": "Auditoría",
@@ -5227,7 +5302,8 @@
         "ai_agents": "Agentes de IA",
         "oauth_clients": "Clientes OAuth",
         "storefront": "Tienda y checkout",
-        "system_info": "Información del sistema"
+        "system_info": "Información del sistema",
+        "agentic_shopping": "Compras con agentes de IA"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"

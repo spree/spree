@@ -2,6 +2,15 @@
 ar:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: يعطي متجرك الإلكتروني عنوانًا آخر لوكلاء الذكاء الاصطناعي. تأكد من أنه متصل بهذا المتجر.
+        agent_routes_missing: لا يستجيب متجرك الإلكتروني لوكلاء الذكاء الاصطناعي بعد. حدّثه إلى أحدث إصدار.
+        delivery_methods_missing: أضف طريقة توصيل.
+        policies_missing: اكتب سياسات متجرك.
+        storefront_key_not_server_side: مفتاح API لمتجرك الإلكتروني ليس مفتاحًا للخادم. أنشئ له مفتاحًا للخادم.
+        storefront_redirects: يعيد رابط متجرك الإلكتروني التوجيه إلى عنوان آخر. احفظ العنوان الذي يوجّه إليه.
+        storefront_unreachable: تعذّر على Spree قراءة متجرك الإلكتروني. تأكد من أنه متصل بالإنترنت ومتاح للجميع.
+        storefront_url_missing: احفظ رابط متجرك الإلكتروني.
       cannot_delete: لا يمكن حذف %{model}
       current_password_invalid: كلمة المرور الحالية غير صحيحة أو مفقودة
       errors:

@@ -5230,7 +5230,9 @@
             "count_one": "{{count}} połączona osoba",
             "count_other": "{{count}} połączonych osób",
             "connected": "Połączono"
-          }
+          },
+          "shopping_hint": "Chcesz, aby klienci kupowali przez asystentów AI?",
+          "shopping_link": "Przejdź do Zakupów z agentami AI"
         },
         "oauth_clients": {
           "title": "Klienci OAuth",
@@ -5344,6 +5346,78 @@
             "new_key_confirm": {
               "title": "Utworzyć nowy klucz synchronizacji?",
               "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Zakupy z agentami AI",
+          "description": "Pozwól klientom znajdować i kupować Twoje produkty przez asystentów AI, takich jak ChatGPT i Claude.",
+          "ai_agents_hint": "Chcesz, aby asystent pomagał prowadzić sklep?",
+          "ai_agents_link": "Przejdź do Agentów AI",
+          "status": {
+            "done": "Gotowe",
+            "needs_action": "Wymaga działania",
+            "optional": "Opcjonalne"
+          },
+          "requirements": {
+            "storefront_url_missing": "Zapisz adres URL swojej witryny.",
+            "storefront_unreachable": "Spree nie może odczytać Twojej witryny. Sprawdź, czy działa i jest publicznie dostępna.",
+            "storefront_redirects": "Adres URL Twojej witryny przekierowuje na inny adres. Zapisz adres, na który przekierowuje.",
+            "agent_routes_missing": "Twoja witryna nie odpowiada jeszcze asystentom AI. Zaktualizuj ją do najnowszej wersji.",
+            "storefront_key_not_server_side": "Klucz API Twojej witryny nie jest kluczem po stronie serwera. Utwórz taki klucz i ustaw go w witrynie.",
+            "agent_address_mismatch": "Twoja witryna podaje asystentom AI inny adres. Sprawdź, czy jest połączona z tym sklepem.",
+            "policies_missing": "Napisz polityki sklepu.",
+            "delivery_methods_missing": "Dodaj metodę dostawy.",
+            "provider_unavailable": "Spree nie może sprawdzić tego dostawcy płatności. {{message}}"
+          },
+          "steps": {
+            "storefront": {
+              "title": "Witryna sklepu",
+              "description": "Asystenci AI docierają do sklepu przez Twoją witrynę i odsyłają tam klientów do kasy.",
+              "connect": "Podłącz witrynę",
+              "change": "Zmień adres URL witryny"
+            },
+            "agent_address": {
+              "title": "Adres Twojego sklepu dla agentów",
+              "description": "Asystenci AI otwierają Twój sklep pod tym adresem. Jest publiczny i nie zawiera klucza.",
+              "label": "Adres dla agentów",
+              "copy": "Kopiuj adres",
+              "check": "Sprawdź ponownie",
+              "checked": "Ostatnio sprawdzono",
+              "ready": "Twoja witryna odpowiada asystentom AI pod tym adresem.",
+              "api_keys": "Przejdź do kluczy API"
+            },
+            "shopper_information": {
+              "title": "Co agenci mogą powiedzieć klientom",
+              "description": "Asystenci AI odpowiadają na pytania o zwroty, prywatność i dostawę na podstawie tych ustawień.",
+              "policies": "Polityki",
+              "delivery_methods": "Metody dostawy"
+            },
+            "payment": {
+              "title": "Płatność w agentach",
+              "description": "Pozwól klientom płacić bezpośrednio w asystencie. Bez tego kończą zakup w Twojej kasie.",
+              "empty": "Twoja kasa nie oferuje jeszcze żadnych metod płatności.",
+              "manage": "Przejdź do Płatności",
+              "checkout_only": "Kupujący kończą zakup w Twojej kasie.",
+              "switch": "Oferuj agentom AI",
+              "switch_label": "Oferuj {{name}} agentom AI",
+              "switch_help": "Najpierw uzupełnij wszystko, czego brakuje.",
+              "test": "Wykonaj płatność testową",
+              "test_help": "Działa w trybie testowym dostawcy. Pieniądze nie są przesyłane i nie powstaje zamówienie.",
+              "test_succeeded": "Płatność testowa powiodła się.",
+              "test_failed": "Płatność testowa nie powiodła się: {{message}}",
+              "test_unsupported": "Ta metoda płatności może wykonać płatność testową tylko w trybie testowym dostawcy."
+            },
+            "try_it": {
+              "title": "Wypróbuj",
+              "description": "Dodaj swój sklep do aplikacji czatu i zrób w niej zakupy jak klient.",
+              "no_address": "Twój sklep potrzebuje najpierw adresu dla agentów. Ukończ kroki powyżej.",
+              "claude": "W Claude otwórz Customize → Connectors i wybierz Add custom connector.",
+              "chatgpt": "W ChatGPT otwórz Plugins → Add i wybierz Add custom MCP server.",
+              "paste": "Wklej adres swojego sklepu dla agentów. Jeśli aplikacja zapyta o sposób logowania, wybierz brak logowania.",
+              "ask": "Zapytaj o swój sklep, na przykład:",
+              "sample": "Co sprzedaje {{store}} i ile trwa dostawa?",
+              "copy_sample": "Kopiuj pytanie"
             }
           }
         }
@@ -6549,7 +6623,8 @@
         "ai_agents": "Agenty AI z dostępem do tego sklepu",
         "oauth_clients": "Rejestrowanie i konfiguracja klientów OAuth",
         "storefront": "Adres sklepu, kto może przeglądać, kasa i pola adresu",
-        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu"
+        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu",
+        "agentic_shopping": "Pozwól klientom kupować u Ciebie przez asystentów AI"
       },
       "groups": {
         "audit": "Audyt",
@@ -6595,7 +6670,8 @@
         "ai_agents": "Agenci AI",
         "oauth_clients": "Klienci OAuth",
         "storefront": "Sklep i kasa",
-        "system_info": "Informacje o systemie"
+        "system_info": "Informacje o systemie",
+        "agentic_shopping": "Zakupy z agentami AI"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"
