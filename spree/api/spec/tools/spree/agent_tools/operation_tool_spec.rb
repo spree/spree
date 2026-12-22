@@ -73,7 +73,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
 
   # Everything the Agentic Shopping and Storefront settings pages set up.
   describe 'setting the storefront up for shoppers\' agents' do
-    let(:store) { Spree::Store.find(@default_store.id) }
+    let(:store) { create(:store) }
 
     before do
       allow_any_instance_of(Spree::WebhookEndpoint).to receive(:url_must_not_resolve_to_private_ip)

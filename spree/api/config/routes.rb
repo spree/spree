@@ -326,7 +326,6 @@ Spree::Core::Engine.add_routes do
         # Store Settings
         resource :store, only: [:show, :update], controller: 'store' do
           get :data_sources
-          post :connect_storefront
         end
         # The store's own custom fields and translations, addressed by its id like every other
         # parent. The controller only ever resolves the current store.

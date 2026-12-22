@@ -62,6 +62,9 @@ module Spree
 
           # POST /api/v3/admin/storefront/renew_key
           def renew_key
+            authorize! :destroy, storefront.endpoint
+            authorize! :create, Spree::WebhookEndpoint
+
             missing = missing_event_permissions(storefront.endpoint.subscriptions)
             return render_missing_event_permissions(missing) if missing.any?
 
@@ -87,14 +90,17 @@ module Spree
             # Locked from check to save, so another caller's change to the
             # endpoint cannot land in between.
             locking_endpoint do
-              missing = storefront.up_to_date? ? [] : missing_event_permissions(storefront.subscriptions, repointing: storefront.endpoint)
+              missing = storefront.sync_on? ? [] : missing_event_permissions(storefront.subscriptions, repointing: storefront.endpoint)
               next missing_event_permissions_message(missing) if missing.any?
 
               storefront.turn_on_sync!
               nil
             end
           rescue ActiveRecord::RecordInvalid => e
-            e.record.errors.full_messages.to_sentence
+            message = e.record.errors.full_messages.to_sentence
+            # Drops the refused URL, so the status is the saved endpoint's.
+            storefront.endpoint&.reload
+            message
           end
 
           def locking_endpoint(&)
@@ -114,7 +120,8 @@ module Spree
           end
 
           def manages_webhooks?
-            holds_permission?('write_webhooks') && can?(:create, Spree::WebhookEndpoint) && can?(:update, Spree::WebhookEndpoint)
+            holds_permission?('write_webhooks') &&
+              (storefront.endpoint ? can?(:update, storefront.endpoint) : can?(:create, Spree::WebhookEndpoint))
           end
 
           def require_sync_on!

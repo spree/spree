@@ -6,6 +6,7 @@ export const StorefrontSchema = z.object({
   status: z.string(),
   secret_key: z.string().nullable(),
   checked_at: z.string().nullable(),
+  webhook_endpoint_id: z.string().nullable(),
   sync_error: z.string().nullable(),
 });
 

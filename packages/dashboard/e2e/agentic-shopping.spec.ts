@@ -97,7 +97,10 @@ test.describe('agentic shopping', () => {
     const address = step(page, 'storefront')
     await expect(address.getByText(`${READY}/mcp`)).toBeVisible()
     await expect(
-      address.getByText(/your storefront gives ai assistants this address/i),
+      address.getByText(
+        'Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.',
+        { exact: true },
+      ),
     ).toBeVisible()
 
     // The storefront changes under the page, which only a new check can see.
@@ -228,7 +231,10 @@ test.describe('payment in agents', () => {
         for (const [name, answer] of [
           [passes, /the test payment succeeded/i],
           [declines, /the test payment failed: E2E card declined/i],
-          [unsupported, /cannot run a test payment/i],
+          [
+            unsupported,
+            /cannot run a test payment\. If its provider has a test mode, switch to it and try again\./i,
+          ],
         ] as const) {
           await row(page, name)
             .getByRole('button', { name: /^run a test payment$/i })

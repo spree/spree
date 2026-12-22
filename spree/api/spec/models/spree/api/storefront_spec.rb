@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::Storefront do
-  let(:store) { Spree::Store.find(@default_store.id) }
+  let(:store) { create(:store) }
   let(:storefront) { described_class.new(store) }
   let(:url) { 'https://shop.example.com/api/webhooks/spree' }
 
@@ -93,12 +93,16 @@ RSpec.describe Spree::Api::Storefront do
   end
 
   it 'replaces the key' do
-    key = endpoint.secret_key
+    old = endpoint(subscriptions: %w[order.placed] + described_class::EVENTS)
+    create(:webhook_delivery, webhook_endpoint: old, success: true, response_code: 200, delivered_at: Time.current)
+    key = old.secret_key
 
     storefront.renew_key!
 
     expect(storefront.secret_key).to be_present
     expect(storefront.secret_key).not_to eq(key)
+    expect(store.webhook_endpoints.sole.subscriptions).to eq(old.subscriptions)
+    expect(storefront.status).to eq('unknown')
   end
 
   describe "reading the storefront's answer" do

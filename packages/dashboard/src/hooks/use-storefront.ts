@@ -24,18 +24,25 @@ export function useStorefront() {
   })
 }
 
+/** The sync key this browser session was shown, and the endpoint it belongs to. */
+interface StorefrontSessionKey {
+  endpointId: string | null
+  value: string
+}
+
 /**
- * The sync key this browser session was shown. Spree answers with it only
- * once, so it outlives the sheet or page that asked for it.
+ * The sync key this browser session was shown for the storefront's current
+ * endpoint. Spree answers with it only once, so it outlives the sheet or page
+ * that asked for it.
  */
-export function useStorefrontKey() {
-  const { data } = useQuery<string | null>({
+export function useStorefrontKey(storefront: Storefront | undefined) {
+  const { data } = useQuery<StorefrontSessionKey | null>({
     queryKey: useResourceKey('storefront-key'),
     queryFn: () => null,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   })
-  return data ?? null
+  return data && data.endpointId === storefront?.webhook_endpoint_id ? data.value : null
 }
 
 /** Whether the signed-in person may turn storefront sync on and check it. */
@@ -63,7 +70,12 @@ function useStorefrontRequest() {
     // An older read still running would overwrite this answer.
     await queryClient.cancelQueries({ queryKey })
     queryClient.setQueryData(queryKey, storefront)
-    if (storefront.secret_key) queryClient.setQueryData(keyKey, storefront.secret_key)
+    if (storefront.secret_key) {
+      queryClient.setQueryData<StorefrontSessionKey>(keyKey, {
+        endpointId: storefront.webhook_endpoint_id,
+        value: storefront.secret_key,
+      })
+    }
     return storefront
   }
 }
@@ -116,6 +128,7 @@ export function useRenewStorefrontKey() {
   const request = useStorefrontRequest()
   return useResourceMutation<Storefront>({
     mutationFn: () => request((options) => adminClient.storefront.renewKey(options)),
+    invalidate: [['webhook-endpoints']],
     successMessage: false,
     errorMessage: i18n.t('admin.pages.settings.storefront.sync.errors.new_key_failed'),
   })

@@ -59453,6 +59453,7 @@ paths:
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-spree-agent: true
+      x-spree-agent-open-world: true
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -60872,6 +60873,7 @@ paths:
                 status: sync_off
                 secret_key:
                 checked_at:
+                webhook_endpoint_id:
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -60949,8 +60951,9 @@ paths:
               example:
                 storefront_url: https://new-shop.example.com
                 status: checking
-                secret_key: 371521a4eefcdf91c76834346de3748c18a703cf7914755325293846e144928c
+                secret_key: b84cc13dd156a7f154ce38064bf82f2fb1eb35e19ed0baf3f305b64d914b69e7
                 checked_at:
+                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61030,6 +61033,7 @@ paths:
                 status: checking
                 secret_key:
                 checked_at:
+                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61109,8 +61113,9 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
-                secret_key: c793178c802f2107dd0e4c7f8a30fc8e2e880981ba1f49d533ab589a4b1fd0b9
+                secret_key: 8d6e9f337aac2987aa16f5c7f43a10f96df4c3be50f664b62bebafd72062b30e
                 checked_at:
+                webhook_endpoint_id: whe_gbHJdmfrXB
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61512,6 +61517,7 @@ paths:
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-spree-agent: true
+      x-spree-agent-open-world: true
       x-codeSamples:
       - lang: javascript
         label: Spree Admin SDK
@@ -94440,6 +94446,11 @@ components:
           type: string
           nullable: true
           description: When the storefront last answered, or failed to
+        webhook_endpoint_id:
+          type: string
+          nullable: true
+          description: The webhook endpoint behind storefront sync. Changes with its
+            key.
         sync_error:
           type: string
           nullable: true
@@ -94450,6 +94461,7 @@ components:
       - status
       - secret_key
       - checked_at
+      - webhook_endpoint_id
       - sync_error
       x-typelizer: true
     Supplier:

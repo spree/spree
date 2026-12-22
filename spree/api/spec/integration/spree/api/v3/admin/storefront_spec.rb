@@ -5,8 +5,8 @@ require 'swagger_helper'
 RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let(:store) { Spree::Store.find(@default_store.id) }
-  let(:Authorization) { "Bearer #{admin_jwt_token}" }
+  let(:store) { create(:store) }
+  let(:Authorization) { '' }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:storefront) { Spree::Api::Storefront.new(store) }
 
@@ -60,13 +60,13 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
         run_test! do
           expect(json).to eq('storefront_url' => 'https://shop.example.com', 'status' => 'sync_off', 'checked_at' => nil,
+                             'webhook_endpoint_id' => nil,
                              'sync_error' => nil, 'secret_key' => nil)
         end
       end
 
       response '401', 'unauthorized' do
         let(:'x-spree-api-key') { 'invalid' }
-        let(:Authorization) { '' }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -117,7 +117,6 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
       response '403', 'a new address without admin authority' do
         let(:'x-spree-api-key') { scoped_key('write_settings', 'write_webhooks') }
-        let(:Authorization) { '' }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -161,7 +160,6 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
       response '403', 'without the webhooks permission' do
         let(:'x-spree-api-key') { scoped_key('write_settings') }
-        let(:Authorization) { '' }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -205,13 +203,12 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
         run_test! do
           expect(json['secret_key']).to be_present
           expect(json['secret_key']).not_to eq(old_key)
-          expect(storefront.endpoint.reload.secret_key).to eq(json['secret_key'])
+          expect(store.webhook_endpoints.sole.secret_key).to eq(json['secret_key'])
         end
       end
 
       response '403', 'a caller who cannot read what the events carry' do
         let(:'x-spree-api-key') { scoped_key('write_settings', 'write_webhooks') }
-        let(:Authorization) { '' }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -241,6 +238,44 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       update_storefront(secret_api_key.plaintext_token, 'http://127.0.0.1:3001')
 
       expect(json).to include('storefront_url' => 'http://127.0.0.1:3001', 'status' => 'sync_off', 'sync_error' => be_present)
+    end
+
+    it "keeps the saved endpoint's status when a move is refused" do
+      storefront.turn_on_sync!
+      create(:webhook_delivery, webhook_endpoint: storefront.endpoint, success: true, response_code: 200, delivered_at: Time.current)
+
+      update_storefront(secret_api_key.plaintext_token, 'http://127.0.0.1:3001')
+
+      expect(json).to include('status' => 'needs_update', 'sync_error' => be_present)
+    end
+
+    it 'resumes a paused endpoint only for a caller who can read what it receives' do
+      storefront.turn_on_sync!
+      storefront.endpoint.disable!(notify: false)
+
+      update_storefront(scoped_key('write_settings', 'write_webhooks'))
+
+      expect(json).to include('status' => 'sync_paused', 'sync_error' => /read_products/)
+    end
+
+    it 'leaves alone an endpoint the caller may not update' do
+      storefront.turn_on_sync!
+      endpoint = storefront.endpoint
+      key = endpoint.secret_key
+      allow_any_instance_of(Spree::ApiKeyAbility).to receive(:can?).and_wrap_original do |original, action, subject, *rest|
+        subject.is_a?(Spree::WebhookEndpoint) ? false : original.call(action, subject, *rest)
+      end
+
+      headers = { 'x-spree-api-key' => secret_api_key.plaintext_token }
+      %w[check renew_key].each do |action|
+        post "/api/v3/admin/storefront/#{action}", headers: headers
+        expect(response).to have_http_status(:forbidden)
+      end
+      update_storefront(secret_api_key.plaintext_token, 'https://moved.example.com')
+
+      expect(json['sync_error']).to match(/write_webhooks/)
+      expect(endpoint.reload.slice(:url, :secret_key).values).to eq(['https://shop.example.com/api/webhooks/spree', key])
+      expect(endpoint.webhook_deliveries).to be_empty
     end
   end
 end
