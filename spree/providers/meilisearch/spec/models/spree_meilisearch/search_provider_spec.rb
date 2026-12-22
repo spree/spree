@@ -874,7 +874,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     include ActiveSupport::Testing::TimeHelpers
 
     let(:cache) { ActiveSupport::Cache::MemoryStore.new }
-    let(:settings_task) { instance_double(Meilisearch::Models::Task, await: nil, succeeded?: true) }
+    let(:settings_task) { instance_double(Meilisearch::Models::Task, uid: 7, await: nil, succeeded?: true) }
 
     before do
       allow(Rails).to receive(:cache).and_return(cache)
@@ -975,6 +975,89 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       2.times { described_class.new(store).ensure_index_settings! }
 
       expect(mock_index).to have_received(:update_filterable_attributes).twice
+    end
+
+    context 'when waiting for the settings tasks times out under a Meilisearch backlog' do
+      def tasks_with_status(status)
+        { 'results' => [{ 'uid' => 7, 'status' => status }] }
+      end
+
+      before do
+        allow(settings_task).to receive(:await).and_raise(Meilisearch::TimeoutError)
+        allow(mock_client).to receive(:tasks).and_return(tasks_with_status('enqueued'))
+      end
+
+      it 'still writes the documents instead of failing the job' do
+        expect { described_class.new(store).index(product_1) }.not_to raise_error
+
+        expect(mock_index).to have_received(:add_documents)
+      end
+
+      it 'does not queue the same settings again while they are still queued' do
+        3.times { described_class.new(store).index(product_1) }
+
+        expect(mock_index).to have_received(:update_filterable_attributes).once
+        expect(mock_client).to have_received(:tasks).with(uids: [7, 7, 7, 7]).twice
+      end
+
+      it 'remembers the settings as applied once the queued tasks succeeded' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_return(tasks_with_status('succeeded'))
+        2.times { described_class.new(store).index(product_2) }
+
+        expect(mock_index).to have_received(:update_filterable_attributes).once
+        expect(mock_client).to have_received(:tasks).once
+      end
+
+      it 'pushes again once a queued task failed' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_return(tasks_with_status('failed'))
+        described_class.new(store).index(product_2)
+
+        expect(mock_index).to have_received(:update_filterable_attributes).twice
+      end
+
+      it 'pushes again once the queued tasks are gone' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_return({ 'results' => [] })
+        described_class.new(store).index(product_2)
+
+        expect(mock_index).to have_received(:update_filterable_attributes).twice
+      end
+
+      it 'pushes the new settings when they changed while a push was queued' do
+        described_class.new(store).index(product_1)
+        create(:custom_field_definition, :short_text_field, :searchable, :sortable, namespace: 'custom', key: 'label')
+        described_class.new(store).index(product_2)
+
+        expect(mock_index).to have_received(:update_filterable_attributes).twice
+      end
+
+      it 'still raises from an explicit ensure_index_settings! call' do
+        expect { described_class.new(store).ensure_index_settings! }.to raise_error(Meilisearch::TimeoutError)
+      end
+    end
+
+    it 'leaves the push to a job that claimed it and has not queued it yet' do
+      cache.write(provider.send(:index_settings_pending_cache_key),
+                  { digest: provider.send(:index_settings_digest), task_uids: nil })
+
+      described_class.new(store).index(product_1)
+
+      expect(mock_index).not_to have_received(:update_filterable_attributes)
+      expect(mock_index).to have_received(:add_documents)
+    end
+
+    it 'pushes again after a claim expired without its tasks being queued' do
+      cache.write(provider.send(:index_settings_pending_cache_key),
+                  { digest: provider.send(:index_settings_digest), task_uids: nil },
+                  expires_in: described_class::SETTINGS_PUSH_CLAIM_TTL)
+
+      travel_to(described_class::SETTINGS_PUSH_CLAIM_TTL.from_now + 1.second) do
+        described_class.new(store).index(product_1)
+      end
+
+      expect(mock_index).to have_received(:update_filterable_attributes).once
     end
   end
 

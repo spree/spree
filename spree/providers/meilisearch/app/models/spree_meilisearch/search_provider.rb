@@ -24,6 +24,11 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
+    # How long a job's claim on a settings push holds before its tasks are
+    # recorded. A job that dies between claiming and queueing the tasks only
+    # holds the other jobs back this long.
+    SETTINGS_PUSH_CLAIM_TTL = 1.minute
+    UNFINISHED_TASK_STATUSES = %w[enqueued processing].freeze
 
     def self.indexing_required?
       true
@@ -145,21 +150,33 @@ module SpreeMeilisearch
     # subsequent add_documents calls use the correct filterable/sortable attributes.
     def ensure_index_settings!
       index = client.index(index_name)
+      digest = index_settings_digest
       # Forget the last applied settings first: a push that raises partway
       # leaves the index in between, and the next job must push again.
       Rails.cache.delete(index_settings_cache_key)
-      tasks = []
-      tasks << index.update_filterable_attributes(filterable_attributes)
-      tasks << index.update_sortable_attributes(sortable_attributes)
-      tasks << index.update_searchable_attributes(searchable_attributes)
-      tasks << index.update_distinct_attribute(distinct_attribute)
-      tasks.each { |task| task&.await(SETTINGS_TASK_TIMEOUT_MS, SETTINGS_TASK_POLL_INTERVAL_MS) }
+      begin
+        tasks = []
+        tasks << index.update_filterable_attributes(filterable_attributes)
+        tasks << index.update_sortable_attributes(sortable_attributes)
+        tasks << index.update_searchable_attributes(searchable_attributes)
+        tasks << index.update_distinct_attribute(distinct_attribute)
+        remember_pending_index_settings(digest, tasks)
+        tasks.each { |task| task&.await(SETTINGS_TASK_TIMEOUT_MS, SETTINGS_TASK_POLL_INTERVAL_MS) }
+      rescue ::Meilisearch::TimeoutError
+        # The tasks stay queued in Meilisearch: keep them on record so other
+        # jobs wait for them rather than queueing the same settings again.
+        raise
+      rescue StandardError
+        Rails.cache.delete(index_settings_pending_cache_key)
+        raise
+      end
+      Rails.cache.delete(index_settings_pending_cache_key)
       @index_settings_configured = true
       # Only a push Meilisearch applied counts: a failed, cancelled or missing
       # task must be pushed again by the next job.
       return unless tasks.all? { |task| task&.succeeded? }
 
-      Rails.cache.write(index_settings_cache_key, index_settings_digest, expires_in: SETTINGS_CACHE_TTL)
+      Rails.cache.write(index_settings_cache_key, digest, expires_in: SETTINGS_CACHE_TTL)
     end
 
     # Lightweight guard for single-product writes. Every index job builds a new
@@ -169,11 +186,24 @@ module SpreeMeilisearch
     # digest of the settings last applied is remembered in Rails.cache per
     # index, so the push repeats only when the settings differ from what the
     # index holds or the entry expires.
+    #
+    # While a push of the same settings is still queued in Meilisearch, other
+    # jobs leave it to finish instead of queueing their own, and a job whose
+    # wait for the push timed out still writes its documents. Meilisearch runs
+    # an index's tasks in order and applies settings to every document, so
+    # nothing is gained by failing the job — a retry would only queue the
+    # settings again, and under a backlog every retry would add to it.
     def ensure_index_settings_once!
       return if @index_settings_configured
-      return @index_settings_configured = true if Rails.cache.read(index_settings_cache_key) == index_settings_digest
+
+      digest = index_settings_digest
+      return @index_settings_configured = true if Rails.cache.read(index_settings_cache_key) == digest
+      return @index_settings_configured = true if index_settings_push_pending?(digest)
 
       ensure_index_settings!
+    rescue ::Meilisearch::TimeoutError => e
+      Rails.logger.warn { "[Meilisearch] Index settings for #{index_name} still queued: #{e.message}" }
+      @index_settings_configured = true
     end
 
     # The index is the storefront's: shoppers search it and the back office
@@ -347,6 +377,50 @@ module SpreeMeilisearch
 
     def index_settings_cache_key
       "spree_meilisearch/index_settings/#{index_name}"
+    end
+
+    # Holds the settings push queued in Meilisearch and not yet seen applied:
+    # the digest pushed and the uids of its tasks (nil while a job has claimed
+    # the push but not queued it yet).
+    def index_settings_pending_cache_key
+      "spree_meilisearch/index_settings_pending/#{index_name}"
+    end
+
+    def remember_pending_index_settings(digest, tasks)
+      return Rails.cache.delete(index_settings_pending_cache_key) if tasks.any?(&:nil?)
+
+      Rails.cache.write(index_settings_pending_cache_key, { digest: digest, task_uids: tasks.map(&:uid) },
+                        expires_in: SETTINGS_CACHE_TTL)
+    end
+
+    # Whether a push of these settings is already under way, so this job must
+    # not queue another. Claims the push when none is; once the recorded tasks
+    # have all succeeded the settings count as applied, and once any failed or
+    # disappeared the next job pushes again.
+    def index_settings_push_pending?(digest)
+      pending = Rails.cache.read(index_settings_pending_cache_key)
+      return !claim_index_settings_push(digest) if pending.nil?
+      return false unless pending.is_a?(Hash) && pending[:digest] == digest
+
+      uids = pending[:task_uids]
+      return true if uids.nil?
+
+      statuses = client.tasks(uids: uids)['results'].to_h { |task| [task['uid'], task['status']] }
+      return true if statuses.values.any? { |status| UNFINISHED_TASK_STATUSES.include?(status) }
+
+      Rails.cache.delete(index_settings_pending_cache_key)
+      return false unless uids.all? { |uid| statuses[uid] == 'succeeded' }
+
+      Rails.cache.write(index_settings_cache_key, digest, expires_in: SETTINGS_CACHE_TTL)
+      true
+    end
+
+    # On a store that writes unless_exist atomically only one of the jobs
+    # starting together pushes; elsewhere they may all push once, and the
+    # tasks the last one records hold back every job after them.
+    def claim_index_settings_push(digest)
+      Rails.cache.write(index_settings_pending_cache_key, { digest: digest, task_uids: nil },
+                        unless_exist: true, expires_in: SETTINGS_PUSH_CLAIM_TTL)
     end
 
     # Searchable attributes keep their order: Meilisearch ranks by it.
