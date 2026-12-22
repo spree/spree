@@ -48,14 +48,11 @@ module Spree
       # markets and languages, so a file is never kept without being written.
       def generate
         targets = @data_feed.file_targets
-        # Listed before any is written, so whoever watches the run sees every
-        # file it has left to write.
-        targets.each { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
-        targets.each do |market, locale|
+        list_files(targets).each do |file|
           # Stops once the feed is turned off or deleted: its files went with it.
           break unless still_active?
 
-          @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
+          file.generate
         end
         return unless still_active?
 
@@ -64,6 +61,19 @@ module Spree
         @data_feed.files.each do |file|
           file.destroy! unless kept.include?([file.market_id, file.locale])
         end
+      end
+
+      # Listed before any is written, so whoever watches the run sees every
+      # file it has left to write. Under the feed's lock, as deactivation's
+      # cleanup is, so no file is listed again once the feed is turned off.
+      def list_files(targets)
+        @data_feed.with_lock do
+          next [] unless @data_feed.active?
+
+          targets.map { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
+        end
+      rescue ActiveRecord::RecordNotFound
+        [] # Deleted since the run started.
       end
 
       def still_active?

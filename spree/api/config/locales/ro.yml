@@ -6,6 +6,7 @@ ro:
       current_password_invalid: Parola curentă este invalidă sau lipsește
       errors:
         data_feed_inactive: Acest feed este dezactivat. Activați-l pentru a-i genera fișierele.
+        data_feed_not_queued: Generarea fișierelor nu a putut fi pornită. Încercați din nou în câteva minute.
         data_feed_not_ready: Acest feed nu are încă un fișier pentru țara și limba respectivă. Este generat în fundal; încercați din nou în câteva minute.
         data_feed_server_side_key_required: Feedurile de produse pot fi citite doar cu o cheie publică de pe server.
       newsletter_verification_token_invalid: Tokenul de verificare a newsletterului este invalid sau a expirat.

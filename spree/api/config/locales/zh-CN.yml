@@ -6,6 +6,7 @@ zh-CN:
       current_password_invalid: 当前密码无效或缺失
       errors:
         data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。
+        data_feed_not_queued: 无法开始生成文件，请几分钟后重试。
         data_feed_not_ready: 此 Feed 尚无该国家和语言的文件。文件正在后台生成，请几分钟后重试。
         data_feed_server_side_key_required: 商品 Feed 只能使用服务器端可发布密钥读取。
       newsletter_verification_token_invalid: 邮件订阅验证令牌无效或已过期。

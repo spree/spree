@@ -10,7 +10,7 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
   let!(:data_feed) { create(:google_data_feed, store: store, name: 'Google Shopping', slug: 'google-shopping') }
   let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed) }
 
-  before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
+  before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
 
   path '/api/v3/admin/data_feeds' do
     get 'List product feeds' do
@@ -26,8 +26,6 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
-      parameter name: :page, in: :query, type: :integer, required: false
-      parameter name: :limit, in: :query, type: :integer, required: false
       parameter name: :expand, in: :query, type: :string, required: false,
                 description: 'Comma-separated associations to expand: files.'
       pagination_parameters
@@ -237,6 +235,16 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
         run_test! do |response|
           expect(JSON.parse(response.body).dig('error', 'code')).to eq('data_feed_inactive')
         end
+      end
+
+      response '503', 'the queue refused the job' do
+        before { allow(Spree::DataFeeds::GenerateJob).to receive(:perform_later).and_return(false) }
+
+        let(:id) { data_feed.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
       end
     end
   end

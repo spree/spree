@@ -28,7 +28,7 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
     end
 
     it 'gives no address while the storefront URL is blank' do
-      store.update!(preferred_storefront_url: nil)
+      stub_store_preferences(store, storefront_url: nil)
 
       subject
 
@@ -69,6 +69,15 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
       post :regenerate, params: { id: other_feed.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it 'says so when the queue refuses the job' do
+      allow(Spree::DataFeeds::GenerateJob).to receive(:perform_later).and_return(false)
+
+      post :regenerate, params: { id: data_feed.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(json_response.dig('error', 'code')).to eq('data_feed_not_queued')
     end
   end
 end

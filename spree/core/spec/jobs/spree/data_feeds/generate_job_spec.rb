@@ -38,6 +38,21 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     expect(listed.first).to eq(data_feed.file_targets.size)
   end
 
+  {
+    'turned off' => ->(data_feed) { data_feed.update!(active: false) },
+    'deleted' => ->(data_feed) { data_feed.destroy! }
+  }.each do |state, change|
+    it "lists no file for a feed #{state} once the run has started" do
+      allow_any_instance_of(Spree::DataFeed::Google).to receive(:file_targets).and_wrap_original do |original|
+        original.call.tap { change.call(Spree::DataFeed.find(data_feed.id)) }
+      end
+
+      described_class.perform_now(data_feed.id)
+
+      expect(Spree::DataFeedFile.where(data_feed_id: data_feed.id)).to be_empty
+    end
+  end
+
   it 'clears stale_at' do
     data_feed.update_columns(stale_at: Time.current)
 

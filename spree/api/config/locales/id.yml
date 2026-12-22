@@ -6,6 +6,7 @@ id:
       current_password_invalid: Kata sandi saat ini tidak valid atau tidak ada
       errors:
         data_feed_inactive: Feed ini dinonaktifkan. Aktifkan untuk membuat berkasnya.
+        data_feed_not_queued: Pembuatan berkas tidak dapat dimulai. Coba lagi dalam beberapa menit.
         data_feed_not_ready: Feed ini belum memiliki berkas untuk negara dan bahasa tersebut. Berkas dibuat di latar belakang; coba lagi dalam beberapa menit.
         data_feed_server_side_key_required: Feed produk hanya dapat dibaca dengan kunci publik sisi server.
       newsletter_verification_token_invalid: Token verifikasi buletin tidak valid atau telah kedaluwarsa.

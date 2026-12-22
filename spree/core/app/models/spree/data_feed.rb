@@ -61,7 +61,7 @@ module Spree
       end
     end
 
-    # @return [void]
+    # @return [ActiveJob::Base, false] false when the queue refuses the job
     def generate_later
       Spree::DataFeeds::GenerateJob.perform_later(id)
     end

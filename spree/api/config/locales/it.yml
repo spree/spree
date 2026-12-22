@@ -6,6 +6,7 @@ it:
       current_password_invalid: La password attuale non è valida o è mancante
       errors:
         data_feed_inactive: Questo feed è disattivato. Attivalo per generare i suoi file.
+        data_feed_not_queued: Impossibile avviare la generazione dei file. Riprova tra qualche minuto.
         data_feed_not_ready: Questo feed non ha ancora un file per quel paese e quella lingua. Viene generato in background; riprova tra qualche minuto.
         data_feed_server_side_key_required: I feed dei prodotti si leggono solo con una chiave pubblicabile lato server.
       newsletter_verification_token_invalid: Il token di verifica della newsletter non è valido o è scaduto.

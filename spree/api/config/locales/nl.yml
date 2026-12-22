@@ -12,6 +12,7 @@ nl:
         channel_inactive: Het kanaal waaraan deze API-sleutel is gekoppeld, is niet actief.
         channel_mismatch: Het opgevraagde kanaal komt niet overeen met het kanaal waaraan deze API-sleutel is gekoppeld.
         data_feed_inactive: Deze feed staat uit. Zet hem aan om de bestanden te genereren.
+        data_feed_not_queued: Het genereren van de bestanden kon niet worden gestart. Probeer het over een paar minuten opnieuw.
         data_feed_not_ready: Deze feed heeft nog geen bestand voor dat land en die taal. Het wordt op de achtergrond gegenereerd; probeer het over een paar minuten opnieuw.
         data_feed_server_side_key_required: Productfeeds zijn alleen te lezen met een publiceerbare sleutel aan de serverzijde.
         guest_checkout_not_allowed: Je moet ingelogd zijn om af te rekenen.

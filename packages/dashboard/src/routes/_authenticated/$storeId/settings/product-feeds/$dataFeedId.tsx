@@ -41,6 +41,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@spree/dashboard-ui'
 import { AlertTriangleIcon, PencilIcon, RotateCcwIcon, RssIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
@@ -281,9 +284,17 @@ function FileRow({ file, run }: { file: DataFeedFile; run: DataFeedRun | null })
         </div>
         {file.storefront_url && (
           <div className="flex items-center gap-1.5">
-            <span className="max-w-64 truncate font-mono text-muted-foreground text-xs">
-              {file.storefront_url}
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="max-w-64 cursor-help truncate rounded-sm font-mono text-muted-foreground text-xs"
+                >
+                  {file.storefront_url}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="break-all">{file.storefront_url}</TooltipContent>
+            </Tooltip>
             <CopyToClipboardButton
               value={file.storefront_url}
               aria-label={t('admin.data_feeds.files.copy_address_aria', {

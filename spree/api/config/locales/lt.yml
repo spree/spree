@@ -6,6 +6,7 @@ lt:
       current_password_invalid: Dabartinis slaptažodis neteisingas arba nenurodytas
       errors:
         data_feed_inactive: Šis srautas išjungtas. Įjunkite jį, kad būtų sugeneruoti jo failai.
+        data_feed_not_queued: Nepavyko pradėti failų generavimo. Bandykite dar kartą po kelių minučių.
         data_feed_not_ready: Šis srautas dar neturi failo šiai šaliai ir kalbai. Jis generuojamas fone; bandykite dar kartą po kelių minučių.
         data_feed_server_side_key_required: Produktų srautus galima skaityti tik su serverio viešuoju raktu.
       newsletter_verification_token_invalid: Naujienlaiškio patvirtinimo prieigos raktas neteisingas arba nustojo galioti.

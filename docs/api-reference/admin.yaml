@@ -45862,16 +45862,6 @@ paths:
         schema:
           type: string
         description: Matches any of name and slug (partial, case-insensitive).
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
       - name: expand
         in: query
         required: false
@@ -46383,6 +46373,17 @@ paths:
                 error:
                   code: data_feed_inactive
                   message: This feed is turned off. Turn it on to generate its files.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '503':
+          description: the queue refused the job
+          content:
+            application/json:
+              example:
+                error:
+                  code: data_feed_not_queued
+                  message: The files could not be queued for generation. Try again
+                    in a few minutes.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/product_types/{product_type_id}/custom_fields":
@@ -100966,14 +100967,14 @@ components:
           example: Google Shopping
         slug:
           type: string
-          description: The last part of the feed's storefront address. A random one
-            is chosen when it is left out. Changing it changes the address a shopping
-            service must be given.
+          description: The last part of the feed's storefront address. A new feed
+            without one gets a random one; an update without one keeps the current
+            one. Changing it changes the address a shopping service must be given.
           example: google-shopping
         active:
           type: boolean
-          description: Defaults to true. Turning a feed off deletes its files; turning
-            it on generates them again.
+          description: A new feed is active unless this is false. Turning a feed off
+            deletes its files; turning it on generates them again.
       required:
       - type
       - name
@@ -100985,14 +100986,14 @@ components:
           example: Google Shopping
         slug:
           type: string
-          description: The last part of the feed's storefront address. A random one
-            is chosen when it is left out. Changing it changes the address a shopping
-            service must be given.
+          description: The last part of the feed's storefront address. A new feed
+            without one gets a random one; an update without one keeps the current
+            one. Changing it changes the address a shopping service must be given.
           example: google-shopping
         active:
           type: boolean
-          description: Defaults to true. Turning a feed off deletes its files; turning
-            it on generates them again.
+          description: A new feed is active unless this is false. Turning a feed off
+            deletes its files; turning it on generates them again.
     DataRequestCreateParams:
       type: object
       properties:

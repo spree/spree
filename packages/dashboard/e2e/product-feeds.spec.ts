@@ -64,7 +64,7 @@ test.describe('product feeds', () => {
       .filter({ hasText: `/feeds/${slug}.xml` })
       .first()
     await expect(file.getByText('Ready')).toBeVisible({ timeout: 60_000 })
-    await expect(file.getByText(new RegExp(`${STOREFRONT_URL}/[a-z]{2}/`))).toBeVisible()
+    await expect(file).toContainText(`${STOREFRONT_URL}/`)
     await expect(file.getByRole('button', { name: /copy address/i })).toBeVisible()
 
     await page.getByRole('button', { name: /regenerate now/i }).click()

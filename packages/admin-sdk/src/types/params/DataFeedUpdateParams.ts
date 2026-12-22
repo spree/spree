@@ -3,10 +3,14 @@
 export type DataFeedUpdateParams = {
   name?: string
   /**
-   * The last part of the feed's storefront address. A random one is chosen when it is left out.
-   * Changing it changes the address a shopping service must be given.
+   * The last part of the feed's storefront address. A new feed without one gets a random one; an
+   * update without one keeps the current one. Changing it changes the address a shopping service
+   * must be given.
    */
   slug?: string
-  /** Defaults to true. Turning a feed off deletes its files; turning it on generates them again. */
+  /**
+   * A new feed is active unless this is false. Turning a feed off deletes its files; turning it on
+   * generates them again.
+   */
   active?: boolean
 }

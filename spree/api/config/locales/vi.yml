@@ -6,6 +6,7 @@ vi:
       current_password_invalid: Mật khẩu hiện tại không hợp lệ hoặc bị thiếu
       errors:
         data_feed_inactive: Nguồn cấp này đang tắt. Hãy bật để tạo các tệp của nguồn cấp.
+        data_feed_not_queued: Không thể bắt đầu tạo tệp. Hãy thử lại sau vài phút.
         data_feed_not_ready: Nguồn cấp này chưa có tệp cho quốc gia và ngôn ngữ đó. Tệp được tạo trong nền; hãy thử lại sau vài phút.
         data_feed_server_side_key_required: Chỉ có thể đọc nguồn cấp sản phẩm bằng khóa công khai phía máy chủ.
       newsletter_verification_token_invalid: Token xác minh bản tin không hợp lệ hoặc đã hết hạn.

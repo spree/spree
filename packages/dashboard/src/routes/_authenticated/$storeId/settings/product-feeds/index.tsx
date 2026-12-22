@@ -21,17 +21,13 @@ import {
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
-import { PlusIcon, RotateCcwIcon } from '@spree/dashboard-ui/icons'
+import { PlusIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { DataFeedFormFields } from '../../../../../components/spree/data-feed-form'
-import {
-  useCreateDataFeed,
-  useDeleteDataFeed,
-  useRegenerateDataFeed,
-} from '../../../../../hooks/use-data-feeds'
+import { useCreateDataFeed, useDeleteDataFeed } from '../../../../../hooks/use-data-feeds'
 import {
   DATA_FEED_DEFAULTS,
   type DataFeedFormValues,
@@ -56,7 +52,6 @@ function ProductFeedsPage() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const deleteMutation = useDeleteDataFeed()
-  const regenerateMutation = useRegenerateDataFeed()
   const { permissions } = usePermissions()
   const canUpdate = permissions.can('update', Subject.DataFeed)
 
@@ -106,14 +101,6 @@ function ProductFeedsPage() {
                 label: t('admin.actions.edit'),
                 visible: canUpdate,
                 onSelect: () => openFeed(feed.id, true),
-              },
-              {
-                key: 'regenerate',
-                label: t('admin.data_feeds.regenerate'),
-                icon: <RotateCcwIcon className="size-4" />,
-                visible: canUpdate && feed.active,
-                disabled: regenerateMutation.isPending,
-                onSelect: () => regenerateMutation.mutate(feed.id),
               },
               {
                 key: 'delete',

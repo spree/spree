@@ -12,6 +12,7 @@ en:
         channel_inactive: The channel this API key is bound to is not active.
         channel_mismatch: The requested channel does not match the channel this API key is bound to.
         data_feed_inactive: This feed is turned off. Turn it on to generate its files.
+        data_feed_not_queued: The files could not be queued for generation. Try again in a few minutes.
         data_feed_not_ready: This feed has no file for that country and language yet. It is generated in the background; try again in a few minutes.
         data_feed_server_side_key_required: Product feeds are read only with a server-side publishable key.
         guest_checkout_not_allowed: You must be signed in to complete checkout.

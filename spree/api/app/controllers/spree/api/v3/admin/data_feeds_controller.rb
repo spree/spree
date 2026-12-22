@@ -19,10 +19,11 @@ module Spree
             body.attribute :name, :string, required: true, on: :create, example: 'Google Shopping'
             body.attribute :slug, :string,
                            example: 'google-shopping',
-                           description: "The last part of the feed's storefront address. A random one is chosen when it is left out. " \
+                           description: "The last part of the feed's storefront address. " \
+                                        'A new feed without one gets a random one; an update without one keeps the current one. ' \
                                         'Changing it changes the address a shopping service must be given.'
             body.attribute :active, :boolean,
-                           description: 'Defaults to true. Turning a feed off deletes its files; turning it on generates them again.'
+                           description: 'A new feed is active unless this is false. Turning a feed off deletes its files; turning it on generates them again.'
           end
 
           # GET /api/v3/admin/data_feeds/types
@@ -43,7 +44,13 @@ module Spree
               return render_error(code: 'data_feed_inactive', message: I18n.t('spree.api.errors.data_feed_inactive'), status: :unprocessable_content)
             end
 
-            @resource.generate_later
+            # False when the queue refuses the job.
+            unless @resource.generate_later
+              return render_error(
+                code: 'data_feed_not_queued', message: I18n.t('spree.api.errors.data_feed_not_queued'), status: :service_unavailable
+              )
+            end
+
             render json: serialize_resource(@resource), status: :accepted
           end
 

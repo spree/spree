@@ -6,6 +6,7 @@ lv:
       current_password_invalid: Pašreizējā parole ir nederīga vai trūkst
       errors:
         data_feed_inactive: Šī plūsma ir izslēgta. Ieslēdziet to, lai ģenerētu tās failus.
+        data_feed_not_queued: Neizdevās sākt failu ģenerēšanu. Mēģiniet vēlreiz pēc dažām minūtēm.
         data_feed_not_ready: Šai plūsmai vēl nav faila šai valstij un valodai. Tas tiek ģenerēts fonā; mēģiniet vēlreiz pēc dažām minūtēm.
         data_feed_server_side_key_required: Produktu plūsmas var lasīt tikai ar servera puses publisko atslēgu.
       newsletter_verification_token_invalid: Jaunumu apstiprināšanas token ir nederīgs vai tā derīgums ir beidzies.

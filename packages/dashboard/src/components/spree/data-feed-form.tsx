@@ -38,7 +38,7 @@ export function DataFeedFormFields({
 
       {creating && <TypeField form={form} />}
 
-      <Field>
+      <Field data-invalid={!!errors.name || undefined}>
         <FieldLabel htmlFor="data-feed-name">{t('admin.fields.name.label')}</FieldLabel>
         <Input
           id="data-feed-name"
