@@ -528,6 +528,19 @@ test.describe('delivery profiles', () => {
     })
     await expect(page.getByText(hub)).toBeVisible()
     await expect(page.getByText('941*')).toBeVisible()
+
+    // Reopened, the rule still names its country and prefix.
+    await page
+      .locator('[data-slot="card"]')
+      .filter({ hasText: hub })
+      .getByRole('button', { name: /open actions/i })
+      .click()
+    await page.getByRole('menuitem', { name: /edit/i }).click()
+    const reopened = page.getByRole('dialog')
+    await expect(reopened.getByRole('heading', { name: hub })).toBeVisible()
+    await reopened.getByRole('button', { name: /postal code rules/i }).click()
+    await expect(reopened.getByRole('combobox')).toHaveText(/united states/i)
+    await expect(reopened.getByRole('textbox', { name: /^prefix$/i })).toHaveValue('941')
   })
 
   // Profile kinds and fulfillment providers are both named by short values on
