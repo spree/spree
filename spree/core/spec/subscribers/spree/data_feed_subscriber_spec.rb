@@ -69,6 +69,38 @@ RSpec.describe Spree::DataFeedSubscriber do
       expect(data_feed.reload.stale_at).to be_present
     end
 
+    it 'marks feeds stale when a product joins or leaves a catalog' do
+      catalog = create(:catalog, store: store)
+      product = create(:product, store: store)
+      data_feed.update_columns(stale_at: nil)
+
+      catalog.add_products([product.id])
+      expect(data_feed.reload.stale_at).to be_present
+
+      data_feed.update_columns(stale_at: nil)
+      catalog.remove_products([product.id])
+      expect(data_feed.reload.stale_at).to be_present
+    end
+
+    it 'marks feeds stale when a seller is suspended' do
+      seller = create(:seller, :approved, store: store)
+      data_feed.update_columns(stale_at: nil)
+
+      seller.update!(status: 'suspended')
+
+      expect(data_feed.reload.stale_at).to be_present
+    end
+
+    it "marks feeds stale when a product's custom field is saved on its own" do
+      product = create(:product, store: store)
+      definition = create(:custom_field_definition, store: store, resource_type: 'Spree::Product')
+      data_feed.update_columns(stale_at: nil)
+
+      product.custom_fields.create!(custom_field_definition: definition, value: 'Acme')
+
+      expect(data_feed.reload.stale_at).to be_present
+    end
+
     it 'marks feeds stale when the storefront URL setting changes' do
       store.update!(preferred_storefront_url: 'https://shop.example.com')
 

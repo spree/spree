@@ -67,7 +67,7 @@ describe Spree::DataFeedFile, type: :model do
       it 'removes a file written before, whose links point at the old address' do
         generated = create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale)
 
-        generated.generate
+        expect { generated.generate }.to have_enqueued_job(ActiveStorage::PurgeJob).once
 
         expect(generated.reload.file).not_to be_attached
       end

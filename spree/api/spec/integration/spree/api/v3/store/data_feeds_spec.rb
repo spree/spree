@@ -177,6 +177,24 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'serves an open default channel with a key bound to a channel that requires a login' do
+      gated_channel = create(:channel, store: store, preferred_storefront_access: 'login_required')
+      bound_key = create(:api_key, :publishable, :server_side, store: store, channel: gated_channel)
+
+      get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => bound_key.token }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "serves a custom feed type's files" do
+      stub_const('CustomDataFeed', Class.new(Spree::DataFeed))
+      data_feed.update_columns(type: 'CustomDataFeed')
+
+      get_feed
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'serves nothing when the default channel hides prices from guests' do
       store.default_channel.update!(preferred_storefront_access: 'prices_hidden')
 

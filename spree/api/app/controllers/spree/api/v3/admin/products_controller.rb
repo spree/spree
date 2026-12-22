@@ -219,8 +219,10 @@ module Spree
             skipped = bulk_collection.where(status: Spree::Product::REVIEW_STATUSES).count
 
             count = movable.update_all(status: params[:status], updated_at: Time.current)
-            # `update_all` skips `after_commit`, so the search index won't refresh on its own.
+            # `update_all` skips `after_commit`, so the search index and the
+            # product feeds won't refresh on their own.
             movable.each(&:enqueue_search_index)
+            Spree::DataFeed.mark_stale(current_store) if count.positive?
 
             payload = { product_count: count, status: params[:status] }
             # Only when it happened: a key on every response would say

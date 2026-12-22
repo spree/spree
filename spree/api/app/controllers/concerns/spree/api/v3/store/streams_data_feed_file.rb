@@ -11,6 +11,9 @@ module Spree
 
           included do
             include ActiveStorage::Streaming
+
+            # The default channel's gate applies instead, in #stream_data_feed_file.
+            allow_guest_storefront_access!
           end
 
           private

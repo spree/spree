@@ -169,6 +169,44 @@ Machine washable.</g:description>')
         end
       end
 
+      context 'when the variant has its own delivery profile, which no method ships' do
+        before { variant.update!(delivery_profile: create(:delivery_profile, store: store)) }
+
+        it 'shows out of stock' do
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context 'when nothing ships to the market and the variant needs no stock' do
+        before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
+
+        it 'shows out of stock for a variant that is not tracked' do
+          variant.update!(track_inventory: false)
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows out of stock for a pre-order' do
+          variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context "when the variant's seller is suspended" do
+        let(:seller) { create(:seller, :approved, store: store) }
+
+        before { variant.update!(seller: seller) }
+
+        it 'shows out of stock' do
+          expect(items_by_id(generate(build_presenter))[variant.id]['availability']).to eq('in stock')
+
+          seller.update!(status: 'suspended')
+
+          expect(items_by_id(generate(build_presenter))[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
       context 'when the variant is a pre-order with stock on hand' do
         before { variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now) }
 

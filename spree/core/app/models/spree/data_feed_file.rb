@@ -33,12 +33,17 @@ module Spree
       started_at = Time.current
       origin = store.preferred_storefront_url.presence
       if origin.nil?
+        removed_blob = nil
         with_lock do
           next if superseded_at?(started_at)
 
-          file.purge_later if file.attached?
+          removed_blob = file.blob
+          file.detach
           update_columns(generated_at: started_at)
         end
+        # Queued after the commit: a purge that runs while the attachment still
+        # exists gives up and leaves the blob in storage.
+        removed_blob&.purge_later
         return fail_with('storefront_url_missing', started_at)
       end
 

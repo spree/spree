@@ -45,10 +45,10 @@ module Spree
 
       def build_items(xml)
         products.includes(
-          :primary_media,
+          :primary_media, :seller,
           storefront_custom_fields: :custom_field_definition,
           variants: [
-            :primary_media, :prices,
+            :primary_media, :prices, :seller,
             { storefront_custom_fields: :custom_field_definition },
             { option_values: :option_type },
             { stock_levels: [:stock_location, :active_stock_reservations] }
@@ -160,6 +160,8 @@ module Spree
       end
 
       def availability(product, variant)
+        return 'out of stock' unless sold_in_market?(variant, product)
+
         quantifier = quantifier_for(variant, product)
         return 'out of stock' unless quantifier.can_supply?
         # A pre-order ships later, even with stock on hand.

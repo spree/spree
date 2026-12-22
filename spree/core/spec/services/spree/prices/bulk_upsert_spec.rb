@@ -18,6 +18,13 @@ RSpec.describe Spree::Prices::BulkUpsert do
       expect(result.value).to eq(price_count: 0)
     end
 
+    it 'regenerates the product feeds, since a base price written in SQL publishes no event' do
+      data_feed = create(:google_data_feed, store: store)
+
+      expect { described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '19.99' }]) }.
+        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+    end
+
     it 'updates a price-list override in a single upsert_all call' do
       expect(Spree::Price).to receive(:upsert_all).once.and_call_original
 

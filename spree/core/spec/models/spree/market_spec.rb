@@ -387,6 +387,29 @@ RSpec.describe Spree::Market, type: :model do
       expect(market.stock_locations_shipping_here(channel)).to be_empty
     end
 
+    it 'counts store pickup only with a counter in the market' do
+      stock_location.update!(pickup_enabled: true)
+      create(:pickup_delivery_method, store: store, delivery_profile: store.default_delivery_profile)
+      europe = create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')], default_locale: 'de')
+
+      expect(europe.stock_locations_shipping_here(channel)).to be_empty
+
+      stock_location.update_columns(country_code: 'DE')
+
+      expect(europe.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it "counts a seller's location only for methods offered to sellers" do
+      delivery_method = create(:delivery_method, store: store)
+      seller_location = create(:stock_location, store: store, seller: create(:seller, store: store))
+
+      expect(market.stock_locations_shipping_here(channel)).not_to include(seller_location)
+
+      delivery_method.update!(available_to_sellers: true)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(seller_location)
+    end
+
     it 'leaves out a location the channel does not serve' do
       create(:delivery_method, store: store)
       other_location = create(:stock_location, store: store)

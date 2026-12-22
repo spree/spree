@@ -58,19 +58,29 @@ module Spree
       end
 
       # Stock counts only where the market can be shipped from under the
-      # product's delivery profile, as the store's inventory provider reports it.
+      # variant's delivery profile, as the store's inventory provider reports it.
       def quantifier_for(variant, product = variant.product)
-        location_ids = shipping_location_ids(product)
+        location_ids = shipping_location_ids(variant, product)
         levels = inventory_provider.stock_levels_for(variant).select { |level| location_ids.include?(level.stock_location_id) }
         Spree::Stock::Quantifier.new(variant, stock_levels: levels)
+      end
+
+      # Whether the variant's seller is selling today and something can deliver
+      # it to the market. Stock alone does not say: a variant that is not
+      # tracked, or is a pre-order, can be supplied with no stock level.
+      def sold_in_market?(variant, product = variant.product)
+        seller = variant.resolved_seller
+        (seller.nil? || seller.sellable?) && shipping_location_ids(variant, product).any?
       end
 
       def inventory_provider
         @inventory_provider ||= store.inventory_provider_instance
       end
 
-      def shipping_location_ids(product)
-        profile_id = product.delivery_profile_id || default_delivery_profile_id
+      # A variant on a marketplace's own product may ship by its seller's
+      # profile (see Spree::Variant#resolved_delivery_profile).
+      def shipping_location_ids(variant, product)
+        profile_id = (variant.delivery_profile_id if product.seller_id.nil?) || product.delivery_profile_id || default_delivery_profile_id
         @shipping_location_ids ||= {}
         @shipping_location_ids[profile_id] ||= market.stock_locations_shipping_here(channel, delivery_profile_id: profile_id).map(&:id)
       end

@@ -212,22 +212,29 @@ module Spree
       (isos - existing.keys).each { |iso| market_countries.build(country_code: iso) }
     end
 
-    # The stock locations that can ship to this market on the channel: ones the
-    # channel serves, in an origin group with a delivery method that delivers
-    # to one of the market's countries, or anywhere.
+    # The stock locations that can supply this market on the channel: ones the
+    # channel serves, that a delivery method offered to their seller ships from
+    # to one of the market's countries, or anywhere. Store pickup has no
+    # destination, so it counts only with a counter in one of those countries.
     #
     # @param channel [Spree::Channel]
     # @param delivery_profile_id [Integer, nil] counts only that profile's
     #   delivery methods, as a product in it can use no others
     # @return [Array<Spree::StockLocation>]
     def stock_locations_shipping_here(channel, delivery_profile_id: nil)
-      methods = Spree::DeliveryMethod.where(store_id: store_id, storefront_visible: true)
+      methods = Spree::DeliveryMethod.storefront_visible.where(store_id: store_id).
+                includes(delivery_origin_group: :delivery_origin_group_locations)
       methods = methods.where(delivery_profile_id: delivery_profile_id) if delivery_profile_id
-      zone_ids = Spree::DeliveryZoneMember.where(country_code: country_codes).select(:delivery_zone_id)
-      group_ids = methods.where(delivery_zone_id: nil).or(methods.where(delivery_zone_id: zone_ids)).select(:delivery_origin_group_id)
-      groups = Spree::DeliveryOriginGroup.where(id: group_ids).includes(:delivery_origin_group_locations).to_a
+      zone_ids = Spree::DeliveryZoneMember.where(country_code: country_codes).distinct.pluck(:delivery_zone_id)
+      methods = methods.select do |method|
+        next method.available_pickup_locations.exists?(country_code: country_codes) if method.pickup?
 
-      channel.served_stock_locations.select { |location| groups.any? { |group| group.covers_location?(location) } }
+        method.delivery_zone_id.nil? || zone_ids.include?(method.delivery_zone_id)
+      end
+
+      channel.served_stock_locations.select do |location|
+        methods.any? { |method| method.offered_to_seller?(location.seller_id) && method.serves_location?(location) }
+      end
     end
 
     # Returns true when the market is safe to delete. A market cannot be deleted

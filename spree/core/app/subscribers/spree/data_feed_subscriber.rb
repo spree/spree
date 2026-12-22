@@ -8,7 +8,10 @@ module Spree
   # product, so `product.updated` covers them; channel publication is
   # `product.published` and `product.unpublished`. A store update covers its
   # storefront URL setting, which every product link starts with, and a
-  # channel update covers a new default channel, whose catalog feeds list.
+  # channel update covers a new default channel, whose catalog feeds list. A
+  # channel's default catalog narrows what it sells, and a suspended or away
+  # seller's products cannot be bought. A custom field saved on its own marks
+  # the feeds itself (Spree::CustomField).
   #
   # Synchronous: it writes one timestamp at most and queues a job.
   class DataFeedSubscriber < Spree::Subscriber
@@ -23,6 +26,8 @@ module Spree
       media.created media.updated media.deleted
       market.created market.updated market.deleted
       channel.created channel.updated
+      catalog.updated catalog_product.created catalog_product.deleted
+      seller.updated
       store.updated
     ].freeze
 
