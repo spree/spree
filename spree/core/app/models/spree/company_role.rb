@@ -76,7 +76,10 @@ module Spree
       errors.add(:name, :cannot_be_changed, message: I18n.t('spree.company_role_name_cannot_be_changed'))
     end
 
+    # Locked first, so a member or invitation being given the role either is
+    # counted here or finds it gone (Spree::CompanyRoleHolder).
     def ensure_can_be_deleted
+      self.class.lock.where(id: id).pick(:id)
       return if can_be_deleted?
 
       errors.add(:base, :cannot_be_deleted, message: I18n.t('spree.company_role_cannot_be_deleted'))

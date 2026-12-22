@@ -131,4 +131,20 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
     expect(role.destroy).to be_truthy
   end
+
+  it 'locks its row before checking whether anything holds it' do
+    role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
+    expect(described_class).to receive(:lock).ordered.and_call_original
+    expect(role).to receive(:can_be_deleted?).ordered.and_call_original
+
+    role.destroy
+  end
+
+  it 'cannot be given once deleted, even by someone who loaded it before' do
+    role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
+    described_class.find(role.id).destroy
+
+    expect(build(:company_membership, company: company, role: role)).not_to be_valid
+    expect(build(:company_invitation, company: company, role: role)).not_to be_valid
+  end
 end
