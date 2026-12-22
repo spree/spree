@@ -132,7 +132,7 @@ For a marketplace whose vendors connected Shopify shops (see [Shopify shops](#sh
 
 ### 7. Remove the images Spree 5 deleted
 
-Run it last, after the Shopify task if you run that one (see [Deleted images](#deleted-images)):
+Run it last. If you run the Shopify task, wait until it reports no skipped shop you still mean to fix and move (see [Deleted images](#deleted-images)):
 
 ```bash
 DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[remove_spree5_deleted_images]"
@@ -160,7 +160,7 @@ Each Spree 5 parent order and its vendor orders become one order group, with no 
 
 Spree 5's marketplace kept a deleted image and only marked it deleted. Spree 6 ignores that mark, so after `spree:upgrade` every such image shows again on its product. The last task destroys them, on every product.
 
-It runs after the Shopify task because that task reads a synced product's deleted images: it marks one a seller deleted as overridden, so the sync never adds it back from Shopify. Run first, the last task would destroy those images before they are marked.
+It runs after the Shopify task because that task reads a synced product's deleted images: it marks one a seller deleted as overridden, so the sync never adds it back from Shopify. The Shopify task does this only for the shops it moves. So fix every skipped shop you mean to move, and run the Shopify task again, before this one. A shop moved after this task has run gets back the images its seller deleted in Spree 5, and the seller has to delete them again. A shop you leave unmoved is never synced, so destroying its deleted images is safe.
 
 ## Stripe Connect payouts
 
