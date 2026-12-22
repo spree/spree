@@ -256,6 +256,10 @@ module Spree
 
     private
 
+    def event_store
+      preference_store
+    end
+
     # A sale flip counts on any row; an amount or currency only on a base
     # price, which is what price rules read. A row moved onto or off a price
     # list was or became a base price.
