@@ -2,7 +2,9 @@ import type { DeliveryZone, DeliveryZoneMember } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
 import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
 import {
+  type CountryRow,
   claimedByOtherZones,
+  postalRuleCountries,
   readSelection,
   supersedeCountry,
   writeSelection,
@@ -103,5 +105,33 @@ describe('claimedByOtherZones', () => {
 
   it('treats a zone with no expanded members as claiming nothing', () => {
     expect(claimedByOtherZones([{} as DeliveryZone]).countries.size).toBe(0)
+  })
+})
+
+describe('postalRuleCountries', () => {
+  function row(iso: CountryRow['iso'], claimed = false): CountryRow {
+    return { iso, name: iso, statesRequired: false, offMarket: false, claimed }
+  }
+
+  it('offers a country another zone of the profile claims', () => {
+    const rows = [row('US', true)]
+
+    expect(postalRuleCountries(rows, readSelection([])).map((each) => each.iso)).toEqual(['US'])
+  })
+
+  it('leaves out a country this zone already covers in full', () => {
+    const rows = [row('US'), row('CA')]
+    const selection = readSelection([{ member_type: 'country', country_code: 'US' }])
+
+    expect(postalRuleCountries(rows, selection).map((each) => each.iso)).toEqual(['CA'])
+  })
+
+  it('offers a country this zone covers only by some states', () => {
+    const rows = [row('US')]
+    const selection = readSelection([
+      { member_type: 'state', country_code: 'US', state_code: 'CA' },
+    ])
+
+    expect(postalRuleCountries(rows, selection).map((each) => each.iso)).toEqual(['US'])
   })
 })

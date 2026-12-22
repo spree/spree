@@ -27,6 +27,7 @@ import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
 import {
   type CountryRow,
   claimedByOtherZones,
+  postalRuleCountries,
   readSelection,
   type Selection,
   supersedeCountry,
@@ -231,9 +232,7 @@ export function DeliveryZoneRegionPicker({
         {postalOpen && (
           <PostalRulesSection
             rules={selection.postalRules}
-            // A checked country already matches every address in it, so a
-            // postal rule for it would be dead config — members OR together.
-            countries={rows.filter((row) => !selection.countries.has(row.iso))}
+            countries={postalRuleCountries(rows, selection)}
             onChange={(postalRules) => apply({ postalRules })}
           />
         )}
@@ -390,9 +389,7 @@ function PostalRulesSection({
     keys.current = [...keys.current, `postal-rule-${randomUUID()}`]
   }
 
-  const countryOptions = countries
-    .filter((country) => !country.claimed)
-    .map((country) => ({ value: country.iso, label: country.name }))
+  const countryOptions = countries.map((country) => ({ value: country.iso, label: country.name }))
 
   function update(index: number, patch: Partial<DeliveryZoneMemberValues>) {
     onChange(rules.map((rule, position) => (position === index ? { ...rule, ...patch } : rule)))
