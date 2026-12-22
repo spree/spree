@@ -2,14 +2,41 @@
 uk:
   spree:
     api:
+      account_deactivated: Цей обліковий запис деактивовано. Зверніться до адміністратора, щоб відновити доступ.
+      api_key_server_side_staff_only: Створити API-ключ на стороні сервера може лише співробітник, який увійшов у систему.
       cannot_delete: "%{model} неможливо видалити"
+      cannot_modify_seller_import: Цей імпорт належить продавцю. Його можна переглянути тут, але повторити або видалити його може лише продавець.
       current_password_invalid: Поточний пароль недійсний або відсутній
+      errors:
+        api_version_removed: 'API %{version} було видалено в Spree 6. Використовуйте API v3: Store API (/api/v3/store) для вітрин і застосунків або Admin API (/api/v3/admin) для адміністративної панелі. Див. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Канал, до якого прив'язано цей API-ключ, неактивний.
+        channel_mismatch: Запитаний канал не збігається з каналом, до якого прив'язано цей API-ключ.
+        guest_checkout_not_allowed: Щоб оформити замовлення, потрібно увійти в систему.
+        invalid_buyer_ip: X-Spree-Buyer-IP має містити одну адресу IPv4 або IPv6, наприклад 203.0.113.7.
+        invalid_position: new_position має бути цілим числом
+        media_in_use: Цей файл досі використовується (%{places}). Передайте detach=true, щоб від'єднати його всюди та видалити, або спочатку очистьте ці місця.
+        media_not_deleted: Не вдалося видалити файл. Нічого не змінено.
+        media_url_import_requires_product: Для імпорту медіафайлу за URL потрібен товар, до якого його буде імпортовано. Завантажте файл безпосередньо або надішліть його до медіафайлів товару.
+        order_sales_context_exclusive: Замовлення вже визначає свій контекст продажу, тому order_id не можна поєднувати з %{params}.
+        publishable_key_not_accepted: Це публічний API-ключ (pk_). Admin API приймає секретний API-ключ (sk_) у заголовку X-Spree-Api-Key або JWT адміністратора в заголовку Authorization.
+        publishable_key_sent_as_bearer: Передавайте публічний API-ключ у заголовку X-Spree-Api-Key. Заголовок Authorization призначений для JWT покупця.
+        request_failed: Не вдалося виконати запит.
+        secret_key_not_accepted: Це секретний API-ключ (sk_). Store API приймає публічний API-ключ (pk_) у заголовку X-Spree-Api-Key. Секретні ключі призначені для Admin API і ніколи не повинні залишати ваш сервер.
+        secret_key_sent_as_bearer: Передавайте секретний API-ключ у заголовку X-Spree-Api-Key. Заголовок Authorization призначений для JWT адміністратора.
+        store_mismatch: Запитаний магазин не збігається з магазином, якому належить цей API-ключ.
+        storefront_login_required: Для доступу до цього магазину потрібна автентифікація.
+        too_many_ids: Запитуйте не більше %{count} товарів за раз.
+        unsupported_export_type: 'Непідтримуваний тип експорту. Підтримувані типи: %{types}'
+      newsletter_unsubscribe_token_invalid: Токен скасування підписки на розсилку недійсний або термін його дії закінчився.
       newsletter_verification_token_invalid: Токен підтвердження розсилки недійсний або термін його дії закінчився.
       password_reset_requested: Якщо для цієї адреси існує обліковий запис, інструкції зі скидання пароля надіслано.
       password_reset_token_invalid: Токен скидання пароля недійсний або термін його дії закінчився.
       record_not_found: "%{model} не знайдено"
+      record_not_found_raw_id: "%{model} не знайдено. Ідентифікатори — це рядки з префіксом, наприклад prod_86Rf07xd4z, а не числові ID з бази даних."
       unauthorized: Ви не маєте дозволу на виконання цієї дії.
       v3:
         payments:
+          currency_changed: Валюта цього кошика змінилася після відкриття платіжної сесії. Розпочніть нову платіжну сесію.
           method_unavailable: Цей спосіб оплати недоступний для цього замовлення.
+          session_closed: Цю платіжну сесію більше не можна змінити. Розпочніть нову платіжну сесію.
           session_required: Цей спосіб оплати потребує платіжної сесії. Скористайтеся натомість кінцевою точкою платіжних сесій.

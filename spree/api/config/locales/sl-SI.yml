@@ -2,14 +2,41 @@
 sl-SI:
   spree:
     api:
+      account_deactivated: Ta račun je bil deaktiviran. Za obnovitev dostopa se obrnite na skrbnika.
+      api_key_server_side_staff_only: Ključ API na strani strežnika lahko ustvari samo prijavljen član osebja.
       cannot_delete: "%{model} ni mogoče izbrisati"
+      cannot_modify_seller_import: Ta uvoz pripada prodajalcu. Tukaj si ga lahko ogledate, vendar ga lahko ponovi ali izbriše samo prodajalec.
       current_password_invalid: Trenutno geslo je neveljavno ali manjka
+      errors:
+        api_version_removed: 'API %{version} je bil v Spree 6 odstranjen. Uporabite API v3: Store API (/api/v3/store) za spletne trgovine in aplikacije ali Admin API (/api/v3/admin) za administracijo. Glejte https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanal, na katerega je vezan ta ključ API, ni aktiven.
+        channel_mismatch: Zahtevani kanal se ne ujema s kanalom, na katerega je vezan ta ključ API.
+        guest_checkout_not_allowed: Za dokončanje nakupa morate biti prijavljeni.
+        invalid_buyer_ip: X-Spree-Buyer-IP mora biti en sam naslov IPv4 ali IPv6, na primer 203.0.113.7.
+        invalid_position: new_position mora biti celo število
+        media_in_use: Ta datoteka je še vedno v uporabi (%{places}). Pošljite detach=true, da jo povsod odstranite in izbrišete, ali pa najprej počistite ta mesta.
+        media_not_deleted: Datoteke ni bilo mogoče izbrisati. Nič ni bilo spremenjeno.
+        media_url_import_requires_product: Za uvoz medija iz URL-ja je potreben izdelek, v katerega ga uvozite. Namesto tega naložite datoteko ali jo pošljite med medije izdelka.
+        order_sales_context_exclusive: Naročilo že določa svoj prodajni kontekst, zato order_id ni mogoče kombinirati s %{params}.
+        publishable_key_not_accepted: To je javni ključ API (pk_). Admin API sprejema skrivni ključ API (sk_) v glavi X-Spree-Api-Key ali skrbnikov JWT v glavi Authorization.
+        publishable_key_sent_as_bearer: Javni ključ API pošljite v glavi X-Spree-Api-Key. Glava Authorization je namenjena kupčevemu JWT.
+        request_failed: Zahteve ni bilo mogoče dokončati.
+        secret_key_not_accepted: To je skrivni ključ API (sk_). Store API sprejema javni ključ API (pk_) v glavi X-Spree-Api-Key. Skrivni ključi so namenjeni za Admin API in nikoli ne smejo zapustiti vašega strežnika.
+        secret_key_sent_as_bearer: Skrivni ključ API pošljite v glavi X-Spree-Api-Key. Glava Authorization je namenjena skrbnikovemu JWT.
+        store_mismatch: Zahtevana trgovina se ne ujema s trgovino, ki ji pripada ta ključ API.
+        storefront_login_required: Za dostop do te trgovine je potrebna prijava.
+        too_many_ids: Naenkrat zahtevajte največ %{count} izdelkov.
+        unsupported_export_type: 'Nepodprta vrsta izvoza. Podprte vrste: %{types}'
+      newsletter_unsubscribe_token_invalid: Žeton za odjavo od e-novic je neveljaven ali je potekel.
       newsletter_verification_token_invalid: Žeton za potrditev e-novic je neveljaven ali je potekel.
       password_reset_requested: Če za ta e-poštni naslov obstaja račun, so bila navodila za ponastavitev gesla poslana.
       password_reset_token_invalid: Žeton za ponastavitev gesla je neveljaven ali je potekel.
       record_not_found: "%{model} ni najden"
+      record_not_found_raw_id: "%{model} ni najden. ID-ji so nizi s predpono, na primer prod_86Rf07xd4z, ne pa številke iz baze podatkov."
       unauthorized: Za to dejanje nimate dovoljenja.
       v3:
         payments:
+          currency_changed: Valuta te košarice se je spremenila, odkar je bila odprta plačilna seja. Začnite novo plačilno sejo.
           method_unavailable: Ta način plačila ni na voljo za to naročilo.
+          session_closed: Te plačilne seje ni več mogoče spremeniti. Začnite novo plačilno sejo.
           session_required: Ta način plačila zahteva plačilno sejo. Namesto tega uporabite končno točko plačilnih sej.

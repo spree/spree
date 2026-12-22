@@ -2,14 +2,41 @@
 fr:
   spree:
     api:
+      account_deactivated: Ce compte a été désactivé. Contactez un administrateur pour rétablir l'accès.
+      api_key_server_side_staff_only: Seul un membre du personnel connecté peut créer une clé API côté serveur.
       cannot_delete: "%{model} ne peut pas être supprimé"
+      cannot_modify_seller_import: Cette importation appartient à un vendeur. Elle peut être consultée ici, mais seul le vendeur peut la relancer ou la supprimer.
       current_password_invalid: Le mot de passe actuel est invalide ou manquant
+      errors:
+        api_version_removed: 'L''API %{version} a été supprimée dans Spree 6. Utilisez l''API v3 : la Store API (/api/v3/store) pour les boutiques et les applications, ou l''Admin API (/api/v3/admin) pour le back-office. Voir https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Le canal auquel cette clé API est liée n'est pas actif.
+        channel_mismatch: Le canal demandé ne correspond pas au canal auquel cette clé API est liée.
+        guest_checkout_not_allowed: Vous devez être connecté pour finaliser la commande.
+        invalid_buyer_ip: X-Spree-Buyer-IP doit être une seule adresse IPv4 ou IPv6, par exemple 203.0.113.7.
+        invalid_position: new_position doit être un nombre entier
+        media_in_use: Ce fichier est encore utilisé (%{places}). Passez detach=true pour le retirer partout et le supprimer, ou libérez d'abord ces emplacements.
+        media_not_deleted: Le fichier n'a pas pu être supprimé. Aucune modification n'a été effectuée.
+        media_url_import_requires_product: L'importation d'un média depuis une URL nécessite un produit dans lequel l'importer. Téléversez plutôt le fichier, ou envoyez-le dans les médias d'un produit.
+        order_sales_context_exclusive: Une commande fixe déjà son contexte de vente, order_id ne peut donc pas être combiné avec %{params}.
+        publishable_key_not_accepted: Il s'agit d'une clé API publiable (pk_). L'Admin API accepte une clé API secrète (sk_) dans l'en-tête X-Spree-Api-Key, ou le JWT d'un administrateur dans l'en-tête Authorization.
+        publishable_key_sent_as_bearer: Envoyez la clé API publiable dans l'en-tête X-Spree-Api-Key. L'en-tête Authorization contient le JWT d'un client.
+        request_failed: La requête n'a pas pu aboutir.
+        secret_key_not_accepted: Il s'agit d'une clé API secrète (sk_). La Store API accepte une clé API publiable (pk_) dans l'en-tête X-Spree-Api-Key. Les clés secrètes sont destinées à l'Admin API et ne doivent jamais quitter votre serveur.
+        secret_key_sent_as_bearer: Envoyez la clé API secrète dans l'en-tête X-Spree-Api-Key. L'en-tête Authorization contient le JWT d'un administrateur.
+        store_mismatch: La boutique demandée ne correspond pas à la boutique à laquelle appartient cette clé API.
+        storefront_login_required: Authentification requise pour accéder à cette boutique.
+        too_many_ids: Demandez au maximum %{count} produits à la fois.
+        unsupported_export_type: 'Type d''export non pris en charge. Types pris en charge : %{types}'
+      newsletter_unsubscribe_token_invalid: Le jeton de désinscription de la newsletter est invalide ou a expiré.
       newsletter_verification_token_invalid: Le jeton de vérification de la newsletter est invalide ou a expiré.
       password_reset_requested: Si un compte existe pour cette adresse e-mail, les instructions de réinitialisation du mot de passe ont été envoyées.
       password_reset_token_invalid: Le jeton de réinitialisation du mot de passe est invalide ou a expiré.
       record_not_found: "%{model} introuvable"
+      record_not_found_raw_id: "%{model} introuvable. Les identifiants sont des chaînes préfixées, comme prod_86Rf07xd4z, et non des numéros de base de données."
       unauthorized: Vous n'êtes pas autorisé à effectuer cette action.
       v3:
         payments:
+          currency_changed: La devise de ce panier a changé depuis l'ouverture de la session de paiement. Démarrez une nouvelle session de paiement.
           method_unavailable: Ce mode de paiement n'est pas disponible pour cette commande.
+          session_closed: Cette session de paiement ne peut plus être modifiée. Démarrez une nouvelle session de paiement.
           session_required: Ce mode de paiement nécessite une session de paiement. Utilisez plutôt le point de terminaison des sessions de paiement.

@@ -2,14 +2,41 @@
 lv:
   spree:
     api:
+      account_deactivated: Šis konts ir deaktivizēts. Lai atjaunotu piekļuvi, sazinieties ar administratoru.
+      api_key_server_side_staff_only: Tikai pierakstījies darbinieks var izveidot API atslēgu servera pusē.
       cannot_delete: "%{model} nevar dzēst"
+      cannot_modify_seller_import: Šis imports pieder pārdevējam. To var apskatīt šeit, taču atkārtot vai dzēst to var tikai pārdevējs.
       current_password_invalid: Pašreizējā parole ir nederīga vai trūkst
+      errors:
+        api_version_removed: 'API %{version} tika noņemts Spree 6 versijā. Izmantojiet API v3: Store API (/api/v3/store) veikalu saskarnēm un lietotnēm vai Admin API (/api/v3/admin) administrēšanai. Skatiet https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanāls, kuram piesaistīta šī API atslēga, nav aktīvs.
+        channel_mismatch: Pieprasītais kanāls neatbilst kanālam, kuram piesaistīta šī API atslēga.
+        guest_checkout_not_allowed: Lai pabeigtu norēķināšanos, jums jāpierakstās.
+        invalid_buyer_ip: X-Spree-Buyer-IP jābūt vienai IPv4 vai IPv6 adresei, piemēram, 203.0.113.7.
+        invalid_position: new_position jābūt veselam skaitlim
+        media_in_use: Šis fails joprojām tiek izmantots (%{places}). Nododiet detach=true, lai to noņemtu visur un izdzēstu, vai vispirms notīriet šīs vietas.
+        media_not_deleted: Failu nevarēja izdzēst. Nekas netika mainīts.
+        media_url_import_requires_product: Lai importētu multividi no URL, ir nepieciešams produkts, kurā to importēt. Tā vietā augšupielādējiet failu vai publicējiet to produkta multividē.
+        order_sales_context_exclusive: Pasūtījums jau nosaka savu pārdošanas kontekstu, tāpēc order_id nevar apvienot ar %{params}.
+        publishable_key_not_accepted: Šī ir publiskā API atslēga (pk_). Admin API pieņem slepeno API atslēgu (sk_) galvenē X-Spree-Api-Key vai administratora JWT galvenē Authorization.
+        publishable_key_sent_as_bearer: Sūtiet publisko API atslēgu galvenē X-Spree-Api-Key. Galvene Authorization satur klienta JWT.
+        request_failed: Pieprasījumu nevarēja izpildīt.
+        secret_key_not_accepted: Šī ir slepenā API atslēga (sk_). Store API pieņem publisko API atslēgu (pk_) galvenē X-Spree-Api-Key. Slepenās atslēgas ir paredzētas Admin API, un tās nekad nedrīkst atstāt jūsu serveri.
+        secret_key_sent_as_bearer: Sūtiet slepeno API atslēgu galvenē X-Spree-Api-Key. Galvene Authorization satur administratora JWT.
+        store_mismatch: Pieprasītais veikals neatbilst veikalam, kuram pieder šī API atslēga.
+        storefront_login_required: Lai piekļūtu šim veikalam, nepieciešama autentifikācija.
+        too_many_ids: Pieprasiet ne vairāk kā %{count} produktus vienlaikus.
+        unsupported_export_type: 'Neatbalstīts eksporta veids. Atbalstītie veidi: %{types}'
+      newsletter_unsubscribe_token_invalid: Jaunumu abonēšanas atteikuma token ir nederīgs vai tā derīgums ir beidzies.
       newsletter_verification_token_invalid: Jaunumu apstiprināšanas token ir nederīgs vai tā derīgums ir beidzies.
       password_reset_requested: Ja šim e-pastam ir konts, paroles atiestatīšanas norādījumi ir nosūtīti.
       password_reset_token_invalid: Paroles atiestatīšanas token ir nederīgs vai tā derīgums ir beidzies.
       record_not_found: "%{model} netika atrasts"
+      record_not_found_raw_id: "%{model} netika atrasts. ID ir virknes ar prefiksu, piemēram, prod_86Rf07xd4z, nevis datubāzes numuri."
       unauthorized: Jums nav atļaujas veikt šo darbību.
       v3:
         payments:
+          currency_changed: Kopš maksājuma sesijas atvēršanas šī groza valūta ir mainījusies. Sāciet jaunu maksājuma sesiju.
           method_unavailable: Šī maksājuma metode šim pasūtījumam nav pieejama.
+          session_closed: Šo maksājuma sesiju vairs nevar mainīt. Sāciet jaunu maksājuma sesiju.
           session_required: Šai maksājuma metodei ir nepieciešama maksājuma sesija. Tā vietā izmantojiet maksājuma sesiju galapunktu.

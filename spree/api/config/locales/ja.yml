@@ -2,14 +2,41 @@
 ja:
   spree:
     api:
+      account_deactivated: このアカウントは無効化されています。アクセスを復元するには管理者にお問い合わせください。
+      api_key_server_side_staff_only: サーバー側でAPIキーを作成できるのは、サインインしているスタッフのみです。
       cannot_delete: "%{model}を削除できません"
+      cannot_modify_seller_import: このインポートはセラーに属しています。ここで閲覧はできますが、再試行または削除できるのはセラーのみです。
       current_password_invalid: 現在のパスワードが無効か、入力されていません
+      errors:
+        api_version_removed: API %{version}はSpree 6で削除されました。API v3を使用してください。ストアフロントやアプリにはStore API（/api/v3/store）、バックオフィスにはAdmin API（/api/v3/admin）を使用します。詳細は https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2 を参照してください。
+        channel_inactive: このAPIキーが紐づいているチャネルは有効ではありません。
+        channel_mismatch: リクエストされたチャネルが、このAPIキーに紐づいているチャネルと一致しません。
+        guest_checkout_not_allowed: チェックアウトを完了するにはサインインする必要があります。
+        invalid_buyer_ip: X-Spree-Buyer-IPには、203.0.113.7のような単一のIPv4またはIPv6アドレスを指定してください。
+        invalid_position: new_positionは整数である必要があります
+        media_in_use: このファイルはまだ使用中です（%{places}）。すべての場所から外して削除するにはdetach=trueを指定するか、先にそれらの場所から外してください。
+        media_not_deleted: ファイルを削除できませんでした。変更は行われていません。
+        media_url_import_requires_product: URLからメディアをインポートするには、インポート先の商品が必要です。代わりにファイルをアップロードするか、商品のメディアに送信してください。
+        order_sales_context_exclusive: 注文はすでに販売コンテキストを確定しているため、order_idを%{params}と組み合わせることはできません。
+        publishable_key_not_accepted: これは公開可能なAPIキー（pk_）です。Admin APIでは、X-Spree-Api-KeyヘッダーにシークレットAPIキー（sk_）を、またはAuthorizationヘッダーに管理者のJWTを指定します。
+        publishable_key_sent_as_bearer: 公開可能なAPIキーはX-Spree-Api-Keyヘッダーで送信してください。Authorizationヘッダーには顧客のJWTを指定します。
+        request_failed: リクエストを完了できませんでした。
+        secret_key_not_accepted: これはシークレットAPIキー（sk_）です。Store APIでは、X-Spree-Api-Keyヘッダーに公開可能なAPIキー（pk_）を指定します。シークレットキーはAdmin API用であり、決してサーバー外に出してはいけません。
+        secret_key_sent_as_bearer: シークレットAPIキーはX-Spree-Api-Keyヘッダーで送信してください。Authorizationヘッダーには管理者のJWTを指定します。
+        store_mismatch: リクエストされたストアが、このAPIキーが属するストアと一致しません。
+        storefront_login_required: このストアにアクセスするには認証が必要です。
+        too_many_ids: 一度にリクエストできる商品は最大%{count}件です。
+        unsupported_export_type: 'サポートされていないエクスポートタイプです。サポートされているタイプ: %{types}'
+      newsletter_unsubscribe_token_invalid: ニュースレターの配信停止トークンが無効か、有効期限が切れています。
       newsletter_verification_token_invalid: ニュースレターの確認トークンが無効か、有効期限が切れています。
       password_reset_requested: そのメールアドレスのアカウントが存在する場合、パスワードリセットの手順を送信しました。
       password_reset_token_invalid: パスワードリセットのトークンが無効か、有効期限が切れています。
       record_not_found: "%{model}が見つかりません"
+      record_not_found_raw_id: "%{model}が見つかりません。IDはデータベースの番号ではなく、prod_86Rf07xd4zのようなプレフィックス付きの文字列です。"
       unauthorized: その操作を実行する権限がありません。
       v3:
         payments:
+          currency_changed: 支払いセッションの開始後にこのカートの通貨が変更されました。新しい支払いセッションを開始してください。
           method_unavailable: この支払い方法はこの注文では利用できません。
+          session_closed: この支払いセッションは変更できなくなりました。新しい支払いセッションを開始してください。
           session_required: この支払い方法には支払いセッションが必要です。代わりに支払いセッションのエンドポイントを使用してください。

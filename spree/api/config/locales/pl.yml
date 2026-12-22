@@ -2,14 +2,41 @@
 pl:
   spree:
     api:
+      account_deactivated: To konto zostało dezaktywowane. Skontaktuj się z administratorem, aby przywrócić dostęp.
+      api_key_server_side_staff_only: Tylko zalogowany członek personelu może utworzyć klucz API po stronie serwera.
       cannot_delete: "%{model} nie może zostać usunięty"
+      cannot_modify_seller_import: Ten import należy do sprzedawcy. Można go tutaj przeglądać, ale tylko sprzedawca może go ponowić lub usunąć.
       current_password_invalid: Bieżące hasło jest nieprawidłowe lub go brakuje
+      errors:
+        api_version_removed: 'API %{version} zostało usunięte w Spree 6. Użyj API v3: Store API (/api/v3/store) dla sklepów internetowych i aplikacji lub Admin API (/api/v3/admin) dla zaplecza. Zobacz https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanał, z którym powiązany jest ten klucz API, jest nieaktywny.
+        channel_mismatch: Żądany kanał nie odpowiada kanałowi, z którym powiązany jest ten klucz API.
+        guest_checkout_not_allowed: Musisz być zalogowany, aby sfinalizować zamówienie.
+        invalid_buyer_ip: X-Spree-Buyer-IP musi być pojedynczym adresem IPv4 lub IPv6, np. 203.0.113.7.
+        invalid_position: new_position musi być liczbą całkowitą
+        media_in_use: Ten plik jest nadal używany (%{places}). Przekaż detach=true, aby usunąć go ze wszystkich miejsc i skasować, lub najpierw wyczyść te miejsca.
+        media_not_deleted: Nie udało się usunąć pliku. Nic nie zostało zmienione.
+        media_url_import_requires_product: Import multimediów z adresu URL wymaga produktu, do którego mają zostać zaimportowane. Zamiast tego prześlij plik lub dodaj go do multimediów produktu.
+        order_sales_context_exclusive: Zamówienie już określa swój kontekst sprzedaży, więc order_id nie może być łączony z %{params}.
+        publishable_key_not_accepted: To jest publiczny klucz API (pk_). Admin API przyjmuje tajny klucz API (sk_) w nagłówku X-Spree-Api-Key lub token JWT administratora w nagłówku Authorization.
+        publishable_key_sent_as_bearer: Wyślij publiczny klucz API w nagłówku X-Spree-Api-Key. Nagłówek Authorization przenosi token JWT klienta.
+        request_failed: Nie udało się zrealizować żądania.
+        secret_key_not_accepted: To jest tajny klucz API (sk_). Store API przyjmuje publiczny klucz API (pk_) w nagłówku X-Spree-Api-Key. Tajne klucze są przeznaczone dla Admin API i nigdy nie mogą opuszczać Twojego serwera.
+        secret_key_sent_as_bearer: Wyślij tajny klucz API w nagłówku X-Spree-Api-Key. Nagłówek Authorization przenosi token JWT administratora.
+        store_mismatch: Żądany sklep nie odpowiada sklepowi, do którego należy ten klucz API.
+        storefront_login_required: Dostęp do tego sklepu wymaga uwierzytelnienia.
+        too_many_ids: Możesz zażądać maksymalnie %{count} produktów naraz.
+        unsupported_export_type: 'Nieobsługiwany typ eksportu. Obsługiwane typy: %{types}'
+      newsletter_unsubscribe_token_invalid: Token rezygnacji z newslettera jest nieprawidłowy lub wygasł.
       newsletter_verification_token_invalid: Token weryfikacji newslettera jest nieprawidłowy lub wygasł.
       password_reset_requested: Jeśli istnieje konto powiązane z tym adresem e-mail, instrukcje resetowania hasła zostały wysłane.
       password_reset_token_invalid: Token resetowania hasła jest nieprawidłowy lub wygasł.
       record_not_found: Nie znaleziono %{model}
+      record_not_found_raw_id: Nie znaleziono %{model}. Identyfikatory to ciągi z prefiksem, np. prod_86Rf07xd4z, a nie numery z bazy danych.
       unauthorized: Nie masz uprawnień do wykonania tej akcji.
       v3:
         payments:
+          currency_changed: Waluta tego koszyka zmieniła się od czasu otwarcia sesji płatności. Rozpocznij nową sesję płatności.
           method_unavailable: Ta metoda płatności jest niedostępna dla tego zamówienia.
+          session_closed: Tej sesji płatności nie można już zmienić. Rozpocznij nową sesję płatności.
           session_required: Ta metoda płatności wymaga sesji płatności. Użyj zamiast tego punktu końcowego sesji płatności.

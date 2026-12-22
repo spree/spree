@@ -2,14 +2,41 @@
 ro:
   spree:
     api:
+      account_deactivated: Acest cont a fost dezactivat. Contactați un administrator pentru a restabili accesul.
+      api_key_server_side_staff_only: Doar un membru al personalului autentificat poate crea o cheie API pe partea de server.
       cannot_delete: "%{model} nu poate fi șters"
+      cannot_modify_seller_import: Acest import aparține unui vânzător. Poate fi vizualizat aici, dar doar vânzătorul îl poate reîncerca sau șterge.
       current_password_invalid: Parola curentă este invalidă sau lipsește
+      errors:
+        api_version_removed: 'API %{version} a fost eliminat în Spree 6. Folosiți API v3: Store API (/api/v3/store) pentru magazine online și aplicații sau Admin API (/api/v3/admin) pentru back office. Consultați https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Canalul de care este legată această cheie API nu este activ.
+        channel_mismatch: Canalul solicitat nu corespunde canalului de care este legată această cheie API.
+        guest_checkout_not_allowed: Trebuie să fiți autentificat pentru a finaliza comanda.
+        invalid_buyer_ip: X-Spree-Buyer-IP trebuie să fie o singură adresă IPv4 sau IPv6, de exemplu 203.0.113.7.
+        invalid_position: new_position trebuie să fie un număr întreg
+        media_in_use: Acest fișier este încă utilizat (%{places}). Transmiteți detach=true pentru a-l elimina de peste tot și a-l șterge sau eliberați mai întâi acele locuri.
+        media_not_deleted: Fișierul nu a putut fi șters. Nu s-a modificat nimic.
+        media_url_import_requires_product: Importul de conținut media dintr-un URL necesită un produs în care să fie importat. Încărcați fișierul în schimb sau trimiteți-l la conținutul media al unui produs.
+        order_sales_context_exclusive: O comandă își stabilește deja contextul de vânzare, așa că order_id nu poate fi combinat cu %{params}.
+        publishable_key_not_accepted: Aceasta este o cheie API publicabilă (pk_). Admin API acceptă o cheie API secretă (sk_) în antetul X-Spree-Api-Key sau JWT-ul unui administrator în antetul Authorization.
+        publishable_key_sent_as_bearer: Trimiteți cheia API publicabilă în antetul X-Spree-Api-Key. Antetul Authorization conține JWT-ul unui client.
+        request_failed: Solicitarea nu a putut fi finalizată.
+        secret_key_not_accepted: Aceasta este o cheie API secretă (sk_). Store API acceptă o cheie API publicabilă (pk_) în antetul X-Spree-Api-Key. Cheile secrete sunt pentru Admin API și nu trebuie să părăsească niciodată serverul dumneavoastră.
+        secret_key_sent_as_bearer: Trimiteți cheia API secretă în antetul X-Spree-Api-Key. Antetul Authorization conține JWT-ul unui administrator.
+        store_mismatch: Magazinul solicitat nu corespunde magazinului căruia îi aparține această cheie API.
+        storefront_login_required: Este necesară autentificarea pentru a accesa acest magazin.
+        too_many_ids: Solicitați cel mult %{count} produse odată.
+        unsupported_export_type: 'Tip de export neacceptat. Tipuri acceptate: %{types}'
+      newsletter_unsubscribe_token_invalid: Tokenul de dezabonare de la newsletter este invalid sau a expirat.
       newsletter_verification_token_invalid: Tokenul de verificare a newsletterului este invalid sau a expirat.
       password_reset_requested: Dacă există un cont pentru acel e-mail, instrucțiunile de resetare a parolei au fost trimise.
       password_reset_token_invalid: Tokenul de resetare a parolei este invalid sau a expirat.
       record_not_found: "%{model} nu a fost găsit"
+      record_not_found_raw_id: "%{model} nu a fost găsit. ID-urile sunt șiruri cu prefix, cum ar fi prod_86Rf07xd4z, nu numere din baza de date."
       unauthorized: Nu sunteți autorizat să efectuați acea acțiune.
       v3:
         payments:
+          currency_changed: Moneda acestui coș s-a schimbat de la deschiderea sesiunii de plată. Începeți o nouă sesiune de plată.
           method_unavailable: Această metodă de plată nu este disponibilă pentru această comandă.
+          session_closed: Această sesiune de plată nu mai poate fi modificată. Începeți o nouă sesiune de plată.
           session_required: Această metodă de plată necesită o sesiune de plată. Folosiți în schimb punctul final pentru sesiuni de plată.

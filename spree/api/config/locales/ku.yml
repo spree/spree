@@ -2,14 +2,41 @@
 ku:
   spree:
     api:
+      account_deactivated: Ev hesab hatiye neçalakkirin. Ji bo vegerandina gihîştinê bi rêveberekî re têkilî dayne.
+      api_key_server_side_staff_only: Tenê endamekî karmendan ê ku têketî ye dikare li aliyê serverê mifteyek API çêbike.
       cannot_delete: "%{model} nayê jêbirin"
+      cannot_modify_seller_import: Ev îthalat aîdî firoşkarekî ye. Ew dikare li vir were dîtin, lê tenê firoşkar dikare wê dîsa biceribîne an jê bibe.
       current_password_invalid: Şîfreya niha nederbasdar e an kêm e
+      errors:
+        api_version_removed: 'API %{version} di Spree 6 de hat rakirin. API v3 bikar bîne: Store API (/api/v3/store) ji bo storefront û sepanan, an Admin API (/api/v3/admin) ji bo ofîsa paşîn. Binêre https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanala ku ev mifteya API pê ve girêdayî ye ne çalak e.
+        channel_mismatch: Kanala daxwazkirî bi kanala ku ev mifteya API pê ve girêdayî ye re li hev nayê.
+        guest_checkout_not_allowed: Ji bo temamkirina siparîşê divê tu têketî bî.
+        invalid_buyer_ip: X-Spree-Buyer-IP divê navnîşanek IPv4 an IPv6 ya yekane be, wek 203.0.113.7.
+        invalid_position: new_position divê hejmareke tam be
+        media_in_use: Ev pel hîn tê bikaranîn (%{places}). Ji bo ku wê ji her derê rakî û jê bibî detach=true bişîne, an pêşî wan ciyan paqij bike.
+        media_not_deleted: Pel nehat jêbirin. Tiştek nehat guhertin.
+        media_url_import_requires_product: Ji bo îthalkirina medyayê ji URLyekê, berhemek hewce ye ku têde were îthalkirin. Li şûna wê pelê bar bike, an wê li medyaya berhemekê bişîne.
+        order_sales_context_exclusive: Siparîşek jixwe çarçoveya firotinê ya xwe diyar dike, ji ber vê yekê order_id bi %{params} re nayê hevgirtin.
+        publishable_key_not_accepted: Ev mifteyek API ya giştî ye (pk_). Admin API mifteyek API ya veşartî (sk_) di sernivîsa X-Spree-Api-Key de, an JWT ya rêveberekî di sernivîsa Authorization de qebûl dike.
+        publishable_key_sent_as_bearer: Mifteya API ya giştî di sernivîsa X-Spree-Api-Key de bişîne. Sernivîsa Authorization JWT ya xerîdarekî hildigire.
+        request_failed: Daxwaz nehat temamkirin.
+        secret_key_not_accepted: Ev mifteyek API ya veşartî ye (sk_). Store API mifteyek API ya giştî (pk_) di sernivîsa X-Spree-Api-Key de qebûl dike. Mifteyên veşartî ji bo Admin API ne û divê qet ji serverê te dernekevin.
+        secret_key_sent_as_bearer: Mifteya API ya veşartî di sernivîsa X-Spree-Api-Key de bişîne. Sernivîsa Authorization JWT ya rêveberekî hildigire.
+        store_mismatch: Firoşgeha daxwazkirî bi firoşgeha ku ev mifteya API aîdî wê ye re li hev nayê.
+        storefront_login_required: Ji bo gihîştina vê firoşgehê piştrastkirin hewce ye.
+        too_many_ids: Di carekê de herî zêde %{count} berheman bixwaze.
+        unsupported_export_type: 'Cureya hinardekirinê nayê piştgirîkirin. Cureyên piştgirîkirî: %{types}'
+      newsletter_unsubscribe_token_invalid: Tokena betalkirina abonetiya newsletterê nederbasdar e an qediyaye.
       newsletter_verification_token_invalid: Tokena piştrastkirina newsletterê nederbasdar e an qediyaye.
       password_reset_requested: Heke ji bo wê e-nameyê hesabek hebe, talîmatên nûkirina şîfreyê hatin şandin.
       password_reset_token_invalid: Tokena nûkirina şîfreyê nederbasdar e an qediyaye.
       record_not_found: "%{model} nehat dîtin"
+      record_not_found_raw_id: "%{model} nehat dîtin. ID rêzikên bi pêşgir in wek prod_86Rf07xd4z, ne hejmarên databasê."
       unauthorized: Tu ne destûrdar î ku wî karî bikî.
       v3:
         payments:
+          currency_changed: Ji dema ku danişîna tediyeyê hat vekirin ve, dirava vê selikê guheriye. Danişînek tediyeyê ya nû dest pê bike.
           method_unavailable: Ev rêbaza tediyeyê ji bo vê siparîşê berdest nîn e.
+          session_closed: Ev danişîna tediyeyê êdî nayê guhertin. Danişînek tediyeyê ya nû dest pê bike.
           session_required: Ev rêbaza tediyeyê danişînek tediyeyê hewce dike. Li şûna wê xala dawî ya danişînên tediyeyê bikar bîne.

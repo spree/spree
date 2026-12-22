@@ -2,14 +2,41 @@
 cs:
   spree:
     api:
+      account_deactivated: Tento účet byl deaktivován. Pro obnovení přístupu kontaktujte administrátora.
+      api_key_server_side_staff_only: API klíč může na straně serveru vytvořit pouze přihlášený člen personálu.
       cannot_delete: "%{model} nelze odstranit"
+      cannot_modify_seller_import: Tento import patří prodejci. Zde si jej můžete prohlédnout, ale opakovat nebo odstranit jej může pouze prodejce.
       current_password_invalid: Aktuální heslo je neplatné nebo chybí
+      errors:
+        api_version_removed: 'API %{version} bylo ve Spree 6 odstraněno. Použijte API v3: Store API (/api/v3/store) pro obchody a aplikace, nebo Admin API (/api/v3/admin) pro administraci. Viz https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanál, ke kterému je tento API klíč vázán, není aktivní.
+        channel_mismatch: Požadovaný kanál neodpovídá kanálu, ke kterému je tento API klíč vázán.
+        guest_checkout_not_allowed: Pro dokončení objednávky musíte být přihlášeni.
+        invalid_buyer_ip: X-Spree-Buyer-IP musí být jedna adresa IPv4 nebo IPv6, například 203.0.113.7.
+        invalid_position: new_position musí být celé číslo
+        media_in_use: Tento soubor se stále používá (%{places}). Předejte detach=true, chcete-li jej odebrat ze všech míst a odstranit, nebo jej nejprve z těchto míst odeberte.
+        media_not_deleted: Soubor se nepodařilo odstranit. Nic nebylo změněno.
+        media_url_import_requires_product: Import médií z URL vyžaduje produkt, do kterého se mají importovat. Místo toho soubor nahrajte nebo jej odešlete do médií produktu.
+        order_sales_context_exclusive: Objednávka již určuje svůj prodejní kontext, proto nelze order_id kombinovat s %{params}.
+        publishable_key_not_accepted: Toto je veřejný API klíč (pk_). Admin API přijímá tajný API klíč (sk_) v hlavičce X-Spree-Api-Key nebo JWT administrátora v hlavičce Authorization.
+        publishable_key_sent_as_bearer: Veřejný API klíč odešlete v hlavičce X-Spree-Api-Key. Hlavička Authorization nese JWT zákazníka.
+        request_failed: Požadavek se nepodařilo dokončit.
+        secret_key_not_accepted: Toto je tajný API klíč (sk_). Store API přijímá veřejný API klíč (pk_) v hlavičce X-Spree-Api-Key. Tajné klíče jsou určeny pro Admin API a nikdy nesmí opustit váš server.
+        secret_key_sent_as_bearer: Tajný API klíč odešlete v hlavičce X-Spree-Api-Key. Hlavička Authorization nese JWT administrátora.
+        store_mismatch: Požadovaný obchod neodpovídá obchodu, ke kterému tento API klíč patří.
+        storefront_login_required: Pro přístup k tomuto obchodu je vyžadováno přihlášení.
+        too_many_ids: Vyžádejte si najednou nejvýše %{count} produktů.
+        unsupported_export_type: 'Nepodporovaný typ exportu. Podporované typy: %{types}'
+      newsletter_unsubscribe_token_invalid: Token pro odhlášení z newsletteru je neplatný nebo vypršela jeho platnost.
       newsletter_verification_token_invalid: Ověřovací token newsletteru je neplatný nebo vypršela jeho platnost.
       password_reset_requested: Pokud pro tento e-mail existuje účet, byly odeslány pokyny k obnovení hesla.
       password_reset_token_invalid: Token pro obnovení hesla je neplatný nebo vypršela jeho platnost.
       record_not_found: "%{model} nebyl nalezen"
+      record_not_found_raw_id: "%{model} nebyl nalezen. ID jsou řetězce s prefixem, například prod_86Rf07xd4z, nikoli čísla z databáze."
       unauthorized: Nemáte oprávnění provést tuto akci.
       v3:
         payments:
+          currency_changed: Měna tohoto košíku se od otevření platební relace změnila. Zahajte novou platební relaci.
           method_unavailable: Tato platební metoda není pro tuto objednávku dostupná.
+          session_closed: Tuto platební relaci již nelze změnit. Zahajte novou platební relaci.
           session_required: Tato platební metoda vyžaduje platební relaci. Použijte prosím endpoint platebních relací.

@@ -2,14 +2,41 @@
 th:
   spree:
     api:
+      account_deactivated: บัญชีนี้ถูกปิดใช้งานแล้ว กรุณาติดต่อผู้ดูแลระบบเพื่อกู้คืนการเข้าถึง
+      api_key_server_side_staff_only: เฉพาะพนักงานที่ลงชื่อเข้าใช้แล้วเท่านั้นที่สามารถสร้าง API key ฝั่งเซิร์ฟเวอร์ได้
       cannot_delete: ไม่สามารถลบ %{model} ได้
+      cannot_modify_seller_import: การนำเข้านี้เป็นของผู้ขาย คุณสามารถดูได้ที่นี่ แต่มีเพียงผู้ขายเท่านั้นที่สามารถลองใหม่หรือลบได้
       current_password_invalid: รหัสผ่านปัจจุบันไม่ถูกต้องหรือไม่ได้ระบุ
+      errors:
+        api_version_removed: 'API %{version} ถูกนำออกแล้วใน Spree 6 กรุณาใช้ API v3: Store API (/api/v3/store) สำหรับหน้าร้านและแอป หรือ Admin API (/api/v3/admin) สำหรับระบบหลังบ้าน ดูที่ https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: ช่องทางที่ API key นี้ผูกอยู่ไม่ได้เปิดใช้งาน
+        channel_mismatch: ช่องทางที่ร้องขอไม่ตรงกับช่องทางที่ API key นี้ผูกอยู่
+        guest_checkout_not_allowed: คุณต้องลงชื่อเข้าใช้เพื่อชำระเงินให้เสร็จสมบูรณ์
+        invalid_buyer_ip: X-Spree-Buyer-IP ต้องเป็นที่อยู่ IPv4 หรือ IPv6 เพียงรายการเดียว เช่น 203.0.113.7
+        invalid_position: new_position ต้องเป็นจำนวนเต็ม
+        media_in_use: ไฟล์นี้ยังถูกใช้งานอยู่ (%{places}) ส่ง detach=true เพื่อนำออกจากทุกที่และลบไฟล์ หรือล้างตำแหน่งเหล่านั้นก่อน
+        media_not_deleted: ไม่สามารถลบไฟล์ได้ ไม่มีการเปลี่ยนแปลงใด ๆ
+        media_url_import_requires_product: การนำเข้าสื่อจาก URL ต้องระบุสินค้าที่จะนำเข้า กรุณาอัปโหลดไฟล์แทน หรือส่งไปยังสื่อของสินค้า
+        order_sales_context_exclusive: คำสั่งซื้อได้กำหนดบริบทการขายไว้แล้ว จึงไม่สามารถใช้ order_id ร่วมกับ %{params} ได้
+        publishable_key_not_accepted: นี่คือ API key แบบสาธารณะ (pk_) Admin API ต้องใช้ API key แบบลับ (sk_) ในส่วนหัว X-Spree-Api-Key หรือ JWT ของผู้ดูแลระบบในส่วนหัว Authorization
+        publishable_key_sent_as_bearer: กรุณาส่ง API key แบบสาธารณะในส่วนหัว X-Spree-Api-Key ส่วนหัว Authorization ใช้สำหรับ JWT ของลูกค้า
+        request_failed: ไม่สามารถดำเนินการคำขอให้เสร็จสมบูรณ์ได้
+        secret_key_not_accepted: นี่คือ API key แบบลับ (sk_) Store API ต้องใช้ API key แบบสาธารณะ (pk_) ในส่วนหัว X-Spree-Api-Key คีย์แบบลับมีไว้สำหรับ Admin API และต้องไม่ออกไปนอกเซิร์ฟเวอร์ของคุณ
+        secret_key_sent_as_bearer: กรุณาส่ง API key แบบลับในส่วนหัว X-Spree-Api-Key ส่วนหัว Authorization ใช้สำหรับ JWT ของผู้ดูแลระบบ
+        store_mismatch: ร้านค้าที่ร้องขอไม่ตรงกับร้านค้าที่ API key นี้เป็นของ
+        storefront_login_required: ต้องยืนยันตัวตนเพื่อเข้าถึงร้านค้านี้
+        too_many_ids: ขอสินค้าได้ครั้งละไม่เกิน %{count} รายการ
+        unsupported_export_type: 'ไม่รองรับประเภทการส่งออกนี้ ประเภทที่รองรับ: %{types}'
+      newsletter_unsubscribe_token_invalid: โทเค็นยกเลิกการรับจดหมายข่าวไม่ถูกต้องหรือหมดอายุแล้ว
       newsletter_verification_token_invalid: โทเค็นยืนยันจดหมายข่าวไม่ถูกต้องหรือหมดอายุแล้ว
       password_reset_requested: หากมีบัญชีที่เชื่อมโยงกับอีเมลนั้น ได้ส่งคำแนะนำการตั้งรหัสผ่านใหม่ไปแล้ว
       password_reset_token_invalid: โทเค็นการตั้งรหัสผ่านใหม่ไม่ถูกต้องหรือหมดอายุแล้ว
       record_not_found: ไม่พบ %{model}
+      record_not_found_raw_id: ไม่พบ %{model} ID เป็นสตริงที่มีคำนำหน้า เช่น prod_86Rf07xd4z ไม่ใช่หมายเลขในฐานข้อมูล
       unauthorized: คุณไม่ได้รับอนุญาตให้ดำเนินการนั้น
       v3:
         payments:
+          currency_changed: สกุลเงินของตะกร้านี้เปลี่ยนไปหลังจากเปิดเซสชันการชำระเงิน กรุณาเริ่มเซสชันการชำระเงินใหม่
           method_unavailable: วิธีการชำระเงินนี้ไม่สามารถใช้ได้กับคำสั่งซื้อนี้
+          session_closed: ไม่สามารถเปลี่ยนแปลงเซสชันการชำระเงินนี้ได้อีกต่อไป กรุณาเริ่มเซสชันการชำระเงินใหม่
           session_required: วิธีการชำระเงินนี้ต้องใช้เซสชันการชำระเงิน กรุณาใช้ปลายทาง payment sessions แทน

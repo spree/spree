@@ -2,14 +2,41 @@
 hu:
   spree:
     api:
+      account_deactivated: Ezt a fiókot deaktiválták. A hozzáférés visszaállításához forduljon egy adminisztrátorhoz.
+      api_key_server_side_staff_only: Szerveroldali API-kulcsot csak bejelentkezett munkatárs hozhat létre.
       cannot_delete: "%{model} nem törölhető"
+      cannot_modify_seller_import: Ez az importálás egy eladóhoz tartozik. Itt megtekinthető, de csak az eladó próbálhatja újra vagy törölheti.
       current_password_invalid: A jelenlegi jelszó érvénytelen vagy hiányzik
+      errors:
+        api_version_removed: 'Az API %{version} el lett távolítva a Spree 6-ban. Használja az API v3-at: a Store API-t (/api/v3/store) webáruházakhoz és alkalmazásokhoz, vagy az Admin API-t (/api/v3/admin) a háttérirodához. Lásd: https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: A csatorna, amelyhez ez az API-kulcs kötve van, nem aktív.
+        channel_mismatch: A kért csatorna nem egyezik azzal a csatornával, amelyhez ez az API-kulcs kötve van.
+        guest_checkout_not_allowed: A pénztár befejezéséhez be kell jelentkeznie.
+        invalid_buyer_ip: Az X-Spree-Buyer-IP értéke egyetlen IPv4- vagy IPv6-cím lehet, például 203.0.113.7.
+        invalid_position: A new_position értékének egész számnak kell lennie
+        media_in_use: Ez a fájl még használatban van (%{places}). Adja meg a detach=true paramétert, hogy mindenhonnan eltávolítsa és törölje, vagy előbb szüntesse meg ezeket a használatokat.
+        media_not_deleted: A fájlt nem sikerült törölni. Semmi sem változott.
+        media_url_import_requires_product: A média URL-ről történő importálásához szükség van egy termékre, amelybe importálható. Inkább töltse fel a fájlt, vagy küldje el egy termék médiájához.
+        order_sales_context_exclusive: 'A rendelés már meghatározza az értékesítési kontextusát, ezért az order_id nem kombinálható a következőkkel: %{params}.'
+        publishable_key_not_accepted: Ez egy nyilvános API-kulcs (pk_). Az Admin API titkos API-kulcsot (sk_) fogad el az X-Spree-Api-Key fejlécben, vagy egy adminisztrátor JWT-jét az Authorization fejlécben.
+        publishable_key_sent_as_bearer: A nyilvános API-kulcsot az X-Spree-Api-Key fejlécben küldje el. Az Authorization fejléc a vásárló JWT-jét tartalmazza.
+        request_failed: A kérést nem sikerült teljesíteni.
+        secret_key_not_accepted: Ez egy titkos API-kulcs (sk_). A Store API nyilvános API-kulcsot (pk_) fogad el az X-Spree-Api-Key fejlécben. A titkos kulcsok az Admin API-hoz valók, és soha nem hagyhatják el az Ön szerverét.
+        secret_key_sent_as_bearer: A titkos API-kulcsot az X-Spree-Api-Key fejlécben küldje el. Az Authorization fejléc egy adminisztrátor JWT-jét tartalmazza.
+        store_mismatch: A kért áruház nem egyezik azzal az áruházzal, amelyhez ez az API-kulcs tartozik.
+        storefront_login_required: Az áruház eléréséhez hitelesítés szükséges.
+        too_many_ids: Egyszerre legfeljebb %{count} terméket kérjen le.
+        unsupported_export_type: 'Nem támogatott exporttípus. Támogatott típusok: %{types}'
+      newsletter_unsubscribe_token_invalid: A hírlevél-leiratkozási token érvénytelen vagy lejárt.
       newsletter_verification_token_invalid: A hírlevél megerősítő tokenje érvénytelen vagy lejárt.
       password_reset_requested: Ha létezik fiók ezzel az e-mail-címmel, elküldtük a jelszó-visszaállítási utasításokat.
       password_reset_token_invalid: A jelszó-visszaállítási token érvénytelen vagy lejárt.
       record_not_found: "%{model} nem található"
+      record_not_found_raw_id: "%{model} nem található. Az azonosítók előtaggal ellátott karakterláncok, például prod_86Rf07xd4z, nem adatbázisbeli számok."
       unauthorized: Nincs jogosultsága a művelet végrehajtásához.
       v3:
         payments:
+          currency_changed: A kosár pénzneme megváltozott a fizetési munkamenet megnyitása óta. Indítson új fizetési munkamenetet.
           method_unavailable: Ez a fizetési mód nem érhető el ehhez a rendeléshez.
+          session_closed: Ez a fizetési munkamenet már nem módosítható. Indítson új fizetési munkamenetet.
           session_required: Ez a fizetési mód fizetési munkamenetet igényel. Használja helyette a fizetési munkamenetek végpontot.

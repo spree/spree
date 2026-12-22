@@ -25,6 +25,7 @@ nl:
         secret_key_sent_as_bearer: Stuur de geheime API-sleutel mee in de header X-Spree-Api-Key. De header Authorization bevat de JWT van een beheerder.
         store_mismatch: De opgevraagde winkel komt niet overeen met de winkel waartoe deze API-sleutel behoort.
         storefront_login_required: Authenticatie vereist om deze winkel te openen.
+        too_many_ids: Vraag maximaal %{count} producten tegelijk op.
         unsupported_export_type: 'Niet-ondersteund exporttype. Ondersteunde typen: %{types}'
       newsletter_unsubscribe_token_invalid: Het token om je af te melden voor de nieuwsbrief is ongeldig of verlopen.
       newsletter_verification_token_invalid: Het verificatietoken voor de nieuwsbrief is ongeldig of verlopen.
@@ -37,4 +38,5 @@ nl:
         payments:
           currency_changed: De valuta van deze winkelwagen is gewijzigd sinds de betaalsessie is gestart. Start een nieuwe betaalsessie.
           method_unavailable: Deze betaalmethode is niet beschikbaar voor deze bestelling.
+          session_closed: Deze betaalsessie kan niet meer worden gewijzigd. Start een nieuwe betaalsessie.
           session_required: Deze betaalmethode vereist een betaalsessie. Gebruik in plaats daarvan het endpoint voor betaalsessies.

@@ -2,14 +2,41 @@
 km:
   spree:
     api:
+      account_deactivated: គណនីនេះត្រូវបានបិទដំណើរការ។ សូមទាក់ទងអ្នកគ្រប់គ្រងដើម្បីស្ដារការចូលប្រើវិញ។
+      api_key_server_side_staff_only: មានតែបុគ្គលិកដែលបានចូលគណនីប៉ុណ្ណោះ ដែលអាចបង្កើត API key នៅខាងម៉ាស៊ីនមេបាន។
       cannot_delete: "%{model} មិនអាចលុបបានទេ"
+      cannot_modify_seller_import: ការនាំចូលនេះជារបស់អ្នកលក់។ អាចមើលវានៅទីនេះបាន ប៉ុន្តែមានតែអ្នកលក់ប៉ុណ្ណោះដែលអាចព្យាយាមម្ដងទៀត ឬលុបវាបាន។
       current_password_invalid: ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវ ឬបាត់
+      errors:
+        api_version_removed: API %{version} ត្រូវបានដកចេញនៅក្នុង Spree 6។ សូមប្រើ API v3៖ Store API (/api/v3/store) សម្រាប់ storefront និងកម្មវិធី ឬ Admin API (/api/v3/admin) សម្រាប់ផ្នែកគ្រប់គ្រង។ សូមមើល https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
+        channel_inactive: ឆានែលដែល API key នេះភ្ជាប់ទៅ មិនសកម្មទេ។
+        channel_mismatch: ឆានែលដែលបានស្នើ មិនត្រូវគ្នានឹងឆានែលដែល API key នេះភ្ជាប់ទៅទេ។
+        guest_checkout_not_allowed: អ្នកត្រូវតែចូលគណនី ដើម្បីបញ្ចប់ការទូទាត់។
+        invalid_buyer_ip: X-Spree-Buyer-IP ត្រូវតែជាអាសយដ្ឋាន IPv4 ឬ IPv6 តែមួយ ដូចជា 203.0.113.7។
+        invalid_position: new_position ត្រូវតែជាចំនួនគត់
+        media_in_use: ឯកសារនេះនៅតែកំពុងប្រើ (%{places})។ សូមបញ្ជូន detach=true ដើម្បីដកវាចេញពីគ្រប់កន្លែង ហើយលុបវា ឬសម្អាតកន្លែងទាំងនោះជាមុនសិន។
+        media_not_deleted: មិនអាចលុបឯកសារបានទេ។ គ្មានអ្វីត្រូវបានផ្លាស់ប្ដូរទេ។
+        media_url_import_requires_product: ការនាំចូលមេឌៀពី URL ត្រូវការផលិតផលមួយដើម្បីនាំចូលទៅក្នុង។ សូមផ្ទុកឯកសារឡើងជំនួសវិញ ឬបញ្ជូនវាទៅមេឌៀរបស់ផលិតផល។
+        order_sales_context_exclusive: ការបញ្ជាទិញមួយបានកំណត់បរិបទលក់របស់វារួចហើយ ដូច្នេះ order_id មិនអាចផ្សំជាមួយ %{params} បានទេ។
+        publishable_key_not_accepted: នេះជា API key សាធារណៈ (pk_)។ Admin API ទទួលយក API key សម្ងាត់ (sk_) នៅក្នុង header X-Spree-Api-Key ឬ JWT របស់អ្នកគ្រប់គ្រងនៅក្នុង header Authorization។
+        publishable_key_sent_as_bearer: សូមផ្ញើ API key សាធារណៈនៅក្នុង header X-Spree-Api-Key។ header Authorization ផ្ទុក JWT របស់អតិថិជន។
+        request_failed: មិនអាចបញ្ចប់សំណើបានទេ។
+        secret_key_not_accepted: នេះជា API key សម្ងាត់ (sk_)។ Store API ទទួលយក API key សាធារណៈ (pk_) នៅក្នុង header X-Spree-Api-Key។ key សម្ងាត់គឺសម្រាប់ Admin API ហើយមិនត្រូវចេញពីម៉ាស៊ីនមេរបស់អ្នកឡើយ។
+        secret_key_sent_as_bearer: សូមផ្ញើ API key សម្ងាត់នៅក្នុង header X-Spree-Api-Key។ header Authorization ផ្ទុក JWT របស់អ្នកគ្រប់គ្រង។
+        store_mismatch: ហាងដែលបានស្នើ មិនត្រូវគ្នានឹងហាងដែល API key នេះជាកម្មសិទ្ធិទេ។
+        storefront_login_required: ត្រូវការការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ ដើម្បីចូលប្រើហាងនេះ។
+        too_many_ids: សូមស្នើផលិតផលយ៉ាងច្រើន %{count} ក្នុងពេលតែមួយ។
+        unsupported_export_type: ប្រភេទការនាំចេញមិនត្រូវបានគាំទ្រទេ។ ប្រភេទដែលគាំទ្រ៖ %{types}
+      newsletter_unsubscribe_token_invalid: Token ឈប់ជាវព្រឹត្តិបត្រព័ត៌មានមិនត្រឹមត្រូវ ឬផុតកំណត់។
       newsletter_verification_token_invalid: Token ផ្ទៀងផ្ទាត់ព្រឹត្តិបត្រព័ត៌មានមិនត្រឹមត្រូវ ឬផុតកំណត់។
       password_reset_requested: ប្រសិនបើមានគណនីសម្រាប់អ៊ីមែលនោះ ការណែនាំកំណត់ពាក្យសម្ងាត់ឡើងវិញត្រូវបានផ្ញើ។
       password_reset_token_invalid: Token កំណត់ពាក្យសម្ងាត់ឡើងវិញមិនត្រឹមត្រូវ ឬផុតកំណត់។
       record_not_found: រកមិនឃើញ %{model} ទេ
+      record_not_found_raw_id: រកមិនឃើញ %{model} ទេ។ ID គឺជាខ្សែអក្សរដែលមានបុព្វបទ ដូចជា prod_86Rf07xd4z មិនមែនជាលេខក្នុងមូលដ្ឋានទិន្នន័យទេ។
       unauthorized: អ្នកមិនមានសិទ្ធិធ្វើសកម្មភាពនោះទេ។
       v3:
         payments:
+          currency_changed: រូបិយប័ណ្ណរបស់រទេះទំនិញនេះបានផ្លាស់ប្ដូរ ចាប់តាំងពី payment session ត្រូវបានបើក។ សូមចាប់ផ្ដើម payment session ថ្មី។
           method_unavailable: វិធីបង់ប្រាក់នេះមិនមានសម្រាប់ការបញ្ជាទិញនេះទេ។
+          session_closed: payment session នេះមិនអាចផ្លាស់ប្ដូរបានទៀតទេ។ សូមចាប់ផ្ដើម payment session ថ្មី។
           session_required: វិធីបង់ប្រាក់នេះតម្រូវឱ្យមាន payment session។ សូមប្រើ endpoint payment sessions ជំនួសវិញ។

@@ -2,10 +2,41 @@
 de-CH:
   spree:
     api:
+      account_deactivated: Dieses Konto wurde deaktiviert. Wenden Sie sich an einen Administrator, um den Zugriff wiederherzustellen.
+      api_key_server_side_staff_only: Nur angemeldete Mitarbeitende können serverseitig einen API-Schlüssel erstellen.
+      cannot_delete: "%{model} kann nicht gelöscht werden"
+      cannot_modify_seller_import: Dieser Import gehört einem Verkäufer. Er kann hier angezeigt werden, aber nur der Verkäufer kann ihn erneut ausführen oder löschen.
+      current_password_invalid: Das aktuelle Passwort ist ungültig oder fehlt
+      errors:
+        api_version_removed: 'API %{version} wurde in Spree 6 entfernt. Verwenden Sie API v3: die Store API (/api/v3/store) für Storefronts und Apps oder die Admin API (/api/v3/admin) für das Backoffice. Siehe https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Der Kanal, an den dieser API-Schlüssel gebunden ist, ist nicht aktiv.
+        channel_mismatch: Der angeforderte Kanal stimmt nicht mit dem Kanal überein, an den dieser API-Schlüssel gebunden ist.
+        guest_checkout_not_allowed: Sie müssen angemeldet sein, um den Checkout abzuschliessen.
+        invalid_buyer_ip: X-Spree-Buyer-IP muss eine einzelne IPv4- oder IPv6-Adresse sein, z. B. 203.0.113.7.
+        invalid_position: new_position muss eine ganze Zahl sein
+        media_in_use: Diese Datei wird noch verwendet (%{places}). Übergeben Sie detach=true, um sie überall zu entfernen und zu löschen, oder entfernen Sie sie zuerst an diesen Stellen.
+        media_not_deleted: Die Datei konnte nicht gelöscht werden. Es wurde nichts geändert.
+        media_url_import_requires_product: Für den Import von Medien über eine URL ist ein Produkt erforderlich, in das sie importiert werden. Laden Sie die Datei stattdessen hoch oder senden Sie sie an die Medien eines Produkts.
+        order_sales_context_exclusive: Eine Bestellung legt ihren Verkaufskontext bereits fest, daher kann order_id nicht mit %{params} kombiniert werden.
+        publishable_key_not_accepted: Dies ist ein öffentlicher API-Schlüssel (pk_). Die Admin API erwartet einen geheimen API-Schlüssel (sk_) im Header X-Spree-Api-Key oder das JWT eines Administrators im Header Authorization.
+        publishable_key_sent_as_bearer: Senden Sie den öffentlichen API-Schlüssel im Header X-Spree-Api-Key. Der Header Authorization enthält das JWT eines Kunden.
+        request_failed: Die Anfrage konnte nicht abgeschlossen werden.
+        secret_key_not_accepted: Dies ist ein geheimer API-Schlüssel (sk_). Die Store API erwartet einen öffentlichen API-Schlüssel (pk_) im Header X-Spree-Api-Key. Geheime Schlüssel sind für die Admin API bestimmt und dürfen Ihren Server niemals verlassen.
+        secret_key_sent_as_bearer: Senden Sie den geheimen API-Schlüssel im Header X-Spree-Api-Key. Der Header Authorization enthält das JWT eines Administrators.
+        store_mismatch: Der angeforderte Shop stimmt nicht mit dem Shop überein, zu dem dieser API-Schlüssel gehört.
+        storefront_login_required: Für den Zugriff auf diesen Shop ist eine Anmeldung erforderlich.
+        too_many_ids: Fordern Sie höchstens %{count} Produkte auf einmal an.
+        unsupported_export_type: 'Nicht unterstützter Exporttyp. Unterstützte Typen: %{types}'
+      newsletter_unsubscribe_token_invalid: Der Token zum Abmelden vom Newsletter ist ungültig oder abgelaufen.
       newsletter_verification_token_invalid: Der Newsletter-Bestätigungstoken ist ungültig oder abgelaufen.
       password_reset_requested: Falls für diese E-Mail-Adresse ein Konto besteht, wurden Anweisungen zum Zurücksetzen des Passworts versendet.
       password_reset_token_invalid: Der Token zum Zurücksetzen des Passworts ist ungültig oder abgelaufen.
+      record_not_found: "%{model} nicht gefunden"
+      record_not_found_raw_id: "%{model} nicht gefunden. IDs sind Zeichenfolgen mit Präfix wie prod_86Rf07xd4z, keine Datenbanknummern."
+      unauthorized: Sie sind nicht berechtigt, diese Aktion auszuführen.
       v3:
         payments:
+          currency_changed: Die Währung dieses Warenkorbs hat sich geändert, seit die Zahlungssitzung eröffnet wurde. Starten Sie eine neue Zahlungssitzung.
           method_unavailable: Diese Zahlungsart ist für diese Bestellung nicht verfügbar.
+          session_closed: Diese Zahlungssitzung kann nicht mehr geändert werden. Starten Sie eine neue Zahlungssitzung.
           session_required: Diese Zahlungsart erfordert eine Zahlungssitzung. Verwenden Sie stattdessen den Endpunkt für Zahlungssitzungen.

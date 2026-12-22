@@ -38,4 +38,5 @@ sv:
         payments:
           currency_changed: Varukorgens valuta har ändrats sedan betalningssessionen öppnades. Starta en ny betalningssession.
           method_unavailable: Den här betalningsmetoden är inte tillgänglig för den här ordern.
+          session_closed: Den här betalningssessionen kan inte längre ändras. Starta en ny betalningssession.
           session_required: Den här betalningsmetoden kräver en betalningssession. Använd slutpunkten för betalningssessioner i stället.

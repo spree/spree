@@ -2,14 +2,41 @@
 da:
   spree:
     api:
+      account_deactivated: Denne konto er blevet deaktiveret. Kontakt en administrator for at få adgangen gendannet.
+      api_key_server_side_staff_only: Kun en indlogget medarbejder kan oprette en API-nøgle på serversiden.
       cannot_delete: "%{model} kan ikke slettes"
+      cannot_modify_seller_import: Denne import tilhører en sælger. Den kan ses her, men kun sælgeren kan prøve den igen eller slette den.
       current_password_invalid: Den nuværende adgangskode er ugyldig eller mangler
+      errors:
+        api_version_removed: 'API %{version} blev fjernet i Spree 6. Brug API v3: Store API (/api/v3/store) til webshops og apps eller Admin API (/api/v3/admin) til backoffice. Se https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Den kanal, som denne API-nøgle er knyttet til, er ikke aktiv.
+        channel_mismatch: Den anmodede kanal svarer ikke til den kanal, som denne API-nøgle er knyttet til.
+        guest_checkout_not_allowed: Du skal være logget ind for at gennemføre købet.
+        invalid_buyer_ip: X-Spree-Buyer-IP skal være en enkelt IPv4- eller IPv6-adresse, f.eks. 203.0.113.7.
+        invalid_position: new_position skal være et heltal
+        media_in_use: Denne fil er stadig i brug (%{places}). Angiv detach=true for at fjerne den alle steder og slette den, eller fjern den fra disse steder først.
+        media_not_deleted: Filen kunne ikke slettes. Intet blev ændret.
+        media_url_import_requires_product: Import af medier fra en URL kræver et produkt at importere dem til. Upload filen i stedet, eller send den til et produkts medier.
+        order_sales_context_exclusive: En ordre fastlægger allerede sin salgskontekst, så order_id kan ikke kombineres med %{params}.
+        publishable_key_not_accepted: Dette er en offentlig API-nøgle (pk_). Admin API kræver en hemmelig API-nøgle (sk_) i headeren X-Spree-Api-Key eller en administrators JWT i headeren Authorization.
+        publishable_key_sent_as_bearer: Send den offentlige API-nøgle i headeren X-Spree-Api-Key. Headeren Authorization indeholder en kundes JWT.
+        request_failed: Anmodningen kunne ikke gennemføres.
+        secret_key_not_accepted: Dette er en hemmelig API-nøgle (sk_). Store API kræver en offentlig API-nøgle (pk_) i headeren X-Spree-Api-Key. Hemmelige nøgler er til Admin API og må aldrig forlade din server.
+        secret_key_sent_as_bearer: Send den hemmelige API-nøgle i headeren X-Spree-Api-Key. Headeren Authorization indeholder en administrators JWT.
+        store_mismatch: Den anmodede butik svarer ikke til den butik, som denne API-nøgle tilhører.
+        storefront_login_required: Godkendelse er påkrævet for at få adgang til denne butik.
+        too_many_ids: Anmod om højst %{count} produkter ad gangen.
+        unsupported_export_type: 'Eksporttypen understøttes ikke. Understøttede typer: %{types}'
+      newsletter_unsubscribe_token_invalid: Tokenet til afmelding af nyhedsbrevet er ugyldigt eller er udløbet.
       newsletter_verification_token_invalid: Bekræftelsestokenet for nyhedsbrevet er ugyldigt eller er udløbet.
       password_reset_requested: Hvis der findes en konto for den e-mail, er instruktioner til nulstilling af adgangskode blevet sendt.
       password_reset_token_invalid: Tokenet til nulstilling af adgangskode er ugyldigt eller er udløbet.
       record_not_found: "%{model} blev ikke fundet"
+      record_not_found_raw_id: "%{model} blev ikke fundet. ID'er er strenge med præfiks som prod_86Rf07xd4z, ikke databasenumre."
       unauthorized: Du har ikke tilladelse til at udføre denne handling.
       v3:
         payments:
+          currency_changed: Valutaen for denne kurv er ændret, siden betalingssessionen blev åbnet. Start en ny betalingssession.
           method_unavailable: Denne betalingsmetode er ikke tilgængelig for denne ordre.
+          session_closed: Denne betalingssession kan ikke længere ændres. Start en ny betalingssession.
           session_required: Denne betalingsmetode kræver en betalingssession. Brug i stedet endepunktet for betalingssessioner.

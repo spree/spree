@@ -2,14 +2,41 @@
 zh-TW:
   spree:
     api:
+      account_deactivated: 此帳號已停用。請聯絡管理員以恢復存取權限。
+      api_key_server_side_staff_only: 只有已登入的員工才能在伺服器端建立 API 金鑰。
       cannot_delete: "%{model} 無法刪除"
+      cannot_modify_seller_import: 此匯入屬於賣家。您可以在此檢視，但只有賣家才能重試或刪除。
       current_password_invalid: 目前的密碼無效或未提供
+      errors:
+        api_version_removed: API %{version} 已於 Spree 6 移除。請使用 API v3：網路商店與應用程式請使用 Store API (/api/v3/store)，後台管理請使用 Admin API (/api/v3/admin)。請參閱 https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
+        channel_inactive: 此 API 金鑰綁定的通路未啟用。
+        channel_mismatch: 要求的通路與此 API 金鑰綁定的通路不符。
+        guest_checkout_not_allowed: 您必須登入才能完成結帳。
+        invalid_buyer_ip: X-Spree-Buyer-IP 必須是單一 IPv4 或 IPv6 位址，例如 203.0.113.7。
+        invalid_position: new_position 必須是整數
+        media_in_use: 此檔案仍在使用中（%{places}）。傳入 detach=true 即可將其從所有位置移除並刪除，或先清除這些位置。
+        media_not_deleted: 無法刪除檔案。未進行任何變更。
+        media_url_import_requires_product: 從網址匯入媒體需要指定要匯入的商品。請改為上傳檔案，或將其提交至商品的媒體。
+        order_sales_context_exclusive: 訂單已確定其銷售情境，因此 order_id 無法與 %{params} 併用。
+        publishable_key_not_accepted: 這是可公開的 API 金鑰 (pk_)。Admin API 需要在 X-Spree-Api-Key 標頭中提供私密 API 金鑰 (sk_)，或在 Authorization 標頭中提供管理員的 JWT。
+        publishable_key_sent_as_bearer: 請在 X-Spree-Api-Key 標頭中傳送可公開的 API 金鑰。Authorization 標頭用於傳送顧客的 JWT。
+        request_failed: 無法完成要求。
+        secret_key_not_accepted: 這是私密 API 金鑰 (sk_)。Store API 需要在 X-Spree-Api-Key 標頭中提供可公開的 API 金鑰 (pk_)。私密金鑰僅供 Admin API 使用，絕不能離開您的伺服器。
+        secret_key_sent_as_bearer: 請在 X-Spree-Api-Key 標頭中傳送私密 API 金鑰。Authorization 標頭用於傳送管理員的 JWT。
+        store_mismatch: 要求的商店與此 API 金鑰所屬的商店不符。
+        storefront_login_required: 存取此商店需要驗證身分。
+        too_many_ids: 每次最多要求 %{count} 項商品。
+        unsupported_export_type: 不支援的匯出類型。支援的類型：%{types}
+      newsletter_unsubscribe_token_invalid: 電子報取消訂閱權杖無效或已過期。
       newsletter_verification_token_invalid: 電子報驗證權杖無效或已過期。
       password_reset_requested: 若該電子郵件有對應的帳號，重設密碼的說明已寄出。
       password_reset_token_invalid: 重設密碼權杖無效或已過期。
       record_not_found: 找不到 %{model}
+      record_not_found_raw_id: 找不到 %{model}。ID 是帶有前綴的字串（例如 prod_86Rf07xd4z），而非資料庫編號。
       unauthorized: 您無權執行該動作。
       v3:
         payments:
+          currency_changed: 自付款工作階段開啟後，此購物車的幣別已變更。請開始新的付款工作階段。
           method_unavailable: 此付款方式不適用於此訂單。
+          session_closed: 此付款工作階段已無法變更。請開始新的付款工作階段。
           session_required: 此付款方式需要付款工作階段。請改用付款工作階段端點。

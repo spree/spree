@@ -2,14 +2,41 @@
 ne:
   spree:
     api:
+      account_deactivated: यो खाता निष्क्रिय गरिएको छ। पहुँच पुनर्स्थापना गर्न प्रशासकलाई सम्पर्क गर्नुहोस्।
+      api_key_server_side_staff_only: साइन इन गरेको कर्मचारी सदस्यले मात्र सर्भर-साइडमा API कुञ्जी बनाउन सक्छ।
       cannot_delete: "%{model} मेटाउन सकिँदैन"
+      cannot_modify_seller_import: यो आयात एक विक्रेताको हो। यसलाई यहाँ हेर्न सकिन्छ, तर विक्रेताले मात्र यसलाई पुनः प्रयास गर्न वा मेटाउन सक्छ।
       current_password_invalid: हालको पासवर्ड अमान्य छ वा छुटेको छ
+      errors:
+        api_version_removed: 'API %{version} Spree 6 मा हटाइएको थियो। API v3 प्रयोग गर्नुहोस्: स्टोरफ्रन्ट र एपहरूका लागि Store API (/api/v3/store), वा ब्याक अफिसका लागि Admin API (/api/v3/admin)। हेर्नुहोस् https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: यो API कुञ्जी जोडिएको च्यानल सक्रिय छैन।
+        channel_mismatch: अनुरोध गरिएको च्यानल यो API कुञ्जी जोडिएको च्यानलसँग मेल खाँदैन।
+        guest_checkout_not_allowed: चेकआउट पूरा गर्न तपाईं साइन इन हुनुपर्छ।
+        invalid_buyer_ip: X-Spree-Buyer-IP एउटै IPv4 वा IPv6 ठेगाना हुनुपर्छ, जस्तै 203.0.113.7।
+        invalid_position: new_position पूर्णाङ्क हुनुपर्छ
+        media_in_use: यो फाइल अझै प्रयोगमा छ (%{places})। यसलाई सबै ठाउँबाट हटाएर मेटाउन detach=true पठाउनुहोस्, वा पहिले ती ठाउँहरू खाली गर्नुहोस्।
+        media_not_deleted: फाइल मेटाउन सकिएन। केही पनि परिवर्तन गरिएन।
+        media_url_import_requires_product: URL बाट मिडिया आयात गर्न यसलाई आयात गरिने उत्पादन चाहिन्छ। बरु फाइल अपलोड गर्नुहोस्, वा यसलाई कुनै उत्पादनको मिडियामा पोस्ट गर्नुहोस्।
+        order_sales_context_exclusive: अर्डरले पहिले नै आफ्नो बिक्री सन्दर्भ निर्धारण गरिसकेको छ, त्यसैले order_id लाई %{params} सँग संयोजन गर्न सकिँदैन।
+        publishable_key_not_accepted: यो प्रकाशनयोग्य API कुञ्जी (pk_) हो। Admin API ले X-Spree-Api-Key हेडरमा गोप्य API कुञ्जी (sk_), वा Authorization हेडरमा प्रशासकको JWT स्वीकार गर्छ।
+        publishable_key_sent_as_bearer: प्रकाशनयोग्य API कुञ्जी X-Spree-Api-Key हेडरमा पठाउनुहोस्। Authorization हेडरमा ग्राहकको JWT हुन्छ।
+        request_failed: अनुरोध पूरा गर्न सकिएन।
+        secret_key_not_accepted: यो गोप्य API कुञ्जी (sk_) हो। Store API ले X-Spree-Api-Key हेडरमा प्रकाशनयोग्य API कुञ्जी (pk_) स्वीकार गर्छ। गोप्य कुञ्जीहरू Admin API का लागि हुन् र तिनीहरू कहिल्यै तपाईंको सर्भरबाट बाहिर जानु हुँदैन।
+        secret_key_sent_as_bearer: गोप्य API कुञ्जी X-Spree-Api-Key हेडरमा पठाउनुहोस्। Authorization हेडरमा प्रशासकको JWT हुन्छ।
+        store_mismatch: अनुरोध गरिएको स्टोर यो API कुञ्जी सम्बन्धित स्टोरसँग मेल खाँदैन।
+        storefront_login_required: यो स्टोरमा पहुँच गर्न प्रमाणीकरण आवश्यक छ।
+        too_many_ids: एक पटकमा बढीमा %{count} उत्पादनहरू मात्र माग्नुहोस्।
+        unsupported_export_type: 'असमर्थित निर्यात प्रकार। समर्थित प्रकारहरू: %{types}'
+      newsletter_unsubscribe_token_invalid: न्यूजलेटर सदस्यता रद्द टोकन अमान्य छ वा म्याद सकिएको छ।
       newsletter_verification_token_invalid: न्यूजलेटर प्रमाणीकरण टोकन अमान्य छ वा म्याद सकिएको छ।
       password_reset_requested: यदि त्यो इमेलका लागि खाता अवस्थित छ भने, पासवर्ड रिसेट निर्देशनहरू पठाइएका छन्।
       password_reset_token_invalid: पासवर्ड रिसेट टोकन अमान्य छ वा म्याद सकिएको छ।
       record_not_found: "%{model} फेला परेन"
+      record_not_found_raw_id: "%{model} फेला परेन। ID हरू डाटाबेस नम्बर होइनन्, prod_86Rf07xd4z जस्ता उपसर्ग भएका स्ट्रिङहरू हुन्।"
       unauthorized: तपाईं त्यो कार्य गर्न अधिकृत हुनुहुन्न।
       v3:
         payments:
+          currency_changed: भुक्तानी सत्र खोलिएदेखि यो कार्टको मुद्रा परिवर्तन भएको छ। नयाँ भुक्तानी सत्र सुरु गर्नुहोस्।
           method_unavailable: यो भुक्तानी विधि यो अर्डरका लागि उपलब्ध छैन।
+          session_closed: यो भुक्तानी सत्र अब परिवर्तन गर्न सकिँदैन। नयाँ भुक्तानी सत्र सुरु गर्नुहोस्।
           session_required: यो भुक्तानी विधिलाई भुक्तानी सत्र आवश्यक छ। बरु भुक्तानी सत्र एन्डपोइन्ट प्रयोग गर्नुहोस्।

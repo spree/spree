@@ -2,14 +2,41 @@
 tr:
   spree:
     api:
+      account_deactivated: Bu hesap devre dışı bırakıldı. Erişimi geri yüklemek için bir yöneticiyle iletişime geçin.
+      api_key_server_side_staff_only: Sunucu tarafında API anahtarı yalnızca oturum açmış bir personel tarafından oluşturulabilir.
       cannot_delete: "%{model} silinemez"
+      cannot_modify_seller_import: Bu içe aktarma bir satıcıya ait. Burada görüntülenebilir ancak yalnızca satıcı yeniden deneyebilir veya silebilir.
       current_password_invalid: Mevcut parola geçersiz veya eksik
+      errors:
+        api_version_removed: 'API %{version}, Spree 6''da kaldırıldı. API v3''ü kullanın: mağaza önyüzleri ve uygulamalar için Store API (/api/v3/store), yönetim paneli için Admin API (/api/v3/admin). Bkz. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Bu API anahtarının bağlı olduğu kanal aktif değil.
+        channel_mismatch: İstenen kanal, bu API anahtarının bağlı olduğu kanalla eşleşmiyor.
+        guest_checkout_not_allowed: Ödemeyi tamamlamak için oturum açmanız gerekir.
+        invalid_buyer_ip: X-Spree-Buyer-IP, 203.0.113.7 gibi tek bir IPv4 veya IPv6 adresi olmalıdır.
+        invalid_position: new_position bir tam sayı olmalıdır
+        media_in_use: Bu dosya hâlâ kullanılıyor (%{places}). Her yerden ayırıp silmek için detach=true gönderin veya önce bu yerleri temizleyin.
+        media_not_deleted: Dosya silinemedi. Hiçbir şey değiştirilmedi.
+        media_url_import_requires_product: Bir URL'den medya içe aktarmak için içe aktarılacak bir ürün gerekir. Bunun yerine dosyayı yükleyin veya bir ürünün medyasına gönderin.
+        order_sales_context_exclusive: Bir sipariş satış bağlamını zaten belirler, bu nedenle order_id, %{params} ile birlikte kullanılamaz.
+        publishable_key_not_accepted: Bu bir yayınlanabilir API anahtarıdır (pk_). Admin API, X-Spree-Api-Key başlığında gizli bir API anahtarı (sk_) veya Authorization başlığında bir yöneticinin JWT'sini kabul eder.
+        publishable_key_sent_as_bearer: Yayınlanabilir API anahtarını X-Spree-Api-Key başlığında gönderin. Authorization başlığı müşterinin JWT'sini taşır.
+        request_failed: İstek tamamlanamadı.
+        secret_key_not_accepted: Bu bir gizli API anahtarıdır (sk_). Store API, X-Spree-Api-Key başlığında yayınlanabilir bir API anahtarı (pk_) kabul eder. Gizli anahtarlar Admin API içindir ve sunucunuzdan asla çıkmamalıdır.
+        secret_key_sent_as_bearer: Gizli API anahtarını X-Spree-Api-Key başlığında gönderin. Authorization başlığı yöneticinin JWT'sini taşır.
+        store_mismatch: İstenen mağaza, bu API anahtarının ait olduğu mağazayla eşleşmiyor.
+        storefront_login_required: Bu mağazaya erişmek için kimlik doğrulama gerekiyor.
+        too_many_ids: Tek seferde en fazla %{count} ürün isteyin.
+        unsupported_export_type: 'Desteklenmeyen dışa aktarma türü. Desteklenen türler: %{types}'
+      newsletter_unsubscribe_token_invalid: Bülten abonelikten çıkma belirteci geçersiz veya süresi dolmuş.
       newsletter_verification_token_invalid: Bülten doğrulama belirteci geçersiz veya süresi dolmuş.
       password_reset_requested: Bu e-posta için bir hesap varsa, parola sıfırlama talimatları gönderildi.
       password_reset_token_invalid: Parola sıfırlama belirteci geçersiz veya süresi dolmuş.
       record_not_found: "%{model} bulunamadı"
+      record_not_found_raw_id: "%{model} bulunamadı. Kimlikler, veritabanı numaraları değil, prod_86Rf07xd4z gibi ön ekli dizelerdir."
       unauthorized: Bu işlemi gerçekleştirme yetkiniz yok.
       v3:
         payments:
+          currency_changed: Ödeme oturumu açıldıktan sonra bu sepetin para birimi değişti. Yeni bir ödeme oturumu başlatın.
           method_unavailable: Bu ödeme yöntemi bu sipariş için kullanılamaz.
+          session_closed: Bu ödeme oturumu artık değiştirilemez. Yeni bir ödeme oturumu başlatın.
           session_required: Bu ödeme yöntemi bir ödeme oturumu gerektirir. Bunun yerine ödeme oturumları uç noktasını kullanın.

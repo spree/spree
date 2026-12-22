@@ -2,14 +2,41 @@
 ko:
   spree:
     api:
+      account_deactivated: 이 계정은 비활성화되었습니다. 액세스를 복원하려면 관리자에게 문의하세요.
+      api_key_server_side_staff_only: 로그인한 스태프 구성원만 서버 측에서 API 키를 생성할 수 있습니다.
       cannot_delete: "%{model}을(를) 삭제할 수 없습니다"
+      cannot_modify_seller_import: 이 가져오기는 판매자에게 속해 있습니다. 여기에서 조회할 수는 있지만, 다시 시도하거나 삭제할 수 있는 것은 판매자뿐입니다.
       current_password_invalid: 현재 비밀번호가 올바르지 않거나 입력되지 않았습니다
+      errors:
+        api_version_removed: 'API %{version}은(는) Spree 6에서 제거되었습니다. API v3를 사용하세요: 스토어프런트와 앱에는 Store API(/api/v3/store)를, 백오피스에는 Admin API(/api/v3/admin)를 사용합니다. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2 를 참조하세요.'
+        channel_inactive: 이 API 키에 연결된 채널이 활성 상태가 아닙니다.
+        channel_mismatch: 요청한 채널이 이 API 키에 연결된 채널과 일치하지 않습니다.
+        guest_checkout_not_allowed: 결제를 완료하려면 로그인해야 합니다.
+        invalid_buyer_ip: X-Spree-Buyer-IP는 203.0.113.7과 같은 단일 IPv4 또는 IPv6 주소여야 합니다.
+        invalid_position: new_position은 정수여야 합니다
+        media_in_use: 이 파일은 아직 사용 중입니다(%{places}). 모든 곳에서 제거하고 삭제하려면 detach=true를 전달하거나, 먼저 해당 위치에서 제거하세요.
+        media_not_deleted: 파일을 삭제할 수 없습니다. 변경된 내용은 없습니다.
+        media_url_import_requires_product: URL에서 미디어를 가져오려면 가져올 대상 상품이 필요합니다. 대신 파일을 업로드하거나 상품의 미디어에 게시하세요.
+        order_sales_context_exclusive: 주문에는 이미 판매 컨텍스트가 고정되어 있으므로 order_id를 %{params}와(과) 함께 사용할 수 없습니다.
+        publishable_key_not_accepted: 이것은 공개 API 키(pk_)입니다. Admin API는 X-Spree-Api-Key 헤더의 비밀 API 키(sk_) 또는 Authorization 헤더의 관리자 JWT를 받습니다.
+        publishable_key_sent_as_bearer: 공개 API 키는 X-Spree-Api-Key 헤더로 보내세요. Authorization 헤더에는 고객의 JWT가 들어갑니다.
+        request_failed: 요청을 완료할 수 없습니다.
+        secret_key_not_accepted: 이것은 비밀 API 키(sk_)입니다. Store API는 X-Spree-Api-Key 헤더의 공개 API 키(pk_)를 받습니다. 비밀 키는 Admin API용이며 절대로 서버 밖으로 유출되어서는 안 됩니다.
+        secret_key_sent_as_bearer: 비밀 API 키는 X-Spree-Api-Key 헤더로 보내세요. Authorization 헤더에는 관리자의 JWT가 들어갑니다.
+        store_mismatch: 요청한 스토어가 이 API 키가 속한 스토어와 일치하지 않습니다.
+        storefront_login_required: 이 스토어에 액세스하려면 인증이 필요합니다.
+        too_many_ids: 한 번에 최대 %{count}개의 상품만 요청하세요.
+        unsupported_export_type: '지원되지 않는 내보내기 유형입니다. 지원되는 유형: %{types}'
+      newsletter_unsubscribe_token_invalid: 뉴스레터 구독 취소 토큰이 유효하지 않거나 만료되었습니다.
       newsletter_verification_token_invalid: 뉴스레터 확인 토큰이 유효하지 않거나 만료되었습니다.
       password_reset_requested: 해당 이메일로 등록된 계정이 있는 경우, 비밀번호 재설정 안내가 발송되었습니다.
       password_reset_token_invalid: 비밀번호 재설정 토큰이 유효하지 않거나 만료되었습니다.
       record_not_found: "%{model}을(를) 찾을 수 없습니다"
+      record_not_found_raw_id: "%{model}을(를) 찾을 수 없습니다. ID는 데이터베이스 번호가 아니라 prod_86Rf07xd4z와 같은 접두사가 붙은 문자열입니다."
       unauthorized: 해당 작업을 수행할 권한이 없습니다.
       v3:
         payments:
+          currency_changed: 결제 세션이 열린 이후 이 장바구니의 통화가 변경되었습니다. 새 결제 세션을 시작하세요.
           method_unavailable: 이 결제 수단은 이 주문에 사용할 수 없습니다.
+          session_closed: 이 결제 세션은 더 이상 변경할 수 없습니다. 새 결제 세션을 시작하세요.
           session_required: 이 결제 수단에는 결제 세션이 필요합니다. 대신 결제 세션 엔드포인트를 사용하세요.

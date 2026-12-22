@@ -2,14 +2,41 @@
 bg:
   spree:
     api:
+      account_deactivated: Този акаунт е деактивиран. Свържете се с администратор, за да възстановите достъпа.
+      api_key_server_side_staff_only: Само влязъл в системата служител може да създаде API ключ от страна на сървъра.
       cannot_delete: "%{model} не може да бъде изтрит"
+      cannot_modify_seller_import: Този импорт принадлежи на търговец. Може да бъде прегледан тук, но само търговецът може да го повтори или изтрие.
       current_password_invalid: Текущата парола е невалидна или липсва
+      errors:
+        api_version_removed: 'API %{version} е премахнат в Spree 6. Използвайте API v3: Store API (/api/v3/store) за онлайн магазини и приложения или Admin API (/api/v3/admin) за администрацията. Вижте https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Каналът, към който е обвързан този API ключ, не е активен.
+        channel_mismatch: Заявеният канал не съответства на канала, към който е обвързан този API ключ.
+        guest_checkout_not_allowed: Трябва да влезете в профила си, за да завършите поръчката.
+        invalid_buyer_ip: X-Spree-Buyer-IP трябва да бъде един IPv4 или IPv6 адрес, например 203.0.113.7.
+        invalid_position: new_position трябва да бъде цяло число
+        media_in_use: Този файл все още се използва (%{places}). Подайте detach=true, за да го премахнете навсякъде и да го изтриете, или първо го премахнете от тези места.
+        media_not_deleted: Файлът не можа да бъде изтрит. Нищо не беше променено.
+        media_url_import_requires_product: За импортиране на медия от URL е необходим продукт, в който да бъде импортирана. Вместо това качете файла или го изпратете към медиите на продукт.
+        order_sales_context_exclusive: Поръчката вече определя своя контекст на продажба, затова order_id не може да се комбинира с %{params}.
+        publishable_key_not_accepted: Това е публичен API ключ (pk_). Admin API приема таен API ключ (sk_) в хедъра X-Spree-Api-Key или JWT на администратор в хедъра Authorization.
+        publishable_key_sent_as_bearer: Изпратете публичния API ключ в хедъра X-Spree-Api-Key. Хедърът Authorization съдържа JWT на клиент.
+        request_failed: Заявката не можа да бъде изпълнена.
+        secret_key_not_accepted: Това е таен API ключ (sk_). Store API приема публичен API ключ (pk_) в хедъра X-Spree-Api-Key. Тайните ключове са за Admin API и никога не трябва да напускат вашия сървър.
+        secret_key_sent_as_bearer: Изпратете тайния API ключ в хедъра X-Spree-Api-Key. Хедърът Authorization съдържа JWT на администратор.
+        store_mismatch: Заявеният магазин не съответства на магазина, към който принадлежи този API ключ.
+        storefront_login_required: За достъп до този магазин е необходимо удостоверяване.
+        too_many_ids: Заявявайте най-много %{count} продукта наведнъж.
+        unsupported_export_type: 'Неподдържан тип експорт. Поддържани типове: %{types}'
+      newsletter_unsubscribe_token_invalid: Токенът за отписване от бюлетина е невалиден или е изтекъл.
       newsletter_verification_token_invalid: Токенът за потвърждение на бюлетина е невалиден или е изтекъл.
       password_reset_requested: Ако съществува акаунт за този имейл, бяха изпратени инструкции за нулиране на паролата.
       password_reset_token_invalid: Токенът за нулиране на паролата е невалиден или е изтекъл.
       record_not_found: "%{model} не е намерен"
+      record_not_found_raw_id: "%{model} не е намерен. ID-тата са низове с префикс, като prod_86Rf07xd4z, а не номера от базата данни."
       unauthorized: Нямате право да извършвате това действие.
       v3:
         payments:
+          currency_changed: Валутата на тази количка се е променила, откакто е отворена платежната сесия. Започнете нова платежна сесия.
           method_unavailable: Този начин на плащане не е наличен за тази поръчка.
+          session_closed: Тази платежна сесия вече не може да бъде променяна. Започнете нова платежна сесия.
           session_required: Този начин на плащане изисква платежна сесия. Вместо това използвайте крайната точка за платежни сесии.

@@ -2,14 +2,41 @@
 fi:
   spree:
     api:
+      account_deactivated: Tämä tili on poistettu käytöstä. Ota yhteyttä ylläpitäjään käyttöoikeuden palauttamiseksi.
+      api_key_server_side_staff_only: Vain kirjautunut henkilökunnan jäsen voi luoda API-avaimen palvelinpuolella.
       cannot_delete: "%{model} ei voi poistaa"
+      cannot_modify_seller_import: Tämä tuonti kuuluu myyjälle. Sitä voi tarkastella täällä, mutta vain myyjä voi yrittää sitä uudelleen tai poistaa sen.
       current_password_invalid: Nykyinen salasana on virheellinen tai puuttuu
+      errors:
+        api_version_removed: 'API %{version} poistettiin Spree 6:ssa. Käytä API v3:a: Store API (/api/v3/store) verkkokaupoille ja sovelluksille tai Admin API (/api/v3/admin) hallintaan. Katso https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanava, johon tämä API-avain on sidottu, ei ole aktiivinen.
+        channel_mismatch: Pyydetty kanava ei vastaa kanavaa, johon tämä API-avain on sidottu.
+        guest_checkout_not_allowed: Sinun on kirjauduttava sisään kassalle siirtymiseksi.
+        invalid_buyer_ip: X-Spree-Buyer-IP:n on oltava yksittäinen IPv4- tai IPv6-osoite, kuten 203.0.113.7.
+        invalid_position: new_position on oltava kokonaisluku
+        media_in_use: Tämä tiedosto on yhä käytössä (%{places}). Anna detach=true poistaaksesi sen kaikkialta ja poistaaksesi tiedoston, tai tyhjennä nämä kohteet ensin.
+        media_not_deleted: Tiedostoa ei voitu poistaa. Mitään ei muutettu.
+        media_url_import_requires_product: Median tuonti URL-osoitteesta vaatii tuotteen, johon se tuodaan. Lataa tiedosto sen sijaan tai lähetä se tuotteen mediaan.
+        order_sales_context_exclusive: Tilaus määrää jo myyntikontekstinsa, joten order_id:tä ei voi yhdistää parametreihin %{params}.
+        publishable_key_not_accepted: Tämä on julkinen API-avain (pk_). Admin API hyväksyy salaisen API-avaimen (sk_) X-Spree-Api-Key-otsakkeessa tai ylläpitäjän JWT:n Authorization-otsakkeessa.
+        publishable_key_sent_as_bearer: Lähetä julkinen API-avain X-Spree-Api-Key-otsakkeessa. Authorization-otsake sisältää asiakkaan JWT:n.
+        request_failed: Pyyntöä ei voitu suorittaa.
+        secret_key_not_accepted: Tämä on salainen API-avain (sk_). Store API hyväksyy julkisen API-avaimen (pk_) X-Spree-Api-Key-otsakkeessa. Salaiset avaimet on tarkoitettu Admin API:lle, eikä niitä saa koskaan päästää palvelimesi ulkopuolelle.
+        secret_key_sent_as_bearer: Lähetä salainen API-avain X-Spree-Api-Key-otsakkeessa. Authorization-otsake sisältää ylläpitäjän JWT:n.
+        store_mismatch: Pyydetty kauppa ei vastaa kauppaa, johon tämä API-avain kuuluu.
+        storefront_login_required: Tähän kauppaan pääsy edellyttää tunnistautumista.
+        too_many_ids: Pyydä enintään %{count} tuotetta kerralla.
+        unsupported_export_type: 'Vientityyppiä ei tueta. Tuetut tyypit: %{types}'
+      newsletter_unsubscribe_token_invalid: Uutiskirjeen tilauksen peruutustunnus on virheellinen tai vanhentunut.
       newsletter_verification_token_invalid: Uutiskirjeen vahvistustunnus on virheellinen tai vanhentunut.
       password_reset_requested: Jos kyseiselle sähköpostille on tili, salasanan nollausohjeet on lähetetty.
       password_reset_token_invalid: Salasanan nollaustunnus on virheellinen tai vanhentunut.
       record_not_found: "%{model} ei löytynyt"
+      record_not_found_raw_id: "%{model} ei löytynyt. Tunnisteet ovat etuliitteellisiä merkkijonoja, kuten prod_86Rf07xd4z, eivät tietokannan numeroita."
       unauthorized: Sinulla ei ole oikeutta suorittaa tätä toimintoa.
       v3:
         payments:
+          currency_changed: Tämän ostoskorin valuutta on muuttunut maksuistunnon avaamisen jälkeen. Aloita uusi maksuistunto.
           method_unavailable: Tämä maksutapa ei ole saatavilla tälle tilaukselle.
+          session_closed: Tätä maksuistuntoa ei voi enää muuttaa. Aloita uusi maksuistunto.
           session_required: Tämä maksutapa vaatii maksuistunnon. Käytä sen sijaan maksuistuntojen päätepistettä.

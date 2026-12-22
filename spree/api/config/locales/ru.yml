@@ -2,14 +2,41 @@
 ru:
   spree:
     api:
+      account_deactivated: Эта учётная запись деактивирована. Обратитесь к администратору, чтобы восстановить доступ.
+      api_key_server_side_staff_only: Создать API-ключ на стороне сервера может только сотрудник, выполнивший вход.
       cannot_delete: "%{model} нельзя удалить"
+      cannot_modify_seller_import: Этот импорт принадлежит продавцу. Его можно просмотреть здесь, но повторить или удалить его может только продавец.
       current_password_invalid: Текущий пароль неверен или отсутствует
+      errors:
+        api_version_removed: 'API %{version} был удалён в Spree 6. Используйте API v3: Store API (/api/v3/store) для витрин и приложений или Admin API (/api/v3/admin) для административной панели. См. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Канал, к которому привязан этот API-ключ, неактивен.
+        channel_mismatch: Запрошенный канал не совпадает с каналом, к которому привязан этот API-ключ.
+        guest_checkout_not_allowed: Чтобы оформить заказ, необходимо войти в систему.
+        invalid_buyer_ip: X-Spree-Buyer-IP должен содержать один адрес IPv4 или IPv6, например 203.0.113.7.
+        invalid_position: new_position должен быть целым числом
+        media_in_use: Этот файл всё ещё используется (%{places}). Передайте detach=true, чтобы открепить его везде и удалить, или сначала очистите эти места.
+        media_not_deleted: Не удалось удалить файл. Ничего не изменено.
+        media_url_import_requires_product: Для импорта медиафайла по URL нужен товар, в который он будет импортирован. Загрузите файл напрямую или отправьте его в медиафайлы товара.
+        order_sales_context_exclusive: Заказ уже определяет свой контекст продаж, поэтому order_id нельзя сочетать с %{params}.
+        publishable_key_not_accepted: Это публичный API-ключ (pk_). Admin API принимает секретный API-ключ (sk_) в заголовке X-Spree-Api-Key или JWT администратора в заголовке Authorization.
+        publishable_key_sent_as_bearer: Передавайте публичный API-ключ в заголовке X-Spree-Api-Key. Заголовок Authorization предназначен для JWT покупателя.
+        request_failed: Не удалось выполнить запрос.
+        secret_key_not_accepted: Это секретный API-ключ (sk_). Store API принимает публичный API-ключ (pk_) в заголовке X-Spree-Api-Key. Секретные ключи предназначены для Admin API и никогда не должны покидать ваш сервер.
+        secret_key_sent_as_bearer: Передавайте секретный API-ключ в заголовке X-Spree-Api-Key. Заголовок Authorization предназначен для JWT администратора.
+        store_mismatch: Запрошенный магазин не совпадает с магазином, которому принадлежит этот API-ключ.
+        storefront_login_required: Для доступа к этому магазину требуется аутентификация.
+        too_many_ids: Запрашивайте не более %{count} товаров за раз.
+        unsupported_export_type: 'Неподдерживаемый тип экспорта. Поддерживаемые типы: %{types}'
+      newsletter_unsubscribe_token_invalid: Токен отписки от рассылки недействителен или истёк.
       newsletter_verification_token_invalid: Токен подтверждения рассылки недействителен или истёк.
       password_reset_requested: Если для этого email существует аккаунт, инструкции по сбросу пароля были отправлены.
       password_reset_token_invalid: Токен сброса пароля недействителен или истёк.
       record_not_found: "%{model} не найден"
+      record_not_found_raw_id: "%{model} не найден. Идентификаторы — это строки с префиксом, например prod_86Rf07xd4z, а не числовые ID из базы данных."
       unauthorized: У вас нет прав на выполнение этого действия.
       v3:
         payments:
+          currency_changed: Валюта этой корзины изменилась после открытия платёжной сессии. Начните новую платёжную сессию.
           method_unavailable: Этот способ оплаты недоступен для данного заказа.
+          session_closed: Эту платёжную сессию больше нельзя изменить. Начните новую платёжную сессию.
           session_required: Этот способ оплаты требует платёжной сессии. Используйте конечную точку платёжных сессий вместо этого.

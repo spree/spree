@@ -2,14 +2,41 @@
 lt:
   spree:
     api:
+      account_deactivated: Ši paskyra buvo išjungta. Norėdami atkurti prieigą, susisiekite su administratoriumi.
+      api_key_server_side_staff_only: Tik prisijungęs darbuotojas gali sukurti API raktą serverio pusėje.
       cannot_delete: "%{model} negalima ištrinti"
+      cannot_modify_seller_import: Šis importas priklauso pardavėjui. Jį galima peržiūrėti čia, tačiau pakartoti ar ištrinti jį gali tik pardavėjas.
       current_password_invalid: Dabartinis slaptažodis neteisingas arba nenurodytas
+      errors:
+        api_version_removed: 'API %{version} buvo pašalinta Spree 6 versijoje. Naudokite API v3: Store API (/api/v3/store) parduotuvių sąsajoms ir programoms arba Admin API (/api/v3/admin) administravimui. Žr. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanalas, su kuriuo susietas šis API raktas, yra neaktyvus.
+        channel_mismatch: Užklaustas kanalas nesutampa su kanalu, su kuriuo susietas šis API raktas.
+        guest_checkout_not_allowed: Norėdami užbaigti apmokėjimą, turite prisijungti.
+        invalid_buyer_ip: X-Spree-Buyer-IP turi būti vienas IPv4 arba IPv6 adresas, pavyzdžiui, 203.0.113.7.
+        invalid_position: new_position turi būti sveikasis skaičius
+        media_in_use: Šis failas vis dar naudojamas (%{places}). Perduokite detach=true, kad jis būtų pašalintas visur ir ištrintas, arba pirmiausia išvalykite tas vietas.
+        media_not_deleted: Failo ištrinti nepavyko. Niekas nebuvo pakeista.
+        media_url_import_requires_product: Norint importuoti mediją iš URL, reikia produkto, į kurį ji būtų importuota. Vietoj to įkelkite failą arba paskelbkite jį produkto medijoje.
+        order_sales_context_exclusive: Užsakymas jau nustato savo pardavimo kontekstą, todėl order_id negalima derinti su %{params}.
+        publishable_key_not_accepted: Tai viešasis API raktas (pk_). Admin API priima slaptąjį API raktą (sk_) X-Spree-Api-Key antraštėje arba administratoriaus JWT Authorization antraštėje.
+        publishable_key_sent_as_bearer: Siųskite viešąjį API raktą X-Spree-Api-Key antraštėje. Authorization antraštėje perduodamas kliento JWT.
+        request_failed: Užklausos įvykdyti nepavyko.
+        secret_key_not_accepted: Tai slaptasis API raktas (sk_). Store API priima viešąjį API raktą (pk_) X-Spree-Api-Key antraštėje. Slaptieji raktai skirti Admin API ir niekada neturi palikti jūsų serverio.
+        secret_key_sent_as_bearer: Siųskite slaptąjį API raktą X-Spree-Api-Key antraštėje. Authorization antraštėje perduodamas administratoriaus JWT.
+        store_mismatch: Užklausta parduotuvė nesutampa su parduotuve, kuriai priklauso šis API raktas.
+        storefront_login_required: Norint pasiekti šią parduotuvę, reikia autentifikuotis.
+        too_many_ids: Vienu metu užklauskite ne daugiau kaip %{count} produktų.
+        unsupported_export_type: 'Nepalaikomas eksporto tipas. Palaikomi tipai: %{types}'
+      newsletter_unsubscribe_token_invalid: Naujienlaiškio prenumeratos atsisakymo prieigos raktas neteisingas arba nustojo galioti.
       newsletter_verification_token_invalid: Naujienlaiškio patvirtinimo prieigos raktas neteisingas arba nustojo galioti.
       password_reset_requested: Jei tokiu el. paštu yra paskyra, slaptažodžio atstatymo instrukcijos buvo išsiųstos.
       password_reset_token_invalid: Slaptažodžio atstatymo prieigos raktas neteisingas arba nustojo galioti.
       record_not_found: "%{model} nerasta"
+      record_not_found_raw_id: "%{model} nerasta. ID yra eilutės su priešdėliu, pavyzdžiui, prod_86Rf07xd4z, o ne duomenų bazės numeriai."
       unauthorized: Neturite teisės atlikti šio veiksmo.
       v3:
         payments:
+          currency_changed: Šio krepšelio valiuta pasikeitė po to, kai buvo atidaryta mokėjimo sesija. Pradėkite naują mokėjimo sesiją.
           method_unavailable: Šis mokėjimo būdas nepasiekiamas šiam užsakymui.
+          session_closed: Šios mokėjimo sesijos nebegalima keisti. Pradėkite naują mokėjimo sesiją.
           session_required: Šiam mokėjimo būdui reikalinga mokėjimo sesija. Naudokite mokėjimo sesijų galinį tašką.

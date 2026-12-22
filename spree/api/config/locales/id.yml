@@ -2,14 +2,41 @@
 id:
   spree:
     api:
+      account_deactivated: Akun ini telah dinonaktifkan. Hubungi administrator untuk memulihkan akses.
+      api_key_server_side_staff_only: Hanya anggota staf yang sudah masuk yang dapat membuat API key di sisi server.
       cannot_delete: "%{model} tidak dapat dihapus"
+      cannot_modify_seller_import: Impor ini milik penjual. Impor ini dapat dilihat di sini, tetapi hanya penjual yang dapat mencoba ulang atau menghapusnya.
       current_password_invalid: Kata sandi saat ini tidak valid atau tidak ada
+      errors:
+        api_version_removed: 'API %{version} telah dihapus di Spree 6. Gunakan API v3: Store API (/api/v3/store) untuk storefront dan aplikasi, atau Admin API (/api/v3/admin) untuk back office. Lihat https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Channel yang terikat dengan API key ini tidak aktif.
+        channel_mismatch: Channel yang diminta tidak sesuai dengan channel yang terikat dengan API key ini.
+        guest_checkout_not_allowed: Anda harus masuk untuk menyelesaikan checkout.
+        invalid_buyer_ip: X-Spree-Buyer-IP harus berupa satu alamat IPv4 atau IPv6, misalnya 203.0.113.7.
+        invalid_position: new_position harus berupa bilangan bulat
+        media_in_use: File ini masih digunakan (%{places}). Kirim detach=true untuk melepasnya dari semua tempat dan menghapusnya, atau kosongkan tempat-tempat tersebut terlebih dahulu.
+        media_not_deleted: File tidak dapat dihapus. Tidak ada yang diubah.
+        media_url_import_requires_product: Mengimpor media dari URL memerlukan produk sebagai tujuan impor. Unggah file sebagai gantinya, atau kirimkan ke media produk.
+        order_sales_context_exclusive: Pesanan sudah menetapkan konteks penjualannya, sehingga order_id tidak dapat digabungkan dengan %{params}.
+        publishable_key_not_accepted: Ini adalah API key publik (pk_). Admin API menerima API key rahasia (sk_) di header X-Spree-Api-Key, atau JWT admin di header Authorization.
+        publishable_key_sent_as_bearer: Kirim API key publik di header X-Spree-Api-Key. Header Authorization berisi JWT pelanggan.
+        request_failed: Permintaan tidak dapat diselesaikan.
+        secret_key_not_accepted: Ini adalah API key rahasia (sk_). Store API menerima API key publik (pk_) di header X-Spree-Api-Key. API key rahasia ditujukan untuk Admin API dan tidak boleh keluar dari server Anda.
+        secret_key_sent_as_bearer: Kirim API key rahasia di header X-Spree-Api-Key. Header Authorization berisi JWT admin.
+        store_mismatch: Toko yang diminta tidak sesuai dengan toko pemilik API key ini.
+        storefront_login_required: Autentikasi diperlukan untuk mengakses toko ini.
+        too_many_ids: Minta paling banyak %{count} produk sekaligus.
+        unsupported_export_type: 'Jenis ekspor tidak didukung. Jenis yang didukung: %{types}'
+      newsletter_unsubscribe_token_invalid: Token berhenti berlangganan buletin tidak valid atau telah kedaluwarsa.
       newsletter_verification_token_invalid: Token verifikasi buletin tidak valid atau telah kedaluwarsa.
       password_reset_requested: Jika ada akun untuk email tersebut, instruksi pengaturan ulang kata sandi telah dikirim.
       password_reset_token_invalid: Token pengaturan ulang kata sandi tidak valid atau telah kedaluwarsa.
       record_not_found: "%{model} tidak ditemukan"
+      record_not_found_raw_id: "%{model} tidak ditemukan. ID berupa string berawalan seperti prod_86Rf07xd4z, bukan angka database."
       unauthorized: Anda tidak berwenang untuk melakukan tindakan tersebut.
       v3:
         payments:
+          currency_changed: Mata uang keranjang ini telah berubah sejak sesi pembayaran dibuka. Mulai sesi pembayaran baru.
           method_unavailable: Metode pembayaran ini tidak tersedia untuk pesanan ini.
+          session_closed: Sesi pembayaran ini tidak dapat diubah lagi. Mulai sesi pembayaran baru.
           session_required: Metode pembayaran ini memerlukan sesi pembayaran. Gunakan endpoint sesi pembayaran sebagai gantinya.

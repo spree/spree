@@ -2,14 +2,41 @@
 pt:
   spree:
     api:
+      account_deactivated: Esta conta foi desativada. Contacte um administrador para restaurar o acesso.
+      api_key_server_side_staff_only: Apenas um membro da equipa com sessão iniciada pode criar uma chave de API no lado do servidor.
       cannot_delete: Não é possível eliminar %{model}
+      cannot_modify_seller_import: Esta importação pertence a um vendedor. Pode ser consultada aqui, mas apenas o vendedor a pode repetir ou eliminar.
       current_password_invalid: A palavra-passe atual é inválida ou está em falta
+      errors:
+        api_version_removed: 'A API %{version} foi removida no Spree 6. Utilize a API v3: a Store API (/api/v3/store) para lojas online e aplicações, ou a Admin API (/api/v3/admin) para o back office. Consulte https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: O canal ao qual esta chave de API está associada não está ativo.
+        channel_mismatch: O canal pedido não corresponde ao canal ao qual esta chave de API está associada.
+        guest_checkout_not_allowed: Tem de iniciar sessão para concluir a compra.
+        invalid_buyer_ip: X-Spree-Buyer-IP tem de ser um único endereço IPv4 ou IPv6, como 203.0.113.7.
+        invalid_position: new_position tem de ser um número inteiro
+        media_in_use: Este ficheiro ainda está a ser utilizado (%{places}). Envie detach=true para o remover de todo o lado e eliminá-lo, ou limpe primeiro esses locais.
+        media_not_deleted: Não foi possível eliminar o ficheiro. Nada foi alterado.
+        media_url_import_requires_product: Importar multimédia a partir de um URL requer um produto para onde a importar. Em alternativa, carregue o ficheiro ou publique-o na multimédia de um produto.
+        order_sales_context_exclusive: Uma encomenda já define o seu contexto de vendas, pelo que order_id não pode ser combinado com %{params}.
+        publishable_key_not_accepted: Esta é uma chave de API publicável (pk_). A Admin API aceita uma chave de API secreta (sk_) no cabeçalho X-Spree-Api-Key, ou o JWT de um administrador no cabeçalho Authorization.
+        publishable_key_sent_as_bearer: Envie a chave de API publicável no cabeçalho X-Spree-Api-Key. O cabeçalho Authorization contém o JWT de um cliente.
+        request_failed: Não foi possível concluir o pedido.
+        secret_key_not_accepted: Esta é uma chave de API secreta (sk_). A Store API aceita uma chave de API publicável (pk_) no cabeçalho X-Spree-Api-Key. As chaves secretas destinam-se à Admin API e nunca devem sair do seu servidor.
+        secret_key_sent_as_bearer: Envie a chave de API secreta no cabeçalho X-Spree-Api-Key. O cabeçalho Authorization contém o JWT de um administrador.
+        store_mismatch: A loja pedida não corresponde à loja à qual esta chave de API pertence.
+        storefront_login_required: É necessária autenticação para aceder a esta loja.
+        too_many_ids: Peça no máximo %{count} produtos de cada vez.
+        unsupported_export_type: 'Tipo de exportação não suportado. Tipos suportados: %{types}'
+      newsletter_unsubscribe_token_invalid: O token de cancelamento da subscrição da newsletter é inválido ou expirou.
       newsletter_verification_token_invalid: O token de verificação da newsletter é inválido ou expirou.
       password_reset_requested: Se existir uma conta para esse e-mail, foram enviadas instruções para repor a palavra-passe.
       password_reset_token_invalid: O token de reposição de palavra-passe é inválido ou expirou.
       record_not_found: "%{model} não encontrado"
+      record_not_found_raw_id: "%{model} não encontrado. Os IDs são cadeias de caracteres com prefixo, como prod_86Rf07xd4z, e não números da base de dados."
       unauthorized: Não tem autorização para executar essa ação.
       v3:
         payments:
+          currency_changed: A moeda deste carrinho mudou desde que a sessão de pagamento foi aberta. Inicie uma nova sessão de pagamento.
           method_unavailable: Este método de pagamento não está disponível para esta encomenda.
+          session_closed: Esta sessão de pagamento já não pode ser alterada. Inicie uma nova sessão de pagamento.
           session_required: Este método de pagamento requer uma sessão de pagamento. Utilize antes o endpoint de sessões de pagamento.
