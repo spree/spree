@@ -1063,7 +1063,7 @@
           "collections_removed": "Productos quitados de las colecciones",
           "delete_confirm": {
             "message": "Los productos seleccionados se eliminarán. Esta acción no se puede deshacer.",
-            "title": "¿Eliminar {{n}} productos?"
+            "title": "¿Eliminar {n} productos?"
           },
           "delete_failed": "No se pudieron eliminar los productos",
           "deleted": "{n} productos eliminados",
@@ -1075,15 +1075,15 @@
           "status_sheet_description": "Elegí el estado que se aplicará a los productos seleccionados.",
           "status_sheet_title": "Definir estado de productos",
           "status_update_failed": "No se pudo actualizar el estado de los productos",
-          "status_updated": "Estado actualizado en {{n}} productos",
+          "status_updated": "Estado actualizado en {n} productos",
           "tags_add_description": "Elegí o creá etiquetas para agregar a estos productos.",
           "tags_add_failed": "No se pudieron agregar las etiquetas",
           "tags_add_title": "Agregar etiquetas",
-          "tags_added": "Etiquetas agregadas a {{n}} productos",
+          "tags_added": "Etiquetas agregadas a {n} productos",
           "tags_remove_description": "Elegí las etiquetas que querés quitar de estos productos.",
           "tags_remove_failed": "No se pudieron quitar las etiquetas",
           "tags_remove_title": "Quitar etiquetas",
-          "tags_removed": "Etiquetas quitadas de {{n}} productos"
+          "tags_removed": "Etiquetas quitadas de {n} productos"
         },
         "clone_failed": "No se pudo duplicar el producto",
         "clone_succeeded": "Producto duplicado",
