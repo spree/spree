@@ -23,7 +23,7 @@ export function useCheckAgentAddress() {
   return useResourceMutation<unknown>({
     mutationFn: async () => {
       await adminClient.agenticShopping.get({ refresh: true })
-      await queryClient.invalidateQueries({ queryKey })
+      await queryClient.invalidateQueries({ queryKey }, { throwOnError: true })
     },
     successMessage: false,
   })

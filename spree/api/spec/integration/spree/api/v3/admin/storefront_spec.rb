@@ -258,6 +258,33 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       expect(json).to include('status' => 'sync_paused', 'sync_error' => /read_products/)
     end
 
+    it 'resumes an endpoint in place whatever it was sent before' do
+      storefront.turn_on_sync!
+      create(:webhook_delivery, webhook_endpoint: storefront.endpoint, event_name: 'order.placed', delivered_at: nil)
+      storefront.endpoint.disable!(notify: false)
+      reads = Spree::WebhookEndpoint.permissions_to_receive(storefront.endpoint.subscriptions)
+      expect(reads).not_to include('read_orders')
+
+      update_storefront(scoped_key('write_settings', 'write_webhooks', *reads))
+
+      expect(json).to include('status' => 'checking', 'sync_error' => nil)
+    end
+
+    it 'keeps the key of an endpoint switched off before the renewal takes its turn' do
+      storefront.turn_on_sync!
+      endpoint = storefront.endpoint
+      key = endpoint.secret_key
+      allow_any_instance_of(Spree::WebhookEndpoint).to receive(:with_lock).and_wrap_original do |original, &block|
+        Spree::WebhookEndpoint.find(endpoint.id).disable!(notify: false)
+        original.call(&block)
+      end
+
+      post '/api/v3/admin/storefront/renew_key', headers: { 'x-spree-api-key' => secret_api_key.plaintext_token }
+
+      expect(json.dig('error', 'code')).to eq('storefront_sync_off')
+      expect(endpoint.reload.secret_key).to eq(key)
+    end
+
     it 'leaves alone an endpoint the caller may not update' do
       storefront.turn_on_sync!
       endpoint = storefront.endpoint

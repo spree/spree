@@ -86,6 +86,25 @@ module Spree
       @reveal_secret_in_response ? secret_key : nil
     end
 
+    # Replaces the key that signs deliveries; the old one stops working at
+    # once. The new one is readable through {#secret_key_for_response} on this
+    # instance only.
+    #
+    # @return [void]
+    def renew_secret_key!
+      update!(secret_key: SecureRandom.hex(32))
+      @reveal_secret_in_response = true
+    end
+
+    # The deliveries created since the endpoint last changed. An older one may
+    # have gone to another URL or been signed with another key, so its outcome
+    # says nothing about the endpoint as it is now.
+    #
+    # @return [ActiveRecord::Relation<Spree::WebhookDelivery>]
+    def current_deliveries
+      webhook_deliveries.where(created_at: updated_at..)
+    end
+
     # Number of consecutive failed deliveries before auto-disabling
     AUTO_DISABLE_THRESHOLD = 15
 
@@ -224,9 +243,11 @@ module Spree
     # Check if auto-disable threshold has been reached
     # and disable if so.
     def check_auto_disable!
+      # The endpoint may have changed while the delivery was under way.
+      reload
       return if auto_disabled?
 
-      consecutive_failures = webhook_deliveries
+      consecutive_failures = current_deliveries
         .where(success: false)
         .where.not(delivered_at: nil)
         .order(delivered_at: :desc)
@@ -235,7 +256,7 @@ module Spree
       return if consecutive_failures.count < AUTO_DISABLE_THRESHOLD
 
       # Verify they're all failures (no successes interspersed)
-      last_success = webhook_deliveries.successful.order(delivered_at: :desc).pick(:delivered_at)
+      last_success = current_deliveries.successful.order(delivered_at: :desc).pick(:delivered_at)
       oldest_failure = consecutive_failures.last&.delivered_at
 
       if last_success.nil? || (oldest_failure && oldest_failure > last_success)
