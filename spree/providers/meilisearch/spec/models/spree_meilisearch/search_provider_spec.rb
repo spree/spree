@@ -1061,9 +1061,56 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(mock_index).to have_received(:update_filterable_attributes).twice
       end
 
+      it 'counts a timeout checking the queued tasks as still queued' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_raise(Meilisearch::TimeoutError)
+
+        expect { described_class.new(store).index(product_2) }.not_to raise_error
+        expect(mock_index).to have_received(:update_filterable_attributes).once
+      end
+
       it 'still raises from an explicit ensure_index_settings! call' do
         expect { described_class.new(store).ensure_index_settings! }.to raise_error(Meilisearch::TimeoutError)
       end
+    end
+
+    context 'when queueing the settings fails' do
+      before do
+        allow(mock_index).to receive(:update_sortable_attributes).and_raise(Meilisearch::TimeoutError)
+      end
+
+      it 'fails the job so it retries, without writing the documents' do
+        expect { described_class.new(store).index(product_1) }.to raise_error(Meilisearch::TimeoutError)
+        expect(mock_index).not_to have_received(:add_documents)
+      end
+
+      it 'releases its claim so the retry pushes again' do
+        expect { described_class.new(store).index(product_1) }.to raise_error(Meilisearch::TimeoutError)
+        allow(mock_index).to receive(:update_sortable_attributes).and_return(settings_task)
+        described_class.new(store).index(product_1)
+
+        expect(mock_index).to have_received(:update_filterable_attributes).twice
+      end
+
+      it 'forgets an earlier record that no longer describes the index' do
+        allow(settings_task).to receive(:await).and_raise(Meilisearch::TimeoutError)
+        allow(mock_index).to receive(:update_sortable_attributes).and_return(settings_task)
+        described_class.new(store).index(product_1)
+        allow(mock_index).to receive(:update_sortable_attributes).and_raise(Meilisearch::TimeoutError)
+
+        expect { described_class.new(store).ensure_index_settings! }.to raise_error(Meilisearch::TimeoutError)
+        expect(cache.read(provider.send(:index_settings_pending_cache_key))).to be_nil
+      end
+    end
+
+    it 'pushes when the cache fails to write the claim' do
+      allow(cache).to receive(:write).and_call_original
+      allow(cache).to receive(:write).with(a_string_including('/claim/'), any_args).and_return(nil)
+      cache.write(provider.send(:index_settings_pending_cache_key), { digest: 'old', task_uids: [7] })
+
+      2.times { described_class.new(store).index(product_1) }
+
+      expect(mock_index).to have_received(:update_filterable_attributes).once
     end
 
     it 'leaves the push to a job that claimed it and has not queued it yet' do

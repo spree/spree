@@ -155,14 +155,23 @@ module SpreeMeilisearch
       # leaves the index in between, and the next job must push again.
       Rails.cache.delete(index_settings_cache_key)
       tasks = []
-      tasks << index.update_filterable_attributes(filterable_attributes)
-      tasks << index.update_sortable_attributes(sortable_attributes)
-      tasks << index.update_searchable_attributes(searchable_attributes)
-      tasks << index.update_distinct_attribute(distinct_attribute)
+      begin
+        tasks << index.update_filterable_attributes(filterable_attributes)
+        tasks << index.update_sortable_attributes(sortable_attributes)
+        tasks << index.update_searchable_attributes(searchable_attributes)
+        tasks << index.update_distinct_attribute(distinct_attribute)
+      rescue StandardError
+        # Part of this push may still apply, so an earlier record no longer
+        # describes the index; and the claim is released so the retry pushes.
+        Rails.cache.delete(index_settings_pending_cache_key)
+        Rails.cache.delete(@index_settings_claim_key) if @index_settings_claim_key
+        raise
+      end
       # Recorded before waiting: if the wait times out or polling fails, the
       # tasks are still queued in Meilisearch, and other jobs must wait for
       # them rather than queue the same settings again.
       remember_pending_index_settings(digest, tasks)
+      @index_settings_queued = true
       tasks.each { |task| task&.await(SETTINGS_TASK_TIMEOUT_MS, SETTINGS_TASK_POLL_INTERVAL_MS) }
       @index_settings_configured = true
       # Only a push Meilisearch applied counts: a failed, cancelled or missing
@@ -195,6 +204,10 @@ module SpreeMeilisearch
 
       ensure_index_settings!
     rescue ::Meilisearch::TimeoutError => e
+      # Only a wait on tasks already queued is let go; a timeout while queueing
+      # them leaves the index without its settings, so the job must retry.
+      raise unless @index_settings_queued
+
       Rails.logger.warn { "[Meilisearch] Index settings for #{index_name} still queued: #{e.message}" }
       @index_settings_configured = true
     end
@@ -403,7 +416,9 @@ module SpreeMeilisearch
         end
       end
 
-      !claim_index_settings_push(digest, pending)
+      # Only a claim another job holds holds this one back: a write the cache
+      # failed (nil, as RedisCacheStore returns when Redis is down) pushes.
+      claim_index_settings_push(digest, pending) == false
     end
 
     # :unfinished while any task is queued or Meilisearch cannot say,
@@ -415,7 +430,7 @@ module SpreeMeilisearch
       return :unfinished if statuses.values.any? { |status| UNFINISHED_TASK_STATUSES.include?(status) }
 
       task_uids.all? { |uid| statuses[uid] == 'succeeded' } ? :succeeded : :failed
-    rescue ::Meilisearch::ApiError, ::Meilisearch::CommunicationError => e
+    rescue ::Meilisearch::ApiError, ::Meilisearch::CommunicationError, ::Meilisearch::TimeoutError => e
       # A busy Meilisearch must not fail the job, nor make it queue more work.
       Rails.logger.warn { "[Meilisearch] Could not check index settings tasks for #{index_name}: #{e.message}" }
       :unfinished
@@ -429,8 +444,8 @@ module SpreeMeilisearch
     # the others back for SETTINGS_PUSH_CLAIM_TTL.
     def claim_index_settings_push(digest, pending)
       token = Digest::SHA256.hexdigest([digest, pending&.dig(:digest), pending&.dig(:task_uids)].to_json)
-      Rails.cache.write("#{index_settings_pending_cache_key}/claim/#{token}", true,
-                        unless_exist: true, expires_in: SETTINGS_PUSH_CLAIM_TTL)
+      @index_settings_claim_key = "#{index_settings_pending_cache_key}/claim/#{token}"
+      Rails.cache.write(@index_settings_claim_key, true, unless_exist: true, expires_in: SETTINGS_PUSH_CLAIM_TTL)
     end
 
     # Searchable attributes keep their order: Meilisearch ranks by it.
