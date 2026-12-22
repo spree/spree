@@ -1,9 +1,13 @@
 import type { DataFeed, DataFeedUpdateParams } from '@spree/admin-sdk'
+import { requiredMessage } from '@spree/dashboard-ui'
 import { z } from 'zod/v4'
 
 export const dataFeedFormSchema = z.object({
-  type: z.string().min(1),
-  name: z.string().trim().min(1),
+  type: z.string().min(1, { error: requiredMessage('data_feed.type') }),
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: requiredMessage('name') }),
   slug: z.string().trim(),
   active: z.boolean(),
 })

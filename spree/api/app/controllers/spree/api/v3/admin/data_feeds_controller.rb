@@ -58,7 +58,7 @@ module Spree
           end
 
           def scope_includes
-            expand_list.include?('files') ? [files: { market: :market_countries }] : []
+            expand_list.include?('files') ? [files: [:file_attachment, { market: :market_countries }]] : []
           end
 
           def permitted_params

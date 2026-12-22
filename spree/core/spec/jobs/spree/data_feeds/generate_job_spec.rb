@@ -29,6 +29,15 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     expect(data_feed.files).to all(satisfy { |feed_file| feed_file.file.attached? })
   end
 
+  it 'lists every file before it writes the first' do
+    listed = []
+    allow_any_instance_of(Spree::DataFeedFile).to receive(:generate) { listed << data_feed.files.reload.size }
+
+    described_class.perform_now(data_feed.id)
+
+    expect(listed.first).to eq(data_feed.file_targets.size)
+  end
+
   it 'clears stale_at' do
     data_feed.update_columns(stale_at: Time.current)
 

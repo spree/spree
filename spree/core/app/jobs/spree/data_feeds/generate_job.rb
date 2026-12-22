@@ -48,6 +48,9 @@ module Spree
       # markets and languages, so a file is never kept without being written.
       def generate
         targets = @data_feed.file_targets
+        # Listed before any is written, so whoever watches the run sees every
+        # file it has left to write.
+        targets.each { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
         targets.each do |market, locale|
           # Stops once the feed is turned off or deleted: its files went with it.
           break unless still_active?

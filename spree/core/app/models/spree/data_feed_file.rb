@@ -39,7 +39,7 @@ module Spree
 
           removed_blob = file.blob
           file.detach
-          update_columns(generated_at: started_at)
+          update_columns(generated_at: started_at, item_count: 0)
         end
         # Queued after the commit: a purge that runs while the attachment still
         # exists gives up and leaves the blob in storage.
@@ -101,6 +101,14 @@ module Spree
       return if origin.nil? || country_code.nil?
 
       "#{origin}/#{country_code}/#{locale}/feeds/#{data_feed.slug}.#{data_feed.class.file_extension}"
+    end
+
+    # +generated_at+ alone also orders runs, so it is set when a run removes
+    # the file.
+    #
+    # @return [Time, nil] when the file served now was generated, nil without one
+    def served_file_generated_at
+      generated_at if file.attached?
     end
 
     # @return [String]

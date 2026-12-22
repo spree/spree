@@ -83,6 +83,7 @@ describe Spree::DataFeedFile, type: :model do
         expect { generated.generate }.to have_enqueued_job(ActiveStorage::PurgeJob).once
 
         expect(generated.reload.file).not_to be_attached
+        expect(generated).to have_attributes(item_count: 0, served_file_generated_at: nil)
       end
     end
 

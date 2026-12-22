@@ -15,7 +15,7 @@ module Spree
 
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
     belongs_to :market, class_name: 'Spree::Market', optional: true
-    has_many :files, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
+    has_many :files, -> { order(:id) }, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
 
     scope :for_store, ->(store) { where(store: store) }
     scope :active, -> { where(active: true) }
@@ -102,7 +102,10 @@ module Spree
 
     private
 
+    # A blank slug keeps the one the feed has, whose addresses are registered
+    # with a shopping service.
     def generate_slug
+      self.slug = slug_was if slug.blank?
       new_slug = slug.blank? ? SecureRandom.uuid : slug.parameterize
       write_attribute(:slug, new_slug)
     end

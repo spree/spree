@@ -95,6 +95,8 @@ function ProductFeedsPage() {
         queryKey="data-feeds"
         queryFn={(params) => adminClient.dataFeeds.list(params)}
         defaultParams={{ expand: ['files'] }}
+        // A run changes the files in the background, so a cached page is never fresh.
+        staleTime={0}
         searchParams={search}
         rowActions={(feed) => (
           <RowActions

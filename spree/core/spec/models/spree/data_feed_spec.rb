@@ -89,6 +89,16 @@ describe Spree::DataFeed, type: :model do
     end
   end
 
+  describe 'slug' do
+    it 'keeps its value when it is blanked, so registered addresses go on working' do
+      data_feed = create(:google_data_feed, store: store, slug: 'google-shopping')
+
+      data_feed.update!(slug: '')
+
+      expect(data_feed.reload.slug).to eq('google-shopping')
+    end
+  end
+
   describe '.api_type' do
     it "is the provider's name, never the class" do
       expect(described_class.api_type).to eq('data_feed')

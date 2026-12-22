@@ -7,6 +7,7 @@ import {
   PageHeader,
   Slot,
   Subject,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   ActiveBadge,
@@ -98,7 +99,8 @@ function ProductFeedPage() {
   if (isLoading) {
     return <p className="text-muted-foreground">{t('admin.common.loading')}</p>
   }
-  if (error || !feed) {
+  // A failed poll keeps the page, and any open edit sheet, on the last answer.
+  if (!feed) {
     return (
       <ErrorState
         title={t('admin.data_feeds.load_failed')}
@@ -126,6 +128,7 @@ function ProductFeedBody({
   const { data: store } = useStoreSettings()
   const deleteMutation = useDeleteDataFeed()
   const regenerateMutation = useRegenerateDataFeed()
+  const { permissions } = usePermissions()
 
   // Replaced, so the page's back arrow leaves the page instead of reopening
   // the sheet.
@@ -153,7 +156,7 @@ function ProductFeedBody({
             docsPath="settings/product-feeds"
             resource={feed}
             endpoint={`/api/v3/admin/data_feeds/${feed.id}`}
-            onDelete={handleDelete}
+            onDelete={permissions.can('destroy', Subject.DataFeed) ? handleDelete : undefined}
             deleteConfirmTitle={t('admin.data_feeds.delete_confirm.title')}
             deleteConfirmMessage={t('admin.data_feeds.delete_confirm.message', { name: feed.name })}
             actions={

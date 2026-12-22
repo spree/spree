@@ -78858,8 +78858,8 @@ components:
         generated_at:
           type: string
           nullable: true
-          description: When the file served now was generated. Null until the first
-            run.
+          description: When the file served now was generated. Null while there is
+            none.
         updated_at:
           type: string
         market_name:
