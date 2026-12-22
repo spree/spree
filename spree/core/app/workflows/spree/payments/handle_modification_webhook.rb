@@ -40,11 +40,12 @@ module Spree
         # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
         step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
-        step :reopen_refused_return
         step :rederive_order_figures
         step :complete_return_refund
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
+        # After the events, which a retry would not send again, since it can wait on a lock and the tax provider.
+        step :reopen_refused_return
         success(record)
       end
 
@@ -222,9 +223,10 @@ module Spree
       # A return whose refund the provider refused gave nothing back, so it is
       # received again and can be refunded once more, as when the gateway
       # refuses at once. Run on every delivery, so a retry repairs a failure
-      # here. Only a refusal of a refund sent since the return was last
-      # claimed reopens it: an older one, redelivered while a new refund is
-      # being sent, would let the return be paid twice.
+      # here. Not while the refund workflow is still running, before it records
+      # refund_completion: a later refund of a split-tender drain may not be
+      # written yet, so nothing would seem to stand against the return. The
+      # workflow reopens the return itself when it finishes with nothing given back.
       #
       # The tax rows are put back to the whole of what arrived before the
       # return is received again, as the refund workflow does.
@@ -234,7 +236,7 @@ module Spree
         return_record = record.originator
         return_record.with_lock do
           next unless return_record.refunded?
-          next if return_record.refunded_at && record.created_at < return_record.refunded_at
+          next if return_record.refund_completion.nil?
           next if return_record.refunded_total.positive?
 
           put_back_tax(return_record)

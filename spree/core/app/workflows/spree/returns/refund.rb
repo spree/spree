@@ -74,6 +74,24 @@ module Spree
 
       def complete_refund
         return_record.complete_refund!(refund_finished: true)
+        reopen_if_refused_meanwhile
+      end
+
+      # The provider's webhook does not reopen a return while this workflow is
+      # still running (a later refund of the drain may not be written yet), so
+      # when it refused every refund before the run finished, the return is
+      # received again here, with nothing given back.
+      def reopen_if_refused_meanwhile
+        return if internal_refund?
+
+        ApplicationRecord.transaction do
+          return_record.lock!
+          next unless return_record.refunded? && return_record.refund_completion.nil?
+          next if return_record.refunded_total.positive?
+
+          put_back_tax
+          return_record.update!(status: 'received', refunded_at: nil)
+        end
       end
 
       # Credits the returned items against the filed tax document, keyed to the

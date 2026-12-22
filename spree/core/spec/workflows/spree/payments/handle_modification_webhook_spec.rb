@@ -332,6 +332,21 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       expect(return_record.reload).to be_refunded
     end
 
+    # The refund workflow may still be draining other payments, so the
+    # webhook leaves the return alone and the workflow reopens it at the end.
+    it 'reopens the return once the workflow finishes when the refusal lands mid-run' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_wrap_original do |original, **arguments|
+        original.call(**arguments).tap do |result|
+          outcome(:refund_failed, result.value)
+          expect(return_record.reload).to be_refunded
+        end
+      end
+
+      Spree::Returns::Refund.call(return_record: return_record.reload)
+
+      expect(return_record.reload).to have_attributes(status: 'received', refunded_at: nil)
+    end
+
     # A redelivery of the old refusal lands while a new refund of the reopened
     # return is being sent: reopening then would let it be paid twice.
     it 'does not reopen the return again on a redelivery after a new refund' do
