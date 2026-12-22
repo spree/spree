@@ -162,7 +162,8 @@ module Spree
       def lock_base_prices(keys, price_ids)
         locked = base_prices(keys, Spree::Price.where(id: price_ids).lock)
 
-        locked.merge(base_prices(keys - locked.keys))
+        # A request's query cache would answer with the earlier read.
+        Spree::Price.uncached { locked.merge(base_prices(keys - locked.keys)) }
       end
 
       # Base prices charging an amount.

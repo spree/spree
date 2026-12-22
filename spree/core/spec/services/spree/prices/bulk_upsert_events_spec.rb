@@ -81,13 +81,20 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
 
   it 'announces an update when another writer has just added the first price' do
     allow(Spree::Price).to receive(:transaction).and_wrap_original do |original, *args, **options, &block|
-      unless variant.prices.listing.exists?(currency: 'EUR')
-        Spree::Price.insert_all([{ variant_id: variant.id, currency: 'EUR', amount: 20, min_quantity: 1 }])
+      # Straight to the driver, as another process would, so this request's
+      # query cache does not hear of it.
+      unless variant.prices.exists?(currency: 'EUR')
+        driver = Spree::Price.connection.raw_connection
+        driver.public_send(
+          %i[execute exec query].find { |name| driver.respond_to?(name) },
+          "INSERT INTO #{Spree::Price.table_name} (variant_id, currency, amount, min_quantity, created_at, updated_at) " \
+          "VALUES (#{variant.id}, 'EUR', 20, 1, '2026-01-01', '2026-01-01')"
+        )
       end
       original.call(*args, **options, &block)
     end
 
-    events = published { write!(25, currency: 'EUR') }
+    events = published { Spree::Price.cache { write!(25, currency: 'EUR') } }
 
     expect(events.map(&:name)).to eq(['price.updated'])
     expect(events.first.metadata).to include('previous_amount' => '20.00')
