@@ -24,26 +24,69 @@ describe 'spree:media:migrate_master_images_to_product_media' do
     let!(:master_image)  { create(:media, viewable: product_with_master_image.default_variant) }
     let!(:variant_image) { create(:media, viewable: variant) }
 
-    it 'enqueues a job for each product with variant-pinned assets' do
-      expect { subject.invoke }.to have_enqueued_job(Spree::Images::MigrateProductMediaJob)
-        .with(product_with_master_image.id)
-        .and have_enqueued_job(Spree::Images::MigrateProductMediaJob)
-        .with(product_with_variant_image.id)
+    # The next upgrade step deletes master variants, so a move left to a
+    # worker that has not run yet loses the image.
+    it 'moves every variant-pinned asset to its product before returning' do
+      expect { subject.invoke }.not_to have_enqueued_job(Spree::Images::MigrateProductMediaJob)
+
+      expect(master_image.reload.viewable).to eq(product_with_master_image)
+      expect(variant_image.reload.viewable).to eq(product_with_variant_image)
     end
 
-    it 'does not enqueue jobs for products without variant-pinned assets' do
+    it 'leaves products without variant-pinned assets alone' do
+      performed = []
+      allow_any_instance_of(Spree::Images::MigrateProductMediaJob).to receive(:perform).and_wrap_original do |original, product_id|
+        performed << product_id
+        original.call(product_id)
+      end
+
       subject.invoke
 
-      enqueued = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |j| j[:args].first }
-      expect(enqueued).not_to include(clean_product.id)
+      expect(performed).to contain_exactly(product_with_master_image.id, product_with_variant_image.id)
     end
   end
 
-  context 'with no variant-pinned assets in the database' do
+  context 'with a soft-deleted product' do
     let!(:product) { create(:product) }
+    let!(:image)   { create(:media, viewable: create(:variant, product: product)) }
 
-    it 'enqueues nothing' do
-      expect { subject.invoke }.not_to have_enqueued_job(Spree::Images::MigrateProductMediaJob)
+    before { product.update_column(:deleted_at, Time.current) }
+
+    it 'moves its variant-pinned images too' do
+      subject.invoke
+
+      expect(image.reload).to have_attributes(viewable_type: 'Spree::Product', viewable_id: product.id)
+    end
+  end
+
+  context 'when one product fails to move' do
+    let!(:broken)  { create(:product) }
+    let!(:healthy) { create(:product) }
+    let!(:broken_image)  { create(:media, viewable: create(:variant, product: broken)) }
+    let!(:healthy_image) { create(:media, viewable: create(:variant, product: healthy)) }
+
+    before do
+      allow_any_instance_of(Spree::Images::MigrateProductMediaJob).to receive(:perform).and_wrap_original do |original, product_id|
+        raise ActiveRecord::Deadlocked, 'deadlock' if product_id == broken.id
+
+        original.call(product_id)
+      end
+    end
+
+    it 'reports the error with its backtrace' do
+      allow(Rails.error).to receive(:report)
+
+      expect { subject.invoke }.to raise_error(SystemExit).and output.to_stdout
+
+      expect(Rails.error).to have_received(:report).with(an_instance_of(ActiveRecord::Deadlocked), source: 'spree.media',
+                                                                                                   context: { product_id: broken.id })
+    end
+
+    it 'moves the others, names the product and stops the upgrade' do
+      expect { subject.invoke }.to raise_error(SystemExit).and output(/product #{broken.id}: ActiveRecord::Deadlocked/).to_stdout
+
+      expect(healthy_image.reload.viewable).to eq(healthy)
+      expect(broken_image.reload.viewable_type).to eq('Spree::Variant')
     end
   end
 
@@ -52,15 +95,12 @@ describe 'spree:media:migrate_master_images_to_product_media' do
     let!(:variant) { create(:variant, product: product) }
     let!(:asset)   { create(:media, viewable: variant) }
 
-    it 'still enqueues for products that have not been processed yet' do
-      # First invocation enqueues but doesn't run inline; the asset is still
-      # variant-pinned, so the second invocation should enqueue again. The job
-      # itself is what enforces idempotency once it runs.
+    it 'finds nothing left to move on the second run' do
       subject.invoke
       subject.reenable
 
-      expect { subject.invoke }.to have_enqueued_job(Spree::Images::MigrateProductMediaJob)
-        .with(product.id)
+      expect { subject.invoke }.to output(/of 0 products/).to_stdout
+      expect(asset.reload.viewable).to eq(product)
     end
   end
 end
