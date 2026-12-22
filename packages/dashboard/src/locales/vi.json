@@ -5161,6 +5161,52 @@
             "connect": "Kết nối",
             "change": "Thay đổi",
             "help": "Nơi khách hàng mua sắm. Spree liên kết đến đây từ email và bảng điều khiển, và cho phép nó gọi Store API."
+          },
+          "sync": {
+            "title": "Đồng bộ cửa hàng",
+            "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập, danh mục, người bán hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
+            "status": {
+              "off": "Tắt",
+              "needs_update": "Cần cập nhật",
+              "paused": "Tạm dừng",
+              "checking": "Đang kiểm tra…",
+              "unknown": "Chưa kiểm tra",
+              "working": "Đang hoạt động",
+              "key_missing": "Không hoạt động",
+              "key_mismatch": "Không hoạt động",
+              "unsupported": "Không hỗ trợ",
+              "unreachable": "Không hoạt động"
+            },
+            "help": {
+              "off": "Bật để thay đổi hiển thị ngay. Trước đó, thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "needs_update": "Địa chỉ cửa hàng hoặc các thay đổi mà cửa hàng lắng nghe đã thay đổi. Hãy cập nhật đồng bộ để tiếp tục xóa bộ nhớ đệm.",
+              "paused": "Đồng bộ cửa hàng đang tạm dừng, nên thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "unknown": "Hãy kiểm tra xem cửa hàng có phản hồi không.",
+              "key_missing": "Cửa hàng chưa có khóa đồng bộ. Hãy thêm khóa vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET, triển khai lại rồi kiểm tra lại.",
+              "key_mismatch": "Cửa hàng đang dùng khóa đồng bộ khác. Hãy đặt SPREE_WEBHOOK_SECRET trong biến môi trường thành khóa hiện tại, triển khai lại rồi kiểm tra lại.",
+              "unsupported": "Cửa hàng của bạn không hỗ trợ đồng bộ cửa hàng. Cửa hàng Spree Next.js có hỗ trợ.",
+              "unreachable": "Spree không kết nối được với cửa hàng. Hãy kiểm tra cửa hàng đang trực tuyến rồi kiểm tra lại."
+            },
+            "key": {
+              "label": "Khóa đồng bộ",
+              "help": "Chỉ hiển thị một lần. Hãy sao chép ngay, thêm vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET và triển khai lại."
+            },
+            "actions": {
+              "turn_on": "Bật",
+              "update": "Cập nhật",
+              "resume": "Tiếp tục",
+              "check": "Kiểm tra lại",
+              "new_key": "Lấy khóa mới"
+            },
+            "errors": {
+              "turn_on_failed": "Không thể bật đồng bộ cửa hàng.",
+              "check_failed": "Không thể kiểm tra đồng bộ cửa hàng.",
+              "new_key_failed": "Không thể tạo khóa đồng bộ mới."
+            },
+            "new_key_confirm": {
+              "title": "Lấy khóa đồng bộ mới?",
+              "message": "Khóa hiện tại sẽ ngừng hoạt động. Spree chỉ hiển thị khóa mới một lần: hãy đặt nó làm SPREE_WEBHOOK_SECRET trong cửa hàng và triển khai lại."
+            }
           }
         }
       },

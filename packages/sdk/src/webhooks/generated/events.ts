@@ -86,8 +86,11 @@ export interface WebhookEventMap {
   'catalog.updated': WebhookRecordReference
   'catalog_product.created': CatalogProduct
   'catalog_product.deleted': CatalogProduct
+  'category.created': Category
+  'category.deleted': Category
   'category.published': Category
   'category.unpublished': Category
+  'category.updated': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -96,8 +99,11 @@ export interface WebhookEventMap {
   'claim.opened': Claim
   'claim.resolved': Claim
   'claim.updated': Claim
+  'collection.created': Collection
+  'collection.deleted': Collection
   'collection.published': Collection
   'collection.unpublished': Collection
+  'collection.updated': Collection
   'company.created': Company
   'company.deleted': Company
   'company.updated': Company

@@ -35,7 +35,7 @@ Most records announce their own lifecycle:
 | `<resource>.updated` | It changes |
 | `<resource>.deleted` | It's removed |
 
-Those exist for orders, carts, products, variants, customers, payments, fulfillments, returns, media, price changes and more.
+Those exist for orders, carts, products, variants, categories, collections, customers, sellers, payments, fulfillments, returns, media, price changes and more.
 
 Adding a product to a category or collection, or taking it out, publishes `product_category.created` / `.deleted` and `product_collection.created` / `.deleted`. A price list does the same with `price_list_product.created` / `.deleted`, and a catalog's assortment with `catalog_product.created` / `.deleted` — one event per product in each case.
 

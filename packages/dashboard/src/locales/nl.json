@@ -5159,6 +5159,52 @@
             "connect": "Koppelen",
             "change": "Wijzigen",
             "help": "Waar klanten winkelen. Spree linkt ernaar vanuit e-mails en het dashboard, en staat toe dat deze de Store API aanroept."
+          },
+          "sync": {
+            "title": "Winkelsynchronisatie",
+            "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties, categorieën, verkopers of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
+            "status": {
+              "off": "Uit",
+              "needs_update": "Moet bijgewerkt worden",
+              "paused": "Gepauzeerd",
+              "checking": "Controleren…",
+              "unknown": "Nog niet gecontroleerd",
+              "working": "Werkt",
+              "key_missing": "Werkt niet",
+              "key_mismatch": "Werkt niet",
+              "unsupported": "Niet ondersteund",
+              "unreachable": "Werkt niet"
+            },
+            "help": {
+              "off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
+              "needs_update": "Het adres van je webwinkel of de wijzigingen waarop hij let zijn veranderd. Werk de synchronisatie bij zodat de cache geleegd blijft worden.",
+              "paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
+              "unknown": "Controleer of je webwinkel antwoordt.",
+              "key_missing": "Je webwinkel heeft zijn synchronisatiesleutel nog niet. Voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET, deploy opnieuw en controleer dan opnieuw.",
+              "key_mismatch": "Je webwinkel heeft een andere synchronisatiesleutel. Zet SPREE_WEBHOOK_SECRET in zijn omgevingsvariabelen op de huidige sleutel, deploy opnieuw en controleer dan opnieuw.",
+              "unsupported": "Je webwinkel ondersteunt winkelsynchronisatie niet. De Spree Next.js-webwinkel wel.",
+              "unreachable": "Spree kon je webwinkel niet bereiken. Controleer of hij online is en controleer dan opnieuw."
+            },
+            "key": {
+              "label": "Synchronisatiesleutel",
+              "help": "Wordt maar één keer getoond. Kopieer hem nu, voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET en deploy opnieuw."
+            },
+            "actions": {
+              "turn_on": "Aanzetten",
+              "update": "Bijwerken",
+              "resume": "Hervatten",
+              "check": "Opnieuw controleren",
+              "new_key": "Nieuwe sleutel maken"
+            },
+            "errors": {
+              "turn_on_failed": "Winkelsynchronisatie kon niet worden aangezet.",
+              "check_failed": "Winkelsynchronisatie kon niet worden gecontroleerd.",
+              "new_key_failed": "Er kon geen nieuwe synchronisatiesleutel worden gemaakt."
+            },
+            "new_key_confirm": {
+              "title": "Nieuwe synchronisatiesleutel maken?",
+              "message": "De huidige sleutel werkt dan niet meer. Spree toont de nieuwe één keer: zet hem als SPREE_WEBHOOK_SECRET in je webwinkel en deploy opnieuw."
+            }
           }
         }
       },
