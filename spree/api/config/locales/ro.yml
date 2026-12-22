@@ -7,7 +7,7 @@ ro:
         agent_routes_missing: Magazinul tău online nu răspunde încă agenților AI. Actualizează-l la cea mai recentă versiune.
         delivery_methods_missing: Adaugă o metodă de livrare.
         policies_missing: Scrie politicile magazinului.
-        storefront_key_not_server_side: Cheia API a magazinului tău online nu este una de server. Creează o cheie de server pentru el.
+        storefront_key_not_server_side: Cheia API a magazinului tău online nu este una de server. Creează o cheie de server și setează magazinul să o folosească.
         storefront_redirects: URL-ul magazinului tău online redirecționează către altă adresă. Salvează adresa către care redirecționează.
         storefront_unreachable: Spree nu a putut citi magazinul tău online. Verifică dacă este online și deschis publicului.
         storefront_url_missing: Salvează URL-ul magazinului tău online.

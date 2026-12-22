@@ -7,7 +7,7 @@ nb:
         agent_routes_missing: Nettbutikken din svarer ikke KI-agenter ennå. Oppdater den til nyeste versjon.
         delivery_methods_missing: Legg til en leveringsmetode.
         policies_missing: Skriv butikkens retningslinjer.
-        storefront_key_not_server_side: API-nøkkelen til nettbutikken din er ikke en servernøkkel. Opprett en servernøkkel for den.
+        storefront_key_not_server_side: API-nøkkelen til nettbutikken din er ikke en servernøkkel. Opprett en servernøkkel og bytt nettbutikken til den.
         storefront_redirects: URL-en til nettbutikken din videresender til en annen adresse. Lagre adressen den videresender til.
         storefront_unreachable: Spree kunne ikke lese nettbutikken din. Kontroller at den er på nett og åpen for alle.
         storefront_url_missing: Lagre URL-en til nettbutikken din.

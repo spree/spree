@@ -1,4 +1,4 @@
-import { CopyToClipboardButton } from '@spree/dashboard-ui'
+import { CopyToClipboardButton } from './copy-to-clipboard-button'
 
 /** A labelled value to paste somewhere else, such as an address or a command. */
 export function CopyableValue({

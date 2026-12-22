@@ -5327,7 +5327,7 @@
               "copy": "Adres kopiëren",
               "check": "Opnieuw controleren",
               "checked": "Laatst gecontroleerd",
-              "ready": "Je storefront beantwoordt AI-assistenten op dit adres.",
+              "ready": "Je storefront geeft AI-assistenten dit adres. Probeer het in een chat-app om zeker te weten dat het werkt.",
               "api_keys": "Naar API-sleutels"
             },
             "shopper_information": {
@@ -5349,7 +5349,7 @@
               "test_help": "Draait in de testmodus van de provider. Er wordt geen geld overgemaakt en geen bestelling aangemaakt.",
               "test_succeeded": "De testbetaling is gelukt.",
               "test_failed": "De testbetaling is mislukt: {{message}}",
-              "test_unsupported": "Deze betaalmethode kan alleen een testbetaling uitvoeren in de testmodus van de provider."
+              "test_unsupported": "Deze betaalmethode kan geen testbetaling uitvoeren. Heeft de provider een testmodus, schakel die dan in en probeer het opnieuw."
             },
             "try_it": {
               "title": "Probeer het",

@@ -5327,7 +5327,7 @@
               "copy": "Copy address",
               "check": "Check again",
               "checked": "Last checked",
-              "ready": "Your storefront answers AI assistants at this address.",
+              "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
               "api_keys": "Go to API keys"
             },
             "shopper_information": {
@@ -5349,7 +5349,7 @@
               "test_help": "Runs in the provider's test mode. No money moves and no order is created.",
               "test_succeeded": "The test payment succeeded.",
               "test_failed": "The test payment failed: {{message}}",
-              "test_unsupported": "This payment method can only run a test payment in its provider's test mode."
+              "test_unsupported": "This payment method cannot run a test payment. If its provider has a test mode, switch to it and try again."
             },
             "try_it": {
               "title": "Try it",

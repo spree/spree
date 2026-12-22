@@ -7,6 +7,7 @@ import {
   AccordionTrigger,
   Button,
   Card,
+  CopyableValue,
   ErrorState,
   RelativeTime,
   Skeleton,
@@ -22,7 +23,6 @@ import {
   RequirementList,
   requirementText,
 } from '../../../../components/spree/agentic-shopping/requirements'
-import { CopyableValue } from '../../../../components/spree/copyable-value'
 import { StorefrontConnectSheet } from '../../../../components/spree/storefront-connect-sheet'
 import {
   useAgenticShoppingGuide,
@@ -235,7 +235,11 @@ function ShopperInformationStep({ step }: { step: AgenticShoppingStep }) {
           <Link to={to} params={{ storeId }} className="link">
             {t(`${KEY}.steps.shopper_information.${key}`)}
           </Link>
-          {missing && <span className="text-muted-foreground">{requirementText(missing)}</span>}
+          {missing ? (
+            <span className="text-muted-foreground">{requirementText(missing)}</span>
+          ) : (
+            <span className="sr-only">({t(`${KEY}.status.done`)})</span>
+          )}
         </li>
       ))}
     </ul>

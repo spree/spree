@@ -5330,7 +5330,7 @@
               "copy": "Copier l'adresse",
               "check": "Vérifier à nouveau",
               "checked": "Dernière vérification",
-              "ready": "Votre vitrine répond aux assistants IA à cette adresse.",
+              "ready": "Votre vitrine donne cette adresse aux assistants IA. Essayez-la dans une application de chat pour vérifier qu'elle fonctionne.",
               "api_keys": "Aller aux clés API"
             },
             "shopper_information": {
@@ -5352,7 +5352,7 @@
               "test_help": "S'exécute dans le mode test du prestataire. Aucun argent n'est transféré et aucune commande n'est créée.",
               "test_succeeded": "Le paiement test a réussi.",
               "test_failed": "Le paiement test a échoué : {{message}}",
-              "test_unsupported": "Ce moyen de paiement ne peut lancer un paiement test que dans le mode test de son prestataire."
+              "test_unsupported": "Ce moyen de paiement ne peut pas lancer de paiement test. Si son prestataire a un mode test, activez-le et réessayez."
             },
             "try_it": {
               "title": "Essayer",

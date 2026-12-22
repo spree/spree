@@ -18,9 +18,16 @@ export function useCheckAgentAddress() {
   const queryClient = useQueryClient()
   const queryKey = useResourceKey('agentic-shopping')
   return useResourceMutation<AgenticShoppingGuide>({
-    mutationFn: () => adminClient.agenticShopping.get({ refresh: true }),
+    // Writes the guide here, not in `onSuccess`, which would use the key of
+    // whichever store is shown by the time the storefront answers.
+    mutationFn: async () => {
+      const guide = await adminClient.agenticShopping.get({ refresh: true })
+      // An older read still running would overwrite this answer.
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, guide)
+      return guide
+    },
     successMessage: false,
-    onSuccess: (guide) => queryClient.setQueryData(queryKey, guide),
   })
 }
 

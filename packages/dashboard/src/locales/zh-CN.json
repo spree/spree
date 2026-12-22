@@ -5315,7 +5315,7 @@
               "copy": "复制地址",
               "check": "再次检查",
               "checked": "上次检查",
-              "ready": "您的店面在此地址响应 AI 助手。",
+              "ready": "您的店面会向 AI 助手提供此地址。请在聊天应用中试用，确认它能正常工作。",
               "api_keys": "前往 API 密钥"
             },
             "shopper_information": {
@@ -5337,7 +5337,7 @@
               "test_help": "在服务商的测试模式下运行。不会转移资金，也不会创建订单。",
               "test_succeeded": "测试付款成功。",
               "test_failed": "测试付款失败：{{message}}",
-              "test_unsupported": "此付款方式只能在其服务商的测试模式下运行测试付款。"
+              "test_unsupported": "此付款方式无法运行测试付款。如果其服务商有测试模式，请切换到测试模式后重试。"
             },
             "try_it": {
               "title": "试一试",

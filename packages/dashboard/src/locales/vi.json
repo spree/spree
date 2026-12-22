@@ -5327,7 +5327,7 @@
               "copy": "Sao chép địa chỉ",
               "check": "Kiểm tra lại",
               "checked": "Lần kiểm tra gần nhất",
-              "ready": "Cửa hàng trực tuyến của bạn trả lời trợ lý AI tại địa chỉ này.",
+              "ready": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ này cho trợ lý AI. Hãy thử trong một ứng dụng trò chuyện để chắc chắn nó hoạt động.",
               "api_keys": "Đến Khóa API"
             },
             "shopper_information": {
@@ -5349,7 +5349,7 @@
               "test_help": "Chạy trong chế độ thử nghiệm của nhà cung cấp. Không có tiền được chuyển và không tạo đơn hàng.",
               "test_succeeded": "Thanh toán thử thành công.",
               "test_failed": "Thanh toán thử thất bại: {{message}}",
-              "test_unsupported": "Phương thức thanh toán này chỉ có thể chạy thanh toán thử trong chế độ thử nghiệm của nhà cung cấp."
+              "test_unsupported": "Phương thức thanh toán này không thể chạy thanh toán thử. Nếu nhà cung cấp có chế độ thử nghiệm, hãy chuyển sang chế độ đó rồi thử lại."
             },
             "try_it": {
               "title": "Dùng thử",

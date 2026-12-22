@@ -5327,7 +5327,7 @@
               "copy": "Adresse kopieren",
               "check": "Erneut prüfen",
               "checked": "Zuletzt geprüft",
-              "ready": "Ihre Storefront antwortet KI-Assistenten unter dieser Adresse.",
+              "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
               "api_keys": "Zu API-Schlüssel"
             },
             "shopper_information": {
@@ -5349,7 +5349,7 @@
               "test_help": "Läuft im Testmodus des Anbieters. Es fließt kein Geld und es entsteht keine Bestellung.",
               "test_succeeded": "Die Testzahlung war erfolgreich.",
               "test_failed": "Die Testzahlung ist fehlgeschlagen: {{message}}",
-              "test_unsupported": "Diese Zahlungsmethode kann eine Testzahlung nur im Testmodus ihres Anbieters ausführen."
+              "test_unsupported": "Diese Zahlungsmethode kann keine Testzahlung ausführen. Falls ihr Anbieter einen Testmodus hat, wechseln Sie dorthin und versuchen Sie es erneut."
             },
             "try_it": {
               "title": "Ausprobieren",

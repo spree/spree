@@ -7,7 +7,7 @@ ja:
         agent_routes_missing: ストアフロントはまだAIエージェントに応答しません。最新バージョンに更新してください。
         delivery_methods_missing: 配送方法を追加してください。
         policies_missing: ストアポリシーを作成してください。
-        storefront_key_not_server_side: ストアフロントのAPIキーはサーバーサイド用ではありません。サーバーサイド用のキーを作成してください。
+        storefront_key_not_server_side: ストアフロントのAPIキーはサーバーサイド用ではありません。サーバーサイド用のキーを作成し、ストアフロントで使用してください。
         storefront_redirects: ストアフロントのURLは別のアドレスにリダイレクトされます。リダイレクト先のアドレスを保存してください。
         storefront_unreachable: Spreeがストアフロントを読み取れませんでした。オンラインで一般公開されているか確認してください。
         storefront_url_missing: ストアフロントのURLを保存してください。

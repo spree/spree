@@ -1094,7 +1094,7 @@
               "copy": "Copiar dirección",
               "check": "Comprobar de nuevo",
               "checked": "Última comprobación",
-              "ready": "Tu storefront responde a los asistentes de IA en esta dirección.",
+              "ready": "Tu storefront da esta dirección a los asistentes de IA. Pruébala en una app de chat para comprobar que funciona.",
               "api_keys": "Ir a Claves de API"
             },
             "shopper_information": {
@@ -1116,7 +1116,7 @@
               "test_help": "Se ejecuta en el modo de prueba del proveedor. No se mueve dinero ni se crea ningún pedido.",
               "test_succeeded": "El pago de prueba se realizó correctamente.",
               "test_failed": "El pago de prueba falló: {{message}}",
-              "test_unsupported": "Este método de pago solo puede hacer un pago de prueba en el modo de prueba de su proveedor."
+              "test_unsupported": "Este método de pago no puede hacer un pago de prueba. Si su proveedor tiene un modo de prueba, actívalo e inténtalo de nuevo."
             },
             "try_it": {
               "title": "Pruébalo",

@@ -7,7 +7,7 @@ id:
         agent_routes_missing: Toko online Anda belum menjawab agen AI. Perbarui ke versi terbaru.
         delivery_methods_missing: Tambahkan metode pengiriman.
         policies_missing: Tulis kebijakan toko Anda.
-        storefront_key_not_server_side: Kunci API toko online Anda bukan kunci sisi server. Buat kunci sisi server untuknya.
+        storefront_key_not_server_side: Kunci API toko online Anda bukan kunci sisi server. Buat kunci sisi server dan atur toko online agar memakainya.
         storefront_redirects: URL toko online Anda mengalihkan ke alamat lain. Simpan alamat tujuannya.
         storefront_unreachable: Spree tidak dapat membaca toko online Anda. Periksa apakah toko itu aktif dan terbuka untuk umum.
         storefront_url_missing: Simpan URL toko online Anda.

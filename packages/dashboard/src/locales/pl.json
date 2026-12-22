@@ -5384,7 +5384,7 @@
               "copy": "Kopiuj adres",
               "check": "Sprawdź ponownie",
               "checked": "Ostatnio sprawdzono",
-              "ready": "Twoja witryna odpowiada asystentom AI pod tym adresem.",
+              "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
               "api_keys": "Przejdź do kluczy API"
             },
             "shopper_information": {
@@ -5406,7 +5406,7 @@
               "test_help": "Działa w trybie testowym dostawcy. Pieniądze nie są przesyłane i nie powstaje zamówienie.",
               "test_succeeded": "Płatność testowa powiodła się.",
               "test_failed": "Płatność testowa nie powiodła się: {{message}}",
-              "test_unsupported": "Ta metoda płatności może wykonać płatność testową tylko w trybie testowym dostawcy."
+              "test_unsupported": "Ta metoda płatności nie może wykonać płatności testowej. Jeśli dostawca ma tryb testowy, włącz go i spróbuj ponownie."
             },
             "try_it": {
               "title": "Wypróbuj",

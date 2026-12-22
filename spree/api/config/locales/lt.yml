@@ -7,9 +7,9 @@ lt:
         agent_routes_missing: Jūsų internetinė parduotuvė dar neatsako DI agentams. Atnaujinkite ją į naujausią versiją.
         delivery_methods_missing: Pridėkite pristatymo būdą.
         policies_missing: Parašykite parduotuvės taisykles.
-        storefront_key_not_server_side: Jūsų internetinės parduotuvės API raktas nėra serverio raktas. Sukurkite jai serverio raktą.
+        storefront_key_not_server_side: Jūsų internetinės parduotuvės API raktas nėra serverio raktas. Sukurkite serverio raktą ir nustatykite, kad parduotuvė jį naudotų.
         storefront_redirects: Jūsų internetinės parduotuvės URL nukreipia į kitą adresą. Išsaugokite adresą, į kurį jis nukreipia.
-        storefront_unreachable: „Spree“ nepavyko perskaityti jūsų internetinės parduotuvės. Patikrinkite, ar ji veikia ir yra vieša.
+        storefront_unreachable: "„Spree“ nepavyko perskaityti jūsų internetinės parduotuvės. Patikrinkite, ar ji veikia ir yra vieša."
         storefront_url_missing: Išsaugokite savo internetinės parduotuvės URL.
       cannot_delete: "%{model} negalima ištrinti"
       current_password_invalid: Dabartinis slaptažodis neteisingas arba nenurodytas

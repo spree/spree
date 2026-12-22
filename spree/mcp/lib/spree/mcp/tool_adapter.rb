@@ -46,8 +46,10 @@ module Spree
         # `destructiveHint` and `openWorldHint` to true, so a tool that says
         # nothing would be confirmed like a deletion that leaves the store.
         # Every write runs the same workflow the dashboard does, which can
-        # email, charge a gateway or fire webhooks, so writes are open-world
-        # and reads are not.
+        # email, charge a gateway or fire webhooks, so writes are open-world.
+        # Reads of the store's own records are not, but an operation that only
+        # reads is offered because it asks someone else: a tax provider, or
+        # the storefront.
         #
         # @return [Hash]
         def annotations(tool)
@@ -55,7 +57,7 @@ module Spree
             read_only_hint: !tool.mutating?,
             destructive_hint: tool.destructive?,
             idempotent_hint: !tool.mutating?,
-            open_world_hint: tool.mutating?
+            open_world_hint: tool.mutating? || tool.is_a?(Spree::AgentTools::OperationTool)
           }
         end
 
