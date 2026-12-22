@@ -320,6 +320,27 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
     end
 
+    it 'refuses a pending session past its expiry' do
+      payment_session.update_columns(expires_at: 1.minute.ago)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('payment_session_closed')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
+    # A refusal leaves the action early; the cart has not changed, so its
+    # version must not move either.
+    it 'leaves the cart lock_version unchanged when it refuses the update' do
+      payment_session.update_columns(status: 'canceled')
+
+      expect do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      end.not_to(change { order.reload.lock_version })
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     # A declined confirm can leave the provider's payment open for another try.
     it 'updates a failed session' do
       payment_session.update_columns(status: 'failed')

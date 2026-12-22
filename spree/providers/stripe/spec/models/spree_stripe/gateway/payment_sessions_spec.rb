@@ -417,13 +417,15 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(payment_session.amount).to eq(20.0)
       end
 
-      it 'closes the session when the account no longer has the intent' do
+      # The keys may now reach another account or mode, where the intent
+      # is still payable.
+      it 'raises and leaves the session open when the keys cannot find the intent' do
         allow(gateway).to receive(:retrieve_payment_intent).
           and_raise(Stripe::InvalidRequestError.new('No such payment_intent', 'intent', code: 'resource_missing'))
 
-        gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
-
-        expect(payment_session.reload.status).to eq('canceled')
+        expect { gateway.update_payment_session(payment_session: payment_session, amount: 30.0) }.
+          to raise_error(Spree::Core::GatewayError, /status of canceled/)
+        expect(payment_session.reload.status).to eq('pending')
       end
 
       it 'raises the refusal and leaves the session open when the intent can still be paid' do

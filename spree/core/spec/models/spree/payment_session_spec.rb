@@ -143,6 +143,11 @@ RSpec.describe Spree::PaymentSession, type: :model do
         end
       end
 
+      it 'is false for a pending session past its expiry' do
+        payment_session.expires_at = 1.minute.ago
+        expect(payment_session.can_update?).to be(false)
+      end
+
       it 'is false once the session is settled or retired' do
         %w[processing completed canceled expired].each do |status|
           payment_session.status = status

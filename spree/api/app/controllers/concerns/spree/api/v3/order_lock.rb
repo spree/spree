@@ -44,11 +44,18 @@ module Spree
             new_version = order.lock_version + 1
             order.update_column(:lock_version, new_version)
 
-            yield
-
-            if performed? && response.status >= 400
-              # Operation failed — revert the increment
-              order.update_column(:lock_version, new_version - 1)
+            raised = false
+            begin
+              yield
+            rescue Exception # rubocop:disable Lint/RescueException
+              # The transaction rolls back and takes the increment with it.
+              raised = true
+              raise
+            ensure
+              # Operation failed — revert the increment. In an ensure, because
+              # a refusal that leaves the action with `return` skips anything
+              # after the yield, and the transaction still commits.
+              order.update_column(:lock_version, new_version - 1) if !raised && performed? && response.status >= 400
             end
           end
         end
