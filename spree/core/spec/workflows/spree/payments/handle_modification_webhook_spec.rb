@@ -347,6 +347,32 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       expect(return_record.reload).to have_attributes(status: 'received', refunded_at: nil)
     end
 
+    # The refusal reopens the return before the workflow reaches its own
+    # check, and a new refund claims it meanwhile.
+    it "does not reopen a newer refund's claim when the workflow finishes" do
+      allow(return_record).to receive(:complete_refund!).and_wrap_original do |original, **arguments|
+        original.call(**arguments).tap do
+          outcome(:refund_failed, return_record.refunds.sole)
+          Spree::Return.find(return_record.id).update!(status: 'refunded', refunded_at: 1.second.from_now)
+        end
+      end
+
+      Spree::Returns::Refund.call(return_record: return_record)
+
+      expect(return_record.reload).to be_refunded
+    end
+
+    it 'does not cancel more gift cards when the return is refunded again' do
+      line_item = return_record.return_line_items.first.line_item
+      line_item.product.update_column(:gift_card, true)
+      cards = create_list(:gift_card, 3, line_item: line_item, store: store)
+
+      outcome(:refund_failed, refund_return)
+      refund_return
+
+      expect(cards.map(&:reload).count(&:canceled?)).to eq(1)
+    end
+
     # A redelivery of the old refusal lands while a new refund of the reopened
     # return is being sent: reopening then would let it be paid twice.
     it 'does not reopen the return again on a redelivery after a new refund' do
