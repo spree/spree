@@ -99,6 +99,34 @@ describe Spree::CompanyInvitations::Accept do
     end
   end
 
+  # Another request gets in after the first check, while the customer registers.
+  context 'when something changes while the customer registers' do
+    let(:inviter) { create(:company_membership, :admin, company: company).customer }
+    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+    let(:customer_attributes) { { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' } }
+
+    def accept_while(&change)
+      allow(Spree.customer_create_workflow).to receive(:call).and_wrap_original do |register, **args|
+        register.call(**args).tap { change.call }
+      end
+
+      described_class.call(invitation: invitation, customer_attributes: customer_attributes)
+    end
+
+    it 'refuses an invitation withdrawn meanwhile' do
+      expect(accept_while { Spree::CompanyInvitation.find(invitation.id).revoke! }).to be_failure
+      expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
+      expect(invitation.reload).not_to be_accepted
+    end
+
+    it 'refuses one whose sender lost the role meanwhile' do
+      result = accept_while { company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role) }
+
+      expect(result).to be_failure
+      expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
+    end
+  end
+
   it 'refuses an expired invitation' do
     invitation.update!(expires_at: 1.day.ago)
 

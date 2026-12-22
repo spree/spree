@@ -67,9 +67,10 @@ module Spree
     #
     # @return [Boolean]
     def revoke!
-      return false unless pending?
+      # Locked, so an acceptance under way either finishes first or sees it.
+      revoked = with_lock { pending? && update!(revoked_at: Time.current) }
+      return false unless revoked
 
-      update!(revoked_at: Time.current)
       publish_event('company_invitation.revoked')
       true
     end

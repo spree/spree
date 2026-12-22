@@ -23,8 +23,11 @@ module Spree
         step :ensure_acceptable
         run_hooks :validate
         step :register_customer if customer.nil?
+        step :find_tree_root
 
         ApplicationRecord.transaction do
+          step :lock_invitation
+          step :ensure_acceptable
           step :create_membership
           step :mark_accepted
           run_hooks :after_accept
@@ -46,6 +49,20 @@ module Spree
         # and revoking the other members' invitations.
         failure(invitation, :invitation_email_mismatch) unless invited_email?
         failure(invitation, :invitation_role_not_grantable) unless inviter_may_grant?
+      end
+
+      def find_tree_root
+        @tree_root_id = invitation.company.root.id
+      end
+
+      # The invitation can be withdrawn, or the member who sent it can lose
+      # their role, while the customer registers, so it is checked again under
+      # the locks {Spree::CompanyInvitation#revoke!} and the storefront's
+      # member changes take. The root is found before the transaction for the
+      # reason {Spree::Companies::MemberManagerGuard} gives.
+      def lock_invitation
+        Spree::Company.lock.find(@tree_root_id)
+        invitation.lock!
       end
 
       def register_customer
