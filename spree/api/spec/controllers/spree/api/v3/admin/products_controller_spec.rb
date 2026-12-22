@@ -1907,7 +1907,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       data_feed = create(:google_data_feed, store: store)
 
       expect { post :bulk_status_update, params: { ids: [product.prefixed_id], status: 'archived' }, as: :json }.
-        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
     end
 
     it 'accepts raw integer IDs alongside prefixed IDs' do

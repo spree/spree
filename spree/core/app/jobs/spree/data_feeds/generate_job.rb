@@ -13,11 +13,14 @@ module Spree
       queue_as Spree.queues.data_feeds
 
       if respond_to?(:limits_concurrency)
-        limits_concurrency to: 1, key: ->(data_feed_id) { data_feed_id }, group: 'spree_data_feeds', duration: 1.hour
+        limits_concurrency to: 1, key: ->(data_feed_id, *) { data_feed_id }, group: 'spree_data_feeds', duration: 1.hour
       end
 
       # @param data_feed_id [Integer]
-      def perform(data_feed_id)
+      # @param stale_at [Time, nil] the marker a delayed run was queued for, nil
+      #   for a run that always generates
+      def perform(data_feed_id, stale_at = nil)
+        @stale_at = stale_at
         @data_feed = Spree::DataFeed.find_by(id: data_feed_id)
         return unless @data_feed&.active?
 
@@ -25,15 +28,20 @@ module Spree
         Spree::Locales::SetFallbackLocaleForStore.new.call(store: @data_feed.store)
 
         step :clear_stale
+        return if @superseded
+
         step :generate
       end
 
       private
 
       # Cleared first, so a change made while the feed generates queues the
-      # next run.
+      # next run. A delayed run whose marker is gone has nothing to do: another
+      # run took it, and a later change queued a run of its own.
       def clear_stale
-        @data_feed.update_columns(stale_at: nil)
+        data_feeds = Spree::DataFeed.where(id: @data_feed.id)
+        data_feeds = data_feeds.where(stale_at: @stale_at) if @stale_at
+        @superseded = data_feeds.update_all(stale_at: nil).zero? && @stale_at.present?
       end
 
       # Writes the files, then deletes the rest, from one reading of the

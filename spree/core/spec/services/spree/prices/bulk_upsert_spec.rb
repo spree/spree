@@ -22,7 +22,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
       data_feed = create(:google_data_feed, store: store)
 
       expect { described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '19.99' }]) }.
-        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
     end
 
     it 'updates a price-list override in a single upsert_all call' do

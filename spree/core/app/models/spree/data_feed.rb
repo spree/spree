@@ -42,11 +42,13 @@ module Spree
     # @param store [Spree::Store]
     # @return [void]
     def self.mark_stale(store)
+      # Whole seconds, so the job's copy matches the column on every database.
+      marker = Time.current.floor
       store.data_feeds.active.unclaimed.ids.each do |id|
-        next unless unclaimed.where(id: id).update_all(stale_at: Time.current) == 1
+        next unless unclaimed.where(id: id).update_all(stale_at: marker) == 1
 
         enqueued = begin
-          Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)
+          Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id, marker)
         rescue StandardError
           where(id: id).update_all(stale_at: nil)
           raise

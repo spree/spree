@@ -51,7 +51,7 @@ describe Spree::DataFeed, type: :model do
     it 'marks active feeds stale and queues one regeneration ten minutes later' do
       freeze_time do
         expect { described_class.mark_stale(store) }.
-          to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id).at(10.minutes.from_now).exactly(:once)
+          to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, Time.current).at(10.minutes.from_now).exactly(:once)
 
         expect(data_feed.reload.stale_at).to eq(Time.current)
         expect(inactive_feed.reload.stale_at).to be_nil
@@ -75,7 +75,8 @@ describe Spree::DataFeed, type: :model do
     it 'queues again for a marker whose process stopped before queueing' do
       data_feed.update_columns(stale_at: 2.hours.ago)
 
-      expect { described_class.mark_stale(store) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+      expect { described_class.mark_stale(store) }.
+        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
     end
 
     it 'leaves the feed unmarked when the queue refuses the job' do

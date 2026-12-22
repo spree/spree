@@ -27,7 +27,7 @@ RSpec.describe Spree::DataFeedSubscriber do
     it "marks the event's store's feeds stale and queues one regeneration" do
       freeze_time do
         expect { described_class.new.call(event) }.
-          to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id).at(10.minutes.from_now)
+          to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time)).at(10.minutes.from_now)
         expect(data_feed.reload.stale_at).to eq(Time.current)
       end
     end

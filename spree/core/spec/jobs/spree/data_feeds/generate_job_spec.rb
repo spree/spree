@@ -37,6 +37,35 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     expect(data_feed.reload.stale_at).to be_nil
   end
 
+  it 'leaves one waiting run when another run starts between two changes' do
+    data_feed
+    clear_enqueued_jobs
+    waiting = -> { enqueued_jobs.select { |job| job['job_class'] == described_class.name } }
+    generations = 0
+    allow_any_instance_of(Spree::DataFeedFile).to receive(:generate) { generations += 1 }
+
+    freeze_time
+    Spree::DataFeed.mark_stale(store)
+    travel 5.minutes
+    described_class.perform_now(data_feed.id)
+    Spree::DataFeed.mark_stale(store)
+    expect(waiting.call.size).to eq(2)
+    generations = 0
+
+    travel 5.minutes
+    perform_enqueued_jobs(only: described_class, at: Time.current)
+
+    expect(generations).to eq(0)
+    expect(data_feed.reload.stale_at).to eq(5.minutes.ago)
+    expect(waiting.call.size).to eq(1)
+
+    travel 5.minutes
+    perform_enqueued_jobs(only: described_class, at: Time.current)
+
+    expect(generations).to eq(data_feed.file_targets.size)
+    expect(data_feed.reload.stale_at).to be_nil
+  end
+
   it 'does nothing for an inactive feed' do
     data_feed.update_columns(active: false)
 
