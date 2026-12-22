@@ -62,13 +62,17 @@ module Spree
 
           # POST /api/v3/admin/storefront/renew_key
           def renew_key
-            authorize! :destroy, storefront.endpoint
-            authorize! :create, Spree::WebhookEndpoint
+            # Locked, so the endpoint cannot be switched off or changed between
+            # the check and the new key.
+            storefront.endpoint.with_lock do
+              require_sync_on!
+              next if performed?
 
-            missing = missing_event_permissions(storefront.endpoint.subscriptions)
-            return render_missing_event_permissions(missing) if missing.any?
+              missing = missing_event_permissions(storefront.endpoint.subscriptions)
+              missing.any? ? render_missing_event_permissions(missing) : storefront.renew_key!
+            end
+            return if performed?
 
-            storefront.renew_key!
             check_storefront
             render_storefront
           end
@@ -90,7 +94,8 @@ module Spree
             # Locked from check to save, so another caller's change to the
             # endpoint cannot land in between.
             locking_endpoint do
-              missing = storefront.sync_on? ? [] : missing_event_permissions(storefront.subscriptions, repointing: storefront.endpoint)
+              moving = storefront.endpoint unless storefront.endpoint&.url == storefront.webhook_url
+              missing = storefront.sync_on? ? [] : missing_event_permissions(storefront.subscriptions, repointing: moving)
               next missing_event_permissions_message(missing) if missing.any?
 
               storefront.turn_on_sync!

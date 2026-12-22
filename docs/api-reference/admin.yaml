@@ -61113,9 +61113,9 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
-                secret_key: 8d6e9f337aac2987aa16f5c7f43a10f96df4c3be50f664b62bebafd72062b30e
+                secret_key: 2412274ffb9c8ac5537144f62e8e4768325df95d68e557846f01dcb792d2b3dc
                 checked_at:
-                webhook_endpoint_id: whe_gbHJdmfrXB
+                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -94449,8 +94449,7 @@ components:
         webhook_endpoint_id:
           type: string
           nullable: true
-          description: The webhook endpoint behind storefront sync. Changes with its
-            key.
+          description: The webhook endpoint behind storefront sync.
         sync_error:
           type: string
           nullable: true

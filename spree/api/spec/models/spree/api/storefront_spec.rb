@@ -92,16 +92,28 @@ RSpec.describe Spree::Api::Storefront do
     expect(storefront).to be_sync_on
   end
 
-  it 'replaces the key' do
-    old = endpoint(subscriptions: %w[order.placed] + described_class::EVENTS)
-    create(:webhook_delivery, webhook_endpoint: old, success: true, response_code: 200, delivered_at: Time.current)
-    key = old.secret_key
+  it 'renews the key, keeping what is queued and trusting no answer to the old key' do
+    existing = endpoint
+    in_flight = create(:webhook_delivery, webhook_endpoint: existing, delivered_at: nil)
+    key = existing.secret_key
 
     storefront.renew_key!
 
     expect(storefront.secret_key).to be_present
     expect(storefront.secret_key).not_to eq(key)
-    expect(store.webhook_endpoints.sole.subscriptions).to eq(old.subscriptions)
+    in_flight.complete!(response_code: 200, execution_time: 10)
+    expect(storefront.status).to eq('unknown')
+    expect(existing.webhook_deliveries).to contain_exactly(in_flight)
+  end
+
+  it 'trusts no answer from the old address after a move' do
+    existing = endpoint
+    create(:webhook_delivery, webhook_endpoint: existing, success: true, response_code: 200, delivered_at: Time.current)
+    storefront.connect!('https://new.example.com')
+
+    storefront.turn_on_sync!
+
+    expect(storefront.endpoint).to eq(existing)
     expect(storefront.status).to eq('unknown')
   end
 
@@ -138,8 +150,7 @@ RSpec.describe Spree::Api::Storefront do
       storefront.check!
       expect(storefront.status).to eq('checking')
 
-      existing.webhook_deliveries.pending.update_all(created_at: 5.minutes.ago)
-      expect(fresh_status).to eq('unknown')
+      travel(5.minutes) { expect(fresh_status).to eq('unknown') }
     end
   end
 end

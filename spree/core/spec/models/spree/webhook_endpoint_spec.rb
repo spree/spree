@@ -551,6 +551,18 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
+    context 'when the failures came before the endpoint last changed' do
+      it 'does not disable the endpoint' do
+        stale = described_class.find(endpoint.id)
+        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        endpoint.renew_secret_key!
+
+        stale.check_auto_disable!
+
+        expect(endpoint.reload.active).to be true
+      end
+    end
+
     context 'when failures are below threshold' do
       before do
         (Spree::WebhookEndpoint::AUTO_DISABLE_THRESHOLD - 1).times do

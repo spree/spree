@@ -11,7 +11,7 @@ module Spree
                    status: [:string, enum: Spree::Api::Storefront::STATUSES,
                                      comment: 'Whether the storefront is connected and clears its cache when the catalog changes'],
                    checked_at: [:string, nullable: true, comment: 'When the storefront last answered, or failed to'],
-                   webhook_endpoint_id: [:string, nullable: true, comment: 'The webhook endpoint behind storefront sync. Changes with its key.'],
+                   webhook_endpoint_id: [:string, nullable: true, comment: 'The webhook endpoint behind storefront sync.'],
                    sync_error: [:string, nullable: true, comment: 'Why storefront sync could not be turned on. Only in the answer to an update.'],
                    secret_key: [:string, nullable: true,
                                          comment: "The storefront's `SPREE_WEBHOOK_SECRET`. Only in the answer that creates or renews it."]

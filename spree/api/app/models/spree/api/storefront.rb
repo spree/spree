@@ -133,18 +133,12 @@ module Spree
         end
       end
 
-      # Gives the storefront a new key; the current one stops working. The
-      # endpoint is replaced, so an answer to the old key says nothing about
-      # the new one, and its failures cannot switch the new one off.
+      # Gives the storefront a new key; the current one stops working. Events
+      # still queued are sent with the new one.
       #
       # @return [void]
-      # @raise [ActiveRecord::RecordInvalid] when the storefront URL cannot receive webhooks
       def renew_key!
-        attributes = endpoint.slice(:name, :url, :subscriptions)
-        @store.transaction do
-          endpoint.destroy!
-          @endpoint = @store.webhook_endpoints.create!(attributes)
-        end
+        endpoint.renew_secret_key!
       end
 
       # Sends a test event, whose answer {#status} then reports.
@@ -163,13 +157,13 @@ module Spree
       private
 
       def pending_test
-        @pending_test ||= endpoint.webhook_deliveries.for_event(TEST_EVENT).pending.recent.first
+        @pending_test ||= endpoint.current_deliveries.for_event(TEST_EVENT).pending.recent.first
       end
 
-      # The latest answer. A test sent since and never answered makes it out of date.
+      # The latest answer from the endpoint as it is now. A test sent since and never answered makes it out of date.
       def answer
         @answer ||= begin
-          latest = endpoint.webhook_deliveries.where.not(delivered_at: nil).order(delivered_at: :desc).first
+          latest = endpoint.current_deliveries.where.not(delivered_at: nil).order(delivered_at: :desc).first
           latest unless latest && pending_test && pending_test.created_at > latest.delivered_at
         end
       end
