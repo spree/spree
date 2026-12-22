@@ -59,7 +59,7 @@ const TURN_ON_LABELS: Partial<Record<Storefront['status'], 'turn_on' | 'update' 
 export function StorefrontSyncCard({ className }: { className?: string }) {
   const { t } = useTranslation()
   const { data: storefront } = useStorefront()
-  const sessionKey = useStorefrontKey()
+  const sessionKey = useStorefrontKey(storefront)
   const canSync = useCanSyncStorefront()
   const update = useUpdateStorefront()
   const check = useCheckStorefront()

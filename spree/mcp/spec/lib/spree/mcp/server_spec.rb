@@ -99,6 +99,12 @@ RSpec.describe Spree::Mcp::Server do
         expect(guide.dig('annotations', 'openWorldHint')).to be(true)
       end
 
+      it "marks an operation that reads the store's own records as staying inside it" do
+        storefront = tools.find { |tool| tool['name'] == 'storefront_show' }
+
+        expect(storefront.dig('annotations', 'openWorldHint')).to be(false)
+      end
+
       # An export changes nothing, but it produces a file of store data and
       # mails a link to it — that leaves the building, so it is annotated for
       # confirmation even though the key only reads.

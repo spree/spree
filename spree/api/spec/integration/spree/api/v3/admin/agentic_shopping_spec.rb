@@ -31,6 +31,7 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
       DESC
       admin_scope :read, :settings
       agent_tool true
+      agent_open_world
 
       admin_sdk_example 'agentic-shopping/get'
 

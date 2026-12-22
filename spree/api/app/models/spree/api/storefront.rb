@@ -133,11 +133,18 @@ module Spree
         end
       end
 
-      # Gives the storefront a new key; the current one stops working.
+      # Gives the storefront a new key; the current one stops working. The
+      # endpoint is replaced, so an answer to the old key says nothing about
+      # the new one, and its failures cannot switch the new one off.
       #
       # @return [void]
+      # @raise [ActiveRecord::RecordInvalid] when the storefront URL cannot receive webhooks
       def renew_key!
-        endpoint.renew_secret_key!
+        attributes = endpoint.slice(:name, :url, :subscriptions)
+        @store.transaction do
+          endpoint.destroy!
+          @endpoint = @store.webhook_endpoints.create!(attributes)
+        end
       end
 
       # Sends a test event, whose answer {#status} then reports.

@@ -52,6 +52,11 @@ module Spree
 
       delegate :operation, to: :class
 
+      # @return [Boolean] whether the call reaches a service outside the store
+      def open_world?
+        operation.mutating || operation.open_world == true
+      end
+
       # @return [Hash] the result handed back to the model
       def call(**arguments)
         arguments, notes = map_legacy_arguments(arguments.transform_keys(&:to_s))
