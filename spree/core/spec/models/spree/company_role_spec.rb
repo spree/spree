@@ -134,7 +134,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
   it 'locks its row before checking whether anything holds it' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    expect(described_class).to receive(:lock).ordered.and_call_original
+    expect(described_class).to receive(:lock).with(no_args).ordered.and_call_original
     expect(role).to receive(:can_be_deleted?).ordered.and_call_original
 
     role.destroy
