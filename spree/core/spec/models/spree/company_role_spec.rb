@@ -54,6 +54,25 @@ RSpec.describe Spree::CompanyRole, type: :model do
     expect(CreateSpreeCompanyRoles::SEEDED_ROLES['buyer']).to match_array(described_class::BUYER_PERMISSIONS)
   end
 
+  it 'backfills again in the migration when a database without DDL transactions refuses the constraint' do
+    membership = create(:company_membership, company: company, role: admin)
+    migration = CreateSpreeCompanyRoles.new
+    attempts = 0
+    allow(migration.connection).to receive(:supports_ddl_transactions?).and_return(false)
+    allow(migration).to receive(:change_column_null) do
+      attempts += 1
+      next unless attempts == 1
+
+      membership.update_column(:role_id, admin.id)
+      raise ActiveRecord::StatementInvalid, 'Invalid use of NULL value'
+    end
+
+    migration.suppress_messages { migration.send(:require_role, :spree_company_memberships) }
+
+    expect(attempts).to eq(2)
+    expect(membership.reload.role).to eq(buyer)
+  end
+
   it 'refuses keys outside the company audience' do
     role = company.roles.build(name: 'sneaky', permissions: %w[write_orders read_company_profile])
 

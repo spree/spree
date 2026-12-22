@@ -30,19 +30,7 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
 
     [:spree_company_memberships, :spree_company_invitations].each do |table|
       add_reference table, :role
-      # Again, for companies an instance still on the old release created
-      # since the first pass.
-      seed_roles
-      # Rows whose company is gone: memberships and invitations are destroyed
-      # with their company, so these are leftovers of raw deletes.
-      execute("DELETE FROM #{table} WHERE company_id NOT IN (SELECT id FROM spree_companies)")
-      execute(<<~SQL.squish)
-        UPDATE #{table} SET role_id = (
-          SELECT spree_company_roles.id FROM spree_company_roles
-          WHERE spree_company_roles.company_id = #{table}.company_id AND spree_company_roles.name = 'buyer'
-        )
-      SQL
-      change_column_null table, :role_id, false
+      require_role(table)
     end
   end
 
@@ -53,6 +41,35 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
   end
 
   private
+
+  # MySQL commits each statement here on its own, so an instance still on the
+  # old release can add a row after the backfill, which the constraint then
+  # refuses. The backfill is run again for it. PostgreSQL holds the table's
+  # lock from adding the column until the migration commits.
+  def require_role(table)
+    attempts ||= 0
+    backfill_roles(table)
+    change_column_null table, :role_id, false
+  rescue ActiveRecord::StatementInvalid
+    raise if connection.supports_ddl_transactions? || (attempts += 1) == 5
+
+    retry
+  end
+
+  def backfill_roles(table)
+    # Again, for companies an instance still on the old release created
+    # since the first pass.
+    seed_roles
+    # Rows whose company is gone: memberships and invitations are destroyed
+    # with their company, so these are leftovers of raw deletes.
+    execute("DELETE FROM #{table} WHERE company_id NOT IN (SELECT id FROM spree_companies)")
+    execute(<<~SQL.squish)
+      UPDATE #{table} SET role_id = (
+        SELECT spree_company_roles.id FROM spree_company_roles
+        WHERE spree_company_roles.company_id = #{table}.company_id AND spree_company_roles.name = 'buyer'
+      )
+    SQL
+  end
 
   def seed_roles
     now = connection.quote(Time.current)

@@ -47,9 +47,20 @@ module Spree
         # resolving again — otherwise adding a buyer to a company months later
         # would reach back and exempt an order that legitimately charged tax.
         return company if is_a?(Spree::Order) && completed?
+        return @held_company.first if @held_company
         return named_company if company_id.present?
 
         sole_standing_company
+      end
+
+      # Answers every company question in the block from one read, so a member
+      # removed or given another role meanwhile cannot leave the sale's
+      # requirements, tax and company describing different buyers.
+      def holding_resolved_company
+        @held_company = [resolved_company]
+        yield
+      ensure
+        @held_company = nil
       end
 
       # The node the client named on this sale, for as long as the buyer may
@@ -72,7 +83,7 @@ module Spree
 
       # @return [Boolean] whether this cart names a node its buyer can no longer act for
       def company_standing_lost?
-        is_a?(Spree::Cart) && company_id.present? && named_company.nil?
+        is_a?(Spree::Cart) && company_id.present? && resolved_company.nil?
       end
 
       # The tax anchor for this sale: the resolved node's nearest
