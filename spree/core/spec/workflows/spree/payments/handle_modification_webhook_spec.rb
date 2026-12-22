@@ -281,6 +281,71 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
   end
 
+  # V-3933: a return refunded through a provider that answers later stayed
+  # refunded, with nothing given back, when the provider refused the refund.
+  describe "a return's refund" do
+    let(:return_record) { create(:received_return, store: store) }
+    let(:payment_method) { return_record.order.payments.completed.first.payment_method }
+
+    before { payment_method.update!(preferred_requested_mode: true) }
+
+    def refund_return(**arguments)
+      Spree::Returns::Refund.call(return_record: return_record.reload, **arguments).tap { |result| expect(result).to be_success }
+      return_record.refunds.order(:id).last
+    end
+
+    it 'reopens the return when the provider refuses its only refund' do
+      refund = refund_return
+
+      outcome(:refund_failed, refund, 'reason' => 'Account closed')
+
+      expect(return_record.reload).to have_attributes(status: 'received', refunded_at: nil, refund_completion: nil)
+      expect(return_record.refundable_total).to eq(return_record.refund_total)
+    end
+
+    it 'accepts a second refund once the first was refused' do
+      outcome(:refund_failed, refund_return)
+
+      second = refund_return
+
+      expect(second).to be_requested
+      expect(return_record.reload).to be_refunded
+    end
+
+    it 'reopens the return when the refusal arrives after the provider confirmed the refund' do
+      refund = refund_return
+      outcome(:refund_succeeded, refund)
+      expect(return_record.reload.refund_completion).to eq('published')
+
+      outcome(:refund_failed, refund.reload, 'reason' => 'Reversed')
+
+      expect(return_record.reload).to have_attributes(status: 'received', refund_completion: nil)
+    end
+
+    it 'keeps the return refunded when other money still stands against it' do
+      refund = refund_return(amount: 5)
+      create(:store_credit, originator: return_record, amount: 5, currency: return_record.currency,
+                            customer: return_record.order.customer, store: store)
+
+      outcome(:refund_failed, refund)
+
+      expect(return_record.reload).to be_refunded
+    end
+
+    # A redelivery of the old refusal lands while a new refund of the reopened
+    # return is being sent: reopening then would let it be paid twice.
+    it 'does not reopen the return again on a redelivery after a new refund' do
+      first = refund_return
+      outcome(:refund_failed, first)
+      # The new refund has claimed the return; its refund row is not written yet.
+      return_record.reload.update!(status: 'refunded', refunded_at: Time.current)
+
+      outcome(:refund_failed, first.reload)
+
+      expect(return_record.reload).to be_refunded
+    end
+  end
+
   # A mismatch fails the same way on every retry, so it is reported and not
   # retried.
   describe 'guards' do

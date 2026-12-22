@@ -40,6 +40,7 @@ module Spree
         # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
         step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
+        step :reopen_refused_return
         step :rederive_order_figures
         step :complete_return_refund
 
@@ -216,6 +217,35 @@ module Spree
 
         Rails.error.report(Spree::Core::GatewayError.new(result.error.value.to_s),
                            handled: true, context: { payment_id: remainder.id }, source: 'spree.payments.modification_webhook')
+      end
+
+      # A return whose refund the provider refused gave nothing back, so it is
+      # received again and can be refunded once more, as when the gateway
+      # refuses at once. Run on every delivery, so a retry repairs a failure
+      # here. Only a refusal of a refund sent since the return was last
+      # claimed reopens it: an older one, redelivered while a new refund is
+      # being sent, would let the return be paid twice.
+      #
+      # The tax rows are put back to the whole of what arrived before the
+      # return is received again, as the refund workflow does.
+      def reopen_refused_return
+        return unless action.to_sym == :refund_failed && record.originator.is_a?(Spree::Return)
+
+        return_record = record.originator
+        return_record.with_lock do
+          next unless return_record.refunded?
+          next if return_record.refunded_at && record.created_at < return_record.refunded_at
+          next if return_record.refunded_total.positive?
+
+          put_back_tax(return_record)
+          return_record.update!(status: 'received', refunded_at: nil, refund_completion: nil)
+        end
+      end
+
+      def put_back_tax(return_record)
+        ApplicationRecord.transaction(requires_new: true) { return_record.settle_tax! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, handled: true, context: { record_type: 'Spree::Return', record_id: return_record.id }, source: 'spree.post_sale')
       end
 
       # A refund settled or a capture failed, so the orders' totals and
