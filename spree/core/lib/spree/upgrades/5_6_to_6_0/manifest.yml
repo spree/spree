@@ -80,11 +80,13 @@ steps:
     task: "spree:media:migrate_master_images_to_product_media"
     notes: |
       Moves images pinned to a variant onto the product's own gallery, linking
-      them back to the variants that had them. Enqueues one background job per
-      affected product, so let the queue drain before the next step.
+      them back to the variants that had them. Runs inline, one product at a
+      time, so every image has moved before the next step starts. A product
+      whose images fail to move is named with its error, the others still
+      move, and the step stops so the upgrade goes no further.
 
-      Run this BEFORE spree:remove_master_variant — deleting a ghost master
-      variant that still owns media would take the media with it.
+      Run this BEFORE spree:remove_master_variant. That step also moves a
+      ghost master's images before deleting it, so none is lost either way.
 
       Idempotent — re-running skips products that are already migrated.
 
@@ -102,9 +104,9 @@ steps:
       is invisible to every library query and would otherwise sit in storage
       with no way to find or delete it.
 
-      Run this AFTER spree:media:migrate_master_images_to_product_media and let
-      its jobs drain: that step moves media between viewables, and a row
-      re-homed afterwards would keep the store stamped here.
+      Run this AFTER spree:media:migrate_master_images_to_product_media: that
+      step moves media between viewables, and a row re-homed afterwards would
+      keep the store stamped here.
 
       Idempotent — rows that already carry a store_id are skipped, so an
       interrupted run resumes for free.
@@ -119,9 +121,9 @@ steps:
       they still carry line items), and variant_count is recomputed to the real
       count. Until this runs, products have a NULL default_variant_id.
 
-      Run spree:media:migrate_master_images_to_product_media first and let its
-      jobs finish, so no master-pinned media is lost when ghost masters are
-      deleted.
+      Images still pinned to a ghost master are moved to the product before
+      the master is deleted, so none is lost even when this step runs alone. A
+      master the move could not empty is kept as a discontinued variant.
 
   - id: migrate_taxons_to_categories_and_collections
     name: "Migrate taxons to categories and collections"
@@ -188,6 +190,21 @@ steps:
       manually once the migration is verified. Override the source with
       SOURCE_USER_TABLE / SOURCE_USER_TYPE and batch size with BATCH_SIZE.
 
+  - id: report_staff_without_role
+    name: "List staff left without a role"
+    task_class: "Spree::MaintenanceTasks::Upgrade::StaffWithoutRole"
+    notes: |
+      Earlier releases of the 6.0 roles migration left staff of a second store
+      (or seller) with no role when that store had no pending invitation: they
+      can no longer sign in to it. Which store each belonged to was dropped
+      with the migration, so this step lists their emails for you to invite
+      them again. It deletes nothing. Run from the command line, it prints
+      the list; started from the dashboard, it shows only how many there are
+      and writes the list to the application log.
+
+      Run after migrate_users_to_customers, which moves staff onto
+      Spree::AdminUser. Read-only, so re-running it only repeats the list.
+
   - id: migrate_rich_text_to_columns
     name: "Move rich text out of Action Text into its own columns"
     task: "spree:migrate_rich_text_to_columns"
@@ -243,10 +260,27 @@ steps:
       digital categories (linked only to Digital-provider methods) as
       Digital-kind profiles, folds categories that don't narrow the store's
       method set into the store default profile, and moves each solely-linked
-      delivery method into its category's profile. A method linked to several
-      categories stays in the default profile with a loud warning — the
-      single-parent model cannot express the old m:n; recreate the method
-      inside the other profile if both links were intended. Run after
+      delivery method into its category's profile. A category no product uses
+      is kept as a profile of its kind with its live methods, which stay
+      offered for no product, as in 5.x. A live method solely linked to a
+      category whose kind refuses it gets a second profile of its own kind,
+      with no products and a warning. A category products use whose methods
+      are all deleted offered them nothing, so it is kept, not folded. Every
+      other method, including 5.x
+      methods that have no store yet and any a profile's kind refuses, joins
+      its store's default profile — or, for a digital method, which a
+      Shipping profile refuses, the store's Digital profile, with a warning to
+      assign it its products. Each method is stamped with the store whose
+      profile it joined. Each category is migrated in one transaction, so a
+      failed run leaves none half done. On a store an earlier 6.0 or 6.1
+      upgrade left without method profiles, whose zones were converted into
+      the default profile, each method moved here gets, in the same
+      transaction, a copy of its zone in its own profile, or an empty zone
+      if it is a shipping method without one. A
+      method
+      linked to several categories stays in the default profile with a loud
+      warning — the single-parent model cannot express the old m:n; recreate
+      the method inside the other profile if both links were intended. Run after
       migrate_shipping_to_delivery (it reads the backfilled fulfillment
       providers). Idempotent — processed rows gain a store_id and drop out of
       the work set. spree_shipping_method_categories survives to 6.3 as the
@@ -292,7 +326,15 @@ steps:
       creating new delivery zones, so unmigrated ids stay unambiguous.
       Tax-scoped zones are left for the tax-provider migration; unreferenced
       shipping zones are logged and skipped. Idempotent via a
-      migrated_from_zone_id marker.
+      migrated_from_zone_id marker. A legacy zone whose methods sit in
+      several profiles becomes one delivery zone per profile; each method's
+      legacy zone is read before any is created, and the whole conversion is
+      one transaction, so a failed run leaves nothing to retry around. A
+      5.x method that ships to an address but has no zone matched no address
+      in 5.x, while in 6.0 no zone means every address, so it gets its own
+      empty "No destinations" zone, in the same transaction, and a warning to
+      add the countries it ships to. A method created in 6.x without a zone
+      ships everywhere by the merchant's choice and is left alone.
 
       Members are written as ISO codes, resolved by reading spree_countries
       and spree_states directly — countries and states are reference data in
@@ -447,9 +489,10 @@ steps:
     task: "spree:backfill_delivery_and_stock_store_ids"
     notes: |
       Delivery methods and stock locations carry a store_id in Spree 6.
-      Unassigned rows go to the default store; additional stores manage
-      their own records afterwards. The NOT NULL constraints land in 6.3.
-      Idempotent.
+      Unassigned rows go to the default store, soft-deleted ones included, so
+      restoring one later still yields a valid record; additional stores
+      manage their own records afterwards. The NOT NULL constraints land in
+      6.3. Idempotent.
 
   - id: migrate_tax_zones
     name: "Convert tax zones to country and state references"

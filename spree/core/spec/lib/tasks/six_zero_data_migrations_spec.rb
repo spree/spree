@@ -160,6 +160,15 @@ describe '6.0 data migration tasks' do
       expect(legacy_location.reload.store_id).to eq(@default_store.id)
       expect(bound.reload.store_id).to eq(other_store.id)
     end
+
+    it 'binds soft-deleted delivery methods too' do
+      deleted_method = create(:delivery_method)
+      deleted_method.update_columns(store_id: nil, deleted_at: Time.current)
+
+      run_task('spree:backfill_delivery_and_stock_store_ids')
+
+      expect(Spree::DeliveryMethod.with_deleted.find(deleted_method.id).store_id).to eq(@default_store.id)
+    end
   end
 
   describe 'spree:migrate_delivery_profiles' do
@@ -219,6 +228,328 @@ describe '6.0 data migration tasks' do
       profile = Spree::DeliveryProfile.find(category.id)
       expect(profile).to be_a(Spree::DeliveryProfiles::Digital)
       expect(product.reload.delivery_profile_id).to eq(profile.id)
+    end
+
+    # A 5.x method has no store and no profile until the upgrade gives it
+    # both; the store binding runs later than this task.
+    def legacy_method!(factory = :delivery_method, **attributes)
+      method = create(factory, store: store, **attributes)
+      method.update_columns(store_id: nil, delivery_profile_id: nil, delivery_origin_group_id: nil)
+      method
+    end
+
+    context 'with 5.x methods that have no store yet' do
+      it 'puts the methods of a folded category in the store default profile' do
+        category = legacy_category!('Default Category')
+        methods = [legacy_method!(name: 'Ground'), legacy_method!(name: 'Express')]
+        methods.each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        default_profile = store.default_delivery_profile
+        methods.each do |method|
+          expect(method.reload.delivery_profile_id).to eq(default_profile.id)
+          expect(method.delivery_origin_group_id).to eq(default_profile.delivery_origin_groups.first.id)
+        end
+      end
+
+      it 'moves the solely-linked method of a narrowing category into its profile' do
+        category = legacy_category!('Oversized')
+        freight = legacy_method!(name: 'Freight')
+        regular = legacy_method!(name: 'Regular')
+        method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(freight.reload.delivery_profile_id).to eq(category.id)
+        expect(regular.reload.delivery_profile_id).to eq(store.default_delivery_profile.id)
+      end
+
+      # In 5.x such a method was offered for no product; the default profile
+      # would offer it for all of them.
+      it 'keeps a category no product uses as a profile for its methods' do
+        category = legacy_category!('Digital')
+        digital_method = legacy_method!(:digital_delivery_method)
+        legacy_method!(name: 'Ground')
+        method_categories.create!(shipping_method_id: digital_method.id, shipping_category_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        profile = Spree::DeliveryProfile.find(category.id)
+        expect(profile).to be_a(Spree::DeliveryProfiles::Digital)
+        expect(profile.store).to eq(store)
+        expect(digital_method.reload.delivery_profile_id).to eq(profile.id)
+      end
+
+      # A Shipping profile refuses a digital method.
+      it 'puts a digital method of a folded category in a Digital profile' do
+        category = legacy_category!('Default Category')
+        ground = legacy_method!(name: 'Ground')
+        digital_method = legacy_method!(:digital_delivery_method)
+        [ground, digital_method].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(ground.reload.delivery_profile_id).to eq(store.default_delivery_profile.id)
+        expect(digital_method.reload.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+        expect(digital_method.delivery_profile.store).to eq(store)
+        expect(digital_method).to be_valid
+      end
+
+      it 'does not let a deleted method change the kind of a digital category' do
+        category = legacy_category!('Digital')
+        digital_method = legacy_method!(:digital_delivery_method)
+        retired = legacy_method!(name: 'Retired post')
+        retired.update_columns(deleted_at: Time.current)
+        legacy_method!(name: 'Ground')
+        [digital_method, retired].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(Spree::DeliveryProfile.find(category.id)).to be_a(Spree::DeliveryProfiles::Digital)
+      end
+
+      it 'does not let a deleted method make a category narrow' do
+        category = legacy_category!('Default Category')
+        method = legacy_method!(name: 'Ground')
+        legacy_method!(name: 'Retired').update_columns(deleted_at: Time.current)
+        method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id)
+        product = create(:product, store: store)
+        product.update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(product.reload.delivery_profile).to eq(store.default_delivery_profile)
+        expect(method.reload.delivery_profile_id).to eq(store.default_delivery_profile.id)
+      end
+
+      it 'stores the store it chose on every method it gives a profile' do
+        category = legacy_category!('Oversized')
+        freight = legacy_method!(name: 'Freight')
+        regular = legacy_method!(name: 'Regular')
+        method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect([freight.reload.store_id, regular.reload.store_id]).to eq([store.id, store.id])
+      end
+
+      # The full method set would fold it, and the default profile would then
+      # offer methods 5.x offered for no product.
+      it 'keeps a category no product uses even when it holds every method' do
+        category = legacy_category!('Unused')
+        ground = legacy_method!(name: 'Ground')
+        method_categories.create!(shipping_method_id: ground.id, shipping_category_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(ground.reload.delivery_profile_id).to eq(category.id)
+        expect(Spree::DeliveryProfile.find(category.id)).to have_attributes(store_id: store.id, default: false)
+      end
+
+      it 'routes a deleted method the profile kind refuses to a profile of its own kind' do
+        category = legacy_category!('Digital')
+        digital_method = legacy_method!(:digital_delivery_method)
+        retired = legacy_method!(name: 'Retired post')
+        retired.update_columns(deleted_at: Time.current)
+        legacy_method!(name: 'Ground')
+        [digital_method, retired].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(retired.reload.delivery_profile_id).to eq(store.default_delivery_profile.id)
+      end
+
+      it 'names a new Digital profile around a kept category already called Digital' do
+        category = legacy_category!('Digital')
+        ground = legacy_method!(name: 'Ground')
+        legacy_method!(name: 'Express')
+        method_categories.create!(shipping_method_id: ground.id, shipping_category_id: category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+        digital_method = legacy_method!(:digital_delivery_method)
+        # The factory's own Digital profile; a 5.x store has none.
+        Spree::DeliveryProfiles::Digital.where(store: store).find_each(&:destroy!)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(Spree::DeliveryProfile.find(category.id)).to be_a(Spree::DeliveryProfiles::Shipping)
+        expect(digital_method.reload.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+        expect(digital_method.delivery_profile.name).to eq('Digital 2')
+      end
+
+      # Its products were offered nothing in 5.x; General would offer them the
+      # store's other methods.
+      it 'keeps a category whose methods are all deleted for its products' do
+        category = legacy_category!('Retired')
+        retired = legacy_method!(name: 'Retired post')
+        retired.update_columns(deleted_at: Time.current)
+        legacy_method!(name: 'Ground')
+        method_categories.create!(shipping_method_id: retired.id, shipping_category_id: category.id)
+        product = create(:product, store: store)
+        product.update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(product.reload.delivery_profile_id).to eq(category.id)
+        expect(Spree::DeliveryProfile.find(category.id).delivery_methods.where(deleted_at: nil)).to be_empty
+      end
+
+      it 'gives the digital method of an unused mixed category a profile with no products' do
+        digital_category = legacy_category!('Downloads')
+        downloads = legacy_method!(:digital_delivery_method, name: 'Download')
+        method_categories.create!(shipping_method_id: downloads.id, shipping_category_id: digital_category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: digital_category.id)
+
+        unused = legacy_category!('Unused')
+        ground = legacy_method!(name: 'Ground')
+        email = legacy_method!(:digital_delivery_method, name: 'Email')
+        [ground, email].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: unused.id) }
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(ground.reload.delivery_profile_id).to eq(unused.id)
+        expect(email.reload.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+        expect(email.delivery_profile_id).not_to eq(digital_category.id)
+        expect(email.delivery_profile.products).to be_empty
+      end
+
+      it 'gives the digital method of a used mixed category a profile with no products' do
+        digital_category = legacy_category!('Downloads')
+        downloads = legacy_method!(:digital_delivery_method, name: 'Download')
+        method_categories.create!(shipping_method_id: downloads.id, shipping_category_id: digital_category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: digital_category.id)
+
+        mixed = legacy_category!('Posters')
+        ground = legacy_method!(name: 'Ground')
+        email = legacy_method!(:digital_delivery_method, name: 'Email')
+        [ground, email].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: mixed.id) }
+        create(:product, store: store).update_columns(delivery_profile_id: mixed.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(ground.reload.delivery_profile_id).to eq(mixed.id)
+        expect(email.reload.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+        expect(email.delivery_profile_id).not_to eq(digital_category.id)
+        expect(email.delivery_profile.products).to be_empty
+      end
+
+      it 'keeps a used category with no live methods in a store that has none either' do
+        category = legacy_category!('Retired')
+        retired = legacy_method!(name: 'Retired post')
+        retired.update_columns(deleted_at: Time.current)
+        method_categories.create!(shipping_method_id: retired.id, shipping_category_id: category.id)
+        product = create(:product, store: store)
+        product.update_columns(delivery_profile_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(product.reload.delivery_profile_id).to eq(category.id)
+      end
+
+      it 'renames a kept category whose name the store default already holds in another case' do
+        category = legacy_category!('Legacy general')
+        category.update_columns(name: 'general')
+        ground = legacy_method!(name: 'Ground')
+        method_categories.create!(shipping_method_id: ground.id, shipping_category_id: category.id)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(Spree::DeliveryProfile.find(category.id).name).to eq("general (#{store.code})")
+      end
+
+      # A store on 6.0 or 6.1 converted its zones, into the default profile,
+      # while no method had a profile.
+      context 'when an earlier release already converted the zones' do
+        let(:default_profile) { store.default_delivery_profile }
+        let!(:converted_zone) do
+          create(:delivery_zone, store: store, delivery_profile: default_profile, name: 'North America',
+                                 metadata: { 'migrated_from_zone_id' => 3 }).tap do |delivery_zone|
+            delivery_zone.members.create!(member_type: 'country', country_code: 'US')
+          end
+        end
+
+        it "gives a method moved into its category's profile a copy of its zone there" do
+          category = legacy_category!('Oversized')
+          freight = legacy_method!(name: 'Freight')
+          freight.update_columns(delivery_zone_id: converted_zone.id)
+          legacy_method!(name: 'Regular')
+          method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
+          create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+          run_task('spree:migrate_delivery_profiles')
+
+          zone = freight.reload.delivery_zone
+          expect(zone.delivery_profile_id).to eq(category.id)
+          expect(zone.members.pluck(:country_code)).to eq(['US'])
+          expect(freight).to be_valid
+        end
+
+        it 'gives methods moved one at a time into the same profile one copy of their zone' do
+          ground = legacy_method!(name: 'Ground')
+          express = legacy_method!(name: 'Express')
+          [ground, express].each { |method| method.update_columns(delivery_zone_id: converted_zone.id) }
+          create(:delivery_profile, store: store, default: true)
+
+          run_task('spree:migrate_delivery_profiles')
+
+          expect(ground.reload.delivery_zone_id).to eq(express.reload.delivery_zone_id)
+          expect(ground.delivery_zone.delivery_profile_id).to eq(ground.delivery_profile_id)
+        end
+
+        it 'leaves a 6.x method without a zone shipping everywhere' do
+          native = create(:delivery_method, store: store, delivery_profile: default_profile)
+          native.update_columns(delivery_zone_id: nil)
+
+          run_task('spree:migrate_delivery_profiles')
+
+          expect(native.reload.delivery_zone_id).to be_nil
+        end
+
+        it 'gives a shipping method without a zone an empty one' do
+          zoneless = legacy_method!(name: 'Zoneless')
+          zoneless.update_columns(delivery_zone_id: nil)
+
+          run_task('spree:migrate_delivery_profiles')
+
+          expect(zoneless.reload.delivery_zone.members).to be_empty
+          expect(zoneless.include?(build(:address))).to be(false)
+        end
+      end
+
+      it 'leaves zone ids alone before the zones are converted' do
+        method = legacy_method!(name: 'Ground')
+        method.update_columns(delivery_zone_id: 987_654)
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(method.reload.delivery_zone_id).to eq(987_654)
+      end
+
+      it 'finishes a category a failed run left half done' do
+        category = legacy_category!('Oversized')
+        freight = legacy_method!(name: 'Freight')
+        legacy_method!(name: 'Regular')
+        method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
+        create(:product, store: store).update_columns(delivery_profile_id: category.id)
+
+        failed = false
+        allow_any_instance_of(Spree::DeliveryMethod).to receive(:update_columns).and_wrap_original do |original, attributes|
+          next original.call(attributes) if failed
+
+          failed = true
+          raise ActiveRecord::Deadlocked
+        end
+        expect { run_task('spree:migrate_delivery_profiles') }.to raise_error(ActiveRecord::Deadlocked)
+        expect(Spree::DeliveryProfile.find(category.id).store_id).to be_nil
+
+        run_task('spree:migrate_delivery_profiles')
+
+        expect(freight.reload.delivery_profile_id).to eq(category.id)
+      end
     end
 
     it 'is idempotent' do
@@ -450,12 +781,118 @@ describe '6.0 data migration tasks' do
       end
     end
 
-    it 'warns about delivery methods left without a zone' do
-      zoneless = create(:delivery_method, name: 'Zoneless method')
-      zoneless.update_columns(delivery_zone_id: nil)
+    context 'when a legacy zone is split across profiles' do
+      let!(:other_profile) { create(:delivery_profile, store: delivery_method.store) }
+      let!(:digital_like) { create(:delivery_method, store: delivery_method.store) }
+      let!(:later_method) { create(:delivery_method, store: delivery_method.store) }
+      let!(:later_zone) { create(:zone, name: 'Later zone', kind: 'shipping', id: id_of_second_new_delivery_zone) }
 
-      expect { Rake::Task['spree:migrate_zones_to_delivery_zones'].tap(&:reenable).invoke }.
-        to output(/WARNING: 1 delivery methods have no delivery zone.*Zoneless method/m).to_stdout
+      # The split makes two delivery zones from the first legacy one; the
+      # second gets the later legacy zone's id.
+      def id_of_second_new_delivery_zone
+        probe = Spree::DeliveryZone.create!(name: 'probe', store: delivery_method.store, delivery_profile: delivery_method.delivery_profile)
+        probe.delete
+        target = probe.id + 2
+        while target <= zone.id || Spree::Zone.exists?(id: target)
+          probe = Spree::DeliveryZone.create!(name: 'probe', store: delivery_method.store, delivery_profile: delivery_method.delivery_profile)
+          probe.delete
+          target = probe.id + 2
+        end
+        target
+      end
+
+      before do
+        legacy_zone_member(later_zone, Spree::Country.by_iso('CA'))
+        digital_like.update_columns(delivery_zone_id: zone.id, delivery_profile_id: other_profile.id)
+        later_method.update_columns(delivery_zone_id: later_zone.id)
+      end
+
+      it 'keeps every method in the zone made from its own legacy zone' do
+        run_task('spree:migrate_zones_to_delivery_zones')
+
+        source_zone_of = ->(method) { Spree::DeliveryZone.find(method.reload.delivery_zone_id).metadata['migrated_from_zone_id'] }
+        expect(source_zone_of.call(delivery_method)).to eq(zone.id)
+        expect(source_zone_of.call(digital_like)).to eq(zone.id)
+        expect(source_zone_of.call(later_method)).to eq(later_zone.id)
+      end
+
+      it 'leaves nothing behind when a run fails, so the rerun converts every zone' do
+        calls = 0
+        allow(Spree::DeliveryZone).to receive(:create!).and_wrap_original do |original, *args, **kwargs|
+          calls += 1
+          raise ActiveRecord::Deadlocked if calls == 3
+
+          original.call(*args, **kwargs)
+        end
+
+        expect { run_task('spree:migrate_zones_to_delivery_zones') }.to raise_error(ActiveRecord::Deadlocked)
+        expect(Spree::DeliveryZone.all.map { |delivery_zone| delivery_zone.metadata&.dig('migrated_from_zone_id') }.compact).to be_empty
+        expect(later_method.reload.delivery_zone_id).to eq(later_zone.id)
+
+        run_task('spree:migrate_zones_to_delivery_zones')
+
+        expect(Spree::DeliveryZone.find(later_method.reload.delivery_zone_id).metadata['migrated_from_zone_id']).to eq(later_zone.id)
+      end
+    end
+
+    context 'with a method that has no zone' do
+      let(:method_categories) { Class.new(ActiveRecord::Base) { self.table_name = 'spree_shipping_method_categories' } }
+      let!(:zoneless) { create(:delivery_method, name: 'Zoneless method').tap { |method| method.update_columns(delivery_zone_id: nil) } }
+
+      # 5.x required a shipping category on every method.
+      def from_5x!(method)
+        method_categories.create!(shipping_method_id: method.id, shipping_category_id: method.delivery_profile_id)
+      end
+
+      before { from_5x!(zoneless) }
+
+      # 5.x matched no address for it; 6.0 would match every one.
+      it 'gives it an empty zone, so it still ships nowhere' do
+        run_task('spree:migrate_zones_to_delivery_zones')
+
+        empty_zone = zoneless.reload.delivery_zone
+        expect(empty_zone).to have_attributes(name: 'No destinations (Zoneless method)', delivery_profile_id: zoneless.delivery_profile_id)
+        expect(empty_zone.members).to be_empty
+        expect(zoneless.include?(build(:address))).to be(false)
+      end
+
+      it 'gives each such method its own zone, so adding countries for one enables no other' do
+        other = create(:delivery_method, name: 'Other zoneless', store: zoneless.store)
+        other.update_columns(delivery_zone_id: nil, delivery_profile_id: zoneless.delivery_profile_id,
+                             delivery_origin_group_id: zoneless.delivery_origin_group_id)
+        from_5x!(other)
+
+        run_task('spree:migrate_zones_to_delivery_zones')
+
+        expect(other.reload.delivery_zone_id).not_to eq(zoneless.reload.delivery_zone_id)
+      end
+
+      it 'leaves a 6.x method without a zone shipping everywhere, as its merchant chose' do
+        native = create(:delivery_method, name: 'Ships everywhere').tap { |method| method.update_columns(delivery_zone_id: nil) }
+
+        run_task('spree:migrate_zones_to_delivery_zones')
+
+        expect(native.reload.delivery_zone_id).to be_nil
+      end
+
+      it 'names it in a warning' do
+        expect { Rake::Task['spree:migrate_zones_to_delivery_zones'].tap(&:reenable).invoke }.
+          to output(/WARNING: 1 delivery methods had no delivery zone.*Zoneless method/m).to_stdout
+      end
+
+      it 'is idempotent' do
+        run_task('spree:migrate_zones_to_delivery_zones')
+        expect { run_task('spree:migrate_zones_to_delivery_zones') }.not_to change(Spree::DeliveryZone, :count)
+      end
+    end
+
+    it 'leaves a digital method without a zone, since it checks none' do
+      digital_method = create(:digital_delivery_method)
+      digital_method.update_columns(delivery_zone_id: nil)
+
+      run_task('spree:migrate_zones_to_delivery_zones')
+
+      expect(digital_method.reload.delivery_zone_id).to be_nil
     end
   end
 

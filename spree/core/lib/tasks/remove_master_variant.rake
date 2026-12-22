@@ -13,11 +13,14 @@ namespace :spree do
         (is_master=false) and point default_variant_id at it.
       * Recompute variant_count to the real variant count.
 
-    Prerequisite: run +spree:media:migrate_master_images_to_product_media+ first
-    so no master-pinned media is lost when ghost masters are deleted.
+    Images still pinned to a master are moved to the product first, as
+    +spree:media:migrate_master_images_to_product_media+ does. A master the
+    move could not empty is kept as a discontinued variant, so no image is
+    deleted with it.
   DESC
   task remove_master_variant: :environment do
     migrated = converted = deleted = kept = 0
+    pinned_media = ->(variant) { Spree::Media.where(viewable_type: 'Spree::Variant', viewable_id: variant.id) }
 
     # with_deleted: Product/Variant are paranoid, so soft-deleted rows would
     # otherwise be skipped and keep a NULL default_variant_id.
@@ -25,12 +28,18 @@ namespace :spree do
       master = Spree::Variant.where(product_id: product.id, is_master: true).first
       first_variant = Spree::Variant.where(product_id: product.id, is_master: false).order(:position).first
 
+      # Before default_variant_id is set, so every image keeps its link to the
+      # variant that had it. `perform` rather than `perform_now`, whose retry
+      # handling would swallow a transient error and let the delete below
+      # take the images.
+      Spree::Images::MigrateProductMediaJob.new.perform(product.id) if master && pinned_media.call(master).exists?
+
       if first_variant
         product.update_column(:default_variant_id, first_variant.id)
 
-        if master && master.line_items.exists?
-          # Keep for order history, but discontinue so the demoted master isn't
-          # exposed as a live, sellable variant.
+        if master && (master.line_items.exists? || pinned_media.call(master).exists?)
+          # Keep for order history or for images left on it, but discontinue so
+          # the demoted master isn't exposed as a live, sellable variant.
           master.update_columns(is_master: false, discontinue_on: master.discontinue_on || Time.current)
           kept += 1
         elsif master
@@ -53,6 +62,6 @@ namespace :spree do
     end
 
     puts "  Migrated #{migrated} product(s): converted #{converted} simple master(s), " \
-         "deleted #{deleted} ghost master(s), kept #{kept} discontinued master(s) with order history."
+         "deleted #{deleted} ghost master(s), kept #{kept} discontinued master(s) with order history or images."
   end
 end
