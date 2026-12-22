@@ -7,6 +7,8 @@ module Spree
     class RegenerateAllJob < Spree::BaseJob
       include ActiveJob::Continuable
 
+      queue_as Spree.queues.data_feeds
+
       def perform
         step :queue
       end

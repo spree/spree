@@ -6,6 +6,10 @@ describe Spree::DataFeeds::RegenerateAllJob, type: :job do
   let!(:other_store_feed) { create(:google_data_feed, store: create(:store)) }
   let!(:inactive_feed) { create(:google_data_feed, store: store, name: 'Off', active: false) }
 
+  it 'runs on the data feeds queue' do
+    expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)
+  end
+
   it 'queues a generation of every active feed' do
     expect { described_class.perform_now }.
       to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id).

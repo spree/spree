@@ -10,6 +10,8 @@ module Spree
     class GenerateJob < Spree::BaseJob
       include ActiveJob::Continuable
 
+      queue_as Spree.queues.data_feeds
+
       if respond_to?(:limits_concurrency)
         limits_concurrency to: 1, key: ->(data_feed_id) { data_feed_id }, group: 'spree_data_feeds', duration: 1.hour
       end

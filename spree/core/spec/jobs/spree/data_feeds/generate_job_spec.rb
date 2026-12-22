@@ -15,6 +15,10 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     data_feed.files.reload.map { |feed_file| [feed_file.market_id, feed_file.locale] }
   end
 
+  it 'runs on the data feeds queue' do
+    expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)
+  end
+
   it 'writes a file for every market and every language it supports' do
     described_class.perform_now(data_feed.id)
 
