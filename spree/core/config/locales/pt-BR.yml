@@ -341,6 +341,17 @@ pt-BR:
       ship_address_required: O endereço de entrega é obrigatório
     color_code: Código da cor
     company: Empresa
+    company_invitation_account_exists: já tem uma conta. Entre nessa conta, ou redefina a senha, para aceitar este convite
+    company_member_already_member: já é membro desta empresa
+    company_member_last_manager: Este membro é o último que pode gerenciar os membros da empresa. Atribua essa função a outra pessoa primeiro.
+    company_member_not_permitted: Você não pode mais alterar este membro.
+    company_member_tree_changed: A empresa foi movida enquanto esta alteração era salva. Tente novamente.
+    company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser excluída
+    company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que toda empresa tem
+    company_role_not_grantable: Você não pode atribuir uma função com permissões que não possui
+    company_role_not_in_company: deve ser uma das funções desta empresa
+    company_role_permissions_invalid: 'não são permissões de empresa: %{keys}'
+    company_tree_changed: Outra alteração moveu estas empresas enquanto esta era salva. Tente novamente.
     compare_at_amount: Valor comparativo
     complete: Completo
     cost_price: Preço de Custo
@@ -418,6 +429,7 @@ pt-BR:
     inactive: Inativo
     incomplete: Incompleto
     insufficient_stock_lines_present: Algum item neste pedido não possui quantidade suficinte.
+    invitation_email_mismatch: Este convite foi enviado para outro endereço de e-mail.
     invitation_mailer:
       invitation_accepted:
         body: "%{invitee_name} aceitou seu convite para participar de %{resource_name}"
@@ -426,6 +438,9 @@ pt-BR:
         body: "%{inviter_name} convidou você para participar de %{resource_name}"
         link_description: 'Para aceitar este convite, clique no link abaixo:'
         subject: Convite para participar de %{resource_name}
+    invitation_not_pending: Este convite não está mais pendente.
+    invitation_role_not_grantable: A pessoa que enviou este convite não pode mais atribuir a função dele.
+    invitation_tree_changed: A empresa foi movida enquanto este convite era aceito. Tente novamente.
     item: Item
     items_cannot_be_shipped: Estamos impossibilitados de enviar os itens selecionados para seu endereço de entrega. Por favor, escolha outro endereço.
     label: Rótulo

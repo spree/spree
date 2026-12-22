@@ -401,6 +401,17 @@ et:
     city: Linn
     color_code: Värvikood
     company: Ettevõte
+    company_invitation_account_exists: on juba kontoga seotud. Kutse vastuvõtmiseks logige sellesse sisse või lähtestage parool
+    company_member_already_member: on juba selle ettevõtte liige
+    company_member_last_manager: See liige on viimane, kes saab ettevõtte liikmeid hallata. Andke see roll enne kellelegi teisele.
+    company_member_not_permitted: Te ei saa seda liiget enam muuta.
+    company_member_tree_changed: Ettevõte teisaldati selle muudatuse salvestamise ajal. Proovige uuesti.
+    company_role_cannot_be_deleted: See roll on endiselt liikmetel või kutsetel ja seda ei saa kustutada
+    company_role_name_cannot_be_changed: ei saa muuta rollidel Administraator ja Ostja, mis on igal ettevõttel
+    company_role_not_grantable: Te ei saa anda rolli õigustega, mida teil endal pole
+    company_role_not_in_company: peab olema üks selle ettevõtte rollidest
+    company_role_permissions_invalid: 'ei ole ettevõtte õigused: %{keys}'
+    company_tree_changed: Teine muudatus teisaldas need ettevõtted selle muudatuse salvestamise ajal. Proovige uuesti.
     compare_at_amount: Võrdlussumma
     compare_at_price: Võrdlushind
     complete: Esitatud
@@ -475,6 +486,7 @@ et:
     in_stock: Laos
     internal_note: Sisemine märkus
     inventory: Varustus
+    invitation_email_mismatch: See kutse saadeti teisele e-posti aadressile.
     invitation_mailer:
       greeting: Tere %{user_name},
       invitation_accepted:
@@ -484,6 +496,9 @@ et:
         body: "%{inviter_name} kutsus teid liituma kohaga %{resource_name}"
         link_description: 'Kutse vastuvõtmiseks klõpsake allolevat linki:'
         subject: Kutse liituda kohaga %{resource_name}
+    invitation_not_pending: See kutse ei ole enam ootel.
+    invitation_role_not_grantable: Kutse saatja ei saa enam selle rolli anda.
+    invitation_tree_changed: Ettevõte teisaldati selle kutse vastuvõtmise ajal. Proovige uuesti.
     iso: ISO Alpha-2
     item: Toode
     key: Võti

@@ -72,6 +72,14 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 
 ## Behavior changes
 
+### Assistants sign in only at your store's own addresses
+
+An AI assistant connected to the [MCP server](/developer/mcp/quick-start) is now accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, only the path was checked, so a client could be given access that was meant for another address.
+
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again.
+
+Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did. The time of the change is kept in a new `password_changed_at` column, and a dashboard session signed in before it can no longer connect an assistant: sign in again first.
+
 ### Customers belong to a store
 
 A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.
@@ -159,6 +167,18 @@ Spree no longer overrides the Rails default that serves SVG files as `applicatio
 
 An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.
 
+### Company members have roles
+
+Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.
+
+If you use companies, stop every 6.1 process before the migration runs, rather than replacing them one by one. A 6.1 process can't add or invite company members once the migration has run, and it still shows Buyers their colleagues' orders.
+
+For the same reasons, don't go back to 6.1 by redeploying the old code alone. Reversing the migration deletes every role, and running it again makes everyone a Buyer, so back up `spree_company_roles`, `spree_company_memberships` and `spree_company_invitations` first if you have already chosen Admins.
+
+After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
+
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
+
 ### Custom ability classes are deprecated
 
 Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
@@ -179,3 +199,5 @@ Everything below keeps working until the release named. Ruby methods print a dep
 | `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |
 | A feed presenter that takes the feed alone | A presenter that also takes `channel:`, `market:`, `locale:` and `origin:` | 6.5 |
 | `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |
+| `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |

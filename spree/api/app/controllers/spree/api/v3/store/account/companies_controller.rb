@@ -11,7 +11,7 @@ module Spree
 
             # GET /api/v3/store/account/companies
             def index
-              memberships = current_user.company_memberships.includes(company: :parent)
+              memberships = current_user.company_memberships.includes(:role, company: :parent)
 
               render json: { 'data' => serialize_collection(memberships) }
             end

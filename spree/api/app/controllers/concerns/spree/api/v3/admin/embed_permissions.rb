@@ -43,6 +43,8 @@ module Spree
             # payments made through it; a key for customers alone, whose saved
             # cards name one, must not read it through them.
             'payment_method' => %w[read_settings read_payments],
+            # A provider's setup, which may call the provider, is settings.
+            'agent_payment_requirements' => 'read_settings',
             # The admin user serializer is nested in gift cards, task runs and
             # tokens; its sessions carry IP addresses and its inviter is
             # another staff member. Its roles and stores follow

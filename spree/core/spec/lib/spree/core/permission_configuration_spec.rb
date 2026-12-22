@@ -122,7 +122,7 @@ RSpec.describe Spree::PermissionConfiguration do
     end
 
     it 'reads an unregistered audience as granting nothing' do
-      expect(configuration.grantable_keys(:company)).to be_empty
+      expect(configuration.grantable_keys(:partner)).to be_empty
     end
   end
 

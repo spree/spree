@@ -165,6 +165,12 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
       expect(filtered(po_number_cont: 'PO-7')).to eq([target.prefixed_id])
     end
 
+    it 'narrows by the shopping agent' do
+      Spree::Cart.where(id: target.id).update_all(agent_user_agent: 'ExampleShopper/1.0')
+
+      expect(filtered(agent_user_agent_cont: 'ExampleShopper')).to eq([target.prefixed_id])
+    end
+
     it 'narrows by the billing name' do
       expect(filtered(bill_address_first_name_cont: 'Grace', bill_address_last_name_cont: 'Hopper')).to eq([target.prefixed_id])
     end

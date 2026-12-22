@@ -498,6 +498,17 @@ uk:
     city: Місто
     color_code: Код кольору
     company: Компанія
+    company_invitation_account_exists: уже має обліковий запис. Щоб прийняти це запрошення, увійдіть до нього або скиньте пароль
+    company_member_already_member: уже є учасником цієї компанії
+    company_member_last_manager: Цей учасник — останній, хто може керувати учасниками компанії. Спершу надайте цю роль комусь іншому.
+    company_member_not_permitted: Ви більше не можете змінювати цього учасника.
+    company_member_tree_changed: Компанію було переміщено під час збереження цієї зміни. Спробуйте ще раз.
+    company_role_cannot_be_deleted: Цю роль досі мають учасники або запрошення, тому її не можна видалити
+    company_role_name_cannot_be_changed: не можна змінити для ролей «Адміністратор» і «Покупець», які має кожна компанія
+    company_role_not_grantable: Не можна надати роль із дозволами, яких ви не маєте
+    company_role_not_in_company: має бути однією з ролей цієї компанії
+    company_role_permissions_invalid: 'не є дозволами компанії: %{keys}'
+    company_tree_changed: Інша зміна перемістила ці компанії під час збереження цієї. Спробуйте ще раз.
     compare_at_amount: Стара ціна
     compare_at_price: Порівняти ціни
     complete: завершено
@@ -603,6 +614,7 @@ uk:
     insufficient_stock_lines_present: Деякі товари у цьому замовленні мають недостатню кількість.
     internal_note: Внутрішня примітка
     inventory: Інвентар
+    invitation_email_mismatch: Це запрошення надіслано на іншу адресу електронної пошти.
     invitation_mailer:
       greeting: Вітаємо, %{user_name}!
       invitation_accepted:
@@ -612,6 +624,9 @@ uk:
         body: "%{inviter_name} запросив(-ла) вас приєднатися до %{resource_name}"
         link_description: 'Щоб прийняти це запрошення, натисніть на посилання нижче:'
         subject: Запрошення приєднатися до %{resource_name}
+    invitation_not_pending: Це запрошення більше не очікує на відповідь.
+    invitation_role_not_grantable: Людина, яка надіслала це запрошення, більше не може надати вказану в ньому роль.
+    invitation_tree_changed: Компанію було переміщено під час прийняття цього запрошення. Спробуйте ще раз.
     iso: ISO Alpha-2
     item: Товар
     items_cannot_be_shipped: Ми не можемо розрахувати вартість доставки для вибраних товарів.

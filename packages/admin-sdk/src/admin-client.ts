@@ -54,6 +54,8 @@ import type {
   CompanyInvitationSort,
   CompanyMembershipFilters,
   CompanyMembershipSort,
+  CompanyRoleFilters,
+  CompanyRoleSort,
   CompanySort,
   ConsentRecordFilters,
   ConsentRecordSort,
@@ -630,6 +632,7 @@ import type {
   TaxRateCreateParams,
   TaxRateUpdateParams,
   TrackingCarrierOption,
+  UpdateCompanyMembershipParams,
   VariantCreateParams,
   VariantSalesContextParams,
   VariantUpdateParams,
@@ -641,6 +644,7 @@ import type {
   Activity,
   Address,
   AdminUser,
+  AgentPaymentTestResult,
   AllowedOrigin,
   ApiKey,
   BulkProductResult,
@@ -668,6 +672,7 @@ import type {
   Company,
   CompanyInvitation,
   CompanyMembership,
+  CompanyRole,
   ConsentRecord,
   Country,
   CouponCode,
@@ -5133,6 +5138,23 @@ export class AdminClient {
     ): Promise<PaymentMethod> =>
       this.request<PaymentMethod>('PATCH', `/payment_methods/${id}`, { ...options, body: params }),
 
+    /**
+     * Runs a test payment for AI agents in the provider's test mode. It creates
+     * no order. A method that cannot run one answers `agent_payment_test_unsupported`.
+     *
+     * @example
+     * ```ts
+     * const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/run-a-test-payment-for-ai-agents | API reference}
+     */
+    testAgentPayment: (id: string, options?: RequestOptions): Promise<AgentPaymentTestResult> =>
+      this.request<AgentPaymentTestResult>(
+        'POST',
+        `/payment_methods/${id}/test_agent_payment`,
+        options,
+      ),
+
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/payment_methods/${id}`, options),
 
@@ -7720,9 +7742,52 @@ export class AdminClient {
           options,
         ),
 
+      /**
+       * Gives a member another of the company's roles.
+       *
+       * @example
+       * ```ts
+       * const member = await client.companies.memberships.update('comp_86Rf07xd4z', 'cmem_UkLWZg9DAJ', {
+       *   role_id: 'crole_k5nR8xLq',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/change-a-member-role | API reference}
+       */
+      update: (
+        companyId: string,
+        id: string,
+        params: UpdateCompanyMembershipParams,
+        options?: RequestOptions,
+      ): Promise<CompanyMembership> =>
+        this.request<CompanyMembership>('PATCH', `/companies/${companyId}/memberships/${id}`, {
+          ...options,
+          body: params,
+        }),
+
       /** Withdraws the member's standing. The customer account is untouched. */
       delete: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/companies/${companyId}/memberships/${id}`, options),
+    },
+
+    /** The node's member roles, read only: every company has `admin` and `buyer`. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * // Every company has the built-in `admin` and `buyer` roles.
+       * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/list-company-roles | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<CompanyRoleFilters, CompanyRoleSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<CompanyRole>> =>
+        this.request<PaginatedResponse<CompanyRole>>('GET', `/companies/${companyId}/roles`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
     },
 
     invitations: {

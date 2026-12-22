@@ -36,6 +36,7 @@ module Spree
       # whose standing in this store resolves to exactly one membership is
       # unambiguous and resolves to that membership's node.
       #
+      # Only companies the buyer may buy for count (`write_company_carts`).
       # A buyer with several memberships resolves to nothing until the cart
       # says which node it is for — refusing to guess, because guessing would
       # invoice one business for another's purchase.
@@ -46,15 +47,26 @@ module Spree
         # resolving again — otherwise adding a buyer to a company months later
         # would reach back and exempt an order that legitimately charged tax.
         return company if is_a?(Spree::Order) && completed?
+        return @held_company.first if @held_company
         return named_company if company_id.present?
 
         sole_standing_company
       end
 
+      # Answers every company question in the block from one read, so a member
+      # removed or given another role meanwhile cannot leave the sale's
+      # requirements, tax and company describing different buyers.
+      def holding_resolved_company
+        @held_company = [resolved_company]
+        yield
+      ensure
+        @held_company = nil
+      end
+
       # The node the client named on this sale, for as long as the buyer may
-      # still act for it. Standing is validated when a cart's node is written
-      # and nothing clears the column when it ends, so a cart asks again
-      # rather than trusting it — otherwise a removed member keeps the
+      # still buy for it (`write_company_carts`, from their company role). That
+      # is validated when a cart's node is written and nothing clears the
+      # column when it ends, so a cart asks again rather than trusting it — otherwise a removed member keeps the
       # company's prices, tax registration and payment terms through a cart
       # they named it on. A cart whose node no longer stands resolves to no
       # company, and checkout refuses it until the buyer names another or
@@ -66,12 +78,12 @@ module Spree
       def named_company
         return company if company.nil? || !is_a?(Spree::Cart)
 
-        company if customer&.standing_for?(company)
+        company if company.purchasable_by?(customer)
       end
 
       # @return [Boolean] whether this cart names a node its buyer can no longer act for
       def company_standing_lost?
-        is_a?(Spree::Cart) && company_id.present? && named_company.nil?
+        is_a?(Spree::Cart) && company_id.present? && resolved_company.nil?
       end
 
       # The tax anchor for this sale: the resolved node's nearest
@@ -99,7 +111,7 @@ module Spree
 
       def customer_has_standing_over_company
         return if company.nil?
-        return if customer&.standing_for?(company)
+        return if company.purchasable_by?(customer)
 
         errors.add(:company, :invalid)
       end

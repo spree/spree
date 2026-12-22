@@ -489,6 +489,17 @@ nb:
     city: Sted
     color_code: Fargekode
     company: Firma
+    company_invitation_account_exists: har allerede en konto. Logg inn på den, eller tilbakestill passordet, for å godta denne invitasjonen
+    company_member_already_member: er allerede medlem av dette firmaet
+    company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
+    company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.
+    company_member_tree_changed: Firmaet ble flyttet mens denne endringen ble lagret. Prøv igjen.
+    company_role_cannot_be_deleted: Denne rollen brukes fortsatt av medlemmer eller invitasjoner og kan ikke slettes
+    company_role_name_cannot_be_changed: kan ikke endres for rollene Administrator og Kjøper, som alle firmaer har
+    company_role_not_grantable: Du kan ikke gi en rolle med tillatelser du ikke har selv
+    company_role_not_in_company: må være en av rollene i dette firmaet
+    company_role_permissions_invalid: 'er ikke firmatillatelser: %{keys}'
+    company_tree_changed: En annen endring flyttet disse firmaene mens denne ble lagret. Prøv igjen.
     compare_at_amount: Sammenlign med beløp
     compare_at_price: Sammenlign til pris
     complete: Fullført
@@ -591,6 +602,7 @@ nb:
     insufficient_stock_lines_present: Noen ordrelinjer i denne bestillingen har ikke tilstrekkelig antall.
     internal_note: Intern merknad
     inventory: Varelager
+    invitation_email_mismatch: Denne invitasjonen ble sendt til en annen e-postadresse.
     invitation_mailer:
       greeting: Hei %{user_name},
       invitation_accepted:
@@ -600,6 +612,9 @@ nb:
         body: "%{inviter_name} har invitert deg til å bli med i %{resource_name}"
         link_description: 'Klikk på lenken nedenfor for å godta denne invitasjonen:'
         subject: Invitasjon til å bli med i %{resource_name}
+    invitation_not_pending: Denne invitasjonen venter ikke lenger på svar.
+    invitation_role_not_grantable: Personen som sendte denne invitasjonen, kan ikke lenger gi rollen i den.
+    invitation_tree_changed: Firmaet ble flyttet mens denne invitasjonen ble godtatt. Prøv igjen.
     iso: ISO Alpha-2
     item: Artikkel
     items_cannot_be_shipped: Varene kan ikke sendes!

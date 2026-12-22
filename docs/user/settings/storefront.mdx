@@ -17,6 +17,22 @@ Where your storefront lives and who can see it before signing in. This is the di
   - **Prices hidden** - Visitors must sign in to see prices. Guests must sign in to check out.
   - **Login required** - Visitors must sign in to browse at all.
 
+### Storefront sync
+
+Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change a product, a collection, a category, a seller or the store's details, so shoppers see the change right away instead of when the cache expires.
+
+It turns on by itself when you save the storefront URL. Spree then checks that your storefront answers and shows the result under **Storefront sync**:
+
+- **Working** - Your changes show on the storefront right away.
+- **Not working** - The message says why. Usually the storefront doesn't have its sync key yet.
+- **Off** or **Needs an update** - Click **Turn on** or **Update**. This happens when the storefront URL was changed outside the dashboard.
+
+The first time, Spree shows a **sync key** once. Copy it, add it to your storefront's environment variables as `SPREE_WEBHOOK_SECRET`, redeploy the storefront, then click **Check again**. If you lost the key before setting it, click **Get a new key**.
+
+When you change the storefront URL, sync moves to the new address and keeps its key.
+
+<Note>Storefront sync works with the Spree Next.js storefront. A storefront built another way shows **Not supported**.</Note>
+
 <Note>Storefront access and guest checkout are defaults that a sales channel can override. If you change one here and a storefront does not behave as expected, check that channel's own settings rather than changing this again.</Note>
 
 The two restricted options do different things, and the difference matters:

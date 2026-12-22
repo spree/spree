@@ -517,6 +517,17 @@ be:
     city: Горад
     color_code: Код колеру
     company: Кампанія
+    company_invitation_account_exists: ужо мае ўліковы запіс. Каб прыняць гэта запрашэнне, увайдзіце ў яго або скіньце пароль
+    company_member_already_member: ужо з'яўляецца ўдзельнікам гэтай кампаніі
+    company_member_last_manager: Гэты ўдзельнік — апошні, хто можа кіраваць удзельнікамі кампаніі. Спачатку дайце гэту ролю камусьці іншаму.
+    company_member_not_permitted: Вы больш не можаце змяняць гэтага ўдзельніка.
+    company_member_tree_changed: Кампанію перамясцілі падчас захавання гэтай змены. Паспрабуйце яшчэ раз.
+    company_role_cannot_be_deleted: Гэту ролю ўсё яшчэ маюць удзельнікі або запрашэнні, таму яе нельга выдаліць
+    company_role_name_cannot_be_changed: нельга змяніць для роляў «Адміністратар» і «Пакупнік», якія мае кожная кампанія
+    company_role_not_grantable: Нельга даць ролю з дазволамі, якіх у вас няма
+    company_role_not_in_company: павінна быць адной з роляў гэтай кампаніі
+    company_role_permissions_invalid: 'не з''яўляюцца дазволамі кампаніі: %{keys}'
+    company_tree_changed: Іншая змена перамясціла гэтыя кампаніі падчас захавання гэтай. Паспрабуйце яшчэ раз.
     compare_at_amount: Сума для параўнання
     compare_at_price: Цана для параўнання
     complete: Завершана
@@ -622,6 +633,7 @@ be:
     insufficient_stock_lines_present: Некаторыя пазіцыі гэтай замовы маюць недастатковае колькасць.
     internal_note: Унутраная нататка
     inventory: Таварная наменклатура
+    invitation_email_mismatch: Гэта запрашэнне адпраўлена на іншы адрас электроннай пошты.
     invitation_mailer:
       greeting: Прывітанне, %{user_name}!
       invitation_accepted:
@@ -631,6 +643,9 @@ be:
         body: "%{inviter_name} запрасіў вас далучыцца да %{resource_name}"
         link_description: 'Каб прыняць гэта запрашэнне, націсніце на спасылку ніжэй:'
         subject: Запрашэнне далучыцца да %{resource_name}
+    invitation_not_pending: Гэта запрашэнне больш не чакае адказу.
+    invitation_role_not_grantable: Чалавек, які адправіў гэта запрашэнне, больш не можа даць указаную ў ім ролю.
+    invitation_tree_changed: Кампанію перамясцілі падчас прыняцця гэтага запрашэння. Паспрабуйце яшчэ раз.
     iso: ISO Alpha-2
     item: Найменне
     items_cannot_be_shipped: К сожалению мы не можем доставить ваш товар на указанный адрес. Пожалуйста введите другой адрес.

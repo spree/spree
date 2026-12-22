@@ -480,6 +480,17 @@ zh-CN:
     city: 城市
     color_code: 颜色代码
     company: 公司
+    company_invitation_account_exists: 已有账户。请登录该账户或重置其密码，以接受此邀请
+    company_member_already_member: 已是该公司的成员
+    company_member_last_manager: 该成员是最后一个可以管理公司成员的人。请先将该角色授予其他人。
+    company_member_not_permitted: 您无法再更改该成员。
+    company_member_tree_changed: 保存此更改时公司已被移动。请重试。
+    company_role_cannot_be_deleted: 仍有成员或邀请使用该角色，无法删除
+    company_role_name_cannot_be_changed: 不能更改，因为管理员和采购员是每个公司都有的角色
+    company_role_not_grantable: 您不能授予包含您所没有的权限的角色
+    company_role_not_in_company: 必须是该公司的角色之一
+    company_role_permissions_invalid: 不是公司权限：%{keys}
+    company_tree_changed: 保存此更改时，另一项更改移动了这些公司。请重试。
     compare_at_amount: 原价金额
     compare_at_price: 原价
     complete: 完成
@@ -567,6 +578,7 @@ zh-CN:
     in_stock: 有货
     internal_note: 内部备注
     inventory: 库存
+    invitation_email_mismatch: 此邀请已发送至另一个电子邮件地址。
     invitation_mailer:
       greeting: 您好，%{user_name}：
       invitation_accepted:
@@ -576,6 +588,9 @@ zh-CN:
         body: "%{inviter_name} 邀请您加入 %{resource_name}"
         link_description: 要接受此邀请，请点击下方链接：
         subject: 加入 %{resource_name} 的邀请
+    invitation_not_pending: 此邀请已不再处于待处理状态。
+    invitation_role_not_grantable: 发送此邀请的人已无法再授予其角色。
+    invitation_tree_changed: 接受此邀请时公司已被移动。请重试。
     iso: ISO Alpha-2
     item: 商品项
     items_cannot_be_shipped: 商品无法发货

@@ -66,6 +66,7 @@ Spree::Core::Engine.add_routes do
           resource :store_credits, only: [:create, :destroy], controller: 'carts/store_credits'
           resource :tax_identifier, only: [:show, :update, :destroy], controller: 'carts/tax_identifiers'
           resource :po_document, only: [:show, :create, :destroy], controller: 'carts/po_documents'
+          resource :token, only: [:update], controller: 'carts/tokens'
         end
 
         # Delivery methods (pickup discovery)
@@ -147,15 +148,19 @@ Spree::Core::Engine.add_routes do
 
         # Company self-service — the buyer's organization directory
         # (docs/plans/6.0-b2b-companies-and-catalogs.md). Authorization is
-        # standing + the storefront access policy, never roles.
+        # standing plus the permission keys of the caller's company roles,
+        # through the storefront access policy
+        # (docs/plans/6.2-company-member-roles.md).
         get 'account/companies', to: 'account/companies#index'
 
-        resources :companies, only: [:show, :update] do
+        resources :companies, only: [:index, :show, :update] do
           resources :addresses, only: [:index, :create, :update, :destroy],
                                 controller: 'companies/addresses'
           # POST takes customer_email — a membership for an existing customer,
           # an invitation otherwise.
-          resources :members, only: [:index, :create, :destroy], controller: 'companies/members'
+          resources :members, only: [:index, :create, :update, :destroy], controller: 'companies/members'
+          # The roles a member manager may give, read only.
+          resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, only: [:index, :destroy], controller: 'companies/invitations'
           # Completed purchases across the node's subtree.
@@ -552,6 +557,7 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          post :test_agent_payment, on: :member
           resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
         get 'payment_method_rules/types', to: 'payment_methods/rules#types'
@@ -716,7 +722,9 @@ Spree::Core::Engine.add_routes do
           # The people with standing over the node. Creation takes an email:
           # a membership for an existing customer, an invitation otherwise.
           resources :memberships, controller: 'companies/memberships',
-                                  only: [:index, :show, :create, :destroy]
+                                  only: [:index, :show, :create, :update, :destroy]
+          # The node's member roles, read only.
+          resources :roles, controller: 'companies/roles', only: [:index]
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, controller: 'companies/invitations',
                                   only: [:index, :show, :destroy]

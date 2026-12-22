@@ -1,6 +1,7 @@
 // This file is auto-generated. Do not edit directly.
 export { AddressSchema, type Address } from './Address';
 export { AddressOwnerSchema, type AddressOwner } from './AddressOwner';
+export { AgentPaymentHandlerSchema, type AgentPaymentHandler } from './AgentPaymentHandler';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
 export { BaseSchema, type Base } from './Base';
 export { CartSchema, type Cart } from './Cart';
@@ -16,6 +17,7 @@ export { CollectionPublicationSchema, type CollectionPublication } from './Colle
 export { CompanySchema, type Company } from './Company';
 export { CompanyInvitationSchema, type CompanyInvitation } from './CompanyInvitation';
 export { CompanyMembershipSchema, type CompanyMembership } from './CompanyMembership';
+export { CompanyRoleSchema, type CompanyRole } from './CompanyRole';
 export { CountrySchema, type Country } from './Country';
 export { CreditCardSchema, type CreditCard } from './CreditCard';
 export { CurrencySchema, type Currency } from './Currency';

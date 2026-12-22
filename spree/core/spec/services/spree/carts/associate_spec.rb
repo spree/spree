@@ -15,6 +15,13 @@ module Spree
         expect(cart.email).to eq(user.email)
       end
 
+      it 'leaves a cart whose token was replaced after it was loaded' do
+        Spree::Cart.where(id: cart.id).update_all(token: 'replaced-token')
+
+        expect(subject).to be_failure
+        expect(cart.reload.customer).to be_nil
+      end
+
       it 'copies valid saved default addresses, gated on physical delivery' do
         user.update!(bill_address: create(:address, customer: user), ship_address: create(:address, customer: user))
         cart_with_items = create(:cart_with_line_items, customer: nil)

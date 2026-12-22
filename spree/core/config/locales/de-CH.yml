@@ -173,6 +173,17 @@ de-CH:
     checkout_requirements:
       payment_required: Fügen Sie eine Zahlungsart hinzu
     city: Stadt
+    company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
+    company_member_already_member: ist bereits Mitglied dieses Unternehmens
+    company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
+    company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
+    company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
+    company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden
+    company_role_not_grantable: Sie können keine Rolle mit Berechtigungen vergeben, die Sie selbst nicht haben
+    company_role_not_in_company: muss eine der Rollen dieses Unternehmens sein
+    company_role_permissions_invalid: 'sind keine Unternehmensberechtigungen: %{keys}'
+    company_tree_changed: Eine andere Änderung hat diese Unternehmen verschoben, während diese gespeichert wurde. Versuchen Sie es erneut.
     compare_at_amount: Vergleichsbetrag
     compare_at_price: Vergleichspreis
     currency_not_supported_by_store: wird von diesem Store nicht unterstützt
@@ -200,9 +211,13 @@ de-CH:
     i18n:
       this_file_language: Deutsch Schweiz (de-CH)
     in_stock: An Lager
+    invitation_email_mismatch: Diese Einladung wurde an eine andere E-Mail-Adresse gesendet.
     invitation_mailer:
       invitation_email:
         link_description: 'Um diese Einladung anzunehmen, klicken Sie bitte auf den Link unten:'
+    invitation_not_pending: Diese Einladung ist nicht mehr offen.
+    invitation_role_not_grantable: Die Person, die diese Einladung gesendet hat, kann deren Rolle nicht mehr vergeben.
+    invitation_tree_changed: Das Unternehmen wurde verschoben, während diese Einladung angenommen wurde. Versuchen Sie es erneut.
     line_item: Position
     line_items: Positionen
     locale: Sprache

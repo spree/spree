@@ -45,6 +45,7 @@ export const DELETE = handler
 | `getCallerAddress` | Returns the agent's IP address. It is sent as `X-Spree-Buyer-IP` on every Store API call and is the agent's rate limit key |
 | `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
+| `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it. Tools read the link from `ctx.checkoutUrl`; without this option there is none |
 | `tools` | Optional. The tools agents are offered: `defaultStoreTools` unless given |
 | `context` | Optional. An object passed to every tool as `ctx.context` |
 

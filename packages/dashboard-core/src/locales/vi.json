@@ -177,6 +177,8 @@
       "no_results": "Không có kết quả",
       "combobox_more_results_one": "1 kết quả nữa không được hiển thị Nhập để tìm kiếm.",
       "combobox_more_results_other": "{{count}} kết quả khác không được hiển thị. Nhập để tìm kiếm.",
+      "search_min_length_one": "Nhập ít nhất 1 ký tự để tìm kiếm.",
+      "search_min_length_other": "Nhập ít nhất {{count}} ký tự để tìm kiếm.",
       "none": "Không có",
       "optional": "Tùy chọn",
       "or": "hoặc",

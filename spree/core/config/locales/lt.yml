@@ -489,6 +489,17 @@ lt:
     city: Miestas
     color_code: Spalvos kodas
     company: Įmonė
+    company_invitation_account_exists: jau turi paskyrą. Norėdami priimti šį kvietimą, prisijunkite prie jos arba iš naujo nustatykite slaptažodį
+    company_member_already_member: jau yra šios įmonės narys
+    company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
+    company_member_not_permitted: Šio nario keisti nebegalite.
+    company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
+    company_role_cannot_be_deleted: Šį vaidmenį vis dar turi nariai arba kvietimai, todėl jo ištrinti negalima
+    company_role_name_cannot_be_changed: negali būti keičiamas Administratoriaus ir Pirkėjo vaidmenims, kuriuos turi kiekviena įmonė
+    company_role_not_grantable: Negalite suteikti vaidmens su leidimais, kurių patys neturite
+    company_role_not_in_company: turi būti vienas iš šios įmonės vaidmenų
+    company_role_permissions_invalid: 'nėra įmonės leidimai: %{keys}'
+    company_tree_changed: Kitas pakeitimas perkėlė šias įmones, kol buvo įrašomas šis. Bandykite dar kartą.
     compare_at_amount: Palyginamoji suma
     compare_at_price: Palyginamoji kaina
     complete: Užsakymas pateiktas
@@ -590,6 +601,7 @@ lt:
     insufficient_stock_lines_present: Nepakankamas prekių likutis.
     internal_note: Vidinė pastaba
     inventory: Inventorius
+    invitation_email_mismatch: Šis kvietimas buvo išsiųstas kitu el. pašto adresu.
     invitation_mailer:
       greeting: Sveiki, %{user_name},
       invitation_accepted:
@@ -599,6 +611,9 @@ lt:
         body: "%{inviter_name} pakvietė jus prisijungti prie %{resource_name}"
         link_description: 'Norėdami priimti šį kvietimą, spustelėkite žemiau esančią nuorodą:'
         subject: Kvietimas prisijungti prie %{resource_name}
+    invitation_not_pending: Šis kvietimas nebelaukia atsakymo.
+    invitation_role_not_grantable: Šį kvietimą išsiuntęs asmuo nebegali suteikti jo vaidmens.
+    invitation_tree_changed: Įmonė buvo perkelta, kol buvo priimamas šis kvietimas. Bandykite dar kartą.
     iso: ISO Alpha-2
     item: Prekė
     items_cannot_be_shipped: Deja, negalime pristatyti pasirinktų prekių jūsų nurodytu adresu. Pasirinkite kitą adresą.

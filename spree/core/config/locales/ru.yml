@@ -502,6 +502,17 @@ ru:
     city: Город
     color_code: Код цвета
     company: Компания
+    company_invitation_account_exists: уже привязан к учётной записи. Чтобы принять приглашение, войдите в неё или сбросьте пароль
+    company_member_already_member: уже является участником этой компании
+    company_member_last_manager: Этот участник — последний, кто может управлять участниками компании. Сначала назначьте эту роль кому-то другому.
+    company_member_not_permitted: Вы больше не можете изменять этого участника.
+    company_member_tree_changed: Компания была перемещена во время сохранения этого изменения. Попробуйте ещё раз.
+    company_role_cannot_be_deleted: Эта роль всё ещё назначена участникам или приглашениям, её нельзя удалить
+    company_role_name_cannot_be_changed: нельзя изменить у ролей «Администратор» и «Покупатель», которые есть в каждой компании
+    company_role_not_grantable: Нельзя назначить роль с правами, которых у вас нет
+    company_role_not_in_company: должна быть одной из ролей этой компании
+    company_role_permissions_invalid: 'не являются правами компании: %{keys}'
+    company_tree_changed: Другое изменение переместило эти компании во время сохранения этого. Попробуйте ещё раз.
     compare_at_amount: Сравнительная сумма
     compare_at_price: Сравнительная цена
     complete: Завершено
@@ -606,6 +617,7 @@ ru:
     insufficient_stock_lines_present: Недостаточно товара на складе
     internal_note: Внутренняя заметка
     inventory: Товарная номенклатура
+    invitation_email_mismatch: Это приглашение отправлено на другой адрес электронной почты.
     invitation_mailer:
       greeting: Здравствуйте, %{user_name},
       invitation_accepted:
@@ -615,6 +627,9 @@ ru:
         body: "%{inviter_name} пригласил вас присоединиться к %{resource_name}"
         link_description: 'Чтобы принять это приглашение, нажмите на ссылку ниже:'
         subject: Приглашение присоединиться к %{resource_name}
+    invitation_not_pending: Это приглашение больше не ожидает ответа.
+    invitation_role_not_grantable: Отправитель этого приглашения больше не может назначить указанную в нём роль.
+    invitation_tree_changed: Компания была перемещена во время принятия этого приглашения. Попробуйте ещё раз.
     iso: ISO Alpha-2
     item: Наименование
     items_cannot_be_shipped: К сожалению мы не можем доставить ваш товар на указанный адрес. Пожалуйста введите другой адрес.

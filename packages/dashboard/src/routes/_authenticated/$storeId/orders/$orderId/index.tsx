@@ -30,6 +30,7 @@ import {
   OrderDiscountsCard,
   TaxLinesCard,
 } from '../../../../../components/spree/orders/order-adjustments-cards'
+import { OrderAgentCard } from '../../../../../components/spree/orders/order-agent-card'
 import { CommissionLinesCard } from '../../../../../components/spree/orders/order-commission-lines-card'
 import { CustomerCard } from '../../../../../components/spree/orders/order-customer-card'
 import { DiscountsCard } from '../../../../../components/spree/orders/order-discounts-sidebar-card'
@@ -140,6 +141,7 @@ function OrderDetailPage() {
       sidebar={
         <>
           <CustomerCard order={order} />
+          <OrderAgentCard order={order} />
           <MarketplaceCard order={order} />
           <TagsCard order={order} />
           <DiscountsCard order={order} />

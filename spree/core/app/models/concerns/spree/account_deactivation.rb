@@ -13,6 +13,10 @@ module Spree
   # Secret API keys are left alone: they belong to the store, not to the person
   # who created them, and revoking them would break the store's integrations.
   module AccountDeactivation
+    extend ActiveSupport::Concern
+
+    include Spree::OauthResourceOwner
+
     # @return [Boolean]
     def deactivated?
       deactivated_at.present?
@@ -35,9 +39,7 @@ module Spree
       transaction do
         update_columns(deactivated_at: now, updated_at: now) unless deactivated?
         Spree::RefreshToken.revoke_all_for(self)
-        oauth_owner = { resource_owner_type: self.class.polymorphic_name, resource_owner_id: id, revoked_at: nil }
-        Spree::OauthAccessToken.where(oauth_owner).update_all(revoked_at: now)
-        Spree::OauthAccessGrant.where(oauth_owner).update_all(revoked_at: now)
+        revoke_oauth_access!
       end
     end
 

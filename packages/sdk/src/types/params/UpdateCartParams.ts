@@ -56,4 +56,16 @@ export type UpdateCartParams = {
   custom_fields?: CustomFieldEntryParams[]
   /** Items to upsert: sets the quantity of a variant already in the cart, adds the others. */
   items?: LineItemInputParams[]
+  /**
+   * When true, `items` is the whole cart: every line it does not list is removed, and an empty list
+   * empties the cart. Requires `items`. When false or absent, `items` only adds lines and changes
+   * quantities.
+   */
+  replace_items?: boolean
+  /**
+   * The full list of discount codes the cart should hold. A code the cart holds that is not listed
+   * is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
+   * with the code under `discount_code`; the rest still apply.
+   */
+  discount_codes?: string[]
 }

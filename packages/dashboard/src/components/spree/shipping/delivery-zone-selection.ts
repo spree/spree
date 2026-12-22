@@ -68,7 +68,6 @@ export function writeSelection(selection: Selection): DeliveryZoneMemberValues[]
   return [...members, ...selection.postalRules]
 }
 
-/** ISOs and per-country states that sibling zones of the same profile hold. */
 /**
  * Checking a country supersedes anything narrower inside it: its individual
  * states, and its postal rules. Members OR together at match time, so a whole
@@ -89,6 +88,35 @@ export function supersedeCountry(selection: Selection, iso: CountryCode): Select
   }
 }
 
+/**
+ * Countries a postal-code rule can be written for. A country checked in this
+ * zone is left out — it already matches every address, so the rule would be
+ * dead config. A country another zone claims stays in: the claim only stops
+ * the same whole country being held twice, and a postal rule narrows it (a
+ * courier zone around a hub inside a nationwide zone is the point of rules).
+ */
+export function postalRuleCountries(
+  rows: CountryRow[],
+  selection: Selection,
+  nameOf: (iso: CountryCode) => string,
+): CountryRow[] {
+  const offered = rows.filter((row) => !selection.countries.has(row.iso))
+
+  // A saved rule may name a country no market covers any more. It keeps an
+  // option of its own, or the select would show the placeholder over a value
+  // the rule still holds.
+  const known = new Set(rows.map((row) => row.iso))
+  for (const rule of selection.postalRules) {
+    const iso = rule.country_code
+    if (!iso || known.has(iso)) continue
+    known.add(iso)
+    offered.push({ iso, name: nameOf(iso), statesRequired: false, offMarket: true, claimed: false })
+  }
+
+  return offered
+}
+
+/** ISOs and per-country states that sibling zones of the same profile hold. */
 export function claimedByOtherZones(siblingZones: DeliveryZone[]) {
   const countries = new Set<CountryCode>()
   const states = new Map<CountryCode, Set<string>>()

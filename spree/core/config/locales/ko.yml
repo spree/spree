@@ -345,6 +345,17 @@ ko:
       payment_required: 결제 수단을 추가하세요
       ship_address_required: 배송 주소는 필수입니다
     color_code: 색상 코드
+    company_invitation_account_exists: 은(는) 이미 계정이 있습니다. 이 초대를 수락하려면 해당 계정에 로그인하거나 비밀번호를 재설정하세요
+    company_member_already_member: 은(는) 이미 이 회사의 구성원입니다
+    company_member_last_manager: 이 구성원은 회사 구성원을 관리할 수 있는 마지막 사람입니다. 먼저 다른 사람에게 이 역할을 부여하세요.
+    company_member_not_permitted: 더 이상 이 구성원을 변경할 수 없습니다.
+    company_member_tree_changed: 이 변경 사항을 저장하는 동안 회사가 이동되었습니다. 다시 시도하세요.
+    company_role_cannot_be_deleted: 이 역할은 아직 구성원이나 초대에 사용 중이므로 삭제할 수 없습니다
+    company_role_name_cannot_be_changed: 은(는) 모든 회사에 있는 관리자 및 구매자 역할에서 변경할 수 없습니다
+    company_role_not_grantable: 본인에게 없는 권한이 포함된 역할은 부여할 수 없습니다
+    company_role_not_in_company: 은(는) 이 회사의 역할 중 하나여야 합니다
+    company_role_permissions_invalid: '에 회사 권한이 아닌 항목이 있습니다: %{keys}'
+    company_tree_changed: 이 변경 사항을 저장하는 동안 다른 변경으로 이 회사들이 이동되었습니다. 다시 시도하세요.
     compare_at_amount: 비교 금액
     compare_at_price: 비교 가격
     complete: 완료
@@ -417,6 +428,7 @@ ko:
     in_stock: 재고 있음
     internal_note: 내부 메모
     inventory: 인벤토리
+    invitation_email_mismatch: 이 초대는 다른 이메일 주소로 발송되었습니다.
     invitation_mailer:
       greeting: 안녕하세요 %{user_name}님,
       invitation_accepted:
@@ -426,6 +438,9 @@ ko:
         body: "%{inviter_name}님이 %{resource_name}에 참여하도록 귀하를 초대했습니다"
         link_description: '이 초대를 수락하려면 아래 링크를 클릭하세요:'
         subject: "%{resource_name} 참여 초대"
+    invitation_not_pending: 이 초대는 더 이상 대기 중이 아닙니다.
+    invitation_role_not_grantable: 이 초대를 보낸 사람은 더 이상 해당 역할을 부여할 수 없습니다.
+    invitation_tree_changed: 이 초대를 수락하는 동안 회사가 이동되었습니다. 다시 시도하세요.
     iso: ISO Alpha-2
     item: 아이템
     key: 키

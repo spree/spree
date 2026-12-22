@@ -3,8 +3,8 @@ module Spree
     module V3
       module Store
         module Companies
-          # Completed purchases across the node's subtree — every member sees
-          # them; per-member narrowing is Enterprise's policy layer.
+          # Completed purchases across the node's subtree: everyone's with
+          # `read_company_orders`, the caller's own otherwise.
           class OrdersController < BaseController
             protected
 
@@ -17,8 +17,10 @@ module Spree
             end
 
             def scope
-              current_store.orders.complete.
-                where(company_id: @parent.self_and_descendants.select(:id))
+              storefront_access_policy.company_orders_scope(
+                @parent,
+                current_store.orders.complete.where(company_id: @parent.self_and_descendants.select(:id))
+              )
             end
 
             # These are other members' orders: gift card codes and download

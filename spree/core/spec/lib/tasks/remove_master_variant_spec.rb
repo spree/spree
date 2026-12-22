@@ -87,6 +87,93 @@ describe 'spree:remove_master_variant' do
     it_behaves_like 'an idempotent migration'
   end
 
+  context 'ghost master that still owns images' do
+    let!(:product) { legacy_product(extra: 1) }
+    let!(:next_product) { legacy_product(extra: 1) }
+    let!(:master_id) { master_for(product).id }
+    let!(:image) { create(:media, viewable: master_for(product)) }
+
+    # Run straight through, the upgrade reaches this step before any worker
+    # has moved the images.
+    it 'moves the images to the product before deleting the master' do
+      subject.invoke
+
+      expect(Spree::Variant.with_deleted.exists?(master_id)).to be(false)
+      expect(image.reload.viewable).to eq(product)
+    end
+
+    it 'finishes in one run with every variant_count recounted' do
+      expect { subject.invoke }.not_to raise_error
+
+      expect(persisted_default_variant_id(next_product)).to be_present
+      expect([product, next_product].map { |p| p.reload.variant_count }).to eq([1, 1])
+    end
+  end
+
+  context 'ghost master with images and a first variant with its own' do
+    let!(:product) { legacy_product(extra: 1) }
+    let!(:real_variant) { Spree::Variant.where(product_id: product.id, is_master: false).order(:position).first }
+    let!(:own_image) { create(:media, viewable: real_variant) }
+
+    before { create(:media, viewable: master_for(product)) }
+
+    # The move runs before default_variant_id is set, or the job would treat
+    # the first variant as the default and leave its image unlinked.
+    it 'keeps the first variant linked to its own image' do
+      subject.invoke
+
+      expect(own_image.reload.viewable).to eq(product)
+      expect(Spree::VariantMedia.where(variant_id: real_variant.id, media_id: own_image.id)).to exist
+    end
+  end
+
+  context 'ghost master whose images could not be moved' do
+    let!(:product) { legacy_product(extra: 1) }
+    let!(:master_id) { master_for(product).id }
+    let!(:image) { create(:media, viewable: master_for(product)) }
+
+    before { allow_any_instance_of(Spree::Images::MigrateProductMediaJob).to receive(:perform) }
+
+    it 'keeps the master as a discontinued variant with its images' do
+      subject.invoke
+
+      expect(Spree::Variant.find(master_id)).to have_attributes(is_master: false)
+      expect(Spree::Variant.find(master_id)).to be_discontinued
+      expect(image.reload.viewable_id).to eq(master_id)
+    end
+  end
+
+  context 'soft-deleted product whose ghost master has images' do
+    let!(:product) { legacy_product(extra: 1) }
+    let!(:image) { create(:media, viewable: master_for(product)) }
+
+    before { product.update_column(:deleted_at, Time.current) }
+
+    it 'moves the images before deleting the master' do
+      subject.invoke
+
+      expect(image.reload.viewable_id).to eq(product.id)
+      expect(image.viewable_type).to eq('Spree::Product')
+    end
+  end
+
+  context 'ghost master linked to images already moved to the product' do
+    let!(:product) { legacy_product(extra: 1) }
+    let!(:master_id) { master_for(product).id }
+    let!(:image) { create(:media, viewable: product) }
+
+    before { Spree::VariantMedia.create!(variant: master_for(product), media_id: image.id) }
+
+    it 'deletes the master and its links but keeps the image' do
+      expect { subject.invoke }.not_to raise_error
+
+      expect(Spree::Variant.with_deleted.exists?(master_id)).to be(false)
+      expect(Spree::VariantMedia.where(variant_id: master_id)).to be_empty
+      expect(image.reload.viewable).to eq(product)
+      expect(product.reload.variant_count).to eq(1)
+    end
+  end
+
   context 'master that still carries line items' do
     let!(:product) { legacy_product(extra: 1) }
     let!(:master_id) { master_for(product).id }

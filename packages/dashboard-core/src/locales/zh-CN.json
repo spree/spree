@@ -356,8 +356,10 @@
           "tab": "制表符"
         },
         "description": "上传 CSV 文件。下一步将文件列与字段进行匹配。",
+        "download_example": "下载示例 CSV",
         "download_template": "下载 CSV 模板",
         "drop_label": "将 CSV 文件拖放到此处，或点击浏览",
+        "example_failed": "示例下载失败：{{message}}",
         "failed": "导入失败：{{message}}",
         "submit": "继续",
         "template_failed": "模板下载失败：{{message}}",

@@ -152,6 +152,29 @@ describe('carts', () => {
     })
   })
 
+  describe('rotateToken', () => {
+    it('replaces the guest cart token', async () => {
+      const result = await client.carts.rotateToken('cart_1', { spreeToken: 'guest-token' })
+      expect(result.id).toBeDefined()
+    })
+
+    it('sends the Idempotency-Key it is given, so a retry gets the same new token', async () => {
+      let sent: string | null = null
+      server.use(
+        http.patch(`${API_PREFIX}/carts/cart_1/token`, ({ request }) => {
+          sent = request.headers.get('Idempotency-Key')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.rotateToken('cart_1', {
+        spreeToken: 'guest-token',
+        idempotencyKey: 'continue-1',
+      })
+      expect(sent).toBe('continue-1')
+    })
+  })
+
   // A cart holding several sellers' goods divides on completion, and the
   // group it produced is what comes back.
   describe('complete', () => {

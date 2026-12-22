@@ -656,18 +656,34 @@
       "empty": "Aucun membre pour le moment",
       "messages": {
         "added": "Membre ajouté",
-        "removed": "Membre retiré"
+        "removed": "Membre retiré",
+        "role_changed": "Rôle modifié"
       },
       "remove_action": "Retirer le membre",
       "remove_confirm": {
         "message": "{{email}} ne pourra plus acheter pour cette entreprise. Son compte client n’est pas affecté.",
         "title": "Retirer ce membre ?"
       },
-      "roles_enterprise_help": "Les membres ajoutés ici peuvent acheter pour cette entreprise et gérer son annuaire. Rôles, circuits de validation et plafonds de dépense arrivent avec Spree Enterprise.",
-      "roles_enterprise_title": "Les rôles et validations sont une fonctionnalité Enterprise",
       "title": "Membres",
       "columns": {
-        "member": "Membre"
+        "member": "Membre",
+        "role": "Rôle"
+      },
+      "change_role_action": "Changer le rôle",
+      "change_role_description": "Choisissez ce que {{email}} peut faire pour cette entreprise sur la boutique.",
+      "change_role_title": "Changer le rôle",
+      "last_manager_confirm": {
+        "message": "{{email}} est le seul membre de cette entreprise à pouvoir gérer ses membres sur la boutique. Ensuite, seuls l'équipe ou un Administrateur d'une entreprise parente le pourront.",
+        "title": "Retirer la dernière personne qui gère les membres ?"
+      },
+      "last_manager_warning": "Ce membre est le seul à pouvoir gérer les membres de cette entreprise sur la boutique. Après ce changement, seuls l'équipe ou un Administrateur d'une entreprise parente le pourront.",
+      "no_manager_notice": "Aucun membre de cette entreprise ne peut gérer ses membres sur la boutique. Donnez le rôle Administrateur à quelqu'un, sauf si un Administrateur d'une entreprise parente s'en occupe déjà."
+    },
+    "company_roles": {
+      "load_failed": "Impossible de charger les rôles.",
+      "names": {
+        "admin": "Administrateur",
+        "buyer": "Acheteur"
       }
     },
     "components": {
@@ -1639,6 +1655,10 @@
           "label": "Ou inviter par e-mail",
           "help": "Une personne qui n'est pas encore cliente reçoit une invitation par e-mail.",
           "placeholder": "acheteur@exemple.fr"
+        },
+        "role_id": {
+          "help": "Les administrateurs gèrent l'entreprise et ses membres, et voient toutes ses commandes. Les acheteurs achètent pour elle.",
+          "label": "Rôle"
         }
       },
       "country": {
@@ -3345,6 +3365,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent d'achat",
         "customer": "Client",
         "date": "Date",
         "fulfillment": "Traitement",
@@ -3834,6 +3855,14 @@
           "submitting": "Remboursement…",
           "created": "Remboursement effectué",
           "failed": "Le remboursement n'a pas pu être effectué."
+        },
+        "agent": {
+          "title": "Agent d'achat",
+          "verified": "Vérifié",
+          "unverified": "Non vérifié",
+          "verified_help": "L'agent a signé l'appel qui a créé ce panier, et la signature est valide.",
+          "unverified_help": "L'appel de l'agent qui a créé ce panier n'était pas signé, ou sa signature n'a pas pu être vérifiée : son nom est donc celui qu'il se donne.",
+          "handed_off": "L'acheteur a repris ce panier depuis le lien de paiement de l'agent."
         }
       },
       "edit": {
@@ -4938,6 +4967,7 @@
             "collection": "Collection",
             "company": "Entreprise",
             "company_invitation": "Invitation d'entreprise",
+            "company_membership": "Adhésion à l'entreprise",
             "custom": "Personnalisé",
             "customer": "Client",
             "data_request": "Demande de données",
@@ -5155,6 +5185,52 @@
             "connect": "Connecter",
             "change": "Modifier",
             "help": "L’endroit où vos clients achètent. Spree y renvoie depuis les e-mails et le tableau de bord, et l’autorise à appeler la Store API."
+          },
+          "sync": {
+            "title": "Synchronisation de la boutique",
+            "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections, des catégories, des vendeurs ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
+            "status": {
+              "off": "Désactivée",
+              "needs_update": "Mise à jour requise",
+              "paused": "En pause",
+              "checking": "Vérification…",
+              "unknown": "Pas encore vérifiée",
+              "working": "Fonctionne",
+              "key_missing": "Ne fonctionne pas",
+              "key_mismatch": "Ne fonctionne pas",
+              "unsupported": "Non prise en charge",
+              "unreachable": "Ne fonctionne pas"
+            },
+            "help": {
+              "off": "Activez-la pour que vos changements apparaissent tout de suite. D'ici là, ils apparaissent à l'expiration du cache.",
+              "needs_update": "L'adresse de votre boutique ou les changements qu'elle écoute ont changé. Mettez à jour la synchronisation pour continuer à vider le cache.",
+              "paused": "La synchronisation est en pause : vos changements n'apparaissent qu'à l'expiration du cache.",
+              "unknown": "Vérifiez que votre boutique répond.",
+              "key_missing": "Votre boutique n'a pas encore sa clé de synchronisation. Ajoutez-la à ses variables d'environnement sous le nom SPREE_WEBHOOK_SECRET, redéployez, puis vérifiez à nouveau.",
+              "key_mismatch": "Votre boutique a une autre clé de synchronisation. Mettez la clé actuelle dans SPREE_WEBHOOK_SECRET dans ses variables d'environnement, redéployez, puis vérifiez à nouveau.",
+              "unsupported": "Votre boutique ne prend pas en charge la synchronisation. La boutique Next.js de Spree la prend en charge.",
+              "unreachable": "Spree n'a pas pu joindre votre boutique. Vérifiez qu'elle est en ligne, puis vérifiez à nouveau."
+            },
+            "key": {
+              "label": "Clé de synchronisation",
+              "help": "Affichée une seule fois. Copiez-la maintenant, ajoutez-la aux variables d'environnement de votre boutique sous le nom SPREE_WEBHOOK_SECRET et redéployez."
+            },
+            "actions": {
+              "turn_on": "Activer",
+              "update": "Mettre à jour",
+              "resume": "Reprendre",
+              "check": "Vérifier à nouveau",
+              "new_key": "Obtenir une nouvelle clé"
+            },
+            "errors": {
+              "turn_on_failed": "Impossible d'activer la synchronisation.",
+              "check_failed": "Impossible de vérifier la synchronisation.",
+              "new_key_failed": "Impossible de créer une nouvelle clé de synchronisation."
+            },
+            "new_key_confirm": {
+              "title": "Obtenir une nouvelle clé de synchronisation ?",
+              "message": "La clé actuelle ne fonctionnera plus. Spree affiche la nouvelle une seule fois : définissez-la comme SPREE_WEBHOOK_SECRET dans votre boutique et redéployez."
+            }
           }
         }
       },

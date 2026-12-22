@@ -10,8 +10,10 @@ module Spree
   # entities — a division with no legal-entity ancestor would have no tax
   # identity.
   #
-  # Governance (roles, spend limits, approvals) deliberately lives elsewhere:
-  # OSS ships the directory and injection points only
+  # Every node owns its member roles (Spree::CompanyRole) and is seeded with
+  # an Admin and a Buyer role when created
+  # (docs/plans/6.2-company-member-roles.md). Spend limits and approvals live
+  # elsewhere: OSS ships the injection points only
   # (docs/plans/6.0-b2b-companies-and-catalogs.md).
   class Company < Spree.base_class
     has_prefix_id :comp
@@ -25,6 +27,9 @@ module Spree
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
+    BUY_KEY = 'write_company_carts'.freeze
+    MANAGE_MEMBERS_KEY = 'write_company_members'.freeze
+    READ_ORDERS_KEY = 'read_company_orders'.freeze
 
     attribute :kind, :string, default: 'company'
 
@@ -47,6 +52,10 @@ module Spree
     has_many :customers, through: :memberships, class_name: Spree.customer_class.to_s
     has_many :invitations, class_name: 'Spree::CompanyInvitation', dependent: :destroy,
                            inverse_of: :company
+    # Declared after memberships and invitations, which go first, and deleted
+    # without callbacks: a built-in role refuses deletion on its own, and must
+    # not stop its company's.
+    has_many :roles, class_name: 'Spree::CompanyRole', dependent: :delete_all, inverse_of: :company
 
     has_many :catalog_assignments, as: :assignable, class_name: 'Spree::CatalogAssignment',
                                    dependent: :destroy
@@ -70,6 +79,8 @@ module Spree
     # before_destroy when the association is declared, so without this the
     # subtree would already be deleted by the time the guard reads it — and
     # each child skips its own guard as destroyed_by_association.
+    after_create :seed_roles
+    before_update :lock_moved_trees, if: :will_save_change_to_parent_id?
     before_destroy :ensure_can_be_deleted, prepend: true
 
     scope :roots, -> { where(parent_id: nil) }
@@ -130,15 +141,15 @@ module Spree
       # customer's fact about a business, and nothing else has it.
       return nil unless customer.is_a?(Spree.customer_class)
 
-      # Two rows at most: the question is only "exactly one, or not". Joined
-      # rather than read off each membership, because `joins` does not
-      # populate the association and a product listing takes this path.
-      companies = where(store_id: store.id).
-                  joins(:memberships).
-                  where(Spree::CompanyMembership.table_name => { customer_id: customer.id }).
-                  distinct.
-                  limit(2).
-                  to_a
+      # Only the companies the customer may buy for, counting keys inherited
+      # from a membership higher up: a member who may not buy browses and buys
+      # as an individual. A customer holds a handful of memberships at most,
+      # so the keys are read in Ruby, where write implies read.
+      companies = Spree::CompanyMembership.
+                  eager_load(:company).
+                  where(customer_id: customer.id, table_name => { store_id: store.id }).
+                  map(&:company).uniq.
+                  select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
 
       companies.one? ? companies.first : nil
     end
@@ -257,6 +268,71 @@ module Spree
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
     end
 
+    # Creates the Admin and Buyer roles this company lacks. Run on create, and
+    # again before its roles are listed, for a company inserted without
+    # callbacks (an import, or an instance still on an older release).
+    def seed_roles
+      admin_role && buyer_role
+    end
+
+    # @return [Spree::CompanyRole] the seeded role holding every company key
+    def admin_role
+      seeded_role(Spree::CompanyRole::ADMIN, Spree.permissions.grantable_keys(Spree::CompanyRole::AUDIENCE))
+    end
+
+    # @return [Spree::CompanyRole] the seeded role every new member gets
+    def buyer_role
+      seeded_role(Spree::CompanyRole::BUYER, Spree::CompanyRole::BUYER_PERMISSIONS)
+    end
+
+    # What a customer may do on this node: the union of the keys of every
+    # membership they hold on it or on a node above it. Model code with no
+    # request asks here; the Store API asks Spree::Storefront::AccessPolicy,
+    # which answers every node from one load.
+    #
+    # @param customer [Object, nil]
+    # @return [Array<String>]
+    def permission_keys_for(customer)
+      return [] unless customer.is_a?(Spree.customer_class)
+
+      Spree::CompanyMembership.
+        where(customer_id: customer.id, company_id: self_and_ancestors.map(&:id)).
+        eager_load(:role).
+        flat_map(&:granted_keys).uniq
+    end
+
+    # The same keys, read with a lock on the memberships and their roles, so
+    # neither changes before the caller's transaction ends.
+    #
+    # @param customer_id [Integer]
+    # @return [Array<String>]
+    def locked_permission_keys_for(customer_id)
+      locked_memberships(customer_id: customer_id).flat_map(&:granted_keys).uniq
+    end
+
+    # @param customer [Object, nil]
+    # @return [Boolean] whether the customer may buy for this node
+    def purchasable_by?(customer)
+      permission_keys_for(customer).include?(BUY_KEY)
+    end
+
+    # Whether someone could still manage this company's members after a
+    # membership changes to +role+, or is removed when +role+ is nil. Only a
+    # member who manages them now can be the last one, so a Buyer can always
+    # leave. Reads the managers with a lock, so call it inside a transaction.
+    #
+    # @param membership [Spree::CompanyMembership]
+    # @param role [Spree::CompanyRole, nil]
+    # @return [Boolean]
+    def keeps_member_manager?(membership, role: nil)
+      return true if role&.granted_keys&.include?(MANAGE_MEMBERS_KEY)
+
+      managers = locked_memberships.select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
+      return true if managers.none? { |other| other.customer_id == membership.customer_id }
+
+      managers.any? { |other| other.id != membership.id }
+    end
+
     # The default billing/shipping rows for checkout prefill, falling back to
     # the nearest ancestor's when this node has none. Nothing is resolved
     # implicitly at order time — the order's own address columns are the truth.
@@ -291,6 +367,48 @@ module Spree
     end
 
     private
+
+    # Locking reads, so MySQL's repeatable read sees what was committed while
+    # the caller waited. Roles are locked too: an edit to a role changes what
+    # every membership holding it grants.
+    def locked_memberships(**conditions)
+      memberships = Spree::CompanyMembership.where(company_id: self_and_ancestors.map(&:id), **conditions).lock.to_a
+      ActiveRecord::Associations::Preloader.new(
+        records: memberships, associations: :role, scope: Spree::CompanyRole.order(:id).lock
+      ).call
+      memberships
+    end
+
+    # Matched without case, like the name's uniqueness check, so a role
+    # stored as "Buyer" is found rather than created again and refused.
+    def seeded_role(name, permissions)
+      roles.find_by(Spree::CompanyRole.arel_table[:name].lower.eq(name)) ||
+        roles.create_with(permissions: permissions).find_or_create_by!(name: name)
+    end
+
+    # The storefront's member checks read inherited keys while holding the
+    # tree root's lock, so a move locks this node and both its old and new
+    # parent chains, roots included, lowest id first, and never lands in the
+    # middle of one. If another move changed either chain before the locks
+    # were held, this one is refused rather than retried, which could lock in
+    # the other order. The parents are compared as the locking read returns
+    # them: a plain read could come from the query cache or, on MySQL, from
+    # the transaction's older snapshot.
+    def lock_moved_trees
+      parents = moved_tree_parents
+      locked = self.class.where(id: parents.keys).order(:id).lock.pluck(:id, :parent_id).to_h
+      return if locked == parents
+
+      errors.add(:parent, :moved, message: I18n.t('spree.company_tree_changed'))
+      throw(:abort)
+    end
+
+    # @return [Hash{Integer => Integer, nil}] parent id by node id, for this
+    #   node and everything above its old and new parents
+    def moved_tree_parents
+      chains = self.class.find([parent_id_in_database, parent_id].compact).flat_map(&:self_and_ancestors)
+      chains.to_h { |node| [node.id, node.parent_id] }.merge(id => parent_id_in_database)
+    end
 
     def ensure_can_be_deleted
       # Descendants are destroyed by the association, and the root's own guard

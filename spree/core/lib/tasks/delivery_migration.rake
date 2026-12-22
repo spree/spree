@@ -1,5 +1,85 @@
 # frozen_string_literal: true
 
+module Spree
+  # Zone fixes shared by the zone conversion and by migrate_delivery_profiles,
+  # which repairs stores whose zones were converted before their methods had
+  # profiles. Defined here, like Spree::ReturnsMigrator, because it dies with
+  # the 5.6 upgrade path.
+  module DeliveryZonesMigration
+    MEMBER_ATTRIBUTES = %w[member_type country_code state_code postal_code_prefix postal_code_from postal_code_to].freeze
+
+    module_function
+
+    def converted?(delivery_zone)
+      delivery_zone.metadata&.key?('migrated_from_zone_id')
+    end
+
+    # Before the conversion delivery_zone_id still holds legacy zone ids, so
+    # nothing here may read it as a delivery zone.
+    def conversion_done?
+      Spree::DeliveryZone.find_each.any? { |delivery_zone| converted?(delivery_zone) }
+    end
+
+    # Only 5.x methods: 5.x required each to have a shipping category, and
+    # 6.0 no longer writes that table, so a 6.x method with no zone, which
+    # ships everywhere by the merchant's choice, is never one of them.
+    def legacy_methods
+      method_categories = Class.new(ActiveRecord::Base) { self.table_name = 'spree_shipping_method_categories' }
+      return Spree::DeliveryMethod.none unless method_categories.table_exists?
+
+      Spree::DeliveryMethod.unscoped.where(id: method_categories.distinct.pluck(:shipping_method_id))
+    end
+
+    # A 5.x method with no zone matched no address, but a 6.0 method with no
+    # zone ships everywhere, so each gets an empty zone that matches none —
+    # its own, so adding countries for one method enables no other.
+    def give_empty_zones(delivery_methods, default_store_id)
+      zoneless = delivery_methods.where(delivery_zone_id: nil).select(&:requires_zone_check?)
+      zoneless.each do |method|
+        store_id = method.store_id || default_store_id
+        empty_zone = Spree::DeliveryZone.create!(
+          name: free_name(store_id, "No destinations (#{method.name.truncate(200)})"), store_id: store_id,
+          delivery_profile_id: method.delivery_profile_id || Spree::DeliveryProfile.where(store_id: store_id, default: true).pick(:id),
+          delivery_origin_group_id: method.delivery_origin_group_id
+        )
+        method.update_columns(delivery_zone_id: empty_zone.id)
+      end
+      zoneless
+    end
+
+    # A zone converted while its methods had no profile went to the default
+    # profile; a method given a profile since gets a copy in its own, where
+    # its validations and the admin look for it. The copy is found again by
+    # its source, so methods moved one at a time share it.
+    def move_zones_to_method_profiles(delivery_methods)
+      delivery_methods.where.not(delivery_zone_id: nil).to_a.count do |method|
+        zone = Spree::DeliveryZone.find_by(id: method.delivery_zone_id)
+        next false if zone.nil? || !converted?(zone) || zone.delivery_profile_id == method.delivery_profile_id
+
+        copy = Spree::DeliveryZone.where(delivery_profile_id: method.delivery_profile_id,
+                                         delivery_origin_group_id: method.delivery_origin_group_id).
+               find { |candidate| candidate.metadata&.dig('copied_from_delivery_zone_id') == zone.id }
+        copy ||= Spree::DeliveryZone.create!(
+          name: free_name(zone.store_id, zone.name), description: zone.description, store_id: zone.store_id,
+          delivery_profile_id: method.delivery_profile_id, delivery_origin_group_id: method.delivery_origin_group_id,
+          metadata: zone.metadata.merge('copied_from_delivery_zone_id' => zone.id)
+        ).tap do |created|
+          zone.members.each { |member| created.members.create!(member.attributes.slice(*MEMBER_ATTRIBUTES)) }
+        end
+        method.update_columns(delivery_zone_id: copy.id)
+        true
+      end
+    end
+
+    def free_name(store_id, name)
+      candidate = name
+      suffix = 1
+      candidate = "#{name} #{suffix += 1}" while Spree::DeliveryZone.exists?(store_id: store_id, name: candidate)
+      candidate
+    end
+  end
+end
+
 # 5.6 → 6.0 data backfills for the fulfillment & delivery rename
 # (docs/plans/6.0-fulfillment-and-delivery.md, Wave 7). Batched and
 # idempotent — every statement narrows to legacy values only.
@@ -181,36 +261,49 @@ namespace :spree do
     # them to the default store, exactly as that backfill will.
     default_store_id = Spree::Store.default&.id
 
-    legacy_zones.find_each do |zone|
-      if Spree::DeliveryZone.exists?(id: zone.id) && !migrated.value?(zone.id)
-        puts "SKIP zone #{zone.id} (#{zone.name}): a DeliveryZone with the same id already exists — resolve manually"
-        next
-      end
+    # Legacy and new zone ids share delivery_zone_id, and a legacy zone split
+    # across profiles yields new ids that reach later legacy ones. So each
+    # method's legacy zone is read before any zone is created, and the run is
+    # one transaction, so a rerun never meets a converted id it would take
+    # for a legacy one.
+    methods_by_zone = Spree::DeliveryMethod.unscoped.where(delivery_zone_id: legacy_zones.select(:id)).
+                      to_a.group_by(&:delivery_zone_id)
 
-      methods_by_home = Spree::DeliveryMethod.unscoped.where(delivery_zone_id: zone.id).
-        group_by { |method| [method.store_id || default_store_id, method.delivery_profile_id] }
-
-      methods_by_home.each do |(store_id, profile_id), methods|
-        profile_id ||= Spree::DeliveryProfile.where(store_id: store_id, default: true).pick(:id)
-
-        delivery_zone_id = migrated[[zone.id, profile_id]] ||= begin
-          name = zone.name
-          name = "#{zone.name} (#{profile_id})" if Spree::DeliveryZone.exists?(store_id: store_id, name: name)
-
-          delivery_zone = Spree::DeliveryZone.create!(
-            name: name,
-            description: zone.description,
-            store_id: store_id,
-            delivery_profile_id: profile_id,
-            metadata: { 'migrated_from_zone_id' => zone.id }
-          )
-          copy_members.call(zone, delivery_zone)
-          puts "zone #{zone.id} (#{zone.name}) → delivery zone #{delivery_zone.id} (#{delivery_zone.members.count} members)"
-          delivery_zone.id
+    zoneless = []
+    Spree::DeliveryZone.transaction do
+      legacy_zones.find_each do |zone|
+        if Spree::DeliveryZone.exists?(id: zone.id) && !migrated.value?(zone.id)
+          puts "SKIP zone #{zone.id} (#{zone.name}): a DeliveryZone with the same id already exists — resolve manually"
+          next
         end
 
-        Spree::DeliveryMethod.unscoped.where(id: methods.map(&:id)).update_all(delivery_zone_id: delivery_zone_id)
+        methods_by_home = methods_by_zone.fetch(zone.id, []).
+                          group_by { |method| [method.store_id || default_store_id, method.delivery_profile_id] }
+
+        methods_by_home.each do |(store_id, profile_id), methods|
+          profile_id ||= Spree::DeliveryProfile.where(store_id: store_id, default: true).pick(:id)
+
+          delivery_zone_id = migrated[[zone.id, profile_id]] ||= begin
+            name = zone.name
+            name = "#{zone.name} (#{profile_id})" if Spree::DeliveryZone.exists?(store_id: store_id, name: name)
+
+            delivery_zone = Spree::DeliveryZone.create!(
+              name: name,
+              description: zone.description,
+              store_id: store_id,
+              delivery_profile_id: profile_id,
+              metadata: { 'migrated_from_zone_id' => zone.id }
+            )
+            copy_members.call(zone, delivery_zone)
+            puts "zone #{zone.id} (#{zone.name}) → delivery zone #{delivery_zone.id} (#{delivery_zone.members.count} members)"
+            delivery_zone.id
+          end
+
+          Spree::DeliveryMethod.unscoped.where(id: methods.map(&:id)).update_all(delivery_zone_id: delivery_zone_id)
+        end
       end
+
+      zoneless = Spree::DeliveryZonesMigration.give_empty_zones(Spree::DeliveryZonesMigration.legacy_methods, default_store_id)
     end
 
     unreferenced = Spree::Zone.where.not(id: referenced_ids).where(kind: 'shipping')
@@ -218,10 +311,10 @@ namespace :spree do
       puts "SKIP unreferenced shipping zone #{zone.id} (#{zone.name}) — no delivery method uses it"
     end
 
-    zoneless = Spree::DeliveryMethod.unscoped.where(delivery_zone_id: nil).pluck(:id, :name)
     if zoneless.any?
-      puts "WARNING: #{zoneless.size} delivery methods have no delivery zone and return no rates at checkout. Assign a zone to each in the admin:"
-      zoneless.each { |id, name| puts "  - ##{id} #{name}" }
+      puts "WARNING: #{zoneless.size} delivery methods had no delivery zone and get an empty one, so they return no rates " \
+           'at checkout as in 5.x. Add the countries each ships to in the admin:'
+      zoneless.each { |method| puts "  - ##{method.id} #{method.name}" }
     end
 
     puts 'migrate_zones_to_delivery_zones done. Tax-scoped zones stay on Spree::Zone for the tax provider migration.'

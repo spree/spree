@@ -61,6 +61,41 @@ RSpec.describe Spree::Api::Oauth do
     end
   end
 
+  describe 'origins the host app adds' do
+    around do |example|
+      original = Spree::Api::Config[:oauth_additional_origins]
+      example.run
+    ensure
+      Spree::Api::Config[:oauth_additional_origins] = original
+    end
+
+    before { Spree::Api::Config[:oauth_additional_origins] = ['https://Admin.Example.com', 'tunnel.example.com', 'https://proxy.example/base'] }
+
+    it 'lists them after the configured origin, normalized' do
+      expect(described_class.application_origins).to eq(['https://shop.example.com', 'https://admin.example.com'])
+    end
+
+    it 'accepts the resource on one of them' do
+      expect(described_class.indicators_valid?(['https://admin.example.com/api/v3/admin'])).to be(true)
+    end
+
+    it 'leaves off, and reports, an entry that is not an origin' do
+      expect(described_class.invalid_additional_origins).to eq(['tunnel.example.com', 'https://proxy.example/base'])
+      expect(described_class.indicators_valid?(['https://proxy.example/api/v3/admin'])).to be(false)
+    end
+
+    it 'names the resource on the origin a request names when it is listed' do
+      expect(described_class.resource_identifier(:admin, 'https://admin.example.com')).
+        to eq('https://admin.example.com/api/v3/admin')
+    end
+
+    it 'still refuses a foreign origin' do
+      expect(described_class.indicators_valid?(['https://attacker.example/api/v3/admin'])).to be(false)
+      expect(described_class.resource_identifier(:admin, 'https://attacker.example')).
+        to eq('https://shop.example.com/api/v3/admin')
+    end
+  end
+
   describe '.resource_identifiers' do
     it 'still lists every resource at the application origin, with a deprecation warning' do
       expect(Spree::Deprecation).to receive(:warn).with(/removed in Spree 6\.4/)

@@ -95,21 +95,33 @@ module Spree
           resources.keys.filter_map { |key| resource_identifier(key) }
         end
 
-        # The resource at this installation's own address. A request's host is
-        # chosen by its sender, so it never becomes part of an identifier; the
-        # +origin+ argument is accepted for compatibility and ignored.
+        # The resource's address, on the origin {answering_origin} picks.
         #
         # @param key [Symbol]
+        # @param origin [String, nil] the request's origin
         # @return [String, nil] nil when the resource is unknown or no address
         #   is configured
-        def resource_identifier(key, _origin = nil)
+        def resource_identifier(key, origin = nil)
           path = resources[key.to_sym]
-          base = application_origin.presence
+          base = answering_origin(origin)
           "#{base}#{path}" if path && base
         end
 
-        # Whether a resource identifier names the resource +key+ at this
-        # installation's own address (its URL options, from `SPREE_HOST`).
+        # The origin discovery documents and challenges name: the request's
+        # when it is on the list ({application_origins}), and the configured
+        # one otherwise. A request's Host header is chosen by its sender, so
+        # an origin off the list is never echoed back.
+        #
+        # @param origin [String, nil]
+        # @return [String, nil]
+        def answering_origin(origin = nil)
+          origins = application_origins
+          requested = normalize_origin(origin)
+          origins.include?(requested) ? requested : origins.first
+        end
+
+        # Whether a resource identifier names the resource +key+ at an address
+        # this installation answers on.
         #
         # The whole address is compared, never the path alone: a client sent
         # to `https://attacker.example/api/v3/admin` would otherwise be handed
@@ -127,8 +139,7 @@ module Spree
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          origin = normalize_origin(application_origin)
-          origin.present? && normalize_origin(indicator) == origin && uri.path == path
+          uri.path == path && application_origins.include?(normalize_origin(indicator))
         rescue URI::InvalidURIError
           false
         end
@@ -140,6 +151,43 @@ module Spree
         # @return [Boolean]
         def audience_matches?(token, key)
           token.resource.to_s.split.any? { |indicator| resource_matches?(key, indicator) }
+        end
+
+        # Every origin this installation answers on: the configured one
+        # ({application_origin}) first, then those the host app adds for a
+        # tunnel, a proxy or a custom domain (`Spree::Api::Config.oauth_additional_origins`).
+        # Never the request's own Host header.
+        #
+        # @return [Array<String>] normalized origins
+        def application_origins
+          [application_origin, *(additional_origins - invalid_additional_origins)].filter_map { |origin| normalize_origin(origin) }.uniq
+        end
+
+        # Additional origins that are not an origin a client can be pointed
+        # at, such as a bare host or one with a path. They are left off the
+        # list, and a warning at boot says so.
+        #
+        # @return [Array<String>]
+        def invalid_additional_origins
+          additional_origins.reject do |origin|
+            uri = URI.parse(origin)
+            normalize_origin(origin) && ['', '/'].include?(uri.path) && !uri.query && !uri.fragment && !uri.userinfo
+          rescue URI::InvalidURIError
+            false
+          end
+        end
+
+        def warn_about_invalid_additional_origins!
+          invalid = invalid_additional_origins
+          return if invalid.empty?
+
+          Rails.logger.warn('[Spree] Ignoring OAuth additional origins that are not an origin ' \
+                            "such as https://admin.example.com: #{invalid.join(', ')}")
+        end
+
+        # @return [Array<String>]
+        def additional_origins
+          Array(Spree::Api::Config[:oauth_additional_origins]).map { |origin| origin.to_s.strip }.reject(&:empty?)
         end
 
         # Scheme, host and port, lowercased and without the scheme's default

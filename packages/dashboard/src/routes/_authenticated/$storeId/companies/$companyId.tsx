@@ -4,6 +4,7 @@ import type {
   Company,
   CompanyInvitation,
   CompanyMembership,
+  CompanyRole,
   Customer,
 } from '@spree/admin-sdk'
 import { COMPANY_KINDS } from '@spree/core'
@@ -19,6 +20,9 @@ import {
 import {
   AddressBookTable,
   AddressBookTableRow,
+  Alert,
+  AlertAction,
+  AlertDescription,
   Badge,
   Button,
   Card,
@@ -70,10 +74,13 @@ import {
 } from '@spree/dashboard-ui'
 import {
   Building2Icon,
+  CircleAlertIcon,
   EllipsisVerticalIcon,
+  InfoIcon,
   MapPinIcon,
   PlusIcon,
   TrashIcon,
+  UserPenIcon,
   UsersIcon,
 } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
@@ -85,7 +92,6 @@ import { CompanyKindBadge } from '../../../../components/spree/company-kind-badg
 import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { CustomerCombobox } from '../../../../components/spree/customers/customer-combobox'
 import { CustomerIdentity } from '../../../../components/spree/customers/customer-identity'
-import { EnterpriseUpsell } from '../../../../components/spree/enterprise-upsell'
 import { ResourceDetailSkeleton } from '../../../../components/spree/route-pending'
 import { TaxExemptionCertificatesCard } from '../../../../components/spree/tax-exemption-certificates-card'
 import { TaxIdentifiersCard } from '../../../../components/spree/tax-identifiers-card'
@@ -96,6 +102,7 @@ import {
   useCompanyChildren,
   useCompanyInvitations,
   useCompanyMemberships,
+  useCompanyRoles,
   useCompanyTaxIdentifiers,
   useCreateCompany,
   useCreateCompanyTaxIdentifier,
@@ -106,6 +113,7 @@ import {
   useRevokeCompanyInvitation,
   useUpdateCompany,
   useUpdateCompanyAddress,
+  useUpdateCompanyMembershipRole,
   useUpdateCompanyTaxIdentifier,
   useValidateCompanyTaxIdentifier,
 } from '../../../../hooks/use-companies'
@@ -691,16 +699,26 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
   const { data, isLoading } = useCompanyMemberships(company.id, page)
   const deleteMutation = useDeleteCompanyMembership(company.id)
   const [addOpen, setAddOpen] = useState(false)
+  const [changingRole, setChangingRole] = useState<CompanyMembership | null>(null)
 
   const memberships = data?.data ?? []
   const meta = data?.meta
+  // Only knowable on a top-level company with every member on this page: a
+  // division's members are also managed by the Admins of the companies above.
+  const allLoaded = !company.parent_id && !isLoading && (meta?.pages ?? 1) <= 1
+  const managers = memberships.filter((membership) => managesMembers(membership.role))
+  const isLastManager = (membership: CompanyMembership) =>
+    allLoaded && managers.length === 1 && managers[0].id === membership.id
 
   async function handleRemove(membership: CompanyMembership) {
+    const email = membership.email ?? membership.customer_id
     const ok = await confirm({
-      title: t('admin.company_memberships.remove_confirm.title'),
-      message: t('admin.company_memberships.remove_confirm.message', {
-        email: membership.email ?? membership.customer_id,
-      }),
+      title: isLastManager(membership)
+        ? t('admin.company_memberships.last_manager_confirm.title')
+        : t('admin.company_memberships.remove_confirm.title'),
+      message: isLastManager(membership)
+        ? t('admin.company_memberships.last_manager_confirm.message', { email })
+        : t('admin.company_memberships.remove_confirm.message', { email }),
       variant: 'destructive',
       confirmLabel: t('admin.company_memberships.remove_action'),
     })
@@ -726,6 +744,13 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
         )}
       </SectionHeader>
 
+      {allLoaded && memberships.length > 0 && managers.length === 0 && (
+        <Alert variant="info">
+          <InfoIcon />
+          <AlertDescription>{t('admin.company_memberships.no_manager_notice')}</AlertDescription>
+        </Alert>
+      )}
+
       {/* One card: the members as a table, then any pending invitations. */}
       <Card>
         {isLoading || memberships.length === 0 ? (
@@ -749,6 +774,7 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('admin.company_memberships.columns.member')}</TableHead>
+                  <TableHead>{t('admin.company_memberships.columns.role')}</TableHead>
                   {canEdit && <TableHead className="w-10" />}
                 </TableRow>
               </TableHeader>
@@ -761,13 +787,13 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
                         email={membership.email}
                         linkTo={{ storeId, customerId: membership.customer_id }}
                       />
-                      {/* Where the member's role renders once an extension
-                          owns one; OSS grants every member the same standing,
-                          so there is nothing to show without one. */}
                       <Slot
                         name="company_membership.row_meta"
                         context={{ membership, companyId: company.id, canEdit }}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <CompanyRoleBadge role={membership.role} />
                     </TableCell>
                     {canEdit && (
                       <TableCell className="w-10 text-right">
@@ -781,6 +807,10 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
                           <DropdownMenuContent align="end">
                             {/* Above the destructive item, so "change role"
                                 never sits next to "remove member". */}
+                            <DropdownMenuItem onClick={() => setChangingRole(membership)}>
+                              <UserPenIcon className="size-4" />
+                              {t('admin.company_memberships.change_role_action')}
+                            </DropdownMenuItem>
                             <Slot
                               name="company_membership.row_actions"
                               context={{ membership, companyId: company.id }}
@@ -807,7 +837,166 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
       </Card>
 
       {addOpen && <AddMemberDialog companyId={company.id} open onOpenChange={setAddOpen} />}
+      {changingRole && (
+        <ChangeRoleDialog
+          companyId={company.id}
+          membership={changingRole}
+          isLastManager={isLastManager(changingRole)}
+          onOpenChange={(open) => !open && setChangingRole(null)}
+        />
+      )}
     </Section>
+  )
+}
+
+// Access is decided by keys, never by a role's name.
+const MANAGE_MEMBERS_KEY = 'write_company_members'
+
+function managesMembers(role: CompanyRole | null | undefined) {
+  return !!role?.permissions.includes(MANAGE_MEMBERS_KEY)
+}
+
+/** The translated name of a seeded role (`admin`, `buyer`); any other role's own name. */
+function useCompanyRoleLabel() {
+  const { t } = useTranslation()
+  return (role: CompanyRole) =>
+    t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
+}
+
+function CompanyRoleBadge({ role }: { role: CompanyRole | null | undefined }) {
+  const roleLabel = useCompanyRoleLabel()
+  if (!role) return null
+
+  return <Badge variant="outline">{roleLabel(role)}</Badge>
+}
+
+function CompanyRoleSelect({
+  id,
+  companyId,
+  value,
+  onChange,
+}: {
+  id: string
+  companyId: string
+  value: string | undefined
+  onChange: (roleId: string) => void
+}) {
+  const { t } = useTranslation()
+  const roleLabel = useCompanyRoleLabel()
+  const { data: roles = [], isError, refetch } = useCompanyRoles(companyId)
+  const items = roles.map((role) => ({ value: role.id, label: roleLabel(role) }))
+
+  if (isError) {
+    return (
+      <Alert variant="destructive" className="has-data-[slot=alert-action]:pr-28">
+        <CircleAlertIcon />
+        <AlertDescription>{t('admin.company_roles.load_failed')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+            {t('admin.common.retry')}
+          </Button>
+        </AlertAction>
+      </Alert>
+    )
+  }
+
+  return (
+    <Select items={items} value={value ?? null} onValueChange={(next) => next && onChange(next)}>
+      <SelectTrigger id={id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function ChangeRoleDialog({
+  companyId,
+  membership,
+  isLastManager,
+  onOpenChange,
+}: {
+  companyId: string
+  membership: CompanyMembership
+  isLastManager: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const updateMutation = useUpdateCompanyMembershipRole(companyId)
+  const { data: roles = [] } = useCompanyRoles(companyId)
+  const [roleId, setRoleId] = useState(membership.role_id)
+  const demotesLastManager =
+    isLastManager && !managesMembers(roles.find((role) => role.id === roleId))
+
+  async function handleSubmit() {
+    await updateMutation
+      .mutateAsync({ id: membership.id, roleId })
+      .then(() => onOpenChange(false))
+      .catch(() => undefined)
+  }
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('admin.company_memberships.change_role_title')}</DialogTitle>
+          <DialogDescription>
+            {t('admin.company_memberships.change_role_description', {
+              email: membership.email ?? membership.customer_id,
+            })}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="member-role">
+                {t('admin.fields.company_membership.role_id.label')}
+              </FieldLabel>
+              <CompanyRoleSelect
+                id="member-role"
+                companyId={companyId}
+                value={roleId}
+                onChange={setRoleId}
+              />
+              <FieldDescription>
+                {t('admin.fields.company_membership.role_id.help')}
+              </FieldDescription>
+            </Field>
+            {demotesLastManager && (
+              <Alert variant="warning">
+                <InfoIcon />
+                <AlertDescription>
+                  {t('admin.company_memberships.last_manager_warning')}
+                </AlertDescription>
+              </Alert>
+            )}
+          </FieldGroup>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={updateMutation.isPending}
+          >
+            {t('admin.actions.cancel')}
+          </Button>
+          <Button
+            type="button"
+            disabled={updateMutation.isPending || roleId === membership.role_id}
+            onClick={handleSubmit}
+          >
+            {updateMutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -886,26 +1075,34 @@ function AddMemberDialog({
   // An existing customer, who joins straight away, or an email to invite.
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [email, setEmail] = useState('')
-  // Written by whatever the `company_membership.form_fields` slot renders (the
-  // Enterprise role picker); merged into the create payload untouched, so core
-  // never needs to know which fields that plugin owns.
+  // Buyer until staff choose another: a member always has a role.
+  const { data: roles = [] } = useCompanyRoles(companyId)
+  const [chosenRoleId, setChosenRoleId] = useState<string>()
+  const roleId = chosenRoleId ?? roles.find((role) => role.name === 'buyer')?.id
+  // Written by whatever the `company_membership.form_fields` slot renders;
+  // merged into the create payload untouched, so core never needs to know
+  // which fields a plugin owns.
   const [extraParams, setExtraParams] = useState<Record<string, unknown>>({})
   const serverErrors = useServerErrors()
   const { errors } = serverErrors
   const customerError = errors.customer_id ?? errors.customer
   const emailError = errors.email ?? errors.customer_email
-  // A role field from the plugin, or a refusal of the whole record.
+  const roleError = errors.role_id ?? errors.role
+  // A field from a plugin, or a refusal of the whole record.
   const summary = serverErrors.offscreenSummary([
     'customer_id',
     'customer',
     'email',
     'customer_email',
+    'role_id',
+    'role',
   ])
 
   async function handleSubmit() {
     if (!customer && !email) return
     await addMutation
       .mutateAsync({
+        role_id: roleId,
         ...extraParams,
         ...(customer ? { customer_id: customer.id } : { customer_email: email }),
       })
@@ -964,18 +1161,25 @@ function AddMemberDialog({
               <FieldDescription>{t('admin.fields.company_membership.email.help')}</FieldDescription>
             </Field>
 
-            {/* Roles are an Enterprise capability. The slot is where its role
-                picker mounts; with no plugin installed the fallback names the
-                limit rather than leaving a gap. */}
+            <Field>
+              <FieldLabel htmlFor="member-new-role">
+                {t('admin.fields.company_membership.role_id.label')}
+              </FieldLabel>
+              <CompanyRoleSelect
+                id="member-new-role"
+                companyId={companyId}
+                value={roleId}
+                onChange={setChosenRoleId}
+              />
+              <FieldError>{roleError}</FieldError>
+              <FieldDescription>
+                {t('admin.fields.company_membership.role_id.help')}
+              </FieldDescription>
+            </Field>
+
             <Slot
               name="company_membership.form_fields"
               context={{ companyId, onChange: setExtraParams }}
-              fallback={
-                <EnterpriseUpsell
-                  title={t('admin.company_memberships.roles_enterprise_title')}
-                  description={t('admin.company_memberships.roles_enterprise_help')}
-                />
-              }
             />
           </FieldGroup>
         </DialogBody>
@@ -990,7 +1194,7 @@ function AddMemberDialog({
           </Button>
           <Button
             type="button"
-            disabled={addMutation.isPending || (!customer && !email)}
+            disabled={addMutation.isPending || (!customer && !email) || !roleId}
             onClick={handleSubmit}
           >
             {addMutation.isPending ? t('admin.actions.saving') : t('admin.actions.add')}

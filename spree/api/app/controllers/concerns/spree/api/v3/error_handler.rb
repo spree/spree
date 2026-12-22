@@ -65,6 +65,8 @@ module Spree
           payment_processing_error: 'payment_processing_error',
           payment_returned: 'payment_returned',
           gateway_error: 'gateway_error',
+          agent_payment_test_unsupported: 'agent_payment_test_unsupported',
+          agent_instrument_not_accepted: 'agent_instrument_not_accepted',
 
           # Gift card errors
           gift_card_not_found: 'gift_card_not_found',
@@ -120,6 +122,7 @@ module Spree
           rescue_from Spree::Storefront::AccessDenied, with: :handle_access_denied
           rescue_from Spree::Storefront::SignInRequired, with: :handle_sign_in_required
           rescue_from Spree::Core::GatewayError, with: :handle_gateway_error
+          rescue_from Spree::AgentPayments::InstrumentNotAccepted, with: :handle_agent_instrument_not_accepted
           # The backstop for every path that prices tax. Cart updates and
           # completion answer for themselves, with a message shaped to what the
           # customer was doing; anything else — adding an item, changing a
@@ -133,6 +136,7 @@ module Spree
           rescue_from ArgumentError, with: :handle_argument_error
           rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_parse_error
           rescue_from ActiveSupport::MessageVerifier::InvalidSignature, with: :handle_invalid_signature
+          rescue_from Spree::RefreshToken::CredentialsChanged, with: :handle_credentials_changed
         end
 
         protected
@@ -319,6 +323,10 @@ module Spree
           )
         end
 
+        def handle_agent_instrument_not_accepted(exception)
+          render_error(code: ERROR_CODES[:agent_instrument_not_accepted], message: exception.message, status: :unprocessable_content)
+        end
+
         # Refused and unavailable are different instructions to the customer, so
         # they keep different codes: one names something to fix, the other is
         # worth retrying. Avalara's own wording is passed through for a refusal
@@ -388,6 +396,11 @@ module Spree
 
         # A `signed_id` that was tampered with, or has expired (they last a
         # day), is a bad parameter rather than a server fault.
+        def handle_credentials_changed(_exception)
+          render_error(code: ERROR_CODES[:authentication_failed], message: 'Your password changed while you were signing in. Sign in again.',
+                       status: :unauthorized)
+        end
+
         def handle_invalid_signature(_exception)
           render_error(
             code: ERROR_CODES[:parameter_invalid],

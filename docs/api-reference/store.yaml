@@ -385,7 +385,7 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.grC4diUECUp8b3p6jJBHAZp_MyiSUQwA4rdQLel_zuM
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.wzx44Gi5DzGn25yI27cWpny9JsxTNYjDRBhmUd-vypw
                 refresh_token: JNJKeT5cELhdSfb2tWHj3ctp
                 user:
                   id: cust_UkLWZg9DAJ
@@ -1092,6 +1092,7 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1215,6 +1216,7 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1433,6 +1435,7 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1600,6 +1603,7 @@ paths:
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1792,6 +1796,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2030,6 +2035,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2199,6 +2205,195 @@ paths:
                   message: You are not authorized to access this page.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/carts/{cart_id}/token":
+    patch:
+      summary: Replace the cart token
+      operationId: carts_token_update
+      tags:
+      - Carts
+      security:
+      - api_key: []
+      description: |
+        Replaces a guest cart's token and returns the cart with the new one. Call it when a buyer
+        takes over a cart someone else built, such as when they continue from a shopping agent's
+        checkout link: whoever holds the old token loses access to the cart and to the order it
+        becomes. Requires the current token (x-spree-token).
+
+        Send an Idempotency-Key to make the call safe to retry: if the answer is lost, the same
+        request with the same key, publishable key and old token returns the same new token for
+        24 hours. Without that key, the old token is refused once it has been replaced.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const cart = await client.carts.rotateToken('cart_abc123', {
+            spreeToken: '<cart-token>',
+            // Reuse this key when retrying: the retry gets the same new token
+            idempotencyKey: '<idempotency-key>',
+          })
+
+          // cart.token is the new token; the old one no longer opens the cart
+      x-spree-sdk-call: client.carts.rotateToken
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: true
+        description: Current cart token
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Unique key for request idempotency. A retry with the same key
+          gets the same new token.
+        schema:
+          type: string
+      - name: cart_id
+        in: path
+        required: true
+        description: Cart prefixed ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: token replaced
+          content:
+            application/json:
+              example:
+                id: cart_UkLWZg9DAJ
+                market_id: mkt_UkLWZg9DAJ
+                channel_id: ch_UkLWZg9DAJ
+                preferred_stock_location_id:
+                company_id:
+                company_name:
+                po_number_required: false
+                po_document_filename:
+                po_document_byte_size:
+                number: cart_UkLWZg9DAJ
+                token: Rg8cksFF6WThaU8Y23q9ukQL
+                email:
+                customer_note:
+                po_number:
+                currency: USD
+                locale: en
+                total_quantity: 1
+                warnings: []
+                coupon_code:
+                agent_name:
+                item_total: '10.00'
+                display_item_total: "$10.00"
+                discount_total: '0.00'
+                display_discount_total: "$0.00"
+                tax_total: '0.00'
+                display_tax_total: "$0.00"
+                included_tax_total: '0.00'
+                display_included_tax_total: "$0.00"
+                additional_tax_total: '0.00'
+                display_additional_tax_total: "$0.00"
+                delivery_total: '0.00'
+                display_delivery_total: "$0.00"
+                fee_total: '0.00'
+                display_fee_total: "$0.00"
+                gift_card_total: '0.00'
+                display_gift_card_total: "$0.00"
+                store_credit_total: '0.00'
+                display_store_credit_total: "$0.00"
+                total: '10.00'
+                display_total: "$10.00"
+                amount_due: '10.00'
+                display_amount_due: "$10.00"
+                covered_by_store_credit: false
+                payments: []
+                adjustment_total: '0.00'
+                display_adjustment_total: "$0.00"
+                current_step: address
+                completed_steps: []
+                requirements:
+                - code: email_required
+                  step: address
+                  field: email
+                  message: Email address is required
+                - code: delivery_method_required
+                  step: delivery
+                  field: shipping_method
+                  message: Select a delivery method for all fulfillments
+                - code: payment_required
+                  step: payment
+                  field: payment
+                  message: Add a payment method
+                order_minimum:
+                order_minimum_shortfall:
+                below_order_minimum: false
+                freight_summary:
+                shipping_eq_billing_address: false
+                discounts: []
+                fees: []
+                items:
+                - id: li_UkLWZg9DAJ
+                  variant_id: variant_UkLWZg9DAJ
+                  seller_id:
+                  preorder: false
+                  preorder_ships_at:
+                  quantity: 1
+                  currency: USD
+                  name: Product 4762038
+                  slug: product-4762038
+                  options_text: ''
+                  gift_card: false
+                  price: '10.00'
+                  display_price: "$10.00"
+                  total: '10.00'
+                  display_total: "$10.00"
+                  adjustment_total: '0.00'
+                  display_adjustment_total: "$0.00"
+                  additional_tax_total: '0.00'
+                  display_additional_tax_total: "$0.00"
+                  included_tax_total: '0.00'
+                  display_included_tax_total: "$0.00"
+                  discount_total: '0.00'
+                  display_discount_total: "$0.00"
+                  pre_tax_amount: '10.00'
+                  display_pre_tax_amount: "$10.00"
+                  discounted_amount: '10.00'
+                  display_discounted_amount: "$10.00"
+                  display_compare_at_amount: "$0.00"
+                  compare_at_amount:
+                  thumbnail_url:
+                  option_values: []
+                  digital_links: []
+                  recipient:
+                fulfillments: []
+                billing_address:
+                shipping_address:
+                payment_methods: []
+                gift_card:
+                market:
+                  id: mkt_UkLWZg9DAJ
+                  name: United States
+                  currency: USD
+                  default_locale: en
+                  tax_inclusive: false
+                  default: true
+                  country_codes:
+                  - US
+                  country_isos:
+                  - US
+                  supported_locales:
+                  - en
+              schema:
+                "$ref": "#/components/schemas/Cart"
   "/api/v3/store/carts/{id}/complete":
     post:
       summary: Complete cart
@@ -2325,12 +2520,13 @@ paths:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 23
+                    name: Check 26
                     description:
                     type: check
                     session_required: false
                     source_required: false
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 discounts: []
@@ -2344,8 +2540,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4774794
-                  slug: product-4774794
+                  name: Product 4784794
+                  slug: product-4784794
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2628,6 +2824,7 @@ paths:
                 - code: coupon_code_not_eligible
                   message: This coupon code can't be applied to orders less than $1,000,000.00.
                 coupon_code: big50
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2684,8 +2881,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5172614
-                  slug: product-5172614
+                  name: Product 5182614
+                  slug: product-5182614
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2829,6 +3026,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2885,8 +3083,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5193461
-                  slug: product-5193461
+                  name: Product 5203461
+                  slug: product-5203461
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3030,6 +3228,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3080,8 +3279,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5228182
-                  slug: product-5228182
+                  name: Product 5238182
+                  slug: product-5238182
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3195,7 +3394,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 783 Lovely Street
+                  address1: 795 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -3331,6 +3530,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3382,6 +3582,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -3410,8 +3611,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5255702
-                  slug: product-5255702
+                  name: Product 5265702
+                  slug: product-5265702
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3579,6 +3780,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3630,6 +3832,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -3662,8 +3865,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5309569
-                  slug: product-5309569
+                  name: Product 5319569
+                  slug: product-5319569
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3801,12 +4004,13 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 53763 cannot be delivered to the selected address
+                  message: Product 53863 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 538298 cannot be delivered to the selected address
+                  message: Product 539298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
+                agent_name:
                 item_total: '29.99'
                 display_item_total: "$29.99"
                 discount_total: '0.00'
@@ -3863,8 +4067,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 53763
-                  slug: product-53763
+                  name: Product 53863
+                  slug: product-53863
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3896,8 +4100,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 538298
-                  slug: product-538298
+                  name: Product 539298
+                  slug: product-539298
                   options_text: ''
                   gift_card: false
                   price: '19.99'
@@ -4064,6 +4268,7 @@ paths:
                   variant_id: variant_UkLWZg9DAJ
                   item_index: 0
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4120,8 +4325,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5459165
-                  slug: product-5459165
+                  name: Product 5469165
+                  slug: product-5469165
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -4250,6 +4455,7 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -4417,6 +4623,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4522,6 +4729,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4608,6 +4816,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4726,6 +4935,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
         '401':
@@ -4831,12 +5041,13 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 25
+                  name: Check 28
                   description:
                   type: check
                   session_required: false
                   source_required: false
                   public_preferences: {}
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/Payment"
         '422':
@@ -4930,6 +5141,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4981,6 +5193,7 @@ paths:
                     session_required: false
                     source_required: true
                     public_preferences: {}
+                    agent_payment_handlers: []
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 current_step: address
@@ -5009,8 +5222,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 6529789
-                  slug: product-6529789
+                  name: Product 6539789
+                  slug: product-6539789
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5138,6 +5351,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -5194,8 +5408,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 654179
-                  slug: product-654179
+                  name: Product 655179
+                  slug: product-655179
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5385,7 +5599,21 @@ paths:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
+                  role_id: crole_UkLWZg9DAJ
                   email: pasty.koepp@farrell.name
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                   company:
                     id: comp_UkLWZg9DAJ
                     name: Acme Industrial
@@ -5393,6 +5621,16 @@ paths:
                     po_number_required: false
                     parent_id:
                     ancestors: []
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
               schema:
                 type: object
                 properties:
@@ -5402,6 +5640,152 @@ paths:
                       "$ref": "#/components/schemas/CompanyMembership"
                 required:
                 - data
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+  "/api/v3/store/companies":
+    get:
+      summary: List my companies
+      operationId: companies_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Every company node the customer may act for: the nodes of their memberships and every
+        node below them. Each carries `permissions`, the customer's company permission keys on
+        it, inherited ones included, so a storefront can show only what the customer may do.
+        Filter by `parent_id` to walk the tree one level at a time.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // Every company the buyer may act for, divisions included. Gate pages on
+          // `permissions`, never on a role name.
+          const { data: companies } = await client.companies.list({}, { token: '<token>' })
+          const canManageMembers = companies[0]?.permissions?.includes('write_company_members')
+      x-spree-sdk-call: client.companies.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name (partial, case-insensitive).
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `company`, `division` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Company
+        sortable:
+        - created_at
+        - id
+        - kind
+        - name
+        - parent_id
+        - po_number_required
+        - updated_at
+      responses:
+        '200':
+          description: companies listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: comp_UkLWZg9DAJ
+                  name: Acme Industrial
+                  kind: company
+                  po_number_required: false
+                  parent_id:
+                  ancestors: []
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                - id: comp_gbHJdmfrXB
+                  name: Berlin
+                  kind: division
+                  po_number_required: false
+                  parent_id: comp_UkLWZg9DAJ
+                  ancestors:
+                  - id: comp_UkLWZg9DAJ
+                    name: Acme Industrial
+                    kind: company
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Company"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
         '401':
           description: not authenticated
           content:
@@ -5427,9 +5811,10 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |
-        Returns one node of the buyer's organization. Requires standing — a membership on
-        the node or on one of its ancestors; any other node is not found rather than
-        refused, so its existence is not disclosed.
+        Returns one node of the buyer's organization, with `permissions`: the buyer's company
+        permission keys on it. Requires standing — a membership on the node or on one of its
+        ancestors; any other node is not found rather than refused, so its existence is not
+        disclosed. Reading needs `read_company_profile`.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5466,6 +5851,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
         '404':
@@ -5484,8 +5879,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Renames the node. Structure — the parent and the kind — is managed
-        by the merchant, not by buyers.
+      description: Renames the node. Needs `write_company_profile`. Structure — the
+        parent and the kind — is managed by the merchant, not by buyers.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5509,6 +5904,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
       requestBody:
@@ -5533,8 +5938,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: The people with standing over this node. Within a company every
-        member may read and manage the directory.
+      description: The members of this node, each with their company role. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5585,7 +5989,21 @@ paths:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
+                  role_id: crole_UkLWZg9DAJ
                   email: su_kuvalis@ward.biz
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                 meta:
                   page: 1
                   limit: 25
@@ -5608,6 +6026,14 @@ paths:
                 required:
                 - data
                 - meta
+        '403':
+          description: the role cannot read members
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You are not authorized to access this page.
     post:
       summary: Add a member by email
       operationId: companies_members_create
@@ -5621,7 +6047,8 @@ paths:
         This is an invitation even when the email already belongs to a customer: they join
         by accepting the emailed token, which proves they own the address and agree to join.
         The response is the same either way, so it does not reveal whether the email has an
-        account.
+        account. Pass `role_id` to choose the role the member gets; without it they are a
+        Buyer. Needs `write_company_members`, and every key of the role given.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5661,7 +6088,15 @@ paths:
                 email: colleague@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyInvitation"
       requestBody:
@@ -5670,6 +6105,258 @@ paths:
             schema:
               "$ref": "#/components/schemas/AddCompanyMemberParams"
         required: true
+  "/api/v3/store/companies/{company_id}/members/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Membership ID (cmem_...)
+      schema:
+        type: string
+    patch:
+      summary: Change a member role
+      operationId: companies_members_update
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Gives a member another of the company's roles. Needs `write_company_members` and every
+        key both the member's current role and the new one hold. Refused when it would leave
+        nobody who can manage the company's members.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const member = await client.companies.members.update(
+            'comp_86Rf07xd4z',
+            'cmem_UkLWZg9DAJ',
+            { role_id: 'crole_k5nR8xLq' },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.members.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: role changed
+          content:
+            application/json:
+              example:
+                id: cmem_gbHJdmfrXB
+                company_id: comp_UkLWZg9DAJ
+                customer_id: cust_gbHJdmfrXB
+                role_id: crole_UkLWZg9DAJ
+                email: juliane_marquardt@powlowski.com
+                role:
+                  id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+              schema:
+                "$ref": "#/components/schemas/CompanyMembership"
+        '422':
+          description: the last member who can manage members
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: This member is the last one who can manage the company's
+                    members. Give someone else that role first.
+                  details:
+                    base:
+                    - This member is the last one who can manage the company's members.
+                      Give someone else that role first.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateCompanyMemberParams"
+        required: true
+    delete:
+      summary: Remove a member
+      operationId: companies_members_delete
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Removes a member, or lets the caller leave. Removing someone else needs
+        `write_company_members` and every key their role holds. Refused when it would leave
+        nobody who can manage the company's members. The customer account is untouched.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: member removed
+  "/api/v3/store/companies/{company_id}/roles":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    get:
+      summary: List the roles I can give
+      operationId: companies_roles_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The node's member roles the caller may give: those holding no key the caller lacks.
+        Needs `write_company_members`. Roles are read only through the Store API.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // The roles the signed-in member may give, for a role picker.
+          const { data: roles } = await client.companies.roles.list(
+            'comp_86Rf07xd4z',
+            {},
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.roles.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CompanyRole
+        sortable:
+        - created_at
+        - id
+        - name
+        - updated_at
+      responses:
+        '200':
+          description: roles listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                - id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CompanyRole"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/store/companies/{company_id}/invitations":
     parameters:
     - name: company_id
@@ -5687,7 +6374,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: The invitations to this node that nobody has accepted or revoked
-        yet. Requires standing over the node.
+        yet, each with the role it gives. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5741,7 +6428,15 @@ paths:
                   email: colleague@acme.test
                   expires_at: '2026-02-14T12:00:00.000Z'
                   company_id: comp_UkLWZg9DAJ
+                  role_id: crole_gbHJdmfrXB
                   status: pending
+                  role:
+                    id: crole_gbHJdmfrXB
+                    name: buyer
+                    permissions:
+                    - read_company_profile
+                    - read_company_addresses
+                    - write_company_carts
                 meta:
                   page: 1
                   limit: 25
@@ -5854,7 +6549,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 690 Lovely Street
+                  address1: 702 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6002,7 +6697,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 696 Lovely Street
+                address1: 708 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -6076,8 +6771,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Withdraws a pending invitation, spending its token. Any member
-        with standing over the node may revoke.
+      description: Withdraws a pending invitation, spending its token. Needs `write_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6108,8 +6802,9 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Completed orders placed for this node and every node below it,
-        so a parent sees what its divisions bought.
+      description: |
+        Completed orders placed for this node and every node below it, so a parent sees what its
+        divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6282,8 +6977,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5015649
-                    slug: product-5015649
+                    name: Product 5025649
+                    slug: product-5025649
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -6405,7 +7100,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 704 Lovely Street
+                    address1: 716 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6428,7 +7123,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 705 Lovely Street
+                    address1: 717 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6522,7 +7217,15 @@ paths:
                 email: new@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
                 company:
                   id: comp_UkLWZg9DAJ
                   name: Acme Industrial
@@ -6530,6 +7233,7 @@ paths:
                   po_number_required: false
                   parent_id:
                   ancestors: []
+                  permissions: []
                 company_name: Acme Industrial
                 store_name: Spree Test Store
               schema:
@@ -6595,7 +7299,15 @@ paths:
                 id: cmem_UkLWZg9DAJ
                 company_id: comp_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 email: new@acme.test
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyMembership"
       requestBody:
@@ -7779,8 +8491,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5025270
-                    slug: product-5025270
+                    name: Product 5035270
+                    slug: product-5035270
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -7903,7 +8615,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 720 Lovely Street
+                    address1: 732 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7926,7 +8638,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 721 Lovely Street
+                    address1: 733 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -8115,8 +8827,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5045633
-                  slug: product-5045633
+                  name: Product 5055633
+                  slug: product-5055633
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -8239,7 +8951,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 726 Lovely Street
+                  address1: 738 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8262,7 +8974,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 727 Lovely Street
+                  address1: 739 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8466,7 +9178,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 744 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8491,7 +9203,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 745 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8517,7 +9229,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 745 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8543,7 +9255,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 744 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8641,7 +9353,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 746 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8666,7 +9378,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 747 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8692,7 +9404,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 747 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8718,7 +9430,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 746 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -9438,6 +10150,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '401':
@@ -9534,6 +10247,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -9619,6 +10333,7 @@ paths:
                   source_required: true
                   public_preferences:
                     dummy_key: PUBLICKEY123
+                  agent_payment_handlers: []
               schema:
                 "$ref": "#/components/schemas/PaymentSetupSession"
         '404':
@@ -12269,8 +12984,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 573496
-                  slug: product-573496
+                  name: Product 574496
+                  slug: product-574496
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -12393,7 +13108,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 933 Lovely Street
+                  address1: 945 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12416,7 +13131,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 934 Lovely Street
+                  address1: 946 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -13720,8 +14435,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 5006979
-                  slug: product-5006979
+                  name: Product 5016979
+                  slug: product-5016979
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14031,8 +14746,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 5949085
-                  slug: product-5949085
+                  name: Product 5959085
+                  slug: product-5959085
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14065,8 +14780,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 5958209
-                  slug: product-5958209
+                  name: Product 5968209
+                  slug: product-5968209
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14199,8 +14914,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 6226885
-                slug: product-6226885
+                name: Product 6236885
+                slug: product-6236885
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -15346,7 +16061,7 @@ paths:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
                   gift_card: false
-                  sku: SKU-765
+                  sku: SKU-766
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -15435,7 +16150,7 @@ paths:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-766
+                  sku: SKU-767
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -16336,6 +17051,43 @@ components:
       - state_name
       - owner
       x-typelizer: true
+    AgentPaymentHandler:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The handler name agents look for, such as com.example.payments
+        id:
+          type: string
+          description: The provider's short name and the payment method's id. An instrument
+            names it as handler_id.
+        version:
+          type: string
+        spec:
+          type: string
+          nullable: true
+          description: Address of the handler's specification
+        schema:
+          type: string
+          nullable: true
+          description: Address of the JSON Schema of config
+        config:
+          type: object
+          description: Public values the agent needs to issue a credential
+        instruments:
+          type: array
+          items:
+            type: string
+          description: Instrument types the handler accepts, such as card
+      required:
+      - name
+      - id
+      - version
+      - spec
+      - schema
+      - config
+      - instruments
+      x-typelizer: true
     AppliedPromotion:
       type: object
       properties:
@@ -16829,6 +17581,10 @@ components:
                 type: number
                 description: Position in the submitted items, for a warning raised
                   while applying a batch of item changes
+              discount_code:
+                type: string
+                description: The discount code the warning is about, for a full list
+                  of codes sent on update
             required:
             - code
             - message
@@ -16837,6 +17593,10 @@ components:
         coupon_code:
           type: string
           nullable: true
+        agent_name:
+          type: string
+          nullable: true
+          description: The shopping agent that started this cart. Null when none did
         item_total:
           type: string
           nullable: true
@@ -17090,6 +17850,7 @@ components:
       - total_quantity
       - warnings
       - coupon_code
+      - agent_name
       - item_total
       - display_item_total
       - discount_total
@@ -17532,6 +18293,8 @@ components:
           nullable: true
         company_id:
           type: string
+        role_id:
+          type: string
         status:
           type: string
           enum:
@@ -17539,6 +18302,8 @@ components:
           - accepted
           - revoked
           - expired
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
         company_name:
@@ -17552,7 +18317,9 @@ components:
       - email
       - expires_at
       - company_id
+      - role_id
       - status
+      - role
       x-typelizer: true
     CompanyMembership:
       type: object
@@ -17563,16 +18330,38 @@ components:
           type: string
         customer_id:
           type: string
+        role_id:
+          type: string
         email:
           type: string
           nullable: true
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
       required:
       - id
       - company_id
       - customer_id
+      - role_id
       - email
+      - role
+      x-typelizer: true
+    CompanyRole:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - name
+      - permissions
       x-typelizer: true
     Company:
       type: object
@@ -17606,6 +18395,10 @@ components:
             - id
             - name
             - kind
+        permissions:
+          type: array
+          items:
+            type: string
         custom_fields:
           type: array
           items:
@@ -23943,6 +24736,10 @@ components:
           description: Configuration the storefront needs to load this method, such
             as a Stripe publishable key. Each provider decides which of its preferences
             are public; most have none.
+        agent_payment_handlers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AgentPaymentHandler"
         custom_fields:
           type: array
           items:
@@ -23955,6 +24752,7 @@ components:
       - session_required
       - source_required
       - public_preferences
+      - agent_payment_handlers
       x-typelizer: true
     Payment:
       type: object
@@ -28008,6 +28806,10 @@ components:
         customer_email:
           type: string
           example: colleague@acme.test
+        role_id:
+          type: string
+          description: One of the company's roles. Buyer when left out.
+          example: crole_UkLWZg9DAJ
       required:
       - customer_email
     AddLineItemParams:
@@ -28933,6 +29735,30 @@ components:
             "$ref": "#/components/schemas/LineItemInputParams"
           description: 'Items to upsert: sets the quantity of a variant already in
             the cart, adds the others.'
+        replace_items:
+          type: boolean
+          description: 'When true, `items` is the whole cart: every line it does not
+            list is removed, and an empty list empties the cart. Requires `items`.
+            When false or absent, `items` only adds lines and changes quantities.'
+        discount_codes:
+          type: array
+          items:
+            type: string
+          description: The full list of discount codes the cart should hold. A code
+            the cart holds that is not listed is taken off, and a listed code is applied.
+            A code the store refuses is reported in `warnings` with the code under
+            `discount_code`; the rest still apply.
+          example:
+          - SAVE10
+    UpdateCompanyMemberParams:
+      type: object
+      properties:
+        role_id:
+          type: string
+          description: One of the company's roles.
+          example: crole_UkLWZg9DAJ
+      required:
+      - role_id
     UpdateCompanyParams:
       type: object
       properties:
@@ -29141,6 +29967,21 @@ components:
       associations: {}
       scopes:
         search: text
+    Company:
+      attributes:
+        created_at: datetime
+        id: id
+        kind:
+          enum:
+          - company
+          - division
+        name: text
+        parent_id: id
+        po_number_required: boolean
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     CompanyInvitation:
       attributes:
         created_at: datetime
@@ -29153,6 +29994,14 @@ components:
       attributes:
         created_at: datetime
         id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    CompanyRole:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
         updated_at: datetime
       associations: {}
       scopes: {}

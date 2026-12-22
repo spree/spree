@@ -444,6 +444,17 @@ sk:
     city: Mesto/Obec
     color_code: Kód farby
     company: Spoločnosť
+    company_invitation_account_exists: už má účet. Ak chcete túto pozvánku prijať, prihláste sa doň alebo obnovte jeho heslo
+    company_member_already_member: už je členom tejto spoločnosti
+    company_member_last_manager: Tento člen je posledný, kto môže spravovať členov spoločnosti. Najprv dajte túto rolu niekomu inému.
+    company_member_not_permitted: Tohto člena už nemôžete zmeniť.
+    company_member_tree_changed: Spoločnosť bola počas ukladania tejto zmeny presunutá. Skúste to znova.
+    company_role_cannot_be_deleted: Túto rolu stále majú členovia alebo pozvánky a nemožno ju odstrániť
+    company_role_name_cannot_be_changed: nemožno zmeniť pri rolách Správca a Kupujúci, ktoré má každá spoločnosť
+    company_role_not_grantable: Nemôžete udeliť rolu s oprávneniami, ktoré sami nemáte
+    company_role_not_in_company: musí byť jednou z rolí tejto spoločnosti
+    company_role_permissions_invalid: 'nie sú oprávnenia spoločnosti: %{keys}'
+    company_tree_changed: Iná zmena presunula tieto spoločnosti počas ukladania tejto zmeny. Skúste to znova.
     compare_at_amount: Porovnávacia suma
     compare_at_price: Porovnávacia cena
     complete: celkom
@@ -523,6 +534,7 @@ sk:
     inactive: Neaktívny
     internal_note: Interná poznámka
     inventory: Sklad
+    invitation_email_mismatch: Táto pozvánka bola odoslaná na inú e-mailovú adresu.
     invitation_mailer:
       greeting: Ahoj %{user_name},
       invitation_accepted:
@@ -532,6 +544,9 @@ sk:
         body: "%{inviter_name} vás pozval pripojiť sa k %{resource_name}"
         link_description: 'Ak chcete prijať túto pozvánku, kliknite na odkaz nižšie:'
         subject: Pozvánka pripojiť sa k %{resource_name}
+    invitation_not_pending: Táto pozvánka už nečaká na prijatie.
+    invitation_role_not_grantable: Osoba, ktorá túto pozvánku odoslala, už nemôže udeliť jej rolu.
+    invitation_tree_changed: Spoločnosť bola počas prijímania tejto pozvánky presunutá. Skúste to znova.
     iso: ISO Alpha-2
     item: Položka
     key: Kľúč

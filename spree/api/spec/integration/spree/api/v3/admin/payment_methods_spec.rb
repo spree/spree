@@ -131,7 +131,8 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       tags 'Payment Methods'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Returns a payment method by ID. Pass `expand=rules` to include its rules.'
+      description 'Returns a payment method by ID. Pass `expand=rules` to include its rules, and ' \
+                  "`expand=agent_payment_requirements` for what its provider still needs before shoppers' AI agents can pay with it."
       admin_scope :read, :settings
 
       admin_sdk_example 'payment-methods/get'
@@ -159,7 +160,9 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Updates a payment method. Its `type` is fixed once created.'
+      description 'Updates a payment method. Its `type` is fixed once created. ' \
+                  "`agent_payments_enabled: true` lets shoppers' AI agents pay with it. It is refused with 422 on a method whose " \
+                  '`agent_payments_supported` is false, and while any of its `agent_payment_requirements` is `unmet`.'
       admin_scope :write, :settings
 
       admin_sdk_example 'payment-methods/update'
@@ -176,6 +179,66 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['name']).to eq('Cheque')
+        end
+      end
+
+      response '422', 'agent payments not supported by the payment method' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { agent_payments_enabled: true } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['error']['details']).to have_key('agent_payments_enabled')
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/payment_methods/{id}/test_agent_payment' do
+    post 'Run a test payment for AI agents' do
+      tags 'Payment Methods'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Checks that shoppers' AI agents can pay with this payment method. The provider issues a test
+        credential, authorizes a small amount and cancels it, in its test mode only, so no money moves
+        and no order is created. A failed payment answers 200 with the provider's error message. A
+        payment method whose provider cannot run one, or one that is not in its provider's test mode,
+        answers 422 with `agent_payment_test_unsupported`.
+      DESC
+      admin_scope :write, :settings
+
+      admin_sdk_example 'payment-methods/test-agent-payment'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+      let(:id) { payment_method.prefixed_id }
+
+      response '200', 'test payment run' do
+        schema '$ref' => '#/components/schemas/AgentPaymentTestResult'
+
+        before do
+          allow_any_instance_of(Spree::PaymentMethod::Check).to receive(:test_agent_payment).
+            and_return(Spree::AgentPayments::TestPayment.new(status: 'succeeded'))
+        end
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['succeeded']).to be(true)
+        end
+      end
+
+      response '422', 'test payment not supported' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['error']['code']).to eq('agent_payment_test_unsupported')
         end
       end
     end

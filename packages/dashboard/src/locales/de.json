@@ -656,18 +656,34 @@
       "empty": "Noch keine Mitglieder",
       "messages": {
         "added": "Mitglied hinzugefügt",
-        "removed": "Mitglied entfernt"
+        "removed": "Mitglied entfernt",
+        "role_changed": "Rolle geändert"
       },
       "remove_action": "Mitglied entfernen",
       "remove_confirm": {
         "message": "{{email}} kann nicht mehr für dieses Unternehmen einkaufen. Das Kundenkonto bleibt unberührt.",
         "title": "Dieses Mitglied entfernen?"
       },
-      "roles_enterprise_help": "Hier hinzugefügte Mitglieder können für dieses Unternehmen einkaufen und sein Verzeichnis verwalten. Rollen, Freigabe-Workflows und Ausgabenlimits gibt es mit Spree Enterprise.",
-      "roles_enterprise_title": "Rollen und Freigaben sind ein Enterprise-Feature",
       "title": "Mitglieder",
       "columns": {
-        "member": "Mitglied"
+        "member": "Mitglied",
+        "role": "Rolle"
+      },
+      "change_role_action": "Rolle ändern",
+      "change_role_description": "Legen Sie fest, was {{email}} für dieses Unternehmen im Shop tun darf.",
+      "change_role_title": "Rolle ändern",
+      "last_manager_confirm": {
+        "message": "{{email}} ist das einzige Mitglied dieses Unternehmens, das dessen Mitglieder im Shop verwalten kann. Danach können das nur noch Mitarbeitende oder ein Admin eines übergeordneten Unternehmens.",
+        "title": "Letzte Person entfernen, die Mitglieder verwaltet?"
+      },
+      "last_manager_warning": "Dieses Mitglied ist das einzige, das die Mitglieder dieses Unternehmens im Shop verwalten kann. Nach dieser Änderung können das nur noch Mitarbeitende oder ein Admin eines übergeordneten Unternehmens.",
+      "no_manager_notice": "Kein Mitglied dieses Unternehmens kann dessen Mitglieder im Shop verwalten. Geben Sie jemandem die Rolle Admin, sofern sich nicht bereits ein Admin eines übergeordneten Unternehmens darum kümmert."
+    },
+    "company_roles": {
+      "load_failed": "Die Rollen konnten nicht geladen werden.",
+      "names": {
+        "admin": "Admin",
+        "buyer": "Käufer"
       }
     },
     "components": {
@@ -1639,6 +1655,10 @@
           "label": "Oder per E-Mail einladen",
           "help": "Wer noch kein Kunde ist, erhält eine Einladung per E-Mail.",
           "placeholder": "einkauf@beispiel.de"
+        },
+        "role_id": {
+          "help": "Admins verwalten das Unternehmen und seine Mitglieder und sehen alle seine Bestellungen. Käufer kaufen dafür ein.",
+          "label": "Rolle"
         }
       },
       "country": {
@@ -3343,6 +3363,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Einkaufsagent",
         "customer": "Kunde",
         "date": "Datum",
         "fulfillment": "Abwicklung",
@@ -3832,6 +3853,14 @@
           "submitting": "Wird erstattet…",
           "created": "Erstattung ausgeführt",
           "failed": "Die Erstattung konnte nicht ausgeführt werden."
+        },
+        "agent": {
+          "title": "Einkaufsagent",
+          "verified": "Verifiziert",
+          "unverified": "Nicht verifiziert",
+          "verified_help": "Der Agent hat den Aufruf signiert, mit dem dieser Warenkorb begann, und die Signatur ist gültig.",
+          "unverified_help": "Der Aufruf des Agenten, der diesen Warenkorb gestartet hat, war nicht signiert oder die Signatur konnte nicht geprüft werden. Sein Name ist also seine eigene Angabe.",
+          "handed_off": "Der Käufer hat diesen Warenkorb über den Checkout-Link des Agenten übernommen."
         }
       },
       "edit": {
@@ -4935,6 +4964,7 @@
             "collection": "Kollektion",
             "company": "Unternehmen",
             "company_invitation": "Unternehmenseinladung",
+            "company_membership": "Unternehmensmitgliedschaft",
             "custom": "Benutzerdefiniert",
             "customer": "Kunde",
             "data_request": "Datenanfrage",
@@ -5152,6 +5182,52 @@
             "connect": "Verbinden",
             "change": "Ändern",
             "help": "Wo Kunden einkaufen. Spree verlinkt ihn aus E-Mails und dem Dashboard und erlaubt ihm Aufrufe der Store API."
+          },
+          "sync": {
+            "title": "Storefront-Synchronisierung",
+            "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen, Kategorien, Verkäufer oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
+            "status": {
+              "off": "Aus",
+              "needs_update": "Aktualisierung nötig",
+              "paused": "Pausiert",
+              "checking": "Wird geprüft…",
+              "unknown": "Noch nicht geprüft",
+              "working": "Funktioniert",
+              "key_missing": "Funktioniert nicht",
+              "key_mismatch": "Funktioniert nicht",
+              "unsupported": "Nicht unterstützt",
+              "unreachable": "Funktioniert nicht"
+            },
+            "help": {
+              "off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
+              "needs_update": "Die Adresse Ihrer Storefront oder die Änderungen, auf die sie hört, haben sich geändert. Aktualisieren Sie die Synchronisierung, damit der Cache weiter geleert wird.",
+              "paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
+              "unknown": "Prüfen Sie, ob Ihre Storefront antwortet.",
+              "key_missing": "Ihre Storefront hat ihren Synchronisierungsschlüssel noch nicht. Fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu, deployen Sie neu und prüfen Sie erneut.",
+              "key_mismatch": "Ihre Storefront hat einen anderen Synchronisierungsschlüssel. Setzen Sie SPREE_WEBHOOK_SECRET in ihren Umgebungsvariablen auf den aktuellen Schlüssel, deployen Sie neu und prüfen Sie erneut.",
+              "unsupported": "Ihre Storefront unterstützt die Storefront-Synchronisierung nicht. Die Spree Next.js-Storefront unterstützt sie.",
+              "unreachable": "Spree konnte Ihre Storefront nicht erreichen. Prüfen Sie, ob sie online ist, und prüfen Sie dann erneut."
+            },
+            "key": {
+              "label": "Synchronisierungsschlüssel",
+              "help": "Wird nur einmal angezeigt. Kopieren Sie ihn jetzt, fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu und deployen Sie neu."
+            },
+            "actions": {
+              "turn_on": "Einschalten",
+              "update": "Aktualisieren",
+              "resume": "Fortsetzen",
+              "check": "Erneut prüfen",
+              "new_key": "Neuen Schlüssel erstellen"
+            },
+            "errors": {
+              "turn_on_failed": "Die Storefront-Synchronisierung konnte nicht eingeschaltet werden.",
+              "check_failed": "Die Storefront-Synchronisierung konnte nicht geprüft werden.",
+              "new_key_failed": "Es konnte kein neuer Synchronisierungsschlüssel erstellt werden."
+            },
+            "new_key_confirm": {
+              "title": "Neuen Synchronisierungsschlüssel erstellen?",
+              "message": "Der aktuelle Schlüssel funktioniert dann nicht mehr. Spree zeigt den neuen einmal an: Setzen Sie ihn als SPREE_WEBHOOK_SECRET in Ihrer Storefront und deployen Sie neu."
+            }
           }
         }
       },
