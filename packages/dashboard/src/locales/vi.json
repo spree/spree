@@ -5257,9 +5257,26 @@
         "table": {
           "member": "Thành viên",
           "role": "Vai trò",
-          "roles": "Vai trò"
+          "roles": "Vai trò",
+          "status": "Trạng thái",
+          "last_active": "Hoạt động gần nhất"
         },
-        "title": "Nhân viên"
+        "title": "Nhân viên",
+        "status": {
+          "active": "Đang hoạt động",
+          "locked": "Đã khóa",
+          "deactivated": "Đã vô hiệu hóa"
+        },
+        "details": {
+          "joined": "Ngày tham gia",
+          "invited_by": "Người mời",
+          "load_failed": "Không tải được các thông tin này. Hãy đóng bảng này và thử lại."
+        },
+        "sessions": {
+          "title": "Phiên đăng nhập",
+          "empty": "Không có phiên đăng nhập nào đang hoạt động.",
+          "unknown_device": "Thiết bị không xác định"
+        }
       },
       "translations": {
         "complete": "Đã dịch đầy đủ",
@@ -5538,7 +5555,23 @@
       "use_database_ids_as_external_ids": "Khớp hồ sơ theo ID cơ sở dữ liệu",
       "use_database_ids_as_external_ids_description": "Gửi ID cơ sở dữ liệu của từng khách hàng làm ID ngoài của Klaviyo, như tiện ích Klaviyo 1.x đã làm, để các hồ sơ do nó tạo vẫn khớp. Hãy để tắt với tài khoản Klaviyo mới: khi đó hồ sơ mang ID Spree của khách hàng. Khi tắt, Klaviyo tạo hồ sơ thứ hai có cùng email cho mỗi khách hàng mà tiện ích 1.x đã đồng bộ. Các cửa hàng dùng chung một tài khoản Klaviyo nên dùng cùng một cài đặt.",
       "webhook_secret": "Bí mật ký Webhook",
-      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó."
+      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó.",
+      "operator_max": "Cách so sánh mức tối đa",
+      "operator_max_description": "Chọn xem đơn hàng có giá trị đúng bằng mức tối đa có đủ điều kiện hay không.",
+      "operator_max_options": {
+        "lt": "Nhỏ hơn (không bao gồm mức tối đa)",
+        "lte": "Nhỏ hơn hoặc bằng (bao gồm mức tối đa)"
+      },
+      "operator_min": "Cách so sánh mức tối thiểu",
+      "operator_min_description": "Ví dụ: để miễn phí vận chuyển cho tổng tiền hàng từ 150 trở lên, hãy đặt Tổng tiền hàng tối thiểu là 150 và chọn “Lớn hơn hoặc bằng”.",
+      "operator_min_options": {
+        "gt": "Lớn hơn (không bao gồm mức tối thiểu)",
+        "gte": "Lớn hơn hoặc bằng (bao gồm mức tối thiểu)"
+      },
+      "amount_min": "Tổng tiền hàng tối thiểu",
+      "amount_min_description": "Tổng tiền hàng của đơn phải đạt mức này để đủ điều kiện.",
+      "amount_max": "Tổng tiền hàng tối đa",
+      "amount_max_description": "Giới hạn trên, không bắt buộc. Để trống nếu không có mức tối đa."
     },
     "product_types": {
       "add_cta": "Thêm loại sản phẩm",

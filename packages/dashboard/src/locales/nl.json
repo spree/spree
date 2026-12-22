@@ -96,6 +96,7 @@
         "failed_to_delete": "Juridische entiteit verwijderen mislukt",
         "failed_to_update": "Juridische entiteit bijwerken mislukt",
         "number_format_invalid": "Een nummerformaat moet {number} bevatten",
+        "tax_number_taken": "Dit nummer staat al in de lijst",
         "tax_number_kind_taken": "Elk type kan maar één keer worden gebruikt"
       },
       "messages": {
@@ -109,7 +110,8 @@
         "title": "Nummerformaten"
       },
       "remove_tax_number": "Belastingnummer verwijderen",
-      "search_placeholder": "Zoeken op naam…"
+      "search_placeholder": "Zoeken op naam…",
+      "tax_number_country": "Geregistreerd in: {{country}}"
     },
     "business_entity_notice": {
       "text": "Voor facturen zijn eerst de gegevens van je bedrijf nodig.",
