@@ -455,6 +455,17 @@ ro:
     city: Oraș / Localitate
     color_code: Cod de culoare
     company: Firma
+    company_invitation_account_exists: are deja un cont. Conectați-vă la el sau resetați-i parola pentru a accepta această invitație
+    company_member_already_member: este deja membru al acestei companii
+    company_member_last_manager: Acest membru este ultimul care poate gestiona membrii companiei. Acordați mai întâi acest rol altcuiva.
+    company_member_not_permitted: Nu mai puteți modifica acest membru.
+    company_member_tree_changed: Compania a fost mutată în timp ce se salva această modificare. Încercați din nou.
+    company_role_cannot_be_deleted: Acest rol este încă atribuit unor membri sau invitații și nu poate fi șters
+    company_role_name_cannot_be_changed: nu poate fi schimbat pentru rolurile Administrator și Cumpărător, pe care le are fiecare companie
+    company_role_not_grantable: Nu puteți acorda un rol cu permisiuni pe care nu le aveți
+    company_role_not_in_company: trebuie să fie unul dintre rolurile acestei companii
+    company_role_permissions_invalid: 'nu sunt permisiuni de companie: %{keys}'
+    company_tree_changed: O altă modificare a mutat aceste companii în timp ce se salva aceasta. Încercați din nou.
     compare_at_amount: Sumă de comparație
     compare_at_price: Preț de comparație
     complete: complet
@@ -542,6 +553,7 @@ ro:
     in_stock: În stoc
     internal_note: Notă internă
     inventory: Inventar
+    invitation_email_mismatch: Această invitație a fost trimisă la altă adresă de e-mail.
     invitation_mailer:
       greeting: Bună %{user_name},
       invitation_accepted:
@@ -551,6 +563,9 @@ ro:
         body: "%{inviter_name} v-a invitat să vă alăturați %{resource_name}"
         link_description: 'Pentru a accepta această invitație, vă rugăm să faceți clic pe linkul de mai jos:'
         subject: Invitație de a vă alătura %{resource_name}
+    invitation_not_pending: Această invitație nu mai este în așteptare.
+    invitation_role_not_grantable: Persoana care a trimis această invitație nu îi mai poate acorda rolul.
+    invitation_tree_changed: Compania a fost mutată în timp ce se accepta această invitație. Încercați din nou.
     iso: ISO Alpha-2
     item: Articol
     items_cannot_be_shipped: Itemii nu pot fi cumpărați

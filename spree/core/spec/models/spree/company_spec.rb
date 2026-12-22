@@ -278,4 +278,152 @@ describe Spree::Company, type: :model do
       expect(company.destroy).to be_truthy
     end
   end
+
+  describe 'member roles' do
+    let(:company) { create(:company) }
+    let(:division) { create(:company_division, parent: company) }
+    let(:customer) { create(:customer, store: company.store) }
+
+    describe '#permission_keys_for' do
+      it 'is empty without standing' do
+        expect(company.permission_keys_for(customer)).to be_empty
+        expect(company.permission_keys_for(nil)).to be_empty
+      end
+
+      it 'reaches down the tree' do
+        create(:company_membership, company: company, customer: customer, role: company.admin_role)
+
+        expect(division.permission_keys_for(customer)).to include('write_company_members')
+      end
+
+      # The widest wins: adding someone to a division never takes power away.
+      it 'unions memberships on the node and above' do
+        create(:company_membership, company: company, customer: customer, role: company.admin_role)
+        create(:company_membership, company: division, customer: customer)
+
+        expect(division.permission_keys_for(customer)).to include('write_company_members', 'write_company_carts')
+      end
+
+      it 'does not reach up the tree' do
+        create(:company_membership, company: division, customer: customer, role: division.admin_role)
+
+        expect(company.permission_keys_for(customer)).to be_empty
+      end
+
+      it 'keeps members their roles when the company moves' do
+        membership = create(:company_membership, company: division, customer: customer, role: division.admin_role)
+        division.update!(parent: create(:company, store: company.store))
+
+        expect(membership.reload.role).to eq(division.admin_role)
+        expect(division.permission_keys_for(customer)).to include('write_company_members')
+      end
+    end
+
+    describe 'moving a division' do
+      it 'locks the division and both parent chains before saving' do
+        root = create(:company)
+        other = create(:company, store: root.store)
+        division = create(:company, store: root.store, kind: 'division', parent: root)
+        locked = []
+        allow(Spree::Company).to receive(:where).and_wrap_original do |original, *args, **kwargs|
+          relation = original.call(*args, **kwargs)
+          allow(relation).to receive(:lock).and_wrap_original do |lock|
+            locked.concat(kwargs[:id])
+            lock.call
+          end
+          relation
+        end
+
+        division.update!(parent: other)
+
+        expect(locked).to contain_exactly(root.id, other.id, division.id)
+      end
+
+      # The other move is written with the query cache left as it was, as it
+      # would be by another process.
+      it 'is refused when another move changed a root before the lock was held' do
+        root = create(:company)
+        other = create(:company, store: root.store)
+        new_root = create(:company, store: root.store)
+        division = create(:company, store: root.store, kind: 'division', parent: root)
+        allow(division).to receive(:moved_tree_parents).and_wrap_original do |original|
+          original.call.tap do
+            Spree::Company.uncached(dirties: false) do
+              Spree::Company.where(id: other.id).update_all(parent_id: new_root.id)
+            end
+          end
+        end
+
+        ActiveRecord::Base.cache do
+          expect(division.update(parent: other)).to be(false)
+        end
+        expect(division.errors[:parent]).to be_present
+        expect(division.reload.parent).to eq(root)
+      end
+    end
+
+    describe '.sole_standing_for' do
+      it 'counts buying inherited from a parent, so two eligible nodes resolve to none' do
+        division = create(:company, store: company.store, kind: 'division', parent: company)
+        division_viewer = division.roles.create!(name: 'viewer', permissions: %w[read_company_profile])
+        create(:company_membership, company: company, customer: customer)
+        create(:company_membership, company: division, customer: customer, role: division_viewer)
+
+        expect(Spree::Company.sole_standing_for(store: company.store, customer: customer)).to be_nil
+      end
+    end
+
+    describe '#locked_permission_keys_for' do
+      it "reads the customer's keys, inherited ones included, with their roles locked" do
+        division = create(:company, store: company.store, kind: 'division', parent: company)
+        create(:company_membership, company: company, customer: customer, role: company.buyer_role)
+        create(:company_membership, company: division, role: division.admin_role)
+        role_scope = nil
+        allow(ActiveRecord::Associations::Preloader).to receive(:new).and_wrap_original do |build, **options|
+          role_scope = options[:scope] if options[:associations] == :role
+          build.call(**options)
+        end
+
+        expect(division.locked_permission_keys_for(customer.id)).to match_array(company.buyer_role.granted_keys)
+        expect(role_scope.lock_value).to be_truthy
+      end
+    end
+
+    describe '#keeps_member_manager?' do
+      let!(:manager) { create(:company_membership, company: company, customer: customer, role: company.admin_role) }
+
+      it 'refuses removing or demoting the last manager' do
+        expect(company.keeps_member_manager?(manager)).to be(false)
+        expect(company.keeps_member_manager?(manager, role: company.buyer_role)).to be(false)
+        expect(company.keeps_member_manager?(manager, role: company.admin_role)).to be(true)
+      end
+
+      it 'allows it when another manager remains, here or above' do
+        create(:company_membership, company: company, role: company.admin_role)
+
+        expect(company.keeps_member_manager?(manager)).to be(true)
+      end
+
+      it 'counts a manager of a company above' do
+        division_manager = create(:company_membership, company: division, customer: create(:customer, store: company.store),
+                                                       role: division.admin_role)
+
+        expect(division.keeps_member_manager?(division_manager)).to be(true)
+      end
+
+      it 'always lets a Buyer go' do
+        buyer = create(:company_membership, company: company)
+
+        expect(company.keeps_member_manager?(buyer)).to be(true)
+      end
+    end
+
+    it 'is destroyed with its members, invitations and roles' do
+      create(:company_membership, company: company, role: company.admin_role)
+      create(:company_invitation, company: company)
+
+      expect { company.destroy! }.to change(Spree::CompanyRole, :count).by(-2)
+      expect(Spree::CompanyMembership.where(company_id: company.id)).to be_empty
+    end
+  end
 end

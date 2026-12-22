@@ -423,6 +423,17 @@ fa:
     city: شهر
     color_code: کد رنگ
     company: کمپانی
+    company_invitation_account_exists: از قبل حساب کاربری دارد. برای پذیرش این دعوت، وارد آن شوید یا گذرواژه‌اش را بازنشانی کنید
+    company_member_already_member: از قبل عضو این شرکت است
+    company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
+    company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.
+    company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
+    company_role_cannot_be_deleted: این نقش هنوز به اعضا یا دعوت‌ها اختصاص دارد و نمی‌توان آن را حذف کرد
+    company_role_name_cannot_be_changed: برای نقش‌های مدیر و خریدار که هر شرکت دارد قابل تغییر نیست
+    company_role_not_grantable: نمی‌توانید نقشی با مجوزهایی که خودتان ندارید بدهید
+    company_role_not_in_company: باید یکی از نقش‌های این شرکت باشد
+    company_role_permissions_invalid: 'مجوز شرکت نیستند: %{keys}'
+    company_tree_changed: هنگام ذخیرهٔ این تغییر، تغییر دیگری این شرکت‌ها را جابه‌جا کرد. دوباره تلاش کنید.
     compare_at_amount: مبلغ مقایسه‌ای
     compare_at_price: قیمت مقایسه‌ای
     complete: تکمیل
@@ -519,6 +530,7 @@ fa:
     insufficient_stock_lines_present: برخی از اقلام این سفارش تعداد ناکافی دارند.
     internal_note: یادداشت داخلی
     inventory: انبار
+    invitation_email_mismatch: این دعوت به نشانی ایمیل دیگری فرستاده شده است.
     invitation_mailer:
       greeting: سلام %{user_name}،
       invitation_accepted:
@@ -528,6 +540,9 @@ fa:
         body: "%{inviter_name} شما را به پیوستن به %{resource_name} دعوت کرده است"
         link_description: 'برای پذیرش این دعوت، لطفاً روی پیوند زیر کلیک کنید:'
         subject: دعوت به پیوستن به %{resource_name}
+    invitation_not_pending: این دعوت دیگر در انتظار نیست.
+    invitation_role_not_grantable: کسی که این دعوت را فرستاده دیگر نمی‌تواند نقش آن را بدهد.
+    invitation_tree_changed: هنگام پذیرش این دعوت، شرکت جابه‌جا شد. دوباره تلاش کنید.
     iso: ISO Alpha-2
     item: آیتم
     key: کلید

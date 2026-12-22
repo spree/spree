@@ -460,6 +460,17 @@ km:
     city: ក្រុង/ស្រុក
     color_code: កូដពណ៌
     company: ក្រុមហ៊ុន
+    company_invitation_account_exists: មានគណនីរួចហើយ។ សូមចូលគណនីនោះ ឬកំណត់ពាក្យសម្ងាត់ឡើងវិញ ដើម្បីទទួលយកការអញ្ជើញនេះ
+    company_member_already_member: ជាសមាជិករបស់ក្រុមហ៊ុននេះរួចហើយ
+    company_member_last_manager: សមាជិកនេះជាអ្នកចុងក្រោយដែលអាចគ្រប់គ្រងសមាជិករបស់ក្រុមហ៊ុន។ សូមផ្តល់តួនាទីនេះទៅអ្នកផ្សេងជាមុនសិន។
+    company_member_not_permitted: អ្នកមិនអាចផ្លាស់ប្តូរសមាជិកនេះទៀតទេ។
+    company_member_tree_changed: ក្រុមហ៊ុនត្រូវបានផ្លាស់ទីខណៈពេលរក្សាទុកការផ្លាស់ប្តូរនេះ។ សូមព្យាយាមម្តងទៀត។
+    company_role_cannot_be_deleted: តួនាទីនេះនៅមានសមាជិក ឬការអញ្ជើញប្រើប្រាស់ ហើយមិនអាចលុបបានទេ
+    company_role_name_cannot_be_changed: មិនអាចផ្លាស់ប្តូរបានទេ សម្រាប់តួនាទីអ្នកគ្រប់គ្រង និងអ្នកទិញ ដែលក្រុមហ៊ុននីមួយៗមាន
+    company_role_not_grantable: អ្នកមិនអាចផ្តល់តួនាទីដែលមានសិទ្ធិដែលអ្នកគ្មានបានទេ
+    company_role_not_in_company: ត្រូវតែជាតួនាទីមួយរបស់ក្រុមហ៊ុននេះ
+    company_role_permissions_invalid: មិនមែនជាសិទ្ធិរបស់ក្រុមហ៊ុនទេ៖ %{keys}
+    company_tree_changed: ការផ្លាស់ប្តូរផ្សេងទៀតបានផ្លាស់ទីក្រុមហ៊ុនទាំងនេះ ខណៈពេលរក្សាទុកការផ្លាស់ប្តូរនេះ។ សូមព្យាយាមម្តងទៀត។
     compare_at_amount: ចំនួនទឹកប្រាក់ប្រៀបធៀប
     compare_at_price: តម្លៃប្រៀបធៀប
     complete: រួចរាលើ
@@ -547,6 +558,7 @@ km:
     in_stock: មានស្តុក
     internal_note: កំណត់ចំណាំផ្ទៃក្នុង
     inventory: ទំនិញ
+    invitation_email_mismatch: ការអញ្ជើញនេះត្រូវបានផ្ញើទៅអាសយដ្ឋានអ៊ីមែលផ្សេង។
     invitation_mailer:
       greeting: សួស្តី %{user_name},
       invitation_accepted:
@@ -556,6 +568,9 @@ km:
         body: "%{inviter_name} បានអញ្ជើញអ្នកឱ្យចូលរួម %{resource_name}"
         link_description: ដើម្បីទទួលយកការអញ្ជើញនេះ សូមចុចតំណខាងក្រោម៖
         subject: ការអញ្ជើញឱ្យចូលរួម %{resource_name}
+    invitation_not_pending: ការអញ្ជើញនេះលែងរង់ចាំការឆ្លើយតបទៀតហើយ។
+    invitation_role_not_grantable: អ្នកដែលបានផ្ញើការអញ្ជើញនេះ មិនអាចផ្តល់តួនាទីរបស់វាទៀតទេ។
+    invitation_tree_changed: ក្រុមហ៊ុនត្រូវបានផ្លាស់ទីខណៈពេលទទួលយកការអញ្ជើញនេះ។ សូមព្យាយាមម្តងទៀត។
     iso: ISO Alpha-2
     item: មុខទំនិញ
     items_cannot_be_shipped: យើងខ្ញុំ​មិនអាចដឹកទំនិញដែលអ្នក​បាន​ជ្រើស​ទៅកាន់អាសយដ្ឋានរបស់អ្នកទេ ។ សូម​ជ្រើស​យក​ទីតាំងផ្សេង​ដើម្បី​ទទួល​ទំនិញ ។

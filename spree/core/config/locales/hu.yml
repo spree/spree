@@ -457,6 +457,17 @@ hu:
     city: Város / Város
     color_code: Színkód
     company: Cég
+    company_invitation_account_exists: címhez már tartozik fiók. A meghívó elfogadásához jelentkezzen be, vagy állítsa vissza a fiók jelszavát
+    company_member_already_member: már tagja ennek a cégnek
+    company_member_last_manager: Ez a tag az utolsó, aki kezelheti a cég tagjait. Előbb adja át ezt a szerepkört valaki másnak.
+    company_member_not_permitted: Ezt a tagot már nem módosíthatja.
+    company_member_tree_changed: A céget áthelyezték a módosítás mentése közben. Próbálja újra.
+    company_role_cannot_be_deleted: Ezt a szerepkört még tagok vagy meghívók használják, ezért nem törölhető
+    company_role_name_cannot_be_changed: nem módosítható a minden cégnél meglévő Adminisztrátor és Vásárló szerepkörnél
+    company_role_not_grantable: Nem adhat olyan szerepkört, amelynek engedélyeivel Ön nem rendelkezik
+    company_role_not_in_company: csak ennek a cégnek az egyik szerepköre lehet
+    company_role_permissions_invalid: 'nem céges engedélyek: %{keys}'
+    company_tree_changed: Egy másik módosítás áthelyezte ezeket a cégeket a mentés közben. Próbálja újra.
     compare_at_amount: Eredeti összeg
     compare_at_price: Eredeti ár
     complete: teljes
@@ -544,6 +555,7 @@ hu:
     in_stock: Készleten
     internal_note: Belső megjegyzés
     inventory: Inventory
+    invitation_email_mismatch: Ezt a meghívót egy másik e-mail-címre küldték.
     invitation_mailer:
       greeting: Üdv %{user_name}!
       invitation_accepted:
@@ -553,6 +565,9 @@ hu:
         body: "%{inviter_name} meghívta Önt, hogy csatlakozzon ehhez: %{resource_name}"
         link_description: 'A meghívás elfogadásához kattintson az alábbi hivatkozásra:'
         subject: Meghívás a(z) %{resource_name} csatlakozásra
+    invitation_not_pending: Ez a meghívó már nincs függőben.
+    invitation_role_not_grantable: A meghívó küldője már nem adhatja meg annak szerepkörét.
+    invitation_tree_changed: A céget áthelyezték a meghívó elfogadása közben. Próbálja újra.
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to ship the selected items to your shipping address. Please choose another shipping address.

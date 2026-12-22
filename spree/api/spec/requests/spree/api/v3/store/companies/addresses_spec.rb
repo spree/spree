@@ -4,7 +4,7 @@ RSpec.describe 'Store company addresses', type: :request do
   include_context 'API v3 Store authenticated'
 
   let(:division) { create(:company_division, store: store) }
-  let!(:membership) { create(:company_membership, company: division, customer: user) }
+  let!(:membership) { create(:company_membership, :admin, company: division, customer: user) }
   let(:template) { create(:company_address, owner: division.parent) }
 
   def create_entry(label)

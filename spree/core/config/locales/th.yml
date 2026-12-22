@@ -450,6 +450,17 @@ th:
     city: เขต หรือ อำเภอ
     color_code: รหัสสี
     company: บริษัท
+    company_invitation_account_exists: มีบัญชีอยู่แล้ว โปรดเข้าสู่ระบบบัญชีนั้นหรือรีเซ็ตรหัสผ่านเพื่อตอบรับคำเชิญนี้
+    company_member_already_member: เป็นสมาชิกของบริษัทนี้อยู่แล้ว
+    company_member_last_manager: สมาชิกคนนี้เป็นคนสุดท้ายที่จัดการสมาชิกของบริษัทได้ โปรดมอบบทบาทนี้ให้ผู้อื่นก่อน
+    company_member_not_permitted: คุณไม่สามารถเปลี่ยนแปลงสมาชิกคนนี้ได้อีกต่อไป
+    company_member_tree_changed: บริษัทถูกย้ายขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
+    company_role_cannot_be_deleted: บทบาทนี้ยังมีสมาชิกหรือคำเชิญใช้อยู่ จึงลบไม่ได้
+    company_role_name_cannot_be_changed: ไม่สามารถเปลี่ยนได้สำหรับบทบาทผู้ดูแลและผู้ซื้อที่ทุกบริษัทมี
+    company_role_not_grantable: คุณไม่สามารถมอบบทบาทที่มีสิทธิ์ซึ่งคุณไม่มีได้
+    company_role_not_in_company: ต้องเป็นหนึ่งในบทบาทของบริษัทนี้
+    company_role_permissions_invalid: 'ไม่ใช่สิทธิ์ของบริษัท: %{keys}'
+    company_tree_changed: การเปลี่ยนแปลงอื่นได้ย้ายบริษัทเหล่านี้ขณะบันทึกการเปลี่ยนแปลงนี้ โปรดลองอีกครั้ง
     compare_at_amount: จำนวนเงินเปรียบเทียบ
     compare_at_price: ราคาเปรียบเทียบ
     complete: เสร็จสิ้น
@@ -537,6 +548,7 @@ th:
     in_stock: มีสินค้าในสต็อก
     internal_note: หมายเหตุภายใน
     inventory: คลัง
+    invitation_email_mismatch: คำเชิญนี้ถูกส่งไปยังที่อยู่อีเมลอื่น
     invitation_mailer:
       greeting: สวัสดีคุณ %{user_name},
       invitation_accepted:
@@ -546,6 +558,9 @@ th:
         body: "%{inviter_name} ได้เชิญคุณให้เข้าร่วม %{resource_name}"
         link_description: 'ในการยอมรับคำเชิญนี้ กรุณาคลิกที่ลิงก์ด้านล่าง:'
         subject: คำเชิญให้เข้าร่วม %{resource_name}
+    invitation_not_pending: คำเชิญนี้ไม่ได้รอการตอบรับอีกต่อไป
+    invitation_role_not_grantable: ผู้ที่ส่งคำเชิญนี้ไม่สามารถมอบบทบาทในคำเชิญได้อีกต่อไป
+    invitation_tree_changed: บริษัทถูกย้ายขณะตอบรับคำเชิญนี้ โปรดลองอีกครั้ง
     iso: ISO Alpha-2
     item: สินค้า
     items_cannot_be_shipped: เราไม่สามารถส่งสินค้าดังกล่าวไปยังสถานที่ของคุณได้ กรุณาเลือกสถานที่จัดส่งอื่น

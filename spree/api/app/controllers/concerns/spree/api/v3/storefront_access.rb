@@ -17,6 +17,11 @@ module Spree
           )
         end
 
+        # Serializers read the caller's company permissions through the policy.
+        def serializer_params
+          super.merge(storefront_access_policy: storefront_access_policy)
+        end
+
         # @raise [Spree::Storefront::AccessDenied] when the caller can neither
         #   prove ownership nor (for carts/orders) present the guest token
         def authorize_storefront_read!(record, token: nil)

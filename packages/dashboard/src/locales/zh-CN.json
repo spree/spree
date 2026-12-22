@@ -654,18 +654,34 @@
       "empty": "暂无成员",
       "messages": {
         "added": "成员已添加",
-        "removed": "成员已移除"
+        "removed": "成员已移除",
+        "role_changed": "角色已更改"
       },
       "remove_action": "移除成员",
       "remove_confirm": {
         "message": "{{email}} 将不能再为该公司采购。其客户账户不受影响。",
         "title": "移除该成员？"
       },
-      "roles_enterprise_help": "在此添加的成员可以为该公司采购并管理其目录。角色、审批流程和支出限额随 Spree Enterprise 提供。",
-      "roles_enterprise_title": "角色与审批是 Enterprise 功能",
       "title": "成员",
       "columns": {
-        "member": "成员"
+        "member": "成员",
+        "role": "角色"
+      },
+      "change_role_action": "更改角色",
+      "change_role_description": "选择 {{email}} 可以在店铺中为该公司做什么。",
+      "change_role_title": "更改角色",
+      "last_manager_confirm": {
+        "message": "{{email}} 是该公司唯一可以在店铺中管理成员的人。移除后，只有员工或上级公司的管理员可以管理。",
+        "title": "移除最后一位成员管理者？"
+      },
+      "last_manager_warning": "该成员是唯一可以在店铺中管理该公司成员的人。此更改后，只有员工或上级公司的管理员可以管理。",
+      "no_manager_notice": "该公司没有成员可以在店铺中管理其成员。请将管理员角色授予某人，除非上级公司的管理员已在负责。"
+    },
+    "company_roles": {
+      "load_failed": "无法加载角色。",
+      "names": {
+        "admin": "管理员",
+        "buyer": "采购员"
       }
     },
     "components": {
@@ -1634,6 +1650,10 @@
           "label": "或通过电子邮件邀请",
           "help": "尚不是客户的人会收到电子邮件邀请。",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "管理员管理公司和成员，并可查看公司的所有订单。采购员为公司采购。",
+          "label": "角色"
         }
       },
       "country": {
@@ -4932,6 +4952,7 @@
             "collection": "系列",
             "company": "公司",
             "company_invitation": "公司邀请",
+            "company_membership": "公司成员资格",
             "custom": "自定义",
             "customer": "客户",
             "data_request": "数据请求",

@@ -11,7 +11,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
 
   describe 'GET #index' do
     it 'lists the node invitations for a member' do
-      create(:company_membership, company: company, customer: user)
+      create(:company_membership, :admin, company: company, customer: user)
       invitation = create(:company_invitation, company: company)
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
@@ -28,10 +28,18 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'is forbidden to a Buyer' do
+      create(:company_membership, company: company, customer: user)
+
+      get :index, params: { company_id: company.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+    end
   end
   describe 'DELETE #destroy' do
     it 'lets a member revoke rather than erase' do
-      create(:company_membership, company: company, customer: user)
+      create(:company_membership, :admin, company: company, customer: user)
       invitation = create(:company_invitation, company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
@@ -41,7 +49,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
     end
 
     it 'refuses on an already spent invitation' do
-      create(:company_membership, company: company, customer: user)
+      create(:company_membership, :admin, company: company, customer: user)
       invitation = create(:company_invitation, company: company, accepted_at: Time.current)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json

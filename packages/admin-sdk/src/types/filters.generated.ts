@@ -100,6 +100,10 @@ export type CompanyInvitationFields = Filter.RangeFilters<'created_at' | 'update
 export type CompanyMembershipFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
+export type CompanyRoleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name'>
+
 export type ConsentRecordFields = Filter.BooleanFilters<'accepted'>
   & Filter.RangeFilters<'created_at' | 'recorded_at' | 'updated_at'>
   & Filter.TextFilters<'email' | 'purpose'>
@@ -967,6 +971,26 @@ export type CompanyMembershipFilters = CompanyMembershipFields
   & CompanyMembershipFilterExtensions
 
 export type CompanyMembershipSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof CompanyMembershipSortExtensions & string)>
+
+/**
+ * Filters your app adds to CompanyRole lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface CompanyRoleFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CompanyRoleFilterExtensions {}
+
+/** Sort fields your app adds to CompanyRole lists, as keys: `{ erp_id: true }`. */
+export interface CompanyRoleSortExtensions {}
+
+export type CompanyRoleFilters = CompanyRoleFields
+  & Filter.OrFilters
+  & CompanyRoleFilterExtensions
+
+export type CompanyRoleSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof CompanyRoleSortExtensions & string)>
 
 /**
  * Filters your app adds to ConsentRecord lists. Generate them with `spree filters types`,

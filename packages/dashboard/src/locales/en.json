@@ -656,18 +656,34 @@
       "empty": "No members yet",
       "messages": {
         "added": "Member added",
-        "removed": "Member removed"
+        "removed": "Member removed",
+        "role_changed": "Role changed"
       },
       "remove_action": "Remove member",
       "remove_confirm": {
         "message": "{{email}} will no longer buy for this company. Their customer account is not affected.",
         "title": "Remove this member?"
       },
-      "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits come with Spree Enterprise.",
-      "roles_enterprise_title": "Roles and approvals are an Enterprise feature",
       "title": "Members",
       "columns": {
-        "member": "Member"
+        "member": "Member",
+        "role": "Role"
+      },
+      "change_role_action": "Change role",
+      "change_role_description": "Choose what {{email}} can do for this company on the storefront.",
+      "change_role_title": "Change role",
+      "last_manager_confirm": {
+        "message": "{{email}} is the only member of this company who can manage its members on the storefront. Afterwards only staff, or an Admin of a company above, can.",
+        "title": "Remove the last member manager?"
+      },
+      "last_manager_warning": "This member is the only one who can manage this company's members on the storefront. After this change only staff, or an Admin of a company above, can.",
+      "no_manager_notice": "No member of this company can manage its members on the storefront. Give someone the Admin role, unless an Admin of a company above already looks after it."
+    },
+    "company_roles": {
+      "load_failed": "The roles could not be loaded.",
+      "names": {
+        "admin": "Admin",
+        "buyer": "Buyer"
       }
     },
     "components": {
@@ -1639,6 +1655,10 @@
           "label": "Or invite by email",
           "help": "Someone who is not a customer yet gets an emailed invitation.",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Admins manage the company and its members, and see all its orders. Buyers buy for it.",
+          "label": "Role"
         }
       },
       "country": {
@@ -4944,6 +4964,7 @@
             "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
+            "company_membership": "Company membership",
             "custom": "Custom",
             "customer": "Customer",
             "data_request": "Data request",

@@ -790,7 +790,7 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjMxNDk4ZjNmLWYxNGUtNGYzNy1hM2YwLWJmMjIwMGMyN2JhMCIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.7gH0H_8l2tKy9C1YCfkSZfmLT2G9EXriKvvjtR9yG00
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjMxNDk4ZjNmLWYxNGUtNGYzNy1hM2YwLWJmMjIwMGMyN2JhMCIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.9sithON3tFEpSIL7aiJSUI45Si9imRmnLcXfq2gKDic
                 user:
                   id: adm_UkLWZg9DAJ
                   email: admin@example.com
@@ -11627,7 +11627,17 @@ paths:
                   email: buyer@example.com
                   expires_at: '2026-02-14T12:00:00.000Z'
                   company_id: comp_UkLWZg9DAJ
+                  role_id: crole_gbHJdmfrXB
                   status: pending
+                  role:
+                    id: crole_gbHJdmfrXB
+                    name: buyer
+                    permissions:
+                    - read_company_profile
+                    - read_company_addresses
+                    - write_company_carts
+                    created_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
                   accepted_at:
                   revoked_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -11739,7 +11749,17 @@ paths:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
+                  role_id: crole_gbHJdmfrXB
                   email: ezequiel.monahan@heller.ca
+                  role:
+                    id: crole_gbHJdmfrXB
+                    name: buyer
+                    permissions:
+                    - read_company_profile
+                    - read_company_addresses
+                    - write_company_carts
+                    created_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
@@ -11776,7 +11796,7 @@ paths:
         Adds a person to the node, either an existing customer by `customer_id` or anyone by
         `customer_email`. A customer, or an email matching one, becomes a membership immediately
         (a `cmem_…` id); an unknown email becomes an invitation (a `cinv_…` id) and the invite
-        email goes out.
+        email goes out. Pass `role_id` to choose the company role; without it the member is a Buyer.
 
 
         **Required scope:** `write_customers` (for API-key authentication).
@@ -11810,7 +11830,17 @@ paths:
                 id: cmem_UkLWZg9DAJ
                 company_id: comp_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 email: buyer@example.com
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
               schema:
@@ -11821,6 +11851,228 @@ paths:
             schema:
               "$ref": "#/components/schemas/CompanyMembershipCreateParams"
         required: true
+  "/api/v3/admin/companies/{company_id}/memberships/{id}":
+    parameters:
+    - name: x-spree-api-key
+      in: header
+      required: true
+      schema:
+        type: string
+    - name: Authorization
+      in: header
+      required: true
+      schema:
+        type: string
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Change a member role
+      operationId: companies_memberships_update
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Gives a member another of the company's roles. Staff may take the role that manages
+        members from its last holder; the storefront refuses that.
+
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const member = await client.companies.memberships.update('comp_86Rf07xd4z', 'cmem_UkLWZg9DAJ', {
+            role_id: 'crole_k5nR8xLq',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /companies/{company_id}/memberships/{id} -d '{"role_id":"crole_k5nR8xLq"}'
+      x-spree-sdk-call: client.companies.memberships.update
+      parameters: []
+      responses:
+        '200':
+          description: role changed
+          content:
+            application/json:
+              example:
+                id: cmem_UkLWZg9DAJ
+                company_id: comp_UkLWZg9DAJ
+                customer_id: cust_UkLWZg9DAJ
+                role_id: crole_UkLWZg9DAJ
+                email: corine@oconnell.co.uk
+                role:
+                  id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/CompanyMembership"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateCompanyMembershipParams"
+        required: true
+  "/api/v3/admin/companies/{company_id}/roles":
+    parameters:
+    - name: x-spree-api-key
+      in: header
+      required: true
+      schema:
+        type: string
+    - name: Authorization
+      in: header
+      required: true
+      schema:
+        type: string
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List company roles
+      operationId: companies_roles_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        The node's member roles, read only: every company is seeded with `admin` and `buyer`.
+        Use a role's id as `role_id` when adding a member or changing their role.
+
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Every company has the built-in `admin` and `buyer` roles.
+          const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /companies/{company_id}/roles
+      x-spree-sdk-call: client.companies.roles.list
+      parameters:
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CompanyRole
+        sortable:
+        - created_at
+        - id
+        - name
+        - updated_at
+      responses:
+        '200':
+          description: roles found
+          content:
+            application/json:
+              example:
+                data:
+                - id: crole_UkLWZg9DAJ
+                  name: admin
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                - id: crole_gbHJdmfrXB
+                  name: buyer
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CompanyRole"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/admin/companies/{company_id}/tax_exemption_certificates":
     parameters:
     - name: x-spree-api-key
@@ -70025,6 +70277,24 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: company_membership.created
+                  group: company_membership
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: company_membership.deleted
+                  group: company_membership
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: company_membership.updated
+                  group: company_membership
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: customer.anonymized
                   group: customer
                   credential_permission:
@@ -71665,12 +71935,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 302
-                  count: 302
+                  limit: 311
+                  count: 311
                   pages: 1
                   from: 1
-                  to: 302
-                  in: 302
+                  to: 311
+                  in: 311
                   previous:
                   next:
               schema:
@@ -76446,6 +76716,8 @@ components:
           nullable: true
         company_id:
           type: string
+        role_id:
+          type: string
         status:
           type: string
           enum:
@@ -76453,6 +76725,8 @@ components:
           - accepted
           - revoked
           - expired
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
         accepted_at:
@@ -76470,7 +76744,9 @@ components:
       - email
       - expires_at
       - company_id
+      - role_id
       - status
+      - role
       - accepted_at
       - revoked_at
       - created_at
@@ -76485,9 +76761,13 @@ components:
           type: string
         customer_id:
           type: string
+        role_id:
+          type: string
         email:
           type: string
           nullable: true
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
         created_at:
@@ -76500,7 +76780,31 @@ components:
       - id
       - company_id
       - customer_id
+      - role_id
       - email
+      - role
+      - created_at
+      - updated_at
+      x-typelizer: true
+    CompanyRole:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - name
+      - permissions
       - created_at
       - updated_at
       x-typelizer: true
@@ -99316,6 +99620,11 @@ components:
             email becomes an invitation, and the response is an invitation instead
             of a membership. Send this or `customer_id`.
           example: buyer@example.com
+        role_id:
+          type: string
+          description: One of the company's roles, given to the member or invitation.
+            Buyer when left out.
+          example: crole_UkLWZg9DAJ
         metadata:
           type: object
           additionalProperties: true
@@ -105811,6 +106120,15 @@ components:
           description: At least one entry. All entries are saved, or none are.
       required:
       - translations
+    UpdateCompanyMembershipParams:
+      type: object
+      properties:
+        role_id:
+          type: string
+          description: One of the company's roles.
+          example: crole_UkLWZg9DAJ
+      required:
+      - role_id
     VariantCreateParams:
       allOf:
       - "$ref": "#/components/schemas/VariantParams"
@@ -106349,6 +106667,14 @@ components:
       attributes:
         created_at: datetime
         id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    CompanyRole:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
         updated_at: datetime
       associations: {}
       scopes: {}

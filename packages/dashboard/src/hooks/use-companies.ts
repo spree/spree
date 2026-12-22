@@ -7,6 +7,7 @@ import type {
   CompanyInvitation,
   CompanyMembership,
   CompanyMembershipCreateParams,
+  CompanyRole,
   CompanyUpdateParams,
   TaxExemptionCertificate,
   TaxExemptionCertificateCreateParams,
@@ -174,6 +175,29 @@ export function useAddCompanyMember(companyId: string) {
     ],
     successMessage: i18n.t('admin.company_memberships.messages.added'),
     errorMessage: i18n.t('admin.errors.failed_to_create'),
+  })
+}
+
+/** Gives a member another of the company's roles. */
+export function useUpdateCompanyMembershipRole(companyId: string) {
+  return useResourceMutation<CompanyMembership, Error, { id: string; roleId: string }>({
+    mutationFn: ({ id, roleId }) =>
+      adminClient.companies.memberships.update(companyId, id, { role_id: roleId }),
+    invalidate: [['companies', companyId, 'memberships']],
+    successMessage: i18n.t('admin.company_memberships.messages.role_changed'),
+    errorMessage: i18n.t('admin.errors.failed_to_update'),
+    // The role dialog has no form to show a refusal on.
+    showValidationErrors: true,
+  })
+}
+
+/** The node's member roles: the built-in `admin` and `buyer`, plus any an extension adds. */
+export function useCompanyRoles(companyId: string | undefined) {
+  return useQuery({
+    queryKey: useResourceKey('companies', companyId ?? 'noop', 'roles'),
+    queryFn: () => adminClient.companies.roles.list(companyId as string, { limit: 100 }),
+    enabled: !!companyId,
+    select: (response): CompanyRole[] => response.data,
   })
 }
 

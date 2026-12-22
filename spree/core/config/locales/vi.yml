@@ -485,6 +485,17 @@ vi:
     city: Thành phố
     color_code: Mã màu
     company: Công ty
+    company_invitation_account_exists: đã có tài khoản. Hãy đăng nhập vào tài khoản đó hoặc đặt lại mật khẩu để chấp nhận lời mời này
+    company_member_already_member: đã là thành viên của công ty này
+    company_member_last_manager: Thành viên này là người cuối cùng có thể quản lý thành viên của công ty. Trước tiên hãy trao vai trò đó cho người khác.
+    company_member_not_permitted: Bạn không thể thay đổi thành viên này nữa.
+    company_member_tree_changed: Công ty đã được di chuyển trong khi thay đổi này được lưu. Hãy thử lại.
+    company_role_cannot_be_deleted: Vai trò này vẫn được gán cho thành viên hoặc lời mời nên không thể xóa
+    company_role_name_cannot_be_changed: không thể thay đổi đối với vai trò Quản trị và Người mua mà công ty nào cũng có
+    company_role_not_grantable: Bạn không thể trao vai trò có những quyền mà bạn không có
+    company_role_not_in_company: phải là một trong các vai trò của công ty này
+    company_role_permissions_invalid: 'không phải là quyền của công ty: %{keys}'
+    company_tree_changed: Một thay đổi khác đã di chuyển các công ty này trong khi thay đổi này được lưu. Hãy thử lại.
     compare_at_amount: Số tiền so sánh
     compare_at_price: Giá so sánh
     complete: hoàn tất
@@ -582,6 +593,7 @@ vi:
     in_stock: Còn hàng
     internal_note: Ghi chú nội bộ
     inventory: Hàng
+    invitation_email_mismatch: Lời mời này đã được gửi đến một địa chỉ email khác.
     invitation_mailer:
       greeting: Chào %{user_name},
       invitation_accepted:
@@ -591,6 +603,9 @@ vi:
         body: "%{inviter_name} đã mời bạn tham gia %{resource_name}"
         link_description: 'Để chấp nhận lời mời này, vui lòng nhấp vào liên kết bên dưới:'
         subject: Lời mời tham gia %{resource_name}
+    invitation_not_pending: Lời mời này không còn chờ phản hồi.
+    invitation_role_not_grantable: Người gửi lời mời này không còn có thể trao vai trò của nó.
+    invitation_tree_changed: Công ty đã được di chuyển trong khi lời mời này được chấp nhận. Hãy thử lại.
     iso: ISO Alpha-2
     item: Món
     key: Khóa

@@ -743,6 +743,7 @@
             "collection": "Colección",
             "company": "Empresa",
             "company_invitation": "Invitación de empresa",
+            "company_membership": "Membresía de empresa",
             "custom": "Personalizado",
             "customer": "Cliente",
             "data_request": "Solicitud de datos",
@@ -1618,6 +1619,10 @@
           "label": "O invitar por correo electrónico",
           "help": "Quien aún no sea cliente recibe una invitación por correo electrónico.",
           "placeholder": "comprador@example.com"
+        },
+        "role_id": {
+          "help": "Los administradores gestionan la empresa y sus miembros, y ven todos sus pedidos. Los compradores compran para ella.",
+          "label": "Rol"
         }
       },
       "country": {
@@ -7046,18 +7051,34 @@
       "empty": "Todavía no hay integrantes",
       "messages": {
         "added": "Integrante agregado",
-        "removed": "Integrante quitado"
+        "removed": "Integrante quitado",
+        "role_changed": "Rol cambiado"
       },
       "remove_action": "Quitar integrante",
       "remove_confirm": {
         "message": "{{email}} ya no comprará para esta empresa. Su cuenta de cliente no se ve afectada.",
         "title": "¿Quitar este integrante?"
       },
-      "roles_enterprise_help": "Los integrantes que agregues acá pueden comprar para esta empresa y gestionar su directorio. Los roles, los flujos de aprobación y los límites de gasto vienen con Spree Enterprise.",
-      "roles_enterprise_title": "Roles y aprobaciones son una función de Enterprise",
       "title": "Integrantes",
       "columns": {
-        "member": "Miembro"
+        "member": "Miembro",
+        "role": "Rol"
+      },
+      "change_role_action": "Cambiar rol",
+      "change_role_description": "Elige qué puede hacer {{email}} por esta empresa en la tienda.",
+      "change_role_title": "Cambiar rol",
+      "last_manager_confirm": {
+        "message": "{{email}} es el único miembro de esta empresa que puede gestionar sus miembros en la tienda. Después solo podrá hacerlo el personal o un Administrador de una empresa superior.",
+        "title": "¿Quitar a la última persona que gestiona miembros?"
+      },
+      "last_manager_warning": "Este miembro es el único que puede gestionar los miembros de esta empresa en la tienda. Tras este cambio solo podrá hacerlo el personal o un Administrador de una empresa superior.",
+      "no_manager_notice": "Ningún miembro de esta empresa puede gestionar sus miembros en la tienda. Asigna el rol de Administrador a alguien, salvo que ya se encargue un Administrador de una empresa superior."
+    },
+    "company_roles": {
+      "load_failed": "No se pudieron cargar los roles.",
+      "names": {
+        "admin": "Administrador",
+        "buyer": "Comprador"
       }
     },
     "policies": {

@@ -96,6 +96,7 @@
         "failed_to_delete": "Juridische entiteit verwijderen mislukt",
         "failed_to_update": "Juridische entiteit bijwerken mislukt",
         "number_format_invalid": "Een nummerformaat moet {number} bevatten",
+        "tax_number_taken": "Dit nummer staat al in de lijst",
         "tax_number_kind_taken": "Elk type kan maar één keer worden gebruikt"
       },
       "messages": {
@@ -109,7 +110,8 @@
         "title": "Nummerformaten"
       },
       "remove_tax_number": "Belastingnummer verwijderen",
-      "search_placeholder": "Zoeken op naam…"
+      "search_placeholder": "Zoeken op naam…",
+      "tax_number_country": "Geregistreerd in: {{country}}"
     },
     "business_entity_notice": {
       "text": "Voor facturen zijn eerst de gegevens van je bedrijf nodig.",
@@ -655,18 +657,34 @@
       "empty": "Nog geen leden",
       "messages": {
         "added": "Lid toegevoegd",
-        "removed": "Lid verwijderd"
+        "removed": "Lid verwijderd",
+        "role_changed": "Rol gewijzigd"
       },
       "remove_action": "Lid verwijderen",
       "remove_confirm": {
         "message": "{{email}} koopt dan niet meer voor dit bedrijf. Het klantaccount wordt niet beïnvloed.",
         "title": "Dit lid verwijderen?"
       },
-      "roles_enterprise_help": "Leden die je hier toevoegt, kunnen voor dit bedrijf kopen en de gegevens ervan beheren. Rollen, goedkeuringsworkflows en bestedingslimieten zijn onderdeel van Spree Enterprise.",
-      "roles_enterprise_title": "Rollen en goedkeuringen zijn een Enterprise-functie",
       "title": "Leden",
       "columns": {
-        "member": "Lid"
+        "member": "Lid",
+        "role": "Rol"
+      },
+      "change_role_action": "Rol wijzigen",
+      "change_role_description": "Kies wat {{email}} voor dit bedrijf in de winkel mag doen.",
+      "change_role_title": "Rol wijzigen",
+      "last_manager_confirm": {
+        "message": "{{email}} is het enige lid van dit bedrijf dat de leden in de winkel kan beheren. Daarna kunnen alleen medewerkers of een Beheerder van een bovenliggend bedrijf dat nog.",
+        "title": "Laatste ledenbeheerder verwijderen?"
+      },
+      "last_manager_warning": "Dit lid is het enige dat de leden van dit bedrijf in de winkel kan beheren. Na deze wijziging kunnen alleen medewerkers of een Beheerder van een bovenliggend bedrijf dat nog.",
+      "no_manager_notice": "Geen enkel lid van dit bedrijf kan de leden ervan in de winkel beheren. Geef iemand de rol Beheerder, tenzij een Beheerder van een bovenliggend bedrijf dit al doet."
+    },
+    "company_roles": {
+      "load_failed": "De rollen konden niet worden geladen.",
+      "names": {
+        "admin": "Beheerder",
+        "buyer": "Koper"
       }
     },
     "components": {
@@ -1637,6 +1655,10 @@
           "label": "Of uitnodigen via e-mail",
           "help": "Iemand die nog geen klant is, krijgt een uitnodiging per e-mail.",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Beheerders beheren het bedrijf en de leden, en zien alle bestellingen. Kopers kopen ervoor in.",
+          "label": "Rol"
         }
       },
       "country": {
@@ -4942,6 +4964,7 @@
             "collection": "Collectie",
             "company": "Bedrijf",
             "company_invitation": "Bedrijfsuitnodiging",
+            "company_membership": "Bedrijfslidmaatschap",
             "custom": "Aangepast",
             "customer": "Klant",
             "data_request": "Gegevensverzoek",

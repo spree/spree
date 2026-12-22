@@ -195,4 +195,138 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
       end
     end
   end
+
+  describe 'company permissions' do
+    let(:user) { create(:customer, store: store) }
+    let(:company) { create(:company, store: store) }
+    let(:division) { create(:company_division, store: store, parent: company) }
+
+    def join(node, role)
+      create(:company_membership, company: node, customer: user, role: role)
+    end
+
+    it 'grants nothing without standing' do
+      expect(policy.permitted?('read_company_profile', on: company)).to be(false)
+      expect(guest_policy.permitted?('read_company_profile', on: company)).to be(false)
+      expect(policy.readable?(company)).to be(false)
+    end
+
+    it "answers from the caller's role" do
+      join(company, company.buyer_role)
+
+      expect(policy.permitted?('write_company_carts', on: company)).to be(true)
+      expect(policy.permitted?('write_company_members', on: company)).to be(false)
+      expect(policy.readable?(company)).to be(true)
+      expect(policy.writable?(company)).to be(false)
+    end
+
+    it 'reaches down the tree and unions memberships' do
+      join(company, company.admin_role)
+      join(division, division.buyer_role)
+
+      expect(policy.permitted?('write_company_members', on: division)).to be(true)
+      expect(policy.permission_keys(on: division)).to include('write_company_carts', 'read_company_orders')
+    end
+
+    it 'does not reach up the tree' do
+      join(division, division.admin_role)
+
+      expect(policy.permitted?('read_company_profile', on: company)).to be(false)
+    end
+
+    it 'answers every company from a fixed number of queries' do
+      join(company, company.admin_role)
+      nodes = [company, division, create(:company_division, store: store, parent: division)]
+      policy.permission_keys(on: nodes.first)
+
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == 'SCHEMA' }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') do
+        nodes.each { |node| policy.permission_keys(on: node) }
+      end
+
+      expect(queries).to eq(0)
+    end
+
+    describe '#grantable_role?' do
+      it 'allows a role whose keys the caller holds, of that company only' do
+        join(company, company.admin_role)
+
+        expect(policy.grantable_role?(company.admin_role, on: company)).to be(true)
+        expect(policy.grantable_role?(division.admin_role, on: company)).to be(false)
+      end
+
+      it 'refuses a role holding a key the caller lacks' do
+        manager = company.roles.create!(name: 'member manager', permissions: %w[write_company_members])
+        join(company, manager)
+
+        expect(policy.grantable_role?(company.buyer_role, on: company)).to be(false)
+        expect(policy.grantable_role?(company.admin_role, on: company)).to be(false)
+        expect(policy.grantable_role?(manager, on: company)).to be(true)
+      end
+    end
+
+    describe '#can_change_member? and #can_remove_member?' do
+      let(:other) { create(:company_membership, company: company, role: company.admin_role) }
+
+      it 'needs the members key and every key the member holds' do
+        manager = company.roles.create!(name: 'member manager', permissions: %w[write_company_members])
+        join(company, manager)
+        peer = create(:company_membership, company: company, role: manager)
+
+        expect(policy.can_remove_member?(other)).to be(false)
+        expect(policy.can_change_member?(other, to: manager)).to be(false)
+        expect(policy.can_remove_member?(peer)).to be(true)
+        expect(policy.can_change_member?(peer, to: manager)).to be(true)
+        expect(policy.can_change_member?(peer, to: company.admin_role)).to be(false)
+      end
+
+      it 'lets a Buyer leave but not remove anyone else' do
+        own = join(company, company.buyer_role)
+
+        expect(policy.can_remove_member?(own)).to be(true)
+        expect(policy.can_remove_member?(other)).to be(false)
+      end
+    end
+
+    describe '#grantable_roles' do
+      it 'lists the roles the caller may give' do
+        join(company, company.admin_role)
+
+        expect(policy.grantable_roles(company)).to contain_exactly(company.admin_role, company.buyer_role)
+      end
+    end
+
+    describe '#company_orders_scope' do
+      let!(:own_order) { create(:completed_order_with_totals, store: store, customer: user, company: company) }
+      let!(:other_order) { create(:completed_order_with_totals, store: store, company: company) }
+      let(:orders) { store.orders.complete.where(company_id: company.id) }
+
+      it "lists everyone's orders with read_company_orders" do
+        join(company, company.admin_role)
+
+        expect(policy.company_orders_scope(company, orders)).to contain_exactly(own_order, other_order)
+      end
+
+      it 'narrows a Buyer to their own orders' do
+        join(company, company.buyer_role)
+
+        expect(policy.company_orders_scope(company, orders)).to contain_exactly(own_order)
+      end
+    end
+
+    # The override point keeps working: a subclass narrowing standing narrows
+    # every key answer with it.
+    it 'honours a subclass that narrows company_standing?' do
+      join(company, company.admin_role)
+      narrowed = Class.new(described_class) do
+        def company_standing?(record)
+          super && !company_of(record).division?
+        end
+      end.new(user: user, store: store)
+
+      expect(narrowed.permitted?('write_company_members', on: company)).to be(true)
+      expect(narrowed.permitted?('write_company_members', on: division)).to be(false)
+    end
+  end
 end

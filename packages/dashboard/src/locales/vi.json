@@ -656,18 +656,34 @@
       "empty": "Chưa có thành viên nào",
       "messages": {
         "added": "Đã thêm thành viên",
-        "removed": "Thành viên đã bị xóa"
+        "removed": "Thành viên đã bị xóa",
+        "role_changed": "Đã đổi vai trò"
       },
       "remove_action": "Xóa thành viên",
       "remove_confirm": {
         "message": "{{email}} sẽ không mua hàng cho công ty này nữa. Tài khoản khách hàng của họ không bị ảnh hưởng.",
         "title": "Xóa thành viên này?"
       },
-      "roles_enterprise_help": "Các thành viên bạn thêm vào đây có thể mua cho công ty này và quản lý thư mục của công ty. Vai trò, quy trình phê duyệt và giới hạn chi tiêu đi kèm với Spree Enterprise.",
-      "roles_enterprise_title": "Vai trò và phê duyệt là một tính năng của Doanh nghiệp",
       "title": "Thành viên",
       "columns": {
-        "member": "Thành viên"
+        "member": "Thành viên",
+        "role": "Vai trò"
+      },
+      "change_role_action": "Đổi vai trò",
+      "change_role_description": "Chọn những gì {{email}} có thể làm cho công ty này trên cửa hàng.",
+      "change_role_title": "Đổi vai trò",
+      "last_manager_confirm": {
+        "message": "{{email}} là thành viên duy nhất của công ty này có thể quản lý thành viên trên cửa hàng. Sau đó chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+        "title": "Xóa người cuối cùng quản lý thành viên?"
+      },
+      "last_manager_warning": "Thành viên này là người duy nhất có thể quản lý thành viên của công ty trên cửa hàng. Sau thay đổi này chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+      "no_manager_notice": "Không thành viên nào của công ty này có thể quản lý thành viên trên cửa hàng. Hãy giao vai trò Quản trị cho ai đó, trừ khi Quản trị của một công ty cấp trên đã đảm nhận."
+    },
+    "company_roles": {
+      "load_failed": "Không thể tải các vai trò.",
+      "names": {
+        "admin": "Quản trị",
+        "buyer": "Người mua"
       }
     },
     "components": {
@@ -1639,6 +1655,10 @@
           "label": "Hoặc mời qua email",
           "help": "Người chưa là khách hàng sẽ nhận được lời mời qua email.",
           "placeholder": "người mua@example.com"
+        },
+        "role_id": {
+          "help": "Quản trị quản lý công ty và thành viên, và xem mọi đơn hàng của công ty. Người mua mua hàng cho công ty.",
+          "label": "Vai trò"
         }
       },
       "country": {
@@ -4944,6 +4964,7 @@
             "collection": "Bộ sưu tập",
             "company": "Công ty",
             "company_invitation": "Lời mời của công ty",
+            "company_membership": "Thành viên công ty",
             "custom": "Tùy chỉnh",
             "customer": "Khách hàng",
             "data_request": "Yêu cầu dữ liệu",
@@ -5236,9 +5257,26 @@
         "table": {
           "member": "Thành viên",
           "role": "Vai trò",
-          "roles": "Vai trò"
+          "roles": "Vai trò",
+          "status": "Trạng thái",
+          "last_active": "Hoạt động gần nhất"
         },
-        "title": "Nhân viên"
+        "title": "Nhân viên",
+        "status": {
+          "active": "Đang hoạt động",
+          "locked": "Đã khóa",
+          "deactivated": "Đã vô hiệu hóa"
+        },
+        "details": {
+          "joined": "Ngày tham gia",
+          "invited_by": "Người mời",
+          "load_failed": "Không tải được các thông tin này. Hãy đóng bảng này và thử lại."
+        },
+        "sessions": {
+          "title": "Phiên đăng nhập",
+          "empty": "Không có phiên đăng nhập nào đang hoạt động.",
+          "unknown_device": "Thiết bị không xác định"
+        }
       },
       "translations": {
         "complete": "Đã dịch đầy đủ",
@@ -5517,7 +5555,23 @@
       "use_database_ids_as_external_ids": "Khớp hồ sơ theo ID cơ sở dữ liệu",
       "use_database_ids_as_external_ids_description": "Gửi ID cơ sở dữ liệu của từng khách hàng làm ID ngoài của Klaviyo, như tiện ích Klaviyo 1.x đã làm, để các hồ sơ do nó tạo vẫn khớp. Hãy để tắt với tài khoản Klaviyo mới: khi đó hồ sơ mang ID Spree của khách hàng. Khi tắt, Klaviyo tạo hồ sơ thứ hai có cùng email cho mỗi khách hàng mà tiện ích 1.x đã đồng bộ. Các cửa hàng dùng chung một tài khoản Klaviyo nên dùng cùng một cài đặt.",
       "webhook_secret": "Bí mật ký Webhook",
-      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó."
+      "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó.",
+      "operator_max": "Cách so sánh mức tối đa",
+      "operator_max_description": "Chọn xem đơn hàng có giá trị đúng bằng mức tối đa có đủ điều kiện hay không.",
+      "operator_max_options": {
+        "lt": "Nhỏ hơn (không bao gồm mức tối đa)",
+        "lte": "Nhỏ hơn hoặc bằng (bao gồm mức tối đa)"
+      },
+      "operator_min": "Cách so sánh mức tối thiểu",
+      "operator_min_description": "Ví dụ: để miễn phí vận chuyển cho tổng tiền hàng từ 150 trở lên, hãy đặt Tổng tiền hàng tối thiểu là 150 và chọn “Lớn hơn hoặc bằng”.",
+      "operator_min_options": {
+        "gt": "Lớn hơn (không bao gồm mức tối thiểu)",
+        "gte": "Lớn hơn hoặc bằng (bao gồm mức tối thiểu)"
+      },
+      "amount_min": "Tổng tiền hàng tối thiểu",
+      "amount_min_description": "Tổng tiền hàng của đơn phải đạt mức này để đủ điều kiện.",
+      "amount_max": "Tổng tiền hàng tối đa",
+      "amount_max_description": "Giới hạn trên, không bắt buộc. Để trống nếu không có mức tối đa."
     },
     "product_types": {
       "add_cta": "Thêm loại sản phẩm",

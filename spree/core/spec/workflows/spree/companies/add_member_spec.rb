@@ -75,4 +75,30 @@ describe Spree::Companies::AddMember do
       expect(described_class.call(company: company, email: 'new@example.com')).to be_failure
     end
   end
+
+  describe 'role' do
+    let(:company) { create(:company) }
+
+    it 'gives a known customer the role asked for' do
+      customer = create(:customer, store: company.store)
+      result = described_class.call(company: company, customer: customer, role: company.admin_role)
+
+      expect(result.value.role).to eq(company.admin_role)
+    end
+
+    it 'carries the role on the invitation, and Buyer without one' do
+      invited = described_class.call(company: company, email: 'new@example.com', role: company.admin_role).value
+      defaulted = described_class.call(company: company, email: 'other@example.com').value
+
+      expect(invited.role).to eq(company.admin_role)
+      expect(defaulted.role).to eq(company.buyer_role)
+    end
+
+    it 'refuses inviting a current member' do
+      customer = create(:customer, store: company.store)
+      create(:company_membership, company: company, customer: customer)
+
+      expect(described_class.call(company: company, email: customer.email, require_acceptance: true)).to be_failure
+    end
+  end
 end

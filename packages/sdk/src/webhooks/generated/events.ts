@@ -7,6 +7,7 @@ import type {
   Collection,
   Company,
   CompanyInvitation,
+  CompanyMembership,
   Customer,
   DataRequestConfirmationRequestedEvent,
   DataRequestEvent,
@@ -112,6 +113,9 @@ export interface WebhookEventMap {
   'company_invitation.deleted': CompanyInvitation
   'company_invitation.revoked': CompanyInvitation
   'company_invitation.updated': CompanyInvitation
+  'company_membership.created': CompanyMembership
+  'company_membership.deleted': CompanyMembership
+  'company_membership.updated': CompanyMembership
   'customer.anonymized': Customer
   'customer.email_changed': Customer
   'customer.password_reset': Customer

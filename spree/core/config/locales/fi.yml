@@ -459,6 +459,17 @@ fi:
     city: Postitoimipaikka
     color_code: Värikoodi
     company: Yritys
+    company_invitation_account_exists: on jo käytössä tilillä. Hyväksy kutsu kirjautumalla tilille tai palauttamalla sen salasana
+    company_member_already_member: on jo tämän yrityksen jäsen
+    company_member_last_manager: Tämä jäsen on viimeinen, joka voi hallita yrityksen jäseniä. Anna rooli ensin jollekulle toiselle.
+    company_member_not_permitted: Et voi enää muuttaa tätä jäsentä.
+    company_member_tree_changed: Yritys siirrettiin, kun tätä muutosta tallennettiin. Yritä uudelleen.
+    company_role_cannot_be_deleted: Tämä rooli on yhä jäsenillä tai kutsuissa, eikä sitä voi poistaa
+    company_role_name_cannot_be_changed: ei voi muuttaa Ylläpitäjä- ja Ostaja-rooleissa, jotka ovat jokaisella yrityksellä
+    company_role_not_grantable: Et voi antaa roolia, jossa on oikeuksia, joita sinulla ei ole
+    company_role_not_in_company: on oltava yksi tämän yrityksen rooleista
+    company_role_permissions_invalid: 'eivät ole yrityksen käyttöoikeuksia: %{keys}'
+    company_tree_changed: Toinen muutos siirsi näitä yrityksiä, kun tätä tallennettiin. Yritä uudelleen.
     compare_at_amount: Vertailumäärä
     compare_at_price: Vertailuhinta
     complete: valmis
@@ -547,6 +558,7 @@ fi:
     in_stock: Varastossa
     internal_note: Sisäinen huomautus
     inventory: Varasto
+    invitation_email_mismatch: Tämä kutsu lähetettiin toiseen sähköpostiosoitteeseen.
     invitation_mailer:
       greeting: Hei %{user_name},
       invitation_accepted:
@@ -556,6 +568,9 @@ fi:
         body: "%{inviter_name} on kutsunut sinut liittymään kohteeseen %{resource_name}"
         link_description: 'Hyväksy tämä kutsu napsauttamalla alla olevaa linkkiä:'
         subject: Kutsu liittyä kohteeseen %{resource_name}
+    invitation_not_pending: Tämä kutsu ei enää odota vastausta.
+    invitation_role_not_grantable: Kutsun lähettäjä ei voi enää antaa sen roolia.
+    invitation_tree_changed: Yritys siirrettiin, kun tätä kutsua hyväksyttiin. Yritä uudelleen.
     iso: ISO Alpha-2
     item: Tuote
     items_cannot_be_shipped: Toimituskulujen laskeminen näille tuotteille ei onnistunut.

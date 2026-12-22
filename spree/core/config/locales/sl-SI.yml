@@ -346,6 +346,17 @@ sl-SI:
       ship_address_required: Naslov za dostavo je obvezen
     city: Mesto
     color_code: Koda barve
+    company_invitation_account_exists: že ima račun. Za sprejem tega povabila se prijavite vanj ali ponastavite njegovo geslo
+    company_member_already_member: je že član tega podjetja
+    company_member_last_manager: Ta član je zadnji, ki lahko upravlja člane podjetja. Najprej dodelite to vlogo komu drugemu.
+    company_member_not_permitted: Tega člana ne morete več spremeniti.
+    company_member_tree_changed: Podjetje je bilo med shranjevanjem te spremembe premaknjeno. Poskusite znova.
+    company_role_cannot_be_deleted: To vlogo še vedno imajo člani ali povabila, zato je ni mogoče izbrisati
+    company_role_name_cannot_be_changed: ni mogoče spremeniti pri vlogah Skrbnik in Kupec, ki ju ima vsako podjetje
+    company_role_not_grantable: Ne morete dodeliti vloge z dovoljenji, ki jih sami nimate
+    company_role_not_in_company: mora biti ena od vlog tega podjetja
+    company_role_permissions_invalid: 'niso dovoljenja podjetja: %{keys}'
+    company_tree_changed: Druga sprememba je premaknila ta podjetja med shranjevanjem te. Poskusite znova.
     compare_at_amount: Primerjalni znesek
     compare_at_price: Primerjalna cena
     complete: complete
@@ -421,6 +432,7 @@ sl-SI:
     in_stock: Na zalogi
     internal_note: Interna opomba
     inventory: Inventar
+    invitation_email_mismatch: To povabilo je bilo poslano na drug e-poštni naslov.
     invitation_mailer:
       greeting: Pozdravljeni %{user_name},
       invitation_accepted:
@@ -430,6 +442,9 @@ sl-SI:
         body: "%{inviter_name} vas je povabil, da se pridružite %{resource_name}"
         link_description: 'Za sprejem tega vabila kliknite spodnjo povezavo:'
         subject: Vabilo za pridružitev %{resource_name}
+    invitation_not_pending: To povabilo ni več v čakanju.
+    invitation_role_not_grantable: Oseba, ki je poslala to povabilo, ne more več dodeliti njegove vloge.
+    invitation_tree_changed: Podjetje je bilo med sprejemanjem tega povabila premaknjeno. Poskusite znova.
     iso: ISO Alpha-2
     item: Izdelek
     key: Ključ

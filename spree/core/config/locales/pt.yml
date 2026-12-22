@@ -379,6 +379,17 @@ pt:
       ship_address_required: A morada de envio é obrigatória
     city: Cidade
     color_code: Código de cor
+    company_invitation_account_exists: já tem uma conta. Inicie sessão nessa conta, ou reponha a palavra-passe, para aceitar este convite
+    company_member_already_member: já é membro desta empresa
+    company_member_last_manager: Este membro é o último que pode gerir os membros da empresa. Atribua primeiro essa função a outra pessoa.
+    company_member_not_permitted: Já não pode alterar este membro.
+    company_member_tree_changed: A empresa foi movida enquanto esta alteração era guardada. Tente novamente.
+    company_role_cannot_be_deleted: Esta função ainda está atribuída a membros ou convites e não pode ser eliminada
+    company_role_name_cannot_be_changed: não pode ser alterado nas funções Administrador e Comprador que todas as empresas têm
+    company_role_not_grantable: Não pode atribuir uma função com permissões que não tem
+    company_role_not_in_company: tem de ser uma das funções desta empresa
+    company_role_permissions_invalid: 'não são permissões de empresa: %{keys}'
+    company_tree_changed: Outra alteração moveu estas empresas enquanto esta era guardada. Tente novamente.
     compare_at_amount: Montante comparativo
     compare_at_price: Preço comparativo
     complete: completo
@@ -455,6 +466,7 @@ pt:
     in_stock: Em stock
     internal_note: Nota interna
     inventory: Inventário
+    invitation_email_mismatch: Este convite foi enviado para outro endereço de e-mail.
     invitation_mailer:
       greeting: Olá %{user_name},
       invitation_accepted:
@@ -464,6 +476,9 @@ pt:
         body: "%{inviter_name} convidou-o a juntar-se a %{resource_name}"
         link_description: 'Para aceitar este convite, clique na ligação abaixo:'
         subject: Convite para se juntar a %{resource_name}
+    invitation_not_pending: Este convite já não está pendente.
+    invitation_role_not_grantable: A pessoa que enviou este convite já não pode atribuir a respetiva função.
+    invitation_tree_changed: A empresa foi movida enquanto este convite era aceite. Tente novamente.
     iso: ISO Alpha-2
     item: Artigo
     key: Chave

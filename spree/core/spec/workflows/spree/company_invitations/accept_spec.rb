@@ -1,0 +1,185 @@
+require 'spec_helper'
+
+describe Spree::CompanyInvitations::Accept do
+  let(:store) { @default_store }
+  let(:company) { create(:company, store: store) }
+  let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com') }
+  let(:invited_customer) { create(:customer, email: 'new@example.com') }
+
+  context 'with a registration payload' do
+    it 'creates the customer through the registration workflow and lands as a membership' do
+      result = described_class.call(
+        invitation: invitation,
+        customer_attributes: { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret',
+                               first_name: 'Ada' }
+      )
+
+      expect(result).to be_success
+      membership = result.value
+      expect(membership.company).to eq(company)
+      # The account is created with the invited email, never a client-supplied one.
+      expect(membership.customer.email).to eq('new@example.com')
+      expect(invitation.reload).to be_accepted
+      expect(invitation.customer).to eq(membership.customer)
+    end
+
+    it 'tells someone who already has an account to sign in' do
+      invited_customer
+
+      result = described_class.call(
+        invitation: invitation,
+        customer_attributes: { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' }
+      )
+
+      expect(result).to be_failure
+      expect(invitation.errors[:email].sole).to include('Sign in')
+      expect(invitation.reload).to be_pending
+    end
+
+    it 'fails when registration fails and leaves the invitation pending' do
+      result = described_class.call(invitation: invitation, customer_attributes: { password: 'short' })
+
+      expect(result).to be_failure
+      expect(invitation.reload).to be_pending
+    end
+  end
+
+  context 'with an authenticated customer' do
+    it 'binds the invitation to the customer it was addressed to' do
+      customer = create(:customer, email: 'new@example.com')
+
+      result = described_class.call(invitation: invitation, customer: customer)
+
+      expect(result).to be_success
+      expect(result.value.customer).to eq(customer)
+      expect(invitation.reload.customer).to eq(customer)
+    end
+
+    it 'matches the email however it was capitalised on signup' do
+      customer = create(:customer, email: 'New@Example.com')
+
+      expect(described_class.call(invitation: invitation, customer: customer)).to be_success
+    end
+
+    # The token names one person. Spending it from another signed-in account
+    # would hand that account standing over the company — buying, reading the
+    # subtree's orders, revoking the other members' invitations.
+    it 'refuses a customer the invitation was not addressed to' do
+      result = described_class.call(invitation: invitation, customer: create(:customer))
+
+      expect(result).to be_failure
+      expect(invitation.reload).to be_pending
+      expect(company.memberships.reload).to be_empty
+    end
+
+    # Joined another way after the invitation went out.
+    it 'is idempotent for an existing member, who keeps their role' do
+      invitation.update!(role: company.admin_role)
+      customer = create(:customer, email: 'new@example.com')
+      membership = create(:company_membership, company: company, customer: customer)
+
+      result = described_class.call(invitation: invitation, customer: customer)
+
+      expect(result).to be_success
+      expect(result.value).to eq(membership)
+      expect(membership.reload.role).to eq(company.buyer_role)
+      expect(invitation.reload).to be_accepted
+    end
+  end
+
+  context 'when a member sent it' do
+    let(:inviter) { create(:company_membership, :admin, company: company).customer }
+    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+
+    it 'accepts while the inviter can still give the role' do
+      expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_success
+    end
+
+    it 'refuses once the inviter is deleted' do
+      invitation
+      inviter.destroy!
+
+      expect(described_class.call(invitation: invitation.reload, customer: invited_customer)).to be_failure
+      expect(invitation.reload).to be_pending
+    end
+
+    it 'refuses once the inviter can no longer give the role' do
+      invitation
+      company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role)
+
+      expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+      expect(invitation.reload).to be_pending
+    end
+  end
+
+  # Another request gets in after the first check, while the customer registers.
+  context 'when something changes while the customer registers' do
+    let(:inviter) { create(:company_membership, :admin, company: company).customer }
+    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+    let(:customer_attributes) { { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' } }
+
+    def accept_while(&change)
+      allow(Spree.customer_create_workflow).to receive(:call).and_wrap_original do |register, **args|
+        register.call(**args).tap { change.call }
+      end
+
+      described_class.call(invitation: invitation, customer_attributes: customer_attributes)
+    end
+
+    it 'refuses an invitation withdrawn meanwhile' do
+      expect(accept_while { Spree::CompanyInvitation.find(invitation.id).revoke! }).to be_failure
+      expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
+      expect(invitation.reload).not_to be_accepted
+    end
+
+    it 'refuses one whose sender lost the role meanwhile' do
+      result = accept_while { company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role) }
+
+      expect(result).to be_failure
+      expect(company.memberships.pluck(:customer_id)).to contain_exactly(inviter.id)
+    end
+  end
+
+  # The move lands after the root to lock was read.
+  it 'refuses when the company moves to another tree before the lock is held' do
+    division = create(:company_division, parent: company)
+    other = create(:company, store: store)
+    invitation = create(:company_invitation, company: division, email: 'new@example.com')
+    allow(Spree::Company).to receive(:lock).and_wrap_original do |lock|
+      Spree::Company.where(id: division.id).update_all(parent_id: other.id)
+      lock.call
+    end
+
+    result = described_class.call(invitation: invitation, customer: invited_customer)
+
+    expect(result).to be_failure
+    expect(division.memberships.reload).to be_empty
+    expect(invitation.reload).to be_pending
+  end
+
+  it 'refuses an expired invitation' do
+    invitation.update!(expires_at: 1.day.ago)
+
+    expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+  end
+
+  it 'refuses a revoked invitation' do
+    invitation.revoke!
+
+    expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+  end
+
+  it 'refuses spending the token twice' do
+    described_class.call(invitation: invitation, customer: invited_customer)
+
+    expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+  end
+
+  it "gives the member the invitation's role" do
+    invitation.update!(role: company.admin_role)
+
+    result = described_class.call(invitation: invitation, customer: invited_customer)
+
+    expect(result.value.role).to eq(company.admin_role)
+  end
+end

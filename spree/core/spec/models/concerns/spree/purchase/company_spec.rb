@@ -39,7 +39,8 @@ RSpec.shared_examples 'a company host' do
       # certificates.
       it 'ignores a membership belonging to another store' do
         elsewhere = create(:company, store: create(:store))
-        build(:company_membership, company: elsewhere, customer: record.customer).tap { |legacy| legacy.save!(validate: false) }
+        build(:company_membership, company: elsewhere, customer: record.customer,
+                                   role: elsewhere.buyer_role).tap { |legacy| legacy.save!(validate: false) }
 
         expect(record.reload.resolved_company).to be_nil
       end
@@ -50,7 +51,8 @@ RSpec.shared_examples 'a company host' do
       it 'still resolves the one membership in this store when another store has one too' do
         create(:company_membership, company: company, customer: record.customer)
         elsewhere = create(:company, store: create(:store))
-        build(:company_membership, company: elsewhere, customer: record.customer).tap { |legacy| legacy.save!(validate: false) }
+        build(:company_membership, company: elsewhere, customer: record.customer,
+                                   role: elsewhere.buyer_role).tap { |legacy| legacy.save!(validate: false) }
 
         expect(record.reload.resolved_company).to eq(company)
       end
@@ -248,6 +250,31 @@ RSpec.describe Spree::Purchase::Company do
       order = create(:order, store: store, customer: customer, company: company)
 
       expect(order.reload.resolved_company).to eq(company)
+    end
+
+    # Buying for a company is `write_company_carts`, not standing alone.
+    context 'with a company role that cannot buy' do
+      let(:viewer) { company.roles.create!(name: 'viewer', permissions: %w[read_company_profile]) }
+
+      before { create(:company_membership, company: company, customer: customer, role: viewer) }
+
+      it 'refuses a cart naming the node' do
+        cart.company = company
+
+        expect(cart).not_to be_valid
+        expect(cart.errors[:company]).to be_present
+      end
+
+      it 'does not resolve the node when the cart names none' do
+        expect(cart.reload.resolved_company).to be_nil
+      end
+
+      it 'resolves the one company the buyer may buy for' do
+        other = create(:company, store: store)
+        create(:company_membership, company: other, customer: customer)
+
+        expect(cart.reload.resolved_company).to eq(other)
+      end
     end
   end
 

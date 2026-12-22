@@ -497,6 +497,17 @@ de:
     city: Ort
     color_code: Farbcode
     company: Firma
+    company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
+    company_member_already_member: ist bereits Mitglied dieses Unternehmens
+    company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
+    company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
+    company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
+    company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden
+    company_role_not_grantable: Sie können keine Rolle mit Berechtigungen vergeben, die Sie selbst nicht haben
+    company_role_not_in_company: muss eine der Rollen dieses Unternehmens sein
+    company_role_permissions_invalid: 'sind keine Unternehmensberechtigungen: %{keys}'
+    company_tree_changed: Eine andere Änderung hat diese Unternehmen verschoben, während diese gespeichert wurde. Versuchen Sie es erneut.
     compare_at_amount: Vergleichspreis
     compare_at_price: zum Preis vergleichen
     complete: komplett
@@ -602,6 +613,7 @@ de:
     insufficient_stock_lines_present: In dieser Bestellung haben div. Artikelpositionen eine nichtvalide Stückzahl.
     internal_note: Interne Notiz
     inventory: Lager
+    invitation_email_mismatch: Diese Einladung wurde an eine andere E-Mail-Adresse gesendet.
     invitation_mailer:
       greeting: Hallo %{user_name},
       invitation_accepted:
@@ -611,6 +623,9 @@ de:
         body: "%{inviter_name} hat Sie eingeladen, %{resource_name} beizutreten"
         link_description: 'Um diese Einladung anzunehmen, klicken Sie bitte auf den untenstehenden Link:'
         subject: Einladung, %{resource_name} beizutreten
+    invitation_not_pending: Diese Einladung ist nicht mehr offen.
+    invitation_role_not_grantable: Die Person, die diese Einladung gesendet hat, kann deren Rolle nicht mehr vergeben.
+    invitation_tree_changed: Das Unternehmen wurde verschoben, während diese Einladung angenommen wurde. Versuchen Sie es erneut.
     iso: ISO Alpha-2
     item: Artikel
     items_cannot_be_shipped: Wir können die ausgewählten Artikel nicht an Ihre Lieferadresse schicken. Bitte wählen Sie eine andere Lieferadresse.
