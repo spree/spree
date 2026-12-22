@@ -5,6 +5,7 @@ export type { ActorKind } from '@spree/sdk-core';
 export type { AddressOwnerType } from '@spree/sdk-core';
 export type { AdminUserStatus } from '@spree/sdk-core';
 export type { AgentPaymentRequirementState } from '@spree/sdk-core';
+export type { AgenticShoppingStatus } from '@spree/sdk-core';
 export type { ApiKeyType } from '@spree/sdk-core';
 export type { CaptureMethod } from '@spree/sdk-core';
 export type { CartStatus } from '@spree/sdk-core';

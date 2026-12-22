@@ -128,7 +128,12 @@ export function useUpdatePaymentMethod(
   return useResourceMutation<PaymentMethod, Error, PaymentMethodUpdateParams>({
     showValidationErrors,
     mutationFn: (params) => adminClient.paymentMethods.update(id, params),
-    invalidate: [['payment-methods'], ['payment-methods', id], [STORE_QUERY_RESOURCE]],
+    invalidate: [
+      ['payment-methods'],
+      ['payment-methods', id],
+      [STORE_QUERY_RESOURCE],
+      ['agentic-shopping'],
+    ],
     successMessage: i18n.t('admin.payment_methods.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })

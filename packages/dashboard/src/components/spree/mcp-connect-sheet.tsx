@@ -3,7 +3,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  CopyToClipboardButton,
   Field,
   FieldLabel,
   Input,
@@ -24,6 +23,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOauthRegistrations, useSaveOauthApplication } from '../../hooks/use-oauth'
 import { ChoiceCardPicker } from './choice-card-picker'
+import { CopyableValue } from './copyable-value'
 
 type McpConnectSheetProps = {
   open: boolean
@@ -341,29 +341,6 @@ function ConnectInstructions({
         <InfoIcon />
         <AlertDescription>{t('admin.mcp_connect.bounded_note')}</AlertDescription>
       </Alert>
-    </div>
-  )
-}
-
-function CopyableValue({
-  label,
-  help,
-  value,
-  copyLabel,
-}: {
-  label: string
-  help?: string
-  value: string
-  copyLabel: string
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="font-medium text-base">{label}</p>
-      {help ? <p className="text-muted-foreground text-xs">{help}</p> : null}
-      <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2">
-        <code className="flex-1 truncate font-mono text-xs">{value}</code>
-        <CopyToClipboardButton value={value} aria-label={copyLabel} />
-      </div>
     </div>
   )
 }

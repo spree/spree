@@ -30,7 +30,8 @@ module Typelizer
     CLOSED_TYPE_NAMES = %w[CountryCode CurrencyCode LocaleCode WeightUnit DimensionUnit].freeze
 
     CLOSED_LIST_NAMES = %w[
-      AdminUserStatus AgentPaymentRequirementState ApiKeyType CaptureMethod CartStatus CatalogAssignableType CatalogPriceSource ClaimResolution
+      AdminUserStatus AgentPaymentRequirementState AgenticShoppingStatus ApiKeyType CaptureMethod CartStatus
+      CatalogAssignableType CatalogPriceSource ClaimResolution
       CollectionMembershipSource CollectionRuleMatchPolicy CollectionSortOrder CommissionKind CompanyInvitationStatus CompanyKind
       ConsentSource ConsumerDocument DataFeedErrorCode DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
       EmailFont EmailTemplateKind FileUploadVisibility FulfillmentType InvoiceIssuerType InvoiceKind InvoiceSource

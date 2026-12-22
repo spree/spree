@@ -106,7 +106,13 @@ store and to what your permissions let you read. An id inside a record's attribu
 
 ## Actions
 
-Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `tax_providers_tax_codes`, which only reads.
+Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `agentic_shopping_show` and `tax_providers_tax_codes`, which only read.
+
+### Agentic Shopping
+
+| Tool | Permission |
+| --- | --- |
+| `agentic_shopping_show` | `read_settings` |
 
 ### Catalogs
 
