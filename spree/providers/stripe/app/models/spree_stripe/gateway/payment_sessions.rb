@@ -32,6 +32,13 @@ module SpreeStripe
       # request's fault, answered as a validation error and never reported.
       class PaymentMethodRejected < Spree::Core::GatewayError; end
 
+      # Stripe refused a change because of the intent's state (canceled,
+      # already succeeded, processing). Only this refusal is worth asking
+      # Stripe about again; a timeout or outage is raised as it came.
+      class IntentStateRefused < Spree::Core::GatewayError; end
+
+      INTENT_STATE_ERROR_CODE = 'payment_intent_unexpected_state'.freeze
+
       def session_required?
         true
       end
@@ -134,7 +141,7 @@ module SpreeStripe
         rescue PaymentMethodRejected
           payment_session.errors.add(:base, :payment_method_rejected, message: I18n.t('spree.stripe.payment_session_errors.payment_method_rejected'))
           return payment_session
-        rescue Spree::Core::GatewayError
+        rescue IntentStateRefused
           # Stripe refuses every change to an intent canceled outside this
           # request — from the Stripe dashboard, or by a cancel whose session
           # update never landed. Nobody can pay it, so the session is closed
@@ -142,7 +149,9 @@ module SpreeStripe
           # refusal surfacing as an outage. Only Stripe reporting the intent
           # canceled closes it: an intent the keys cannot find may belong to
           # another account or mode the method was switched from, and still be
-          # payable there. Any other refusal is raised.
+          # payable there. Any other refusal is raised. A timeout or outage
+          # is not this refusal and is raised without asking Stripe again,
+          # so the cart's lock is not held for a second call.
           raise unless payment_intent_canceled_after_refusal?(payment_session.external_id)
 
           payment_session.cancel
@@ -380,6 +389,7 @@ module SpreeStripe
         yield
       rescue Stripe::InvalidRequestError => error
         raise PaymentMethodRejected, error.message if error.param.to_s == 'payment_method'
+        raise IntentStateRefused, error.message if error.code.to_s == INTENT_STATE_ERROR_CODE
 
         raise
       end

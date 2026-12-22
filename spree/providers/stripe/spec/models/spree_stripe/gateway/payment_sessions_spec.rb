@@ -446,6 +446,22 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
+    context 'when Stripe cannot be reached for the update' do
+      before do
+        allow(gateway).to receive(:update_payment_intent).and_call_original
+        allow(gateway).to receive(:fetch_or_create_customer).and_return(nil)
+        allow(Stripe::PaymentIntent).to receive(:update).and_raise(Stripe::APIConnectionError, 'timeout')
+      end
+
+      it 'raises without asking Stripe about the intent again' do
+        expect(gateway).not_to receive(:retrieve_payment_intent)
+
+        expect { gateway.update_payment_session(payment_session: payment_session, amount: 30.0) }.
+          to raise_error(Spree::Core::GatewayError, /timeout/)
+        expect(payment_session.reload.status).to eq('pending')
+      end
+    end
+
     it 'merges new external_data' do
       gateway.update_payment_session(
         payment_session: payment_session,
