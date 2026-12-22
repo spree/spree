@@ -86,6 +86,16 @@ module Spree
       @reveal_secret_in_response ? secret_key : nil
     end
 
+    # Replaces the key that signs deliveries; the old one stops working at
+    # once. The new one is readable through {#secret_key_for_response} on this
+    # instance only.
+    #
+    # @return [void]
+    def renew_secret_key!
+      update!(secret_key: SecureRandom.hex(32))
+      @reveal_secret_in_response = true
+    end
+
     # Number of consecutive failed deliveries before auto-disabling
     AUTO_DISABLE_THRESHOLD = 15
 

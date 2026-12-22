@@ -3,7 +3,7 @@ module Spree
     # What a merchant still has to do before shoppers' AI agents can browse
     # the store and pay in it, step by step.
     class AgenticShoppingGuide
-      STEPS = %w[storefront agent_address shopper_information payment try_it].freeze
+      STEPS = %w[storefront shopper_information payment try_it].freeze
       STATUSES = %w[done needs_action optional].freeze
       UPGRADE_GUIDE_URL = 'https://spreecommerce.org/docs/developer/upgrades/6.1-to-6.2' \
                           '#shoppers-assistants-reach-your-store-through-the-storefront'.freeze
@@ -33,7 +33,7 @@ module Spree
 
       # @return [Array<Step>]
       def steps
-        [storefront_step, agent_address_step, shopper_information_step, payment_step, try_it_step]
+        [storefront_step, shopper_information_step, payment_step, try_it_step]
       end
 
       # The methods the storefront offers, each with its setup for agents.
@@ -50,11 +50,7 @@ module Spree
       private
 
       def storefront_step
-        step('storefront', missing: agent_address ? [] : ['storefront_url_missing'])
-      end
-
-      def agent_address_step
-        step('agent_address', missing: [agent_address ? discovery.problem : 'storefront_url_missing'].compact)
+        step('storefront', missing: [agent_address ? discovery.problem : 'storefront_url_missing'].compact)
       end
 
       def shopper_information_step

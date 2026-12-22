@@ -54,7 +54,7 @@ module Spree
            product_membership_result bulk_stock_level_result bulk_product_result bulk_publication_result setup_status
            password_reset_acknowledgement integration_connection_result integration_log tag
            agent_payment_handler agent_payment_requirement agent_payment_test_result
-           agentic_shopping_guide agentic_shopping_step agentic_shopping_payment_method
+           agentic_shopping_guide agentic_shopping_step agentic_shopping_payment_method storefront
            email_template email_template_draft email_template_revision email_template_preview
            email_template_sample_record file_upload file_upload_target invoice invoice_request order_document].freeze
 

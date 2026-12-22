@@ -71,6 +71,52 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
   end
 
+  # Everything the Agentic Shopping and Storefront settings pages set up.
+  describe 'setting the storefront up for shoppers\' agents' do
+    let(:store) { Spree::Store.find(@default_store.id) }
+
+    before do
+      allow_any_instance_of(Spree::WebhookEndpoint).to receive(:url_must_not_resolve_to_private_ip)
+      allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
+      allow(Spree::GuardedFetch).to receive(:get).and_return(Spree::GuardedFetch::Result.new(status: 404, body: ''))
+    end
+
+    it 'connects the storefront and turns sync on, without showing the key' do
+      result = tool('storefront_update').call(storefront_url: 'https://shop.example.com')
+
+      expect(result[:record]).to include('storefront_url' => 'https://shop.example.com', 'status' => 'checking')
+      expect(result.to_json).not_to include(store.webhook_endpoints.sole.secret_key)
+      expect(tool('storefront_show').call.dig(:data, 'status')).to eq('checking')
+      expect(tool('agentic_shopping_show').call(refresh: true).dig(:data, 'agent_address')).to eq('https://shop.example.com/mcp')
+    end
+
+    it 'leaves a new sync key to the dashboard' do
+      expect(names).to include('storefront_check')
+      expect(names).not_to include('storefront_renew_key')
+    end
+
+    it 'offers a payment method to agents' do
+      payment_method = create(:bogus_payment_method, store: store)
+      allow_any_instance_of(payment_method.class).to receive(:agent_payment_requirements).and_return([])
+
+      result = tool('update_resource').call(resource: 'payment_methods', id: payment_method.prefixed_id,
+                                            attributes: { 'agent_payments_enabled' => true })
+
+      expect(result).not_to have_key(:error)
+      expect(payment_method.reload).to be_agent_payments_enabled
+    end
+
+    it 'answers with how a test payment went' do
+      payment_method = create(:bogus_payment_method, store: store)
+      allow_any_instance_of(payment_method.class).to receive(:test_agent_payment).
+        and_return(Spree::AgentPayments::TestPayment.new(status: 'failed', message: 'Card declined'))
+
+      result = tool('payment_methods_test_agent_payment').call(id: payment_method.prefixed_id)
+
+      expect(result[:record]).to eq('succeeded' => false, 'error_message' => 'Card declined')
+    end
+  end
+
   describe 'the input schema' do
     it 'is the path segments beside the request body' do
       properties = tool('orders_cancel').class.input_schema['properties']

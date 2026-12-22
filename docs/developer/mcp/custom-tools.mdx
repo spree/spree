@@ -8,7 +8,7 @@ The catalog is a registry in `spree_core`, so an extension or a host application
 
 ## Your admin endpoints are already tools
 
-Every documented Admin API action is an agent tool: cancel, approve, send, capture, anything that is not a plain create, update or destroy (those go through `create_resource`, `update_resource` and `delete_resource`). The exceptions are an action its spec opts out, a custom read its spec does not opt in, and the actions of a controller whose records carry credentials (API keys, webhooks, gift cards). Nothing registers a tool. Each is built from the endpoint's OpenAPI operation:
+Every documented Admin API action is an agent tool: cancel, approve, send, capture, anything that is not a plain create, update or destroy (those go through `create_resource`, `update_resource` and `delete_resource`). The update of something the store has only one of, such as its storefront, becomes a tool when its spec opts in with `agent_tool true`. The exceptions are an action its spec opts out, a custom read its spec does not opt in, and the actions of a controller whose records carry credentials (API keys, webhooks, gift cards). Nothing registers a tool. Each is built from the endpoint's OpenAPI operation:
 
 | Tool | Comes from |
 | --- | --- |

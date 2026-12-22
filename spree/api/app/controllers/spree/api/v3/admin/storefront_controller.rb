@@ -1,0 +1,134 @@
+module Spree
+  module Api
+    module V3
+      module Admin
+        # The store's storefront (Spree::Api::Storefront): the address
+        # customers shop at, and whether the storefront clears its cache when
+        # the catalog changes.
+        class StorefrontController < Admin::BaseController
+          include Spree::Api::V3::Admin::RoleGrantGuard
+          include WebhookSubscriptionGuard
+
+          scoped_resource :settings
+
+          before_action :require_sync_on!, only: [:check, :renew_key]
+
+          request_params 'StorefrontUpdateParams', action: :update do |body|
+            body.attribute :storefront_url, :string,
+                           required: true,
+                           example: 'https://shop.example.com',
+                           description: 'The address customers shop at. Only its scheme, host and port are kept; `https` is assumed without a scheme.'
+          end
+
+          # GET /api/v3/admin/storefront
+          def show
+            authorize! :show, current_store
+
+            render_storefront
+          end
+
+          # PATCH /api/v3/admin/storefront
+          #
+          # Saves the storefront URL, allows it to call the Store API, and
+          # turns storefront sync on for it.
+          def update
+            authorize! :update, current_store
+
+            origin = Spree::AllowedOrigin.normalize_origin(params[:storefront_url])
+            if origin.nil?
+              return render_error(code: ERROR_CODES[:parameter_invalid], message: 'storefront_url must be an http or https address',
+                                  status: :unprocessable_content)
+            end
+
+            # A page on an allowed origin receives the session of any admin who
+            # opens it, so adding one takes the authority of an admin
+            # (see AllowedOriginsController).
+            unless storefront.allowed?(origin) || caller_holds_admin_role?
+              return render_error(code: ERROR_CODES[:access_denied], message: 'Only a store admin can connect a storefront at a new address',
+                                  status: :forbidden)
+            end
+
+            storefront.connect!(origin)
+            sync_error = turn_on_sync
+            check_storefront if sync_error.nil?
+            render_storefront(sync_error: sync_error)
+          end
+
+          # POST /api/v3/admin/storefront/check
+          def check
+            storefront.check!
+            render_storefront
+          end
+
+          # POST /api/v3/admin/storefront/renew_key
+          def renew_key
+            missing = missing_event_permissions(storefront.endpoint.subscriptions)
+            return render_missing_event_permissions(missing) if missing.any?
+
+            storefront.renew_key!
+            check_storefront
+            render_storefront
+          end
+
+          private
+
+          def storefront
+            @storefront ||= Spree::Api::Storefront.new(current_store)
+          end
+
+          # The storefront URL stays saved when sync cannot be turned on: a
+          # storefront at a private address, or a caller who may not route
+          # events to it, still gets connected.
+          #
+          # @return [String, nil] why sync could not be turned on
+          def turn_on_sync
+            return 'Storefront sync requires the write_webhooks permission' unless manages_webhooks?
+
+            # Locked from check to save, so another caller's change to the
+            # endpoint cannot land in between.
+            locking_endpoint do
+              missing = storefront.up_to_date? ? [] : missing_event_permissions(storefront.subscriptions, repointing: storefront.endpoint)
+              next missing_event_permissions_message(missing) if missing.any?
+
+              storefront.turn_on_sync!
+              nil
+            end
+          rescue ActiveRecord::RecordInvalid => e
+            e.record.errors.full_messages.to_sentence
+          end
+
+          def locking_endpoint(&)
+            storefront.endpoint ? storefront.endpoint.with_lock(&) : yield
+          end
+
+          # The key is shown only in this answer, so a test that cannot be sent
+          # must not lose it.
+          def check_storefront
+            storefront.check!
+          rescue StandardError => e
+            Rails.error.report(e, context: { store_id: current_store.id }, source: 'spree.api')
+          end
+
+          def render_storefront(sync_error: nil)
+            render json: Spree.api.admin_storefront_serializer.new(storefront, params: { sync_error: sync_error }).to_h
+          end
+
+          def manages_webhooks?
+            holds_permission?('write_webhooks') && can?(:create, Spree::WebhookEndpoint) && can?(:update, Spree::WebhookEndpoint)
+          end
+
+          def require_sync_on!
+            raise CanCan::AccessDenied unless manages_webhooks?
+            return if storefront.sync_on?
+
+            render_error(
+              code: ERROR_CODES[:storefront_sync_off],
+              message: 'Storefront sync is off. Save the storefront URL to turn it on.',
+              status: :unprocessable_content
+            )
+          end
+        end
+      end
+    end
+  end
+end

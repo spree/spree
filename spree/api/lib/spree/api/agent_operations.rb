@@ -93,7 +93,9 @@ module Spree
           elsif CRUD_ACTIONS.include?(candidate[:route][:action])
             # A create that is really an action — receiving stock against a
             # transfer — names its tool explicitly, and is then offered as one.
-            declared_operation_id(candidate) ? :included : :crud
+            # An update of a singular resource, which has no id for the generic
+            # tools to address, opts in.
+            flag == true || declared_operation_id(candidate) ? :included : :crud
           else
             :included
           end

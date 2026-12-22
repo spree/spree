@@ -181,6 +181,10 @@ module Spree
       def payload_summary(data)
         return unless data.is_a?(Hash)
 
+        # An action may answer with its outcome rather than a record, such as
+        # whether a test payment went through. A list of records is not one.
+        return sanitized(data) unless data.key?('id') || data.key?('data')
+
         entry = operation.resource_key && ResourceMap.find(operation.resource_key)
         return sanitized(data).slice('id').presence if entry.nil?
 

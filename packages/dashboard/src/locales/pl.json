@@ -5306,9 +5306,9 @@
             "title": "Synchronizacja sklepu",
             "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje, kategorie, sprzedawców lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
             "status": {
-              "off": "Wyłączona",
+              "sync_off": "Wyłączona",
               "needs_update": "Wymaga aktualizacji",
-              "paused": "Wstrzymana",
+              "sync_paused": "Wstrzymana",
               "checking": "Sprawdzanie…",
               "unknown": "Jeszcze nie sprawdzona",
               "working": "Działa",
@@ -5318,9 +5318,9 @@
               "unreachable": "Nie działa"
             },
             "help": {
-              "off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "sync_off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
               "needs_update": "Zmienił się adres sklepu lub zmiany, na które reaguje. Zaktualizuj synchronizację, żeby pamięć podręczna nadal była czyszczona.",
-              "paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "sync_paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
               "unknown": "Sprawdź, czy sklep odpowiada.",
               "key_missing": "Twój sklep nie ma jeszcze klucza synchronizacji. Dodaj go do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET, wdróż sklep ponownie i sprawdź jeszcze raz.",
               "key_mismatch": "Twój sklep ma inny klucz synchronizacji. Ustaw SPREE_WEBHOOK_SECRET w jego zmiennych środowiskowych na aktualny klucz, wdróż sklep ponownie i sprawdź jeszcze raz.",
@@ -5375,16 +5375,13 @@
               "title": "Witryna sklepu",
               "description": "Asystenci AI docierają do sklepu przez Twoją witrynę i odsyłają tam klientów do kasy.",
               "connect": "Podłącz witrynę",
-              "change": "Zmień adres URL witryny"
-            },
-            "agent_address": {
-              "title": "Adres Twojego sklepu dla agentów",
-              "description": "Asystenci AI otwierają Twój sklep pod tym adresem. Jest publiczny i nie zawiera klucza.",
-              "label": "Adres dla agentów",
+              "change": "Zmień adres URL witryny",
+              "address": "Adres dla agentów",
+              "address_help": "Asystenci AI otwierają Twój sklep pod tym adresem. Jest publiczny i nie zawiera klucza.",
               "copy": "Kopiuj adres",
+              "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
               "check": "Sprawdź ponownie",
               "checked": "Ostatnio sprawdzono",
-              "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
               "api_keys": "Przejdź do kluczy API"
             },
             "shopper_information": {

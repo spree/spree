@@ -23,11 +23,10 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
     expect(guide.steps.map(&:key)).to eq(described_class::STEPS)
   end
 
-  describe 'the storefront and its address' do
+  describe 'the storefront' do
     it 'is done when agents can find the store' do
       expect(guide.agent_address).to eq('https://shop.example.com/mcp')
       expect(step('storefront').status).to eq('done')
-      expect(step('agent_address').status).to eq('done')
     end
 
     context 'with an allowed origin but no storefront URL' do
@@ -42,7 +41,7 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
         expect(guide.agent_address).to be_nil
         expect(guide.checked_at).to be_nil
         expect(step('storefront').status).to eq('needs_action')
-        expect(codes('agent_address')).to eq(['storefront_url_missing'])
+        expect(codes('storefront')).to eq(['storefront_url_missing'])
       end
     end
 
@@ -50,9 +49,9 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
       let(:discovery_problem) { 'agent_routes_missing' }
 
       it 'names what is missing and links the upgrade guide' do
-        requirement = step('agent_address').requirements.sole
+        requirement = step('storefront').requirements.sole
 
-        expect(step('agent_address').status).to eq('needs_action')
+        expect(step('storefront').status).to eq('needs_action')
         expect([requirement.code, requirement.status, requirement.url]).to eq(['agent_routes_missing', 'unmet', described_class::UPGRADE_GUIDE_URL])
         expect(requirement.message).to include('Update it to the latest version')
       end

@@ -60,7 +60,6 @@ test.describe('agentic shopping', () => {
       .click()
 
     await expect(status(page, 'storefront')).toHaveText('Needs action', { timeout: 15_000 })
-    await expect(status(page, 'agent_address')).toHaveText('Needs action')
     await expect(step(page, 'storefront').getByText(/save your storefront url/i)).toBeVisible()
 
     try {
@@ -75,7 +74,7 @@ test.describe('agentic shopping', () => {
       await page.keyboard.press('Escape')
 
       await expect(status(page, 'storefront')).toHaveText('Done', { timeout: 15_000 })
-      await expect(status(page, 'agent_address')).toHaveText('Done')
+      await expect(step(page, 'storefront').getByText(`${READY}/mcp`)).toBeVisible()
     } finally {
       const { data } = await adminRequest<{ data: { id: string }[] }>(
         page,
@@ -93,9 +92,9 @@ test.describe('agentic shopping', () => {
     page,
   }) => {
     await setStorefrontUrl(page, creds, READY)
-    await openGuide(page, creds, 'agent_address')
+    await openGuide(page, creds, 'storefront')
 
-    const address = step(page, 'agent_address')
+    const address = step(page, 'storefront')
     await expect(address.getByText(`${READY}/mcp`)).toBeVisible()
     await expect(
       address.getByText(/your storefront gives ai assistants this address/i),
@@ -109,7 +108,7 @@ test.describe('agentic shopping', () => {
     await address.getByRole('button', { name: /^check again$/i }).click()
     expect(new URL((await checked).url()).searchParams.get('refresh')).toBe('true')
 
-    await expect(status(page, 'agent_address')).toHaveText('Needs action')
+    await expect(status(page, 'storefront')).toHaveText('Needs action')
     await expect(address.getByRole('link', { name: /update it to the latest/i })).toHaveAttribute(
       'href',
       /6\.1-to-6\.2/,
@@ -120,10 +119,10 @@ test.describe('agentic shopping', () => {
     page,
   }) => {
     await setStorefrontUrl(page, creds, NO_SERVER_SIDE_KEY)
-    await openGuide(page, creds, 'agent_address')
+    await openGuide(page, creds, 'storefront')
 
-    await expect(step(page, 'agent_address').getByText(/api key is not server-side/i)).toBeVisible()
-    await step(page, 'agent_address')
+    await expect(step(page, 'storefront').getByText(/api key is not server-side/i)).toBeVisible()
+    await step(page, 'storefront')
       .getByRole('link', { name: /go to api keys/i })
       .click()
     await expect(page).toHaveURL(/\/settings\/api-keys/)

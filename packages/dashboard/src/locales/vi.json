@@ -5249,9 +5249,9 @@
             "title": "Đồng bộ cửa hàng",
             "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập, danh mục, người bán hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
             "status": {
-              "off": "Tắt",
+              "sync_off": "Tắt",
               "needs_update": "Cần cập nhật",
-              "paused": "Tạm dừng",
+              "sync_paused": "Tạm dừng",
               "checking": "Đang kiểm tra…",
               "unknown": "Chưa kiểm tra",
               "working": "Đang hoạt động",
@@ -5261,9 +5261,9 @@
               "unreachable": "Không hoạt động"
             },
             "help": {
-              "off": "Bật để thay đổi hiển thị ngay. Trước đó, thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "sync_off": "Bật để thay đổi hiển thị ngay. Trước đó, thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
               "needs_update": "Địa chỉ cửa hàng hoặc các thay đổi mà cửa hàng lắng nghe đã thay đổi. Hãy cập nhật đồng bộ để tiếp tục xóa bộ nhớ đệm.",
-              "paused": "Đồng bộ cửa hàng đang tạm dừng, nên thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "sync_paused": "Đồng bộ cửa hàng đang tạm dừng, nên thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
               "unknown": "Hãy kiểm tra xem cửa hàng có phản hồi không.",
               "key_missing": "Cửa hàng chưa có khóa đồng bộ. Hãy thêm khóa vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET, triển khai lại rồi kiểm tra lại.",
               "key_mismatch": "Cửa hàng đang dùng khóa đồng bộ khác. Hãy đặt SPREE_WEBHOOK_SECRET trong biến môi trường thành khóa hiện tại, triển khai lại rồi kiểm tra lại.",
@@ -5318,16 +5318,13 @@
               "title": "Cửa hàng trực tuyến",
               "description": "Trợ lý AI truy cập cửa hàng của bạn qua cửa hàng trực tuyến và đưa khách đến đó để thanh toán.",
               "connect": "Kết nối cửa hàng trực tuyến",
-              "change": "Đổi URL cửa hàng trực tuyến"
-            },
-            "agent_address": {
-              "title": "Địa chỉ cửa hàng dành cho đại lý",
-              "description": "Trợ lý AI mở cửa hàng của bạn tại địa chỉ này. Địa chỉ này công khai và không chứa khóa.",
-              "label": "Địa chỉ dành cho đại lý",
+              "change": "Đổi URL cửa hàng trực tuyến",
+              "address": "Địa chỉ dành cho đại lý",
+              "address_help": "Trợ lý AI mở cửa hàng của bạn tại địa chỉ này. Địa chỉ này công khai và không chứa khóa.",
               "copy": "Sao chép địa chỉ",
+              "ready": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ này cho trợ lý AI. Hãy thử trong một ứng dụng trò chuyện để chắc chắn nó hoạt động.",
               "check": "Kiểm tra lại",
               "checked": "Lần kiểm tra gần nhất",
-              "ready": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ này cho trợ lý AI. Hãy thử trong một ứng dụng trò chuyện để chắc chắn nó hoạt động.",
               "api_keys": "Đến Khóa API"
             },
             "shopper_information": {

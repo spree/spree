@@ -22,7 +22,12 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
         its MCP address, and keeps the answer for five minutes. Pass `refresh=true` to ask again.
 
         `payment_methods` lists the methods the storefront offers, with everything the provider
-        reports for AI agents. Turn agent payments on by updating the payment method.
+        reports for AI agents. Turn agent payments on by updating the payment method's
+        `agent_payments_enabled`, and check it with its test payment.
+
+        The other steps are finished with the same API: update the storefront's URL, create a policy with a
+        body, and add a delivery method shoppers can see. A storefront whose API key is not server-side
+        needs a new key, which a person creates in the dashboard.
       DESC
       admin_scope :read, :settings
       agent_tool true
@@ -48,8 +53,8 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['agent_address']).to eq('https://shop.example.com/mcp')
-          expect(data['steps'].pluck('key')).to eq(%w[storefront agent_address shopper_information payment try_it])
-          expect(data['steps'].second['requirements'].sole['code']).to eq('agent_routes_missing')
+          expect(data['steps'].pluck('key')).to eq(%w[storefront shopper_information payment try_it])
+          expect(data['steps'].first['requirements'].sole['code']).to eq('agent_routes_missing')
           expect(data['payment_methods'].sole).to include('name' => 'Card', 'type' => 'bogus', 'status' => 'needs_action')
         end
       end

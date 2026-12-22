@@ -59443,7 +59443,12 @@ paths:
         its MCP address, and keeps the answer for five minutes. Pass `refresh=true` to ask again.
 
         `payment_methods` lists the methods the storefront offers, with everything the provider
-        reports for AI agents. Turn agent payments on by updating the payment method.
+        reports for AI agents. Turn agent payments on by updating the payment method's
+        `agent_payments_enabled`, and check it with its test payment.
+
+        The other steps are finished with the same API: update the storefront's URL, create a policy with a
+        body, and add a delivery method shoppers can see. A storefront whose API key is not server-side
+        needs a new key, which a person creates in the dashboard.
 
 
         **Required scope:** `read_settings` (for API-key authentication).
@@ -59493,9 +59498,6 @@ paths:
                 checked_at: '2026-01-15T12:00:00.000Z'
                 steps:
                 - key: storefront
-                  status: done
-                  requirements: []
-                - key: agent_address
                   status: needs_action
                   requirements:
                   - code: agent_routes_missing
@@ -60802,6 +60804,333 @@ paths:
             schema:
               "$ref": "#/components/schemas/StoreUpdateParams"
         required: true
+  "/api/v3/admin/storefront":
+    get:
+      summary: Get the storefront
+      operationId: storefront_get
+      tags:
+      - Settings
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        The address customers shop at, and whether storefront sync works. Storefront sync clears the
+        storefront's cache whenever the catalog or the store's details change, so shoppers see
+        changes right away. `status` is one of:
+
+        - `not_connected`: the store has no storefront URL.
+        - `sync_off`, `needs_update`, `sync_paused`: the storefront is not sent every change. Update
+          the storefront with the same URL to turn sync on, bring it up to date or resume it.
+        - `checking`: a test event was just sent. Read the status again in a few seconds.
+        - `unknown`: the storefront has not answered yet. Check it.
+        - `working`: the storefront clears its cache.
+        - `key_missing`: the storefront has no key in `SPREE_WEBHOOK_SECRET`.
+        - `key_mismatch`: the storefront has a different key.
+        - `unsupported`: the storefront does not support sync. The Spree Next.js storefront does.
+        - `unreachable`: the storefront did not answer, or answered with an error.
+
+        For a key problem, the merchant gets a new key in the dashboard under Settings → Storefront &
+        checkout, sets it as `SPREE_WEBHOOK_SECRET` in the storefront and redeploys it.
+
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-spree-agent: true
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { status } = await client.storefront.get()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /storefront
+      x-spree-sdk-call: client.storefront.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the storefront
+          content:
+            application/json:
+              example:
+                storefront_url: https://shop.example.com
+                status: sync_off
+                secret_key:
+                checked_at:
+                sync_error:
+              schema:
+                "$ref": "#/components/schemas/Storefront"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update the storefront
+      operationId: storefront_update
+      tags:
+      - Settings
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Saves the address customers shop at, allows it to call the Store API, and turns storefront
+        sync on there with a test event. Send the same URL again to bring sync up to date or resume
+        it. The storefront answers the test within seconds, so read the status afterwards.
+
+        The first time, the answer carries `secret_key`, which the storefront needs as
+        `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
+        connected the storefront through one gets a key in the dashboard under Settings → Storefront
+        & checkout.
+
+        An address the store does not allow yet takes a store admin, or a key with `write_all`.
+        Turning sync on also takes `write_webhooks` and the read permission for everything the
+        events carry. Without them the URL is still saved, and `sync_error` says what is missing.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-spree-agent: true
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // The first time, the answer carries the key to set as SPREE_WEBHOOK_SECRET
+          // in the storefront's environment variables.
+          const { secret_key } = await client.storefront.update({
+            storefront_url: 'https://shop.example.com',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /storefront -d '{"storefront_url":"https://shop.example.com"}'
+      x-spree-sdk-call: client.storefront.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: storefront updated
+          content:
+            application/json:
+              example:
+                storefront_url: https://new-shop.example.com
+                status: checking
+                secret_key: 371521a4eefcdf91c76834346de3748c18a703cf7914755325293846e144928c
+                checked_at:
+                sync_error:
+              schema:
+                "$ref": "#/components/schemas/Storefront"
+        '403':
+          description: a new address without admin authority
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Only a store admin can connect a storefront at a new address
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: not a web address
+          content:
+            application/json:
+              example:
+                error:
+                  code: parameter_invalid
+                  message: storefront_url must be an http or https address
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StorefrontUpdateParams"
+        required: true
+  "/api/v3/admin/storefront/check":
+    post:
+      summary: Check storefront sync
+      operationId: storefront_check
+      tags:
+      - Settings
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Sends the storefront a test event. It answers within seconds, so read the status afterwards. Also takes `write_webhooks`.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const storefront = await client.storefront.check()
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /storefront/check
+      x-spree-sdk-call: client.storefront.check
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: test event sent
+          content:
+            application/json:
+              example:
+                storefront_url: https://shop.example.com
+                status: checking
+                secret_key:
+                checked_at:
+                sync_error:
+              schema:
+                "$ref": "#/components/schemas/Storefront"
+        '403':
+          description: without the webhooks permission
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You are not authorized to access this page.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: storefront sync is off
+          content:
+            application/json:
+              example:
+                error:
+                  code: storefront_sync_off
+                  message: Storefront sync is off. Save the storefront URL to turn
+                    it on.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/storefront/renew_key":
+    post:
+      summary: Get a new storefront sync key
+      operationId: storefront_renew_key
+      tags:
+      - Settings
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Replaces the key the storefront checks events with, for when it was lost before it was set.
+        The current key stops working at once: set the new one as `SPREE_WEBHOOK_SECRET` in the
+        storefront and redeploy it. Takes `write_webhooks` too, and the read permission for
+        everything the events carry.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-spree-agent: false
+      x-spree-agent-reason: The new key is a secret an assistant is never shown, so
+        renewing it there would only stop sync.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { secret_key } = await client.storefront.renewKey()
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /storefront/renew_key
+      x-spree-sdk-call: client.storefront.renewKey
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: key renewed
+          content:
+            application/json:
+              example:
+                storefront_url: https://shop.example.com
+                status: checking
+                secret_key: c793178c802f2107dd0e4c7f8a30fc8e2e880981ba1f49d533ab589a4b1fd0b9
+                checked_at:
+                sync_error:
+              schema:
+                "$ref": "#/components/schemas/Storefront"
+        '403':
+          description: a caller who cannot read what the events carry
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Receiving these events requires the read_products, read_collections,
+                    read_categories, and read_sellers permission
+                  details:
+                    required_permissions:
+                    - read_products
+                    - read_collections
+                    - read_categories
+                    - read_sellers
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/tags":
     get:
       summary: List tags
@@ -73838,7 +74167,6 @@ components:
           type: string
           enum:
           - storefront
-          - agent_address
           - shopper_information
           - payment
           - try_it
@@ -94080,6 +94408,50 @@ components:
       - available_locales
       - mailer_logo_url
       x-typelizer: true
+    Storefront:
+      type: object
+      properties:
+        storefront_url:
+          type: string
+          nullable: true
+          description: The address customers shop at
+        status:
+          type: string
+          description: Whether the storefront is connected and clears its cache when
+            the catalog changes
+          enum:
+          - not_connected
+          - sync_off
+          - needs_update
+          - sync_paused
+          - checking
+          - unknown
+          - working
+          - key_missing
+          - key_mismatch
+          - unsupported
+          - unreachable
+        secret_key:
+          type: string
+          nullable: true
+          description: The storefront's `SPREE_WEBHOOK_SECRET`. Only in the answer
+            that creates or renews it.
+        checked_at:
+          type: string
+          nullable: true
+          description: When the storefront last answered, or failed to
+        sync_error:
+          type: string
+          nullable: true
+          description: Why storefront sync could not be turned on. Only in the answer
+            to an update.
+      required:
+      - storefront_url
+      - status
+      - secret_key
+      - checked_at
+      - sync_error
+      x-typelizer: true
     Supplier:
       type: object
       properties:
@@ -106792,6 +107164,16 @@ components:
           description: A `signed_id` from `files.upload()` for the logo in transactional
             emails, or null to remove it.
           nullable: true
+    StorefrontUpdateParams:
+      type: object
+      properties:
+        storefront_url:
+          type: string
+          description: The address customers shop at. Only its scheme, host and port
+            are kept; `https` is assumed without a scheme.
+          example: https://shop.example.com
+      required:
+      - storefront_url
     SupplierCreateParams:
       type: object
       properties:

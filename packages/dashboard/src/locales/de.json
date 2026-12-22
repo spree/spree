@@ -5249,9 +5249,9 @@
             "title": "Storefront-Synchronisierung",
             "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen, Kategorien, Verkäufer oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
             "status": {
-              "off": "Aus",
+              "sync_off": "Aus",
               "needs_update": "Aktualisierung nötig",
-              "paused": "Pausiert",
+              "sync_paused": "Pausiert",
               "checking": "Wird geprüft…",
               "unknown": "Noch nicht geprüft",
               "working": "Funktioniert",
@@ -5261,9 +5261,9 @@
               "unreachable": "Funktioniert nicht"
             },
             "help": {
-              "off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
+              "sync_off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
               "needs_update": "Die Adresse Ihrer Storefront oder die Änderungen, auf die sie hört, haben sich geändert. Aktualisieren Sie die Synchronisierung, damit der Cache weiter geleert wird.",
-              "paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
+              "sync_paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
               "unknown": "Prüfen Sie, ob Ihre Storefront antwortet.",
               "key_missing": "Ihre Storefront hat ihren Synchronisierungsschlüssel noch nicht. Fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu, deployen Sie neu und prüfen Sie erneut.",
               "key_mismatch": "Ihre Storefront hat einen anderen Synchronisierungsschlüssel. Setzen Sie SPREE_WEBHOOK_SECRET in ihren Umgebungsvariablen auf den aktuellen Schlüssel, deployen Sie neu und prüfen Sie erneut.",
@@ -5318,16 +5318,13 @@
               "title": "Storefront",
               "description": "KI-Assistenten erreichen Ihren Store über Ihre Storefront und schicken Kunden zum Bezahlen dorthin.",
               "connect": "Storefront verbinden",
-              "change": "Storefront-URL ändern"
-            },
-            "agent_address": {
-              "title": "Adresse Ihres Stores für Agenten",
-              "description": "KI-Assistenten öffnen Ihren Store unter dieser Adresse. Sie ist öffentlich und enthält keinen Schlüssel.",
-              "label": "Adresse für Agenten",
+              "change": "Storefront-URL ändern",
+              "address": "Adresse für Agenten",
+              "address_help": "KI-Assistenten öffnen Ihren Store unter dieser Adresse. Sie ist öffentlich und enthält keinen Schlüssel.",
               "copy": "Adresse kopieren",
+              "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
               "check": "Erneut prüfen",
               "checked": "Zuletzt geprüft",
-              "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
               "api_keys": "Zu API-Schlüssel"
             },
             "shopper_information": {

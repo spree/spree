@@ -5249,9 +5249,9 @@
             "title": "Winkelsynchronisatie",
             "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties, categorieën, verkopers of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
             "status": {
-              "off": "Uit",
+              "sync_off": "Uit",
               "needs_update": "Moet bijgewerkt worden",
-              "paused": "Gepauzeerd",
+              "sync_paused": "Gepauzeerd",
               "checking": "Controleren…",
               "unknown": "Nog niet gecontroleerd",
               "working": "Werkt",
@@ -5261,9 +5261,9 @@
               "unreachable": "Werkt niet"
             },
             "help": {
-              "off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
+              "sync_off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
               "needs_update": "Het adres van je webwinkel of de wijzigingen waarop hij let zijn veranderd. Werk de synchronisatie bij zodat de cache geleegd blijft worden.",
-              "paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
+              "sync_paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
               "unknown": "Controleer of je webwinkel antwoordt.",
               "key_missing": "Je webwinkel heeft zijn synchronisatiesleutel nog niet. Voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET, deploy opnieuw en controleer dan opnieuw.",
               "key_mismatch": "Je webwinkel heeft een andere synchronisatiesleutel. Zet SPREE_WEBHOOK_SECRET in zijn omgevingsvariabelen op de huidige sleutel, deploy opnieuw en controleer dan opnieuw.",
@@ -5318,16 +5318,13 @@
               "title": "Storefront",
               "description": "AI-assistenten bereiken je winkel via je storefront en sturen klanten daarheen om af te rekenen.",
               "connect": "Storefront verbinden",
-              "change": "Storefront-URL wijzigen"
-            },
-            "agent_address": {
-              "title": "Het adres van je winkel voor agents",
-              "description": "AI-assistenten openen je winkel op dit adres. Het is openbaar en bevat geen sleutel.",
-              "label": "Adres voor agents",
+              "change": "Storefront-URL wijzigen",
+              "address": "Adres voor agents",
+              "address_help": "AI-assistenten openen je winkel op dit adres. Het is openbaar en bevat geen sleutel.",
               "copy": "Adres kopiëren",
+              "ready": "Je storefront geeft AI-assistenten dit adres. Probeer het in een chat-app om zeker te weten dat het werkt.",
               "check": "Opnieuw controleren",
               "checked": "Laatst gecontroleerd",
-              "ready": "Je storefront geeft AI-assistenten dit adres. Probeer het in een chat-app om zeker te weten dat het werkt.",
               "api_keys": "Naar API-sleutels"
             },
             "shopper_information": {

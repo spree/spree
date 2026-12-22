@@ -106,7 +106,7 @@ store and to what your permissions let you read. An id inside a record's attribu
 
 ## Actions
 
-Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `agentic_shopping_show` and `tax_providers_tax_codes`, which only read.
+Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `agentic_shopping_show`, `storefront_show` and `tax_providers_tax_codes`, which only read.
 
 ### Agentic Shopping
 
@@ -299,6 +299,16 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `stock_transfers_mark_ready` | `write_stock` |
 | `stock_transfers_receive` | `write_stock` |
 
+### Storefront
+
+| Tool | Permission |
+| --- | --- |
+| `storefront_check` | `write_settings` |
+| `storefront_show` | `read_settings` |
+| `storefront_update` | `write_settings` |
+
+An assistant can take a store from no storefront to one that shoppers' assistants can use: `agentic_shopping_show` lists what is left to do, `storefront_update` saves the storefront URL and turns [storefront sync](/user/settings/storefront#storefront-sync) on, and `payment_methods_test_agent_payment` checks a payment method before `update_resource` offers it to agents. Two parts stay with a person, because they are keys: the storefront's API key and its sync key, both in the dashboard.
+
 ### Tax Providers
 
 | Tool | Permission |
@@ -333,7 +343,7 @@ A product's media, an order's purchase order and an import's own file are things
 
 Some things are out of reach whatever you approve.
 
-- **Keys and codes.** API keys, integrations, webhooks and gift card codes are never shown. A gift card code is the money itself, and an integration's settings hold the passwords for another service.
+- **Keys and codes.** API keys, integrations, webhooks, the storefront sync key and gift card codes are never shown. A gift card code is the money itself, and an integration's settings hold the passwords for another service.
 - **Making another way in.** An assistant cannot create API keys, roles, staff accounts or register another assistant — so it can never widen its own reach.
 - **Erasing a customer.** GDPR erasure is irreversible and is not something to put behind a single confirmation prompt. Do it in the dashboard.
 - **Uploading an invoice.** An uploaded invoice is a legal record that is never edited and is emailed to the buyer at once, so a mistaken one stays on the order until a credit note corrects it. An assistant generates invoices with `invoices_generate` instead, and searches, reads and exports them.

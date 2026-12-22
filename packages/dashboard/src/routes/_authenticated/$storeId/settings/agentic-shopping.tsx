@@ -121,9 +121,7 @@ function StepBody({
 }) {
   switch (step.key) {
     case 'storefront':
-      return <StorefrontStep step={step} store={store} />
-    case 'agent_address':
-      return <AgentAddressStep step={step} guide={guide} />
+      return <StorefrontStep step={step} guide={guide} store={store} />
     case 'shopper_information':
       return <ShopperInformationStep step={step} />
     case 'payment':
@@ -133,53 +131,38 @@ function StepBody({
   }
 }
 
-function StorefrontStep({ step, store }: { step: AgenticShoppingStep; store: Store }) {
-  const { t } = useTranslation()
-  const { permissions } = usePermissions()
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const done = step.status === 'done'
-  // Saving the URL also allows its origin, which only an admin may do.
-  const canConnect = permissions.can('manage', Subject.All)
-
-  return (
-    <>
-      {done && <p className="text-base">{store.storefront_url}</p>}
-      <RequirementList requirements={step.requirements} />
-      {canConnect && (
-        <Button size="sm" variant={done ? 'outline' : 'default'} onClick={() => setSheetOpen(true)}>
-          {t(`${KEY}.steps.storefront.${done ? 'change' : 'connect'}`)}
-        </Button>
-      )}
-      <StorefrontConnectSheet store={store} open={sheetOpen} onOpenChange={setSheetOpen} />
-    </>
-  )
-}
-
-function AgentAddressStep({
+/** Connects the storefront, then shows where agents reach the store through it. */
+function StorefrontStep({
   step,
   guide,
+  store,
 }: {
   step: AgenticShoppingStep
   guide: AgenticShoppingGuide
+  store: Store
 }) {
   const { t } = useTranslation()
   const { storeId } = useStore()
   const { permissions } = usePermissions()
   const check = useCheckAgentAddress()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const address = guide.agent_address
+  // Saving the URL also allows its origin, which only an admin may do.
+  const canConnect = permissions.can('manage', Subject.All)
   const needsKey =
     permissions.can('create', Subject.ApiKey) &&
     step.requirements.some(({ code }) => code === 'storefront_key_not_server_side')
 
   return (
     <>
-      {guide.agent_address && (
+      {address && (
         <div className="w-full max-w-xl">
-          <AgentAddress address={guide.agent_address} />
+          <AgentAddress address={address} help={t(`${KEY}.steps.storefront.address_help`)} />
         </div>
       )}
       <div role="status">
         {step.status === 'done' ? (
-          <p className="text-base">{t(`${KEY}.steps.agent_address.ready`)}</p>
+          <p className="text-base">{t(`${KEY}.steps.storefront.ready`)}</p>
         ) : (
           <RequirementList requirements={step.requirements} />
         )}
@@ -187,26 +170,38 @@ function AgentAddressStep({
       {needsKey && (
         <Button asChild size="sm">
           <Link to="/$storeId/settings/api-keys" params={{ storeId }}>
-            {t(`${KEY}.steps.agent_address.api_keys`)}
+            {t(`${KEY}.steps.storefront.api_keys`)}
           </Link>
         </Button>
       )}
-      {guide.agent_address && (
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {canConnect && (
           <Button
             size="sm"
-            variant="outline"
-            disabled={check.isPending}
-            onClick={() => check.mutate()}
+            variant={address ? 'outline' : 'default'}
+            onClick={() => setSheetOpen(true)}
           >
-            {check.isPending && <Loader2Icon className="size-4 animate-spin" />}
-            {t(`${KEY}.steps.agent_address.check`)}
+            {t(`${KEY}.steps.storefront.${address ? 'change' : 'connect'}`)}
           </Button>
-          <span className="text-muted-foreground text-sm">
-            {t(`${KEY}.steps.agent_address.checked`)} <RelativeTime iso={guide.checked_at} />
-          </span>
-        </div>
-      )}
+        )}
+        {address && (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={check.isPending}
+              onClick={() => check.mutate()}
+            >
+              {check.isPending && <Loader2Icon className="size-4 animate-spin" />}
+              {t(`${KEY}.steps.storefront.check`)}
+            </Button>
+            <span className="text-muted-foreground text-sm">
+              {t(`${KEY}.steps.storefront.checked`)} <RelativeTime iso={guide.checked_at} />
+            </span>
+          </>
+        )}
+      </div>
+      <StorefrontConnectSheet store={store} open={sheetOpen} onOpenChange={setSheetOpen} />
     </>
   )
 }
@@ -267,13 +262,14 @@ function TryItStep({ address, storeName }: { address: string | null; storeName: 
   )
 }
 
-function AgentAddress({ address }: { address: string }) {
+function AgentAddress({ address, help }: { address: string; help?: string }) {
   const { t } = useTranslation()
   return (
     <CopyableValue
-      label={t(`${KEY}.steps.agent_address.label`)}
+      label={t(`${KEY}.steps.storefront.address`)}
+      help={help}
       value={address}
-      copyLabel={t(`${KEY}.steps.agent_address.copy`)}
+      copyLabel={t(`${KEY}.steps.storefront.copy`)}
     />
   )
 }

@@ -53,7 +53,7 @@ module Spree
       raw = raw.to_s.strip
       return if raw.blank?
 
-      candidate = raw.match?(%r{\Ahttps?://}i) ? raw : "https://#{raw}"
+      candidate = raw.include?('://') ? raw : "https://#{raw}"
       parsed = parse_origin(candidate)
       return if parsed.nil?
 

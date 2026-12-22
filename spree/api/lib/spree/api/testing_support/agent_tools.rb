@@ -11,7 +11,7 @@ module Spree
       #   end
       #
       #   get 'List quote statuses' do
-      #     agent_tool true   # a read becomes a tool only when it opts in
+      #     agent_tool true   # a read, or an update of a singular resource, becomes a tool only when it opts in
       #   end
       #
       # Core and extensions extend their request specs with this module:

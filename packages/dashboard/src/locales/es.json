@@ -1016,9 +1016,9 @@
             "title": "Sincronización de la tienda",
             "description": "Tu tienda guarda las páginas en caché para que carguen rápido. La sincronización vacía esa caché cada vez que cambias productos, colecciones, categorías, vendedores o datos de la tienda, para que los clientes vean tus cambios al instante.",
             "status": {
-              "off": "Desactivada",
+              "sync_off": "Desactivada",
               "needs_update": "Necesita actualizarse",
-              "paused": "En pausa",
+              "sync_paused": "En pausa",
               "checking": "Comprobando…",
               "unknown": "Sin comprobar",
               "working": "Funciona",
@@ -1028,9 +1028,9 @@
               "unreachable": "No funciona"
             },
             "help": {
-              "off": "Actívala para que tus cambios se vean al instante. Mientras tanto, se verán cuando caduque la caché.",
+              "sync_off": "Actívala para que tus cambios se vean al instante. Mientras tanto, se verán cuando caduque la caché.",
               "needs_update": "Ha cambiado la dirección de tu tienda o los cambios que escucha. Actualiza la sincronización para seguir vaciando la caché.",
-              "paused": "La sincronización está en pausa, así que tus cambios solo se verán cuando caduque la caché.",
+              "sync_paused": "La sincronización está en pausa, así que tus cambios solo se verán cuando caduque la caché.",
               "unknown": "Comprueba que tu tienda responde.",
               "key_missing": "Tu tienda aún no tiene su clave de sincronización. Añádela a las variables de entorno de tu tienda como SPREE_WEBHOOK_SECRET, vuelve a desplegarla y comprueba de nuevo.",
               "key_mismatch": "Tu tienda tiene otra clave de sincronización. Pon la clave actual en SPREE_WEBHOOK_SECRET en sus variables de entorno, vuelve a desplegarla y comprueba de nuevo.",
@@ -1085,16 +1085,13 @@
               "title": "Storefront",
               "description": "Los asistentes de IA llegan a tu tienda a través de tu storefront y envían allí a los clientes para pagar.",
               "connect": "Conectar storefront",
-              "change": "Cambiar la URL del storefront"
-            },
-            "agent_address": {
-              "title": "La dirección de tu tienda para agentes",
-              "description": "Los asistentes de IA abren tu tienda en esta dirección. Es pública y no contiene ninguna clave.",
-              "label": "Dirección para agentes",
+              "change": "Cambiar la URL del storefront",
+              "address": "Dirección para agentes",
+              "address_help": "Los asistentes de IA abren tu tienda en esta dirección. Es pública y no contiene ninguna clave.",
               "copy": "Copiar dirección",
+              "ready": "Tu storefront da esta dirección a los asistentes de IA. Pruébala en una app de chat para comprobar que funciona.",
               "check": "Comprobar de nuevo",
               "checked": "Última comprobación",
-              "ready": "Tu storefront da esta dirección a los asistentes de IA. Pruébala en una app de chat para comprobar que funciona.",
               "api_keys": "Ir a Claves de API"
             },
             "shopper_information": {

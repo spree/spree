@@ -5249,9 +5249,9 @@
             "title": "Storefront sync",
             "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections, categories, sellers or store details, so shoppers see your changes right away.",
             "status": {
-              "off": "Off",
+              "sync_off": "Off",
               "needs_update": "Needs an update",
-              "paused": "Paused",
+              "sync_paused": "Paused",
               "checking": "Checking…",
               "unknown": "Not checked yet",
               "working": "Working",
@@ -5261,9 +5261,9 @@
               "unreachable": "Not working"
             },
             "help": {
-              "off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
+              "sync_off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
               "needs_update": "Your storefront address or the changes it listens for have changed. Update storefront sync to keep clearing the cache.",
-              "paused": "Storefront sync is paused, so your changes show only when the cache expires.",
+              "sync_paused": "Storefront sync is paused, so your changes show only when the cache expires.",
               "unknown": "Check that your storefront answers.",
               "key_missing": "Your storefront doesn't have its sync key yet. Add the key to your storefront's environment variables as SPREE_WEBHOOK_SECRET, redeploy, then check again.",
               "key_mismatch": "Your storefront has a different sync key. Set SPREE_WEBHOOK_SECRET in its environment variables to the current key, redeploy, then check again.",
@@ -5318,16 +5318,13 @@
               "title": "Storefront",
               "description": "AI assistants reach your store through your storefront, and send shoppers there to check out.",
               "connect": "Connect storefront",
-              "change": "Change storefront URL"
-            },
-            "agent_address": {
-              "title": "Your store's address for agents",
-              "description": "AI assistants open your store at this address. It is public and holds no key.",
-              "label": "Address for agents",
+              "change": "Change storefront URL",
+              "address": "Address for agents",
+              "address_help": "AI assistants open your store at this address. It is public and holds no key.",
               "copy": "Copy address",
+              "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
               "check": "Check again",
               "checked": "Last checked",
-              "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
               "api_keys": "Go to API keys"
             },
             "shopper_information": {

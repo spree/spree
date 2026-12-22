@@ -5252,9 +5252,9 @@
             "title": "Synchronisation de la boutique",
             "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections, des catégories, des vendeurs ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
             "status": {
-              "off": "Désactivée",
+              "sync_off": "Désactivée",
               "needs_update": "Mise à jour requise",
-              "paused": "En pause",
+              "sync_paused": "En pause",
               "checking": "Vérification…",
               "unknown": "Pas encore vérifiée",
               "working": "Fonctionne",
@@ -5264,9 +5264,9 @@
               "unreachable": "Ne fonctionne pas"
             },
             "help": {
-              "off": "Activez-la pour que vos changements apparaissent tout de suite. D'ici là, ils apparaissent à l'expiration du cache.",
+              "sync_off": "Activez-la pour que vos changements apparaissent tout de suite. D'ici là, ils apparaissent à l'expiration du cache.",
               "needs_update": "L'adresse de votre boutique ou les changements qu'elle écoute ont changé. Mettez à jour la synchronisation pour continuer à vider le cache.",
-              "paused": "La synchronisation est en pause : vos changements n'apparaissent qu'à l'expiration du cache.",
+              "sync_paused": "La synchronisation est en pause : vos changements n'apparaissent qu'à l'expiration du cache.",
               "unknown": "Vérifiez que votre boutique répond.",
               "key_missing": "Votre boutique n'a pas encore sa clé de synchronisation. Ajoutez-la à ses variables d'environnement sous le nom SPREE_WEBHOOK_SECRET, redéployez, puis vérifiez à nouveau.",
               "key_mismatch": "Votre boutique a une autre clé de synchronisation. Mettez la clé actuelle dans SPREE_WEBHOOK_SECRET dans ses variables d'environnement, redéployez, puis vérifiez à nouveau.",
@@ -5321,16 +5321,13 @@
               "title": "Vitrine",
               "description": "Les assistants IA accèdent à votre boutique par votre vitrine et y envoient les clients pour payer.",
               "connect": "Connecter la vitrine",
-              "change": "Modifier l'URL de la vitrine"
-            },
-            "agent_address": {
-              "title": "L'adresse de votre boutique pour les agents",
-              "description": "Les assistants IA ouvrent votre boutique à cette adresse. Elle est publique et ne contient aucune clé.",
-              "label": "Adresse pour les agents",
+              "change": "Modifier l'URL de la vitrine",
+              "address": "Adresse pour les agents",
+              "address_help": "Les assistants IA ouvrent votre boutique à cette adresse. Elle est publique et ne contient aucune clé.",
               "copy": "Copier l'adresse",
+              "ready": "Votre vitrine donne cette adresse aux assistants IA. Essayez-la dans une application de chat pour vérifier qu'elle fonctionne.",
               "check": "Vérifier à nouveau",
               "checked": "Dernière vérification",
-              "ready": "Votre vitrine donne cette adresse aux assistants IA. Essayez-la dans une application de chat pour vérifier qu'elle fonctionne.",
               "api_keys": "Aller aux clés API"
             },
             "shopper_information": {
