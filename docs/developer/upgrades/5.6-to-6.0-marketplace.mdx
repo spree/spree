@@ -1,0 +1,280 @@
+---
+title: Upgrading marketplace to Spree 6
+sidebarTitle: Upgrading marketplace to Spree 6
+description: "Move a Spree 5.6 marketplace built on spree_multi_vendor to Spree 6: vendors become sellers, purchases become order groups, and Stripe Connect payouts and Shopify shops carry over."
+---
+
+In Spree 5, a marketplace ran on `spree_multi_vendor`. In Spree 6 the marketplace is part of the core: vendors become [sellers](/developer/core-concepts/sellers), and a purchase from several sellers becomes an [order group](/developer/core-concepts/sellers#one-checkout-several-sellers) rather than a parent order with one order per vendor. This guide moves a Spree 5.6 marketplace's data across, alongside the [5.6 to 6.0 upgrade](/developer/upgrades/5.6-to-6.0).
+
+<Info>
+  The upgrade tasks ship in `spree_enterprise_marketplace`, the Enterprise Edition gem that takes the place of `spree_multi_vendor`. Replace one with the other in your `Gemfile` before you upgrade.
+
+  The gem needs **Spree 6.2 or later**. Upgrade from 5.6 straight to 6.2: `spree:upgrade` runs the data steps of every version in between. Read the [6.0 to 6.1](/developer/upgrades/6.0-to-6.1) and [6.1 to 6.2](/developer/upgrades/6.1-to-6.2) guides as well as the 5.6 to 6.0 one.
+</Info>
+
+Five [maintenance tasks](/developer/how-to/maintenance-tasks) do the work. Two are optional:
+
+| Spree 5 | Spree 6 | Task |
+|---|---|---|
+| Vendors | Sellers | `move_spree5_vendors` |
+| Parent orders and their vendor orders | Order groups | `move_spree5_orders` |
+| Stripe Connect payouts *(optional)* | Seller payouts | `move_spree5_payouts` |
+| Vendors' Shopify shops *(optional)* | Shopify connections | `move_spree5_shopify_stores` |
+| Images deleted in Spree 5 | Removed | `remove_spree5_deleted_images` |
+
+## Before upgrading
+
+Upgrade a copy of the database first, and run every task on it, each after its dry run. Run the payouts and Shopify tasks only as dry runs there: their real runs change the live Stripe accounts and Shopify shops, which the copy still reaches. A task's dry run finds nothing to move until the tasks before it have run for real.
+
+The orders task lists two kinds of purchase that only Spree 5 can fix, so fix them there before upgrading for real:
+
+- **Payments still authorized.** The dry run ends with the list. Capture or void each in Spree 5: in Spree 6 a grouped order's payment can only be refunded.
+- **Purchases never split** (`skipped_not_split`). Run Spree 5's `Spree::Orders::SplitByVendorJob` again for each.
+
+When you stop Spree 5 for the upgrade, let its background jobs finish first, so the last orders placed are split too. If vendors connected Shopify shops, also check that each shop's Shopify markets cover your currencies (see [Prices](#prices)).
+
+## How to upgrade
+
+### 1. Rehearse on a copy
+
+Upgrade a copy of the database as above, and fix in Spree 5 what the orders task lists.
+
+### 2. Upgrade Spree
+
+Upgrade with the [5.6 to 6.0 guide](/developer/upgrades/5.6-to-6.0), changing it in the five places below. They apply on your machine, against a copy of your data, and again on production.
+
+**1. Swap the gem.** In the `Gemfile`, replace `spree_multi_vendor` with `spree_enterprise_marketplace`, from the Keygen source that comes with your license. It brings `spree_enterprise_core` with it. Then update the gems and install both sets of migrations, without running the data steps yet:
+
+```bash
+bundle update
+bin/rails g spree_enterprise_marketplace:install
+bundle exec rake spree:install:migrations
+```
+
+**2. Keep the encryption keys Spree 5 used.** Spree 5's marketplace encrypted vendor names and emails, Shopify tokens and app secrets with the app's Active Record encryption keys, and the tasks read them back. In the guide's [Enable Active Record encryption](/developer/upgrades/5.6-to-6.0#enable-active-record-encryption), do step 1 but not step 2: don't generate new keys. Set `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` to the values Spree 5 ran with, in every environment. With other keys, the vendors task skips every vendor as `undecryptable`.
+
+**3. Turn on encryption transition mode before migrating.** `spree_enterprise_core` encrypts addresses, emails and store details, which Spree 5 kept as plain text. Until they are converted, the app can read them only in transition mode: without it, every page that reads an address, an order or a customer fails. Set this on every process, including the web app, the job workers and the shell you run commands in:
+
+```bash
+SPREE_ENTERPRISE_ENCRYPTION_SUPPORTS_UNENCRYPTED_DATA=true
+```
+
+On production, set it before you deploy, since the image runs the migrations when it starts.
+
+**4. Run the data steps, then the encryption backfill**, instead of `spree upgrade` alone:
+
+```bash
+bin/rails db:migrate   # on your machine; the production image has already run it
+bin/rails spree:upgrade
+bin/rails spree_enterprise:encryption:backfill
+```
+
+The backfill encrypts the addresses, emails and store details Spree 5 kept as plain text. Run it after `spree:upgrade`, which moves fulfilment tracking onto deliveries: a backfill run before it leaves that tracking as plain text.
+
+It prints one line per model, such as `Spree::Address: 1200 rewritten, 0 already encrypted, 2 failed`. When any row failed, it ends with `2 rows could not be rewritten — see the log.` The app's log has a line for each failed row, naming the model, the row's ID and the error:
+
+```text
+[spree_enterprise] Spree::Address#4512: ActiveRecord::ValueTooLong: ...
+```
+
+Fix the cause the error points to, then run the backfill again. It skips rows that are already encrypted, so a second run only retries the ones that failed.
+
+| Error in the log | Cause | What to do |
+|---|---|---|
+| `ActiveRecord::Encryption::Errors::Decryption` | The row was encrypted with keys other than the app's | Set the keys Spree 5 used (point 2), restart, and run again |
+| `ActiveRecord::ValueTooLong` | The Enterprise migrations, which widen columns to fit encrypted values, haven't run | Run `bin/rails db:migrate`, then run again |
+| `ActiveRecord::Deadlocked` or `ActiveRecord::LockWaitTimeout` | Another process was writing the same row | Run again |
+
+The backfill writes nothing and stops straight away in two cases:
+
+1. **`Set SPREE_ENTERPRISE_ENCRYPTION_SUPPORTS_UNENCRYPTED_DATA=true and restart`.** Transition mode is off in the shell you ran it from. Set the variable there (point 3) and run it again.
+2. **`Encryption is not active on ...`.** Encryption isn't switched on. The message lists the usual causes: `SPREE_ENTERPRISE_ENCRYPTION_ENABLED` set to `false`, the Enterprise migrations not run (`bin/rails db:migrate`), or a database the app couldn't reach when it started. Fix the one that applies and run it again.
+
+**5. Turn transition mode off.** Once a backfill run reports `0 failed` for every model, remove `SPREE_ENTERPRISE_ENCRYPTION_SUPPORTS_UNENCRYPTED_DATA` from every process and restart them, which on production means deploying again. Then go on to step 3.
+
+### 3. Turn vendors into sellers
+
+Run each task first with `DRY_RUN=1`, which writes nothing and lists what it would do:
+
+```bash
+DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_spree5_vendors]"
+bin/rake "spree:maintenance_tasks:perform[move_spree5_vendors]"
+```
+
+### 4. Turn purchases into order groups
+
+```bash
+DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_spree5_orders]"
+bin/rake "spree:maintenance_tasks:perform[move_spree5_orders]"
+```
+
+### 5. Optional: hand Stripe Connect payouts to Spree 6
+
+For a marketplace that paid vendors through Stripe Connect (see [Stripe Connect payouts](#stripe-connect-payouts)). If Spree 5 paid no vendor through Stripe, the dry run says so and this step can be skipped.
+
+```bash
+DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_spree5_payouts]"
+bin/rake "spree:maintenance_tasks:perform[move_spree5_payouts]"
+```
+
+### 6. Optional: move vendors' Shopify shops
+
+For a marketplace whose vendors connected Shopify shops (see [Shopify shops](#shopify-shops)).
+
+1. **Move the shops.** Keep the app's job workers running, as connecting a shop queues its first sync:
+
+   ```bash
+   DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_spree5_shopify_stores]"
+   bin/rake "spree:maintenance_tasks:perform[move_spree5_shopify_stores]"
+   ```
+
+2. **Optional: add the new scopes to each app, then have each seller open it.** A moved shop keeps syncing without this: products, stock, prices and orders all run on the scopes Spree 5 already had. Each missing scope only switches off one smaller feature until it is approved, such as importing the shop's refund policy (see [New permissions](#new-permissions)), so this can be done after the upgrade, at each seller's pace. Add the scopes the task listed as missing to the app's configuration in the Shopify Dev Dashboard and release the version. The seller then opens the app from their Shopify admin to approve them.
+3. **Optional: switch each app to its connection's own URLs.** A moved shop keeps working without this: Spree 5's URLs stay in place, deprecated (see [Spree 5 URLs](#spree-5-urls)). It can go in the same edit as the scopes.
+4. **Check each connection's sheet** in the admin dashboard: it reads Connected and lists any permission still missing.
+
+### 7. Remove the images Spree 5 deleted
+
+Run it last. If you run the Shopify task, wait until it reports no skipped shop you still mean to fix and move (see [Deleted images](#deleted-images)):
+
+```bash
+DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[remove_spree5_deleted_images]"
+bin/rake "spree:maintenance_tasks:perform[remove_spree5_deleted_images]"
+```
+
+Each task prints one line per record (moved, would move, or skipped and why), then its counts by outcome. Every task can run again: what it moved is left alone. The tasks can also be started from the admin dashboard, under Settings → Maintenance tasks; their lines then go to the app's log.
+
+## What the tasks change
+
+### Vendors to sellers
+
+Each vendor becomes a seller of the default store, with its name, slug, status, policies, contact details and billing address. Its team and pending invitations join as owners. Its products, orders, stock locations and delivery methods name the seller, and its stock location becomes the seller's default. A deleted vendor becomes a deleted seller, and its products and orders stay its own rather than becoming the operator's. The admin dashboard shows them with no seller, as it hides deleted sellers.
+
+Check afterwards:
+
+- **Returns addresses.** The vendor's returns address is written onto the seller's returns location only when that has no full address, because the location's address is also where the seller ships from. When they differ, the run counts `returns_address_kept` and the line shows both. Keep the location's address, edit the seller's returns address (which moves where it ships from too), or add a separate returns location and turn off returns on the others.
+- **Commission rates.** Each seller is charged its vendor's fee, and a product with its own fee is charged that instead. These rates go ahead of the store's existing ones, under [Sellers → Commission rates](/user/sellers/commission-rates), named like "Spree 5 commission 12.0% (sellers)". Spree 5 took store credit off before charging, so amounts can differ slightly. Add a default commission rate at the bottom of the list for sellers added later: Spree 5 gave new vendors 30 percent.
+
+### Purchases to order groups
+
+Each Spree 5 parent order and its vendor orders become one order group, with no email or webhook sent. The group takes the parent's number and each vendor order keeps its own, so every number customers and Shopify hold still works. Vendor orders Spree 5 completed but left as drafts are placed, so they can be fulfilled. A purchase from one vendor becomes a group of one order. The operator's own items stay as a first-party order numbered after the vendors' (`R1001-3`). Payments move to the group and are split between its orders, each refund is kept once, and Spree 5's commission is copied as commission lines rather than charged again.
+
+### Deleted images
+
+Spree 5's marketplace kept a deleted image and only marked it deleted. Spree 6 ignores that mark, so after `spree:upgrade` every such image shows again on its product. The last task destroys them, on every product.
+
+It runs after the Shopify task because that task reads a synced product's deleted images: it marks one a seller deleted as overridden, so the sync never adds it back from Shopify. The Shopify task does this only for the shops it moves. So fix every skipped shop you mean to move, and run the Shopify task again, before this one. A shop moved after this task has run gets back the images its seller deleted in Spree 5, and the seller has to delete them again. A shop you leave unmoved is never synced, so destroying its deleted images is safe.
+
+## Stripe Connect payouts
+
+For a marketplace that paid vendors through [Stripe Connect](/integrations/payments/stripe-connect). The task needs `spree_stripe` and the store's Stripe payment method, with the key of the Stripe platform account Spree 5 used.
+
+Each vendor's Stripe account is first switched to Stripe's `manual` schedule, because Spree 6 decides when sellers are paid, and so no automatic payout spends the balance the task then reads. The account becomes the seller's payout account and its transfers become earnings. What Stripe already paid out is marked as paid by one "Spree 5" payout, and what is still in the account's balance is left for Spree 6's next [payout](/developer/core-concepts/sellers#payouts). Its dry run only reads Stripe, and lists what it would settle.
+
+Check afterwards:
+
+- **`unresolved` earnings:** fulfilled orders Spree 5 never paid the vendor for, at what Spree 6 would pay. Spree 6 never pays one on its own: check each against Spree 5's error, kept in its metadata.
+- **`balance_unmatched`:** the seller's Stripe balance didn't match its newest earnings, so all were marked paid. The money is still in the seller's Stripe account: check it and pay it out from the Stripe dashboard.
+
+## Shopify shops
+
+For a marketplace whose vendors connected Shopify shops. The task turns each shop into a connection of the Enterprise Edition's Shopify connector, which `spree_enterprise_marketplace` includes, so no seller has to connect their shop again.
+
+### What the task does
+
+Each active shop of a moved vendor becomes the seller's connection, with the Spree 5 app's client ID and secret and the shop's token. A token from a Spree 5 build with expiring tokens moves with its refresh token, and Spree 6 renews it with the same app. Keep Spree 5 stopped once its shops have moved: a renewal there retires the token Spree 6 holds, and the seller has to open the app again. A shop whose token Spree 5 recorded as refused shows that on its connection, and its seller repairs it by opening the app.
+
+Before connecting, the task links every product, variant, image and order Spree 5 synced to its Shopify ID, so the first sync updates them instead of creating copies, and keeps Spree 5's manual edits as overrides. It then subscribes the shop's webhooks at the connection's URL and removes Spree 5's subscriptions on the app's own host. Subscriptions on another host are left alone, so a rehearsal never cuts off the live site: if Spree 5 served webhooks on a host Spree 6 doesn't use, delete those yourself. A moved shop's shipping rates are never imported again: the seller keeps the delivery methods Spree 5 imported.
+
+### Until each shop's first sync
+
+Connecting queues one sync job per product, which with many shops takes hours. Until its first sync, a product stays on sale as Spree 5 last stored it: its stock isn't updated from Shopify, so a customer can buy more than the shop holds, and Shopify's changes since Spree 5 stopped are missing. Ask sellers not to edit synced products in Spree meanwhile, as the sync replaces any edit Spree 5 hadn't flagged. To avoid selling on stale stock, upgrade at a quiet time, or keep the storefront closed until the job queue is empty.
+
+### New permissions
+
+Spree 6 needs up to three scopes a Spree 5 app may not have: newer Spree 5 builds already ask for `read_markets`. The Shopify task lists the ones each shop is missing. Shopify grants an app only the scopes in its configuration, so add the missing ones there first, in the Dev Dashboard, and release the version: opening the app before that grants nothing new. The seller then approves them by opening the app from their Shopify admin. Until then, the shop keeps syncing, and the connector skips only what each missing scope is for:
+
+| Scope | What stops until it is approved | What runs once it is |
+|---|---|---|
+| `read_legal_policies` | The shop's refund policy is not imported | An empty returns policy is filled from the shop |
+| `read_markets` | Rates kept in the shop's markets are not read | Nothing: a moved shop's rates are never imported again |
+| `write_merchant_managed_fulfillment_orders` | A pushed order is not moved to the location Spree ships it from, and is flagged `move_refused` | Sending a flagged order again (Resend) moves it |
+
+### Spree 5 URLs
+
+Spree 5's app URL (`/shopify/apps/:handle`), redirect URL (`/shopify/apps/:handle/auth_callback`) and webhook URL (`/shopify/webhooks`) keep working for every moved connection, deprecated. Each use logs a `DEPRECATION WARNING` naming the connection: search the log for them to find the apps still on Spree 5's URLs.
+
+To switch an app, edit its configuration in the Dev Dashboard in one go: the App URL to the connection's `app_url`, the redirect URL to its `redirect_url`, and the scopes to its `required_scopes`. Then release the version. The App URL and redirect URL must change together.
+
+### Prices
+
+Prices follow Shopify. A price edited in Spree 5 is not kept: the first sync replaces it with Shopify's. To charge something else, use a price list, with a fixed price or a percentage of Shopify's, and rules for where it applies.
+
+The first sync asks Shopify for a price in each currency your markets sell in, as a customer in that market's default country would see it. A currency the shop doesn't sell in there loses its price, including one entered in Spree 5, so the seller's products drop out of carts in that currency. Before upgrading, check that each seller's Shopify markets cover your markets' countries and currencies, or give those currencies a price list.
+
+### Fixing a skipped shop
+
+**Recording a shop's app** (`no_app_handle`). Find the app in the shop's Shopify admin, under Settings → Apps and sales channels, then record its `shopify_apps` handle in a Rails console, with the vendor ID from the line:
+
+```ruby
+shop = Spree::Spree5Upgrade::ExternalStore.shopify.find_by!(vendor_id: 12)
+definition = Spree::CustomFieldDefinition.find_by!(namespace: 'shopify', key: 'app_handle', resource_type: 'Spree::ExternalStore')
+Spree::CustomField.insert!({ type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::ExternalStore', resource_id: shop.id,
+                             custom_field_definition_id: definition.id, value: 'acme-app' })
+```
+
+**Adding an app back** (`app_missing`). Copy its client ID and secret from the Dev Dashboard or the Partner Dashboard, and add it under the handle from the line:
+
+```ruby
+class Spree5App < Spree::Spree5Upgrade::ShopifyApp
+  def readonly? = false
+end
+shop = Spree::Spree5Upgrade::ExternalStore.shopify.find_by!(vendor_id: 12)
+Spree5App.create!(handle: 'acme-app', name: 'Acme', client_id: '...', secret: '...', scope: shop.access_scopes, api_version: '2025-10')
+```
+
+If the app no longer exists in Shopify, the shop's token went with it, and the seller has to connect the shop again with a new app.
+
+## When a task skips something
+
+Each skipped record gets a line saying why, and the run counts it as `skipped_<reason>`. Nothing is written for it: fix the cause and run the task again. Run all the tasks before anyone creates sellers or Shopify connections in Spree 6, as most skips that need a decision come from records made by hand in between. Don't have a seller whose shop was skipped connect it again in Spree 6: that creates a copy of every product.
+
+| Reason | Task | What to do |
+|---|---|---|
+| `already_moved` | Any | Nothing |
+| `undecryptable` | Any | Set the app's Active Record encryption keys to Spree 5's |
+| `refused`, `failed` | Any | Fix what the line names. Usually a seller made in Spree 6 took the vendor's slug, or the store has no default country for a new stock location |
+| `vendor_not_moved` | Orders, payouts | Run the vendors task first |
+| `not_split` | Orders | Split it in Spree 5 before upgrading. Afterwards it stays an order with no seller |
+| `payment_authorized` | Orders | Capture or void it in Spree 5, or after the upgrade on the parent order |
+| `refund_unmatched` | Orders | Check the refund against the gateway: delete it if it copies a vendor's refund, or move it onto the vendor order it was for |
+| `order_not_grouped` | Payouts | Fix what the orders task skipped and run it, then this task |
+| `stripe_refused` | Payouts | Stripe refused the schedule change, often for a closed account. Fix it in Stripe |
+| `stripe_interrupted` | Payouts | Stripe failed after the account was set to manual payouts, so it stays on manual and nothing else moved. Run the task again: it repeats the switch and finishes the move |
+| `no_seller` | Shopify | Run the vendors task first |
+| `deleted_seller` | Shopify | Nothing: the vendor was deleted |
+| `images_on_variants` | Shopify | The upgrade's image step didn't finish. Run `STEP=migrate_master_images_to_product_media bin/rails spree:upgrade`, fix the products it lists, then run this task again |
+| `no_app_handle` | Shopify | Record which app the shop installed (see [Fixing a skipped shop](#fixing-a-skipped-shop)) |
+| `app_missing` | Shopify | Add the app back (see [Fixing a skipped shop](#fixing-a-skipped-shop)) |
+| `has_connection` | Shopify | The seller already has a connection, made in Spree 6 or for a second Spree 5 shop. If no shop installed it, delete it from its sheet. Otherwise this shop can't be moved |
+| `shop_taken` | Shopify | Another seller's connection installed the shop, and it stays there |
+| `connect_failed` | Shopify | Fix the reason given. The next run picks up the same connection |
+
+Some lines report a part of a vendor or shop the task left out:
+
+- `skipped 2 products not in the seller's store`: those records are in another store or in none, and keep no seller. To give them one, move them into the default store and set their `seller_id`.
+- `billing address not copied`: add it on the seller.
+- `returns address not written`: every stock location of the vendor is inactive. Activate one, then set the seller's returns address.
+- `Not linked: product 8001 is already Product 12's, not Product 34's`: two records had the same Shopify ID, and only the first is synced. Archive the other if it is a stray copy.
+
+**A run that fails** prints `The run failed` with the error. `There is no default store to move Spree 5 records into`: mark the store Spree 5's vendors sold in as the default. `... is already running`: wait for the other run, or cancel it under Settings → Maintenance tasks.
+
+## What sellers notice
+
+The [seller panel](/user/sellers/seller-panel) replaces the vendor panel, with the same team, products, orders, returns policy and delivery methods. Their Spree 5 orders keep their numbers and show the commission Spree 5 charged. If Spree 5 paid them through Stripe, Spree 6 now pays them on their schedule, starting with what was still in their Stripe balance. A seller whose shop moved has nothing to do for it to keep syncing.
+
+## Rolling back
+
+Restore the database backup taken before the upgrade, and redeploy Spree 5. The tasks leave every Spree 5 table as it was.
+
+- **If the payouts task ran,** set each seller's Stripe account back to its payout schedule (`SpreeStripe::UpdatePayoutsSchedule`), which the task changed to manual.
+- **If the Shopify task ran,** register the shops' webhooks again from Spree 5 (`Shopify::RegisterWebhooksForAllShopsWorker`). A shop with an expiring token that Spree 6 has renewed comes back with a refresh token Shopify no longer accepts, so its seller has to open the app from their Shopify admin to authorize Spree 5 again.
