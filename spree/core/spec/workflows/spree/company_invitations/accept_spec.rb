@@ -23,6 +23,19 @@ describe Spree::CompanyInvitations::Accept do
       expect(invitation.customer).to eq(membership.customer)
     end
 
+    it 'tells someone who already has an account to sign in' do
+      invited_customer
+
+      result = described_class.call(
+        invitation: invitation,
+        customer_attributes: { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' }
+      )
+
+      expect(result).to be_failure
+      expect(invitation.errors[:email].sole).to include('Sign in')
+      expect(invitation.reload).to be_pending
+    end
+
     it 'fails when registration fails and leaves the invitation pending' do
       result = described_class.call(invitation: invitation, customer_attributes: { password: 'short' })
 

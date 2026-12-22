@@ -117,7 +117,7 @@ What comes back depends on whether that email is already a customer:
 
 You can tell which by the ID prefix — `cmem_` for a membership, `cinv_` for an invitation.
 
-The storefront always sends an invitation, even to an existing customer: a member typing an address can't vouch that it belongs to the person they mean, so the invitee confirms by accepting it.
+The storefront always sends an invitation, even to an existing customer: a member typing an address can't vouch that it belongs to the person they mean, so the invitee confirms by accepting it. Someone who already has an account has to sign in first: accepting with registration details then fails with an error on `email`.
 
 Every member and invitation has a [role](#roles-and-permissions). Pass `role_id` to choose one; without it the person joins as a Buyer. Nobody can be invited to a company they already belong to — change their role instead.
 

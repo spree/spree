@@ -301,6 +301,15 @@ module Spree
         flat_map(&:granted_keys).uniq
     end
 
+    # The same keys, read with a lock on the memberships and their roles, so
+    # neither changes before the caller's transaction ends.
+    #
+    # @param customer_id [Integer]
+    # @return [Array<String>]
+    def locked_permission_keys_for(customer_id)
+      locked_memberships(customer_id: customer_id).flat_map(&:granted_keys).uniq
+    end
+
     # @param customer [Object, nil]
     # @return [Boolean] whether the customer may buy for this node
     def purchasable_by?(customer)
@@ -318,11 +327,7 @@ module Spree
     def keeps_member_manager?(membership, role: nil)
       return true if role&.granted_keys&.include?(MANAGE_MEMBERS_KEY)
 
-      managers = Spree::CompanyMembership.
-                 where(company_id: self_and_ancestors.map(&:id)).
-                 preload(:role).
-                 lock.
-                 select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
+      managers = locked_memberships.select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
       return true if managers.none? { |other| other.customer_id == membership.customer_id }
 
       managers.any? { |other| other.id != membership.id }
@@ -362,6 +367,17 @@ module Spree
     end
 
     private
+
+    # Locking reads, so MySQL's repeatable read sees what was committed while
+    # the caller waited. Roles are locked too: an edit to a role changes what
+    # every membership holding it grants.
+    def locked_memberships(**conditions)
+      memberships = Spree::CompanyMembership.where(company_id: self_and_ancestors.map(&:id), **conditions).lock.to_a
+      ActiveRecord::Associations::Preloader.new(
+        records: memberships, associations: :role, scope: Spree::CompanyRole.order(:id).lock
+      ).call
+      memberships
+    end
 
     # Matched without case, like the name's uniqueness check, so a role
     # stored as "Buyer" is found rather than created again and refused.

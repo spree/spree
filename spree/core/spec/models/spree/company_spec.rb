@@ -373,6 +373,22 @@ describe Spree::Company, type: :model do
       end
     end
 
+    describe '#locked_permission_keys_for' do
+      it "reads the customer's keys, inherited ones included, with their roles locked" do
+        division = create(:company, store: company.store, kind: 'division', parent: company)
+        create(:company_membership, company: company, customer: customer, role: company.buyer_role)
+        create(:company_membership, company: division, role: division.admin_role)
+        role_scope = nil
+        allow(ActiveRecord::Associations::Preloader).to receive(:new).and_wrap_original do |build, **options|
+          role_scope = options[:scope] if options[:associations] == :role
+          build.call(**options)
+        end
+
+        expect(division.locked_permission_keys_for(customer.id)).to match_array(company.buyer_role.granted_keys)
+        expect(role_scope.lock_value).to be_truthy
+      end
+    end
+
     describe '#keeps_member_manager?' do
       let!(:manager) { create(:company_membership, company: company, customer: customer, role: company.admin_role) }
 

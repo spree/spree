@@ -22,6 +22,7 @@ module Spree
 
         step :ensure_acceptable
         run_hooks :validate
+        step :ensure_email_unregistered if customer.nil?
         step :register_customer if customer.nil?
         step :find_tree_root
 
@@ -49,6 +50,15 @@ module Spree
         # and revoking the other members' invitations.
         failure(invitation, :invitation_email_mismatch) unless invited_email?
         failure(invitation, :invitation_role_not_grantable) unless inviter_may_grant?
+      end
+
+      # Someone with an account accepts signed in. That includes a person whose
+      # account was created by an attempt refused after it registered them.
+      def ensure_email_unregistered
+        return if invitation.store.customers.lookup_by_email(invitation.email).nil?
+
+        invitation.errors.add(:email, :taken, message: I18n.t('spree.company_invitation_account_exists'))
+        failure(invitation)
       end
 
       def find_tree_root
@@ -105,12 +115,7 @@ module Spree
         return true if invitation.inviter_id.nil?
         return false if invitation.inviter.nil?
 
-        held = Spree::CompanyMembership.
-               where(customer_id: invitation.inviter_id, company_id: invitation.company.self_and_ancestors.map(&:id)).
-               preload(:role).
-               lock.
-               flat_map(&:granted_keys)
-        (invitation.role.granted_keys - held).empty?
+        (invitation.role.granted_keys - invitation.company.locked_permission_keys_for(invitation.inviter_id)).empty?
       end
     end
   end

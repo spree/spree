@@ -32,14 +32,9 @@ module Spree
       end
 
       # The actor manages the company's members and holds every key in
-      # +keys+. A locking read, so MySQL's repeatable read sees a demotion
-      # committed while this change waited.
+      # +keys+.
       def ensure_actor_holds(keys)
-        held = Spree::CompanyMembership.
-               where(customer_id: actor.id, company_id: membership.company.self_and_ancestors.map(&:id)).
-               preload(:role).
-               lock.
-               flat_map(&:granted_keys)
+        held = membership.company.locked_permission_keys_for(actor.id)
         return if held.include?(Spree::Company::MANAGE_MEMBERS_KEY) && (keys - held).empty?
 
         refuse(:not_permitted, 'spree.company_member_not_permitted')

@@ -880,6 +880,7 @@ en:
         description: Charges this rate only when the seller is one of the selected
         name: Seller
     company: Company
+    company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
     company_member_already_member: is already a member of this company
