@@ -40,6 +40,14 @@ module Spree
       pending? || processing? || failed?
     end
 
+    # Its provider-side payment can still take a new amount or payment
+    # method: not yet tried, or declined and left payable. Once it is
+    # accepted, completed, canceled or expired, the provider refuses any
+    # change, and the client opens a new session instead.
+    def can_update?
+      pending? || failed?
+    end
+
     def process
       return false unless transition_to('processing', from: %w[pending])
 

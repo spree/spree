@@ -303,6 +303,49 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(payment_session.reload.amount).to eq(order.total)
     end
 
+    # A storefront can still hold the id of a session that was replaced or
+    # retired; its provider-side payment can no longer change. (A settled
+    # session is refused earlier, by the cart's completion claim.)
+    %w[canceled expired].each do |status|
+      it "refuses a #{status} session without asking the gateway" do
+        payment_session.update_columns(status: status)
+
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('payment_session_closed')
+        # The bogus gateway would have moved the amount had it been asked.
+        expect(payment_session.reload.amount).to eq(order.total)
+        expect(payment_session.status).to eq(status)
+      end
+    end
+
+    # A declined confirm can leave the provider's payment open for another try.
+    it 'updates a failed session' do
+      payment_session.update_columns(status: 'failed')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['amount']).to eq('50.00')
+    end
+
+    it 'answers payment_session_closed when the gateway finds the payment already retired' do
+      gateway = Spree::PaymentMethod.find(payment_method.id)
+      allow(gateway).to receive(:update_payment_session) do |payment_session:, **|
+        payment_session.cancel
+        payment_session.errors.add(:base, :closed, message: 'gone')
+        payment_session
+      end
+      allow_any_instance_of(Spree::PaymentSession).to receive(:payment_method).and_return(gateway)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('payment_session_closed')
+      expect(payment_session.reload).to be_canceled
+    end
+
     it 'refuses the update once the buyer has left the company the cart names' do
       company = create(:company, store: store)
       membership = create(:company_membership, company: company, customer: user)

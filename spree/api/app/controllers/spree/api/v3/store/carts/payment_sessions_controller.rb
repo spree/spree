@@ -62,6 +62,11 @@ module Spree
             def update
               with_order_lock do
                 @payment_session.reload
+                # A session that was replaced, retired by placement or a
+                # currency change, or already paid has no provider-side payment
+                # left to change. A storefront still holding its id is answered
+                # before the gateway is asked, so it opens a new session.
+                return render_payment_session_closed unless @payment_session.can_update?
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
                 return render_payment_method_unavailable unless @payment_session.payment_method.eligible_for_order?(@cart)
@@ -77,6 +82,10 @@ module Spree
 
                 if @payment_session.errors.empty?
                   render json: serialize_resource(@payment_session.reload)
+                elsif @payment_session.errors.of_kind?(:base, :closed)
+                  # The provider had already retired the payment, and the
+                  # gateway closed the session to match.
+                  render_payment_session_closed
                 else
                   render_errors(@payment_session.errors)
                 end
@@ -153,6 +162,14 @@ module Spree
               render_error(
                 code: 'currency_changed',
                 message: I18n.t('spree.api.v3.payments.currency_changed'),
+                status: :unprocessable_content
+              )
+            end
+
+            def render_payment_session_closed
+              render_error(
+                code: 'payment_session_closed',
+                message: I18n.t('spree.api.v3.payments.session_closed'),
                 status: :unprocessable_content
               )
             end

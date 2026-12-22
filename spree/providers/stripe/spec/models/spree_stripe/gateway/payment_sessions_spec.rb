@@ -392,6 +392,58 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
+    context 'when Stripe refuses because the intent was canceled elsewhere' do
+      let(:refusal) do
+        Stripe::InvalidRequestError.new(
+          "This PaymentIntent's amount could not be updated because it has a status of canceled.",
+          nil, code: 'payment_intent_unexpected_state'
+        )
+      end
+
+      before do
+        allow(gateway).to receive(:update_payment_intent).and_call_original
+        allow(gateway).to receive(:fetch_or_create_customer).and_return(nil)
+        allow(Stripe::PaymentIntent).to receive(:update).and_raise(refusal)
+      end
+
+      it 'closes the session and reports it as closed instead of raising' do
+        allow(gateway).to receive(:retrieve_payment_intent).
+          and_return(Stripe::StripeObject.construct_from(id: 'pi_existing_123', status: 'canceled'))
+
+        result = gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
+
+        expect(result.errors.of_kind?(:base, :closed)).to be(true)
+        expect(payment_session.reload.status).to eq('canceled')
+        expect(payment_session.amount).to eq(20.0)
+      end
+
+      it 'closes the session when the account no longer has the intent' do
+        allow(gateway).to receive(:retrieve_payment_intent).
+          and_raise(Stripe::InvalidRequestError.new('No such payment_intent', 'intent', code: 'resource_missing'))
+
+        gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
+
+        expect(payment_session.reload.status).to eq('canceled')
+      end
+
+      it 'raises the refusal and leaves the session open when the intent can still be paid' do
+        allow(gateway).to receive(:retrieve_payment_intent).
+          and_return(Stripe::StripeObject.construct_from(id: 'pi_existing_123', status: 'succeeded'))
+
+        expect { gateway.update_payment_session(payment_session: payment_session, amount: 30.0) }.
+          to raise_error(Spree::Core::GatewayError, /status of canceled/)
+        expect(payment_session.reload.status).to eq('pending')
+      end
+
+      it 'raises the refusal when Stripe cannot be asked about the intent' do
+        allow(gateway).to receive(:retrieve_payment_intent).and_raise(Stripe::APIConnectionError, 'timeout')
+
+        expect { gateway.update_payment_session(payment_session: payment_session, amount: 30.0) }.
+          to raise_error(Spree::Core::GatewayError, /status of canceled/)
+        expect(payment_session.reload.status).to eq('pending')
+      end
+    end
+
     it 'merges new external_data' do
       gateway.update_payment_session(
         payment_session: payment_session,

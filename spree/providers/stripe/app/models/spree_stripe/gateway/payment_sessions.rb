@@ -134,6 +134,18 @@ module SpreeStripe
         rescue PaymentMethodRejected
           payment_session.errors.add(:base, :payment_method_rejected, message: I18n.t('spree.stripe.payment_session_errors.payment_method_rejected'))
           return payment_session
+        rescue Spree::Core::GatewayError
+          # Stripe refuses every change to an intent canceled outside this
+          # request — from the Stripe dashboard, or by a cancel whose session
+          # update never landed — and to one the account no longer has. Nobody
+          # can pay it, so the session is closed to match and the client is
+          # told to open a new one, instead of the refusal surfacing as an
+          # outage. Any other refusal is raised.
+          raise unless payment_intent_unpayable_after_refusal?(payment_session.external_id)
+
+          payment_session.cancel
+          payment_session.errors.add(:base, :closed, message: I18n.t('spree.stripe.payment_session_errors.closed'))
+          return payment_session
         end
 
         attrs[:external_data] = (payment_session.external_data || {}).merge(external_data.stringify_keys) if external_data.present?
@@ -393,6 +405,14 @@ module SpreeStripe
       def payment_intent_unpayable?(payment_intent_id)
         payment_intent = find_payment_intent(payment_intent_id)
         payment_intent.nil? || payment_intent.status == 'canceled'
+      end
+
+      # Asked only to explain a refusal already in hand: when Stripe cannot be
+      # asked, the original refusal is the one raised.
+      def payment_intent_unpayable_after_refusal?(payment_intent_id)
+        payment_intent_unpayable?(payment_intent_id)
+      rescue Stripe::StripeError, Spree::Core::GatewayError
+        false
       end
 
       # An admin payment is saved with a card and no intent. Storefront
