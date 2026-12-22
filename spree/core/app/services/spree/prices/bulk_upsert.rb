@@ -102,10 +102,56 @@ module Spree
           products_before = current_products(affected_keys)
           list_rows = (upsert_rows + clear_rows).select { |row| row[:price_list_id].present? }
           stored = stored_rungs(upsert_rows + clear_rows) if list_rows.any? && Spree::Events.enabled?
+          base_keys = affected_keys.select { |key| key[2].nil? }.map { |key| key.first(2) }
+          base_before = base_prices_for_events(base_keys, lock: true)
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
           announce_price_changes(list_rows, stored)
+          announce_base_price_changes(base_keys, base_before)
         end
+      end
+
+      # The SQL writes skip the callbacks that publish `price.*`, so a base
+      # price publishes them here. The amounts it had go in the metadata: the
+      # payload is the price as it is now, and no changeset is left to ask.
+      def announce_base_price_changes(keys, before)
+        return if keys.empty? || !Spree::Events.lifecycle_enabled?
+
+        after = base_prices_for_events(keys)
+        events = keys.uniq.filter_map { |key| base_price_event(before[key], after[key]) }
+        return if events.empty?
+
+        ActiveRecord.after_all_transactions_commit do
+          events.each { |price, *event| price.publish_event(*event) }
+        end
+      end
+
+      # @return [Array, nil] the price, then the arguments of its `publish_event`
+      def base_price_event(before, after)
+        return if before.nil? && after.nil?
+        return [after, 'price.created'] if before.nil?
+
+        previous = { previous_amount: before.amount, previous_compare_at_amount: before.compare_at_amount }
+        metadata = previous.transform_values { |amount| amount&.to_s('F') }
+        return [before, 'price.deleted', nil, metadata] if after.nil?
+        return if previous.values == [after.amount, after.compare_at_amount]
+
+        [after, 'price.updated', nil, metadata]
+      end
+
+      # Base prices charging an amount. Locked before the write, so the amount
+      # announced as previous is the one this write replaces.
+      #
+      # @param keys [Array<Array>] `[variant_id, currency]` pairs
+      # @return [Hash] `{ [variant_id, currency] => Spree::Price }`
+      def base_prices_for_events(keys, lock: false)
+        return {} if keys.empty? || !Spree::Events.lifecycle_enabled?
+
+        Spree::Price.listing.
+          where(variant_id: keys.map(&:first).uniq, currency: keys.map(&:last).uniq).
+          order(:id).lock(lock).
+          index_by { |price| [price.variant_id.to_s, price.currency] }.
+          slice(*keys)
       end
 
       def announce_price_changes(rows, stored)

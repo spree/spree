@@ -1,0 +1,86 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
+  let(:store) { @default_store }
+  let(:variant) { create(:product, store: store).default_variant }
+  let(:price) { variant.prices.listing.find_by!(currency: 'USD') }
+
+  before do
+    price.update_columns(amount: 10, compare_at_amount: 15)
+    Spree::Events.reset!
+  end
+
+  after { Spree::Events.reset! }
+
+  def write!(amount, compare_at_amount: 15, currency: 'USD')
+    described_class.call(rows: [{ variant_id: variant.id, currency: currency,
+                                  amount: amount, compare_at_amount: compare_at_amount }])
+  end
+
+  def published
+    captured = []
+    Spree::Events.subscribe('price.*', async: false) { |event| captured << event }
+    Spree::Events.activate!
+    yield
+    captured
+  end
+
+  it 'announces an amount that moved, with the amounts it replaced' do
+    events = published { write!(25, compare_at_amount: 30) }
+
+    expect(events.map(&:name)).to eq(['price.updated'])
+    expect(events.first.payload['id']).to eq(price.prefixed_id)
+    expect(events.first.metadata).to include('previous_amount' => '10.0', 'previous_compare_at_amount' => '15.0')
+  end
+
+  it 'announces a compare-at amount that moved on its own' do
+    events = published { write!(10, compare_at_amount: nil) }
+
+    expect(events.map(&:name)).to eq(['price.updated'])
+  end
+
+  it 'says nothing when the same amounts are written again' do
+    expect(published { write!(10) }).to be_empty
+  end
+
+  it 'announces a first price in a currency as created' do
+    events = published { write!(20, currency: 'EUR') }
+
+    expect(events.map(&:name)).to eq(['price.created'])
+    expect(events.first.metadata).not_to have_key('previous_amount')
+  end
+
+  it 'announces a cleared price as deleted' do
+    events = published { write!(nil) }
+
+    expect(events.map(&:name)).to eq(['price.deleted'])
+    expect(events.first.payload['id']).to eq(price.prefixed_id)
+    expect(events.first.metadata).to include('previous_amount' => '10.0')
+  end
+
+  it 'leaves price list rows to their own events' do
+    price_list = create(:price_list, store: store)
+
+    events = published do
+      described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', price_list_id: price_list.id, amount: 5 }])
+    end
+
+    expect(events).to be_empty
+  end
+
+  it 'stays silent while lifecycle events are disabled' do
+    expect(published { Spree::Events.disable_lifecycle { write!(25) } }).to be_empty
+    expect(price.reload.amount).to eq(25)
+  end
+
+  it 'announces nothing when the wider transaction is rolled back' do
+    events = published do
+      Spree::Price.transaction do
+        write!(25)
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    expect(events).to be_empty
+  end
+end
