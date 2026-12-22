@@ -140,6 +140,14 @@ RSpec.describe Spree::CompanyRole, type: :model do
     role.destroy
   end
 
+  it 'counts who holds it with locking reads' do
+    role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
+    expect(role.memberships).to receive(:lock).with(no_args).and_call_original
+    expect(role.invitations).to receive(:lock).with(no_args).and_call_original
+
+    expect(role.can_be_deleted?).to be(true)
+  end
+
   it 'cannot be given once deleted, even by someone who loaded it before' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
     described_class.find(role.id).destroy

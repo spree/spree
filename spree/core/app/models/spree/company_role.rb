@@ -58,7 +58,9 @@ module Spree
     def can_be_deleted?
       # Any invitation, not only pending ones: `role_id` is required, so a
       # spent invitation must keep a role to point at.
-      !memberships.exists? && !invitations.exists?
+      # Locking reads, so a role deleted inside a longer MySQL transaction
+      # still sees who was given it since that transaction began.
+      [memberships, invitations].none? { |holders| holders.lock.exists? }
     end
 
     private

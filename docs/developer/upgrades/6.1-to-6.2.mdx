@@ -157,9 +157,11 @@ Every company now has two member roles, Admin and Buyer, and every member and in
 
 If you use companies, stop every 6.1 process before the migration runs, rather than replacing them one by one. A 6.1 process can't add or invite company members once the migration has run, and it still shows Buyers their colleagues' orders.
 
+For the same reasons, don't go back to 6.1 by redeploying the old code alone. Reversing the migration deletes every role, and running it again makes everyone a Buyer, so back up `spree_company_roles`, `spree_company_memberships` and `spree_company_invitations` first if you have already chosen Admins.
+
 After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
 
-`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it can still give its role. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
 
 ### Custom ability classes are deprecated
 
