@@ -8,7 +8,7 @@ en:
         agent_routes_missing: Your storefront does not answer AI agents yet. Update it to the latest version.
         delivery_methods_missing: Add a delivery method.
         policies_missing: Write your store policies.
-        storefront_key_not_server_side: Your storefront's API key is not server-side. Create a server-side key for it.
+        storefront_key_not_server_side: Your storefront's API key is not server-side. Create a server-side key and switch the storefront to it.
         storefront_redirects: Your storefront URL redirects to another address. Save the address it redirects to.
         storefront_unreachable: Spree could not read your storefront. Check that it is online and open to the public.
         storefront_url_missing: Save your storefront URL.

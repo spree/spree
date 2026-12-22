@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  CopyableValue,
   Field,
   FieldLabel,
   Input,
@@ -23,7 +24,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOauthRegistrations, useSaveOauthApplication } from '../../hooks/use-oauth'
 import { ChoiceCardPicker } from './choice-card-picker'
-import { CopyableValue } from './copyable-value'
 
 type McpConnectSheetProps = {
   open: boolean

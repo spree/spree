@@ -8,7 +8,7 @@ nl:
         agent_routes_missing: Je webwinkel beantwoordt AI-agents nog niet. Werk deze bij naar de nieuwste versie.
         delivery_methods_missing: Voeg een bezorgmethode toe.
         policies_missing: Schrijf je winkelbeleid.
-        storefront_key_not_server_side: De API-sleutel van je webwinkel is geen serversleutel. Maak er een serversleutel voor aan.
+        storefront_key_not_server_side: De API-sleutel van je webwinkel is geen serversleutel. Maak een serversleutel aan en laat de webwinkel die gebruiken.
         storefront_redirects: De URL van je webwinkel verwijst door naar een ander adres. Sla het adres op waarnaar wordt doorverwezen.
         storefront_unreachable: Spree kon je webwinkel niet lezen. Controleer of deze online en openbaar toegankelijk is.
         storefront_url_missing: Sla de URL van je webwinkel op.

@@ -19,7 +19,7 @@ Assistants reach your store through your storefront, and send shoppers there to 
 
 This is the address an assistant opens your store at: your storefront's address followed by `/mcp`. It is public and holds no key, so you can share it with anyone.
 
-Spree checks that your storefront answers at this address. When it does not, the step says why:
+Spree checks that your storefront gives assistants this address and that something answers there. When it does not, the step says why:
 
 - **Your storefront does not answer AI assistants yet** - Your storefront is an older version. Ask your developer to [update it](/developer/upgrades/6.1-to-6.2#shoppers-assistants-reach-your-store-through-the-storefront).
 - **Your storefront's API key is not server-side** - Create a new publishable key under **Settings → API keys** with **Server-side key** ticked, and have your developer switch the storefront to it.

@@ -37,7 +37,15 @@ export function RequirementList({ requirements }: { requirements: AgentPaymentRe
             {status !== 'unknown' && (
               <StepIcon status={status === 'met' ? 'done' : 'todo'} className="mt-0.5" />
             )}
-            <span>{url ? <ExternalLink href={url}>{text}</ExternalLink> : text}</span>
+            <span>
+              {url ? <ExternalLink href={url}>{text}</ExternalLink> : text}
+              {(status === 'met' || status === 'unmet') && (
+                <span className="sr-only">
+                  {' '}
+                  ({t(`${KEY}.status.${status === 'met' ? 'done' : 'needs_action'}`)})
+                </span>
+              )}
+            </span>
             {status === 'optional' && (
               <Badge variant="secondary">{t(`${KEY}.status.optional`)}</Badge>
             )}

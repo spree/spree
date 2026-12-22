@@ -7,7 +7,7 @@ da:
         agent_routes_missing: Din webshop svarer endnu ikke AI-agenter. Opdater den til den nyeste version.
         delivery_methods_missing: Tilføj en leveringsmetode.
         policies_missing: Skriv butikkens politikker.
-        storefront_key_not_server_side: Din webshops API-nøgle er ikke en servernøgle. Opret en servernøgle til den.
+        storefront_key_not_server_side: Din webshops API-nøgle er ikke en servernøgle. Opret en servernøgle, og skift webshoppen til den.
         storefront_redirects: Din webshops URL omdirigerer til en anden adresse. Gem den adresse, den omdirigerer til.
         storefront_unreachable: Spree kunne ikke læse din webshop. Kontrollér, at den er online og åben for alle.
         storefront_url_missing: Gem din webshops URL.

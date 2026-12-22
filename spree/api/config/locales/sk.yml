@@ -7,7 +7,7 @@ sk:
         agent_routes_missing: Váš internetový obchod zatiaľ AI agentom neodpovedá. Aktualizujte ho na najnovšiu verziu.
         delivery_methods_missing: Pridajte spôsob doručenia.
         policies_missing: Napíšte zásady obchodu.
-        storefront_key_not_server_side: Kľúč API vášho internetového obchodu nie je serverový. Vytvorte preň serverový kľúč.
+        storefront_key_not_server_side: Kľúč API vášho internetového obchodu nie je serverový. Vytvorte serverový kľúč a nastavte ho vo svojom obchode.
         storefront_redirects: URL vášho internetového obchodu presmerúva na inú adresu. Uložte adresu, na ktorú presmerúva.
         storefront_unreachable: Spree nedokázalo načítať váš internetový obchod. Skontrolujte, či je online a prístupný verejnosti.
         storefront_url_missing: Uložte URL svojho internetového obchodu.

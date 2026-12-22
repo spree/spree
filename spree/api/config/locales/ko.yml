@@ -7,7 +7,7 @@ ko:
         agent_routes_missing: 스토어프런트가 아직 AI 에이전트에 응답하지 않습니다. 최신 버전으로 업데이트하세요.
         delivery_methods_missing: 배송 방법을 추가하세요.
         policies_missing: 스토어 정책을 작성하세요.
-        storefront_key_not_server_side: 스토어프런트의 API 키가 서버용이 아닙니다. 서버용 키를 만드세요.
+        storefront_key_not_server_side: 스토어프런트의 API 키가 서버용이 아닙니다. 서버용 키를 만들고 스토어프런트가 그 키를 사용하도록 설정하세요.
         storefront_redirects: 스토어프런트 URL이 다른 주소로 리디렉션됩니다. 리디렉션되는 주소를 저장하세요.
         storefront_unreachable: Spree가 스토어프런트를 읽을 수 없습니다. 온라인 상태이고 공개되어 있는지 확인하세요.
         storefront_url_missing: 스토어프런트 URL을 저장하세요.

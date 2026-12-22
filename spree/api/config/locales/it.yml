@@ -7,7 +7,7 @@ it:
         agent_routes_missing: Il tuo negozio online non risponde ancora agli agenti IA. Aggiornalo all'ultima versione.
         delivery_methods_missing: Aggiungi un metodo di consegna.
         policies_missing: Scrivi le politiche del tuo negozio.
-        storefront_key_not_server_side: La chiave API del tuo negozio online non è lato server. Crea una chiave lato server per il negozio.
+        storefront_key_not_server_side: La chiave API del tuo negozio online non è lato server. Crea una chiave lato server e impostala nel negozio.
         storefront_redirects: L'URL del tuo negozio online reindirizza a un altro indirizzo. Salva l'indirizzo a cui reindirizza.
         storefront_unreachable: Spree non è riuscito a leggere il tuo negozio online. Verifica che sia online e aperto al pubblico.
         storefront_url_missing: Salva l'URL del tuo negozio online.

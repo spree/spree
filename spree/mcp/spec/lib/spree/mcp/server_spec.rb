@@ -92,6 +92,13 @@ RSpec.describe Spree::Mcp::Server do
         expect(search.dig('annotations', 'openWorldHint')).to be(false)
       end
 
+      it 'marks a read that asks the storefront or a provider as leaving the store' do
+        guide = tools.find { |tool| tool['name'] == 'agentic_shopping_show' }
+
+        expect(guide.dig('annotations', 'readOnlyHint')).to be(true)
+        expect(guide.dig('annotations', 'openWorldHint')).to be(true)
+      end
+
       # An export changes nothing, but it produces a file of store data and
       # mails a link to it — that leaves the building, so it is annotated for
       # confirmation even though the key only reads.

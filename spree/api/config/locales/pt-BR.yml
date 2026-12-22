@@ -7,7 +7,7 @@ pt-BR:
         agent_routes_missing: Sua loja virtual ainda não responde aos agentes de IA. Atualize-a para a versão mais recente.
         delivery_methods_missing: Adicione um método de entrega.
         policies_missing: Escreva as políticas da sua loja.
-        storefront_key_not_server_side: A chave de API da sua loja virtual não é de servidor. Crie uma chave de servidor para ela.
+        storefront_key_not_server_side: A chave de API da sua loja virtual não é de servidor. Crie uma chave de servidor e faça a loja usá-la.
         storefront_redirects: A URL da sua loja virtual redireciona para outro endereço. Salve o endereço para o qual ela redireciona.
         storefront_unreachable: O Spree não conseguiu ler sua loja virtual. Verifique se ela está no ar e aberta ao público.
         storefront_url_missing: Salve a URL da sua loja virtual.

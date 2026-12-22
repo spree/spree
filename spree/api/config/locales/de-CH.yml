@@ -7,7 +7,7 @@ de-CH:
         agent_routes_missing: Ihre Storefront antwortet KI-Agenten noch nicht. Aktualisieren Sie sie auf die neueste Version.
         delivery_methods_missing: Fügen Sie eine Versandmethode hinzu.
         policies_missing: Schreiben Sie Ihre Shop-Richtlinien.
-        storefront_key_not_server_side: Der API-Schlüssel Ihrer Storefront ist nicht serverseitig. Erstellen Sie einen serverseitigen Schlüssel für sie.
+        storefront_key_not_server_side: Der API-Schlüssel Ihrer Storefront ist nicht serverseitig. Erstellen Sie einen serverseitigen Schlüssel und stellen Sie die Storefront darauf um.
         storefront_redirects: Ihre Storefront-URL leitet auf eine andere Adresse um. Speichern Sie die Adresse, auf die sie umleitet.
         storefront_unreachable: Spree konnte Ihre Storefront nicht lesen. Prüfen Sie, ob sie online und öffentlich zugänglich ist.
         storefront_url_missing: Speichern Sie Ihre Storefront-URL.

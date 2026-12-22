@@ -7,7 +7,7 @@ zh-CN:
         agent_routes_missing: 您的店面尚未响应 AI 代理。请将其更新到最新版本。
         delivery_methods_missing: 添加配送方式。
         policies_missing: 撰写商店政策。
-        storefront_key_not_server_side: 您店面的 API 密钥不是服务器端密钥。请为它创建服务器端密钥。
+        storefront_key_not_server_side: 您店面的 API 密钥不是服务器端密钥。请创建服务器端密钥，并让店面使用它。
         storefront_redirects: 您的店面 URL 会重定向到其他地址。请保存重定向后的地址。
         storefront_unreachable: Spree 无法读取您的店面。请检查它是否在线并向公众开放。
         storefront_url_missing: 保存您的店面 URL。

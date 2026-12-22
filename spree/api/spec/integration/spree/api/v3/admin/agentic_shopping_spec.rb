@@ -38,7 +38,7 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
         let(:refresh) { true }
 
         before do
-          store.update!(preferred_storefront_url: 'https://shop.example.com')
+          allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('https://shop.example.com')
           create(:bogus_payment_method, store: store, name: 'Card')
           allow(Spree::GuardedFetch).to receive(:get).and_return(Spree::GuardedFetch::Result.new(status: 404, body: ''))
         end

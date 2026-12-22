@@ -8,7 +8,7 @@ sv:
         agent_routes_missing: Din webbutik svarar inte AI-agenter ännu. Uppdatera den till den senaste versionen.
         delivery_methods_missing: Lägg till en leveransmetod.
         policies_missing: Skriv butikens policyer.
-        storefront_key_not_server_side: Din webbutiks API-nyckel är inte en servernyckel. Skapa en servernyckel för den.
+        storefront_key_not_server_side: Din webbutiks API-nyckel är inte en servernyckel. Skapa en servernyckel och byt webbutiken till den.
         storefront_redirects: Din webbutiks URL omdirigerar till en annan adress. Spara adressen den omdirigerar till.
         storefront_unreachable: Spree kunde inte läsa din webbutik. Kontrollera att den är online och öppen för alla.
         storefront_url_missing: Spara din webbutiks URL.
