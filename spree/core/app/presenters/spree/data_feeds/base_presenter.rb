@@ -57,10 +57,11 @@ module Spree
         product.storefront_url(origin, market: market, locale: locale)
       end
 
-      # Stock counts only where the market can be shipped from, as the
-      # store's inventory provider reports it.
-      def quantifier_for(variant)
-        levels = inventory_provider.stock_levels_for(variant).select { |level| shipping_location_ids.include?(level.stock_location_id) }
+      # Stock counts only where the market can be shipped from under the
+      # product's delivery profile, as the store's inventory provider reports it.
+      def quantifier_for(variant, product = variant.product)
+        location_ids = shipping_location_ids(product)
+        levels = inventory_provider.stock_levels_for(variant).select { |level| location_ids.include?(level.stock_location_id) }
         Spree::Stock::Quantifier.new(variant, stock_levels: levels)
       end
 
@@ -68,8 +69,23 @@ module Spree
         @inventory_provider ||= store.inventory_provider_instance
       end
 
-      def shipping_location_ids
-        @shipping_location_ids ||= market.stock_locations_shipping_here(channel).map(&:id)
+      def shipping_location_ids(product)
+        profile_id = product.delivery_profile_id || default_delivery_profile_id
+        @shipping_location_ids ||= {}
+        @shipping_location_ids[profile_id] ||= market.stock_locations_shipping_here(channel, delivery_profile_id: profile_id).map(&:id)
+      end
+
+      def default_delivery_profile_id
+        return @default_delivery_profile_id if defined?(@default_delivery_profile_id)
+
+        @default_delivery_profile_id = store.default_delivery_profile&.id
+      end
+
+      # A product scheduled to launch later on the channel sells only its
+      # pre-order variants until then.
+      def launched?(product)
+        published_at = product.publication_for(channel)&.published_at
+        published_at.nil? || published_at <= Time.current
       end
     end
   end

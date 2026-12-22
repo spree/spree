@@ -39,14 +39,22 @@ module Spree
       def generate
         targets = @data_feed.file_targets
         targets.each do |market, locale|
+          # Stops once the feed is turned off or deleted: its files went with it.
+          break unless still_active?
+
           @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
         end
+        return unless still_active?
 
         # Read again too: a language restored during the run keeps its file.
         kept = (targets + @data_feed.reload.file_targets).map { |market, locale| [market.id, locale] }
         @data_feed.files.each do |file|
           file.destroy! unless kept.include?([file.market_id, file.locale])
         end
+      end
+
+      def still_active?
+        Spree::DataFeed.active.exists?(id: @data_feed.id)
       end
     end
   end

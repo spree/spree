@@ -12,7 +12,9 @@ module Spree
 
           # GET /api/v3/store/data_feeds/:slug?country=us&locale=en
           def show
-            data_feed = current_store.data_feeds.active.find_by!(type: Spree::DataFeed::Google.name, slug: params.expect(:slug))
+            data_feed = current_store.data_feeds.active.find_by!(slug: params.expect(:slug))
+            raise ActiveRecord::RecordNotFound unless data_feed.is_a?(Spree::DataFeed::Google)
+
             market, locale = requested_market_and_locale
 
             stream_data_feed_file(data_feed.files.find_by(market: market, locale: locale))

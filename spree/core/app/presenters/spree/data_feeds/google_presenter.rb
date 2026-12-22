@@ -53,7 +53,7 @@ module Spree
             { option_values: :option_type },
             { stock_levels: [:stock_location, :active_stock_reservations] }
           ]
-        ).find_each do |product|
+        ).preload(:product_publications).find_each do |product|
           # Select from the preloaded variants, so their custom fields, media
           # and option values come without a query per variant.
           active_ids = product.variants.active(currency).reorder(nil).ids
@@ -92,7 +92,7 @@ module Spree
         xml['g'].link product_url(product)
         xml['g'].image_link image_url
         xml['g'].price "#{amount} #{currency}"
-        availability_status = availability(variant)
+        availability_status = availability(product, variant)
         xml['g'].availability availability_status
         # A pre-order is available when it ships.
         available_from = (variant.preorder_ships_at if availability_status == 'preorder') || product.available_on
@@ -159,12 +159,14 @@ module Spree
         Rails.application.routes.url_helpers.cdn_image_url(image.attachment.variant(:xlarge))
       end
 
-      def availability(variant)
-        quantifier = quantifier_for(variant)
+      def availability(product, variant)
+        quantifier = quantifier_for(variant, product)
         return 'out of stock' unless quantifier.can_supply?
-        return 'in stock' if quantifier.total_on_hand.positive?
+        # A pre-order ships later, even with stock on hand.
+        return 'preorder' if variant.preorder?
+        return 'out of stock' unless launched?(product)
 
-        variant.preorder? ? 'preorder' : 'backorder'
+        quantifier.total_on_hand.positive? ? 'in stock' : 'backorder'
       end
     end
   end

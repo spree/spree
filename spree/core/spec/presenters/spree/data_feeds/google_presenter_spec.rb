@@ -158,6 +158,26 @@ Machine washable.</g:description>')
         end
       end
 
+      context 'when the only delivery method to the market is in another delivery profile' do
+        before do
+          Spree::DeliveryMethod.update_all(deleted_at: Time.current)
+          create(:delivery_method, store: store, delivery_profile: create(:delivery_profile, store: store))
+        end
+
+        it 'shows out of stock' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      context 'when the variant is a pre-order with stock on hand' do
+        before { variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now) }
+
+        it 'shows preorder, available when it ships' do
+          expect(xml).to include('<g:availability>preorder</g:availability>')
+          expect(xml).to include("<g:availability_date>#{variant.preorder_ships_at.xmlschema}</g:availability_date>")
+        end
+      end
+
       context 'when availability date is nil' do
         let(:product) { create(:product) }
 
