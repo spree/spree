@@ -100,6 +100,38 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
     expect(events.first.metadata).to include('previous_amount' => '20.00')
   end
 
+  it 'announces the row it changed when MySQL holds two for one price' do
+    skip 'Only MySQL allows a second row' unless Spree.mysql?
+
+    now = Time.current
+    Spree::Price.insert_all([{ variant_id: variant.id, currency: 'USD', amount: 25, min_quantity: 1, created_at: now, updated_at: now }])
+
+    events = published { write!(25) }
+
+    expect(events.map(&:name)).to eq(['price.updated'])
+    expect(events.first.payload['id']).to eq(price.prefixed_id)
+    expect(events.first.metadata).to include('previous_amount' => '10.00')
+  end
+
+  context 'when the caller is working in another store' do
+    let(:store) { create(:store) }
+
+    before { Spree::Current.store = @default_store }
+
+    it "belongs to the product's store" do
+      events = published { write!(25) }
+
+      expect(events.map(&:store_id)).to eq([store.id])
+      expect(Spree::Current.store).to eq(@default_store)
+    end
+
+    it "belongs to the product's store when the price is saved on its own" do
+      events = published { Spree::Price.find(price.id).update!(amount: 25) }
+
+      expect(events.map(&:store_id)).to eq([store.id])
+    end
+  end
+
   it 'announces nothing when the wider transaction is rolled back' do
     events = published do
       Spree::Price.transaction do

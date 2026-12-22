@@ -122,6 +122,9 @@ module Spree
         events = keys.filter_map { |key| base_price_event(before[key], after[key]) }
         return if events.empty?
 
+        # Each event is published in the store of its price's product.
+        ActiveRecord::Associations::Preloader.new(records: events.map(&:first), associations: { variant: { product: :store } }).call
+
         ActiveRecord.after_all_transactions_commit do
           events.each { |price, *event| price.publish_event(*event) }
         end
@@ -166,7 +169,8 @@ module Spree
         Spree::Price.uncached { locked.merge(base_prices(keys - locked.keys)) }
       end
 
-      # Base prices charging an amount.
+      # Base prices charging an amount. MySQL can hold two for one key; the
+      # oldest is the one the write changes, so it is the one returned.
       #
       # @param keys [Array<Array>] `[variant_id, currency]` pairs
       # @return [Hash] `{ [variant_id, currency] => Spree::Price }`
@@ -176,6 +180,7 @@ module Spree
         scope.listing.
           where(variant_id: keys.map(&:first).uniq, currency: keys.map(&:last).uniq).
           order(:id).
+          reverse.
           index_by { |price| [price.variant_id.to_s, price.currency] }.
           slice(*keys)
       end
