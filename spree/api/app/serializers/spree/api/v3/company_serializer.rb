@@ -34,7 +34,19 @@ module Spree
           params[:storefront_access_policy].permission_keys(on: company)
         end
 
-        expandable_custom_fields
+        # Part of the profile, so a buyer without the key to read it gets the
+        # company without them.
+        many :storefront_custom_fields,
+             key: :custom_fields,
+             resource: proc { Spree.api.custom_field_serializer },
+             if: proc { |company| expand?('custom_fields') && profile_readable?(company) }
+
+        private
+
+        def profile_readable?(company)
+          policy = params[:storefront_access_policy]
+          policy.nil? || policy.readable?(company)
+        end
       end
     end
   end

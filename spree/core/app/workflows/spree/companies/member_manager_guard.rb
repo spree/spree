@@ -31,9 +31,11 @@ module Spree
         refuse(:tree_changed, 'spree.company_member_tree_changed')
       end
 
-      # The actor manages the company's members and holds every key in
-      # +keys+.
-      def ensure_actor_holds(keys)
+      # The actor manages the company's members and holds every key of the
+      # given roles, which are locked so none can gain a key before the change
+      # is saved.
+      def ensure_actor_holds_keys_of(*roles)
+        keys = roles.uniq.sort_by(&:id).flat_map { |role| role.lock!.granted_keys }
         held = membership.company.locked_permission_keys_for(actor.id)
         return if held.include?(Spree::Company::MANAGE_MEMBERS_KEY) && (keys - held).empty?
 

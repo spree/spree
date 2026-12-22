@@ -36,7 +36,7 @@ module Spree
       private
 
       def ensure_actor_may_change
-        ensure_actor_holds(membership.granted_keys | role.granted_keys)
+        ensure_actor_holds_keys_of(membership.role, role)
       end
 
       def ensure_manager_kept

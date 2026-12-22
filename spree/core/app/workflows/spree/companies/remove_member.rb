@@ -37,7 +37,7 @@ module Spree
       def ensure_actor_may_remove
         return if membership.customer_id == actor.id
 
-        ensure_actor_holds(membership.granted_keys)
+        ensure_actor_holds_keys_of(membership.role)
       end
 
       def remove_membership

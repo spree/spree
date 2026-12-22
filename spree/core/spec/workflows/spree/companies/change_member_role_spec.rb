@@ -37,6 +37,18 @@ RSpec.describe Spree::Companies::ChangeMemberRole do
     expect(buyer.reload.role).to eq(company.buyer_role)
   end
 
+  it 'reads the new role as it is now, not as it was when it was loaded' do
+    company.admin_role.update!(permissions: %w[write_company_members read_company_profile])
+    buyer = create(:company_membership, company: company, role: company.roles.create!(name: 'viewer', permissions: %w[read_company_profile]))
+    role = company.roles.create!(name: 'clerk', permissions: %w[read_company_profile])
+    Spree::CompanyRole.find(role.id).update!(permissions: %w[read_company_orders])
+
+    result = described_class.call(membership: buyer, role: role, actor: actor)
+
+    expect(result).to be_failure
+    expect(buyer.reload.role.name).to eq('viewer')
+  end
+
   it 'reads the tree as it is now, not as it was when the member was loaded' do
     division = create(:company, store: company.store, kind: 'division', parent: company)
     buyer = create(:company_membership, company: division)

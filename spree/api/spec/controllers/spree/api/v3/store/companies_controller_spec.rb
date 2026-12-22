@@ -33,6 +33,20 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       expect(json_response['data'].first['permissions']).not_to include('write_company_members')
     end
 
+    it 'leaves custom fields out without the key to read the profile' do
+      definition = create(:custom_field_definition, resource_type: 'Spree::Company', store: store)
+      create(:custom_field, resource: company, custom_field_definition: definition, value: 'Gold')
+      membership = create(:company_membership, company: company, customer: user)
+
+      get :index, params: { expand: 'custom_fields' }, as: :json
+      expect(json_response['data'].sole['custom_fields'].pluck('value')).to eq(['Gold'])
+
+      membership.update!(role: company.roles.create!(name: 'purchaser', permissions: %w[write_company_carts]))
+      get :index, params: { expand: 'custom_fields' }, as: :json
+      expect(json_response['data'].sole).to include('name' => company.name)
+      expect(json_response['data'].sole).not_to have_key('custom_fields')
+    end
+
     it 'filters by parent' do
       create(:company_membership, company: company, customer: user)
       division

@@ -109,13 +109,13 @@ module Spree
       # A member who sent the invitation must still hold every key of its role
       # when it is accepted, or removing them would not stop it handing out
       # their old role. Staff invitations have no inviter; one whose inviter
-      # was deleted is refused. A locking read, since a role staff change does
-      # not take the tree's lock.
+      # was deleted is refused. Locking reads, since neither a role staff change
+      # nor an edit to a role takes the tree's lock.
       def inviter_may_grant?
         return true if invitation.inviter_id.nil?
         return false if invitation.inviter.nil?
 
-        (invitation.role.granted_keys - invitation.company.locked_permission_keys_for(invitation.inviter_id)).empty?
+        (invitation.role.lock!.granted_keys - invitation.company.locked_permission_keys_for(invitation.inviter_id)).empty?
       end
     end
   end
