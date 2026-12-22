@@ -30,7 +30,7 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
 
     expect(events.map(&:name)).to eq(['price.updated'])
     expect(events.first.payload['id']).to eq(price.prefixed_id)
-    expect(events.first.metadata).to include('previous_amount' => '10.0', 'previous_compare_at_amount' => '15.0')
+    expect(events.first.metadata).to include('previous_amount' => '10.00', 'previous_compare_at_amount' => '15.00')
   end
 
   it 'announces a compare-at amount that moved on its own' do
@@ -55,7 +55,7 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
 
     expect(events.map(&:name)).to eq(['price.deleted'])
     expect(events.first.payload['id']).to eq(price.prefixed_id)
-    expect(events.first.metadata).to include('previous_amount' => '10.0')
+    expect(events.first.metadata).to include('previous_amount' => '10.00')
   end
 
   it 'leaves price list rows to their own events' do
@@ -71,6 +71,26 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
   it 'stays silent while lifecycle events are disabled' do
     expect(published { Spree::Events.disable_lifecycle { write!(25) } }).to be_empty
     expect(price.reload.amount).to eq(25)
+  end
+
+  it 'stays silent when prices opt out of lifecycle events' do
+    allow(Spree::Price).to receive(:publish_events).and_return(false)
+
+    expect(published { write!(25) }).to be_empty
+  end
+
+  it 'announces an update when another writer has just added the first price' do
+    allow(Spree::Price).to receive(:transaction).and_wrap_original do |original, *args, **options, &block|
+      unless variant.prices.listing.exists?(currency: 'EUR')
+        Spree::Price.insert_all([{ variant_id: variant.id, currency: 'EUR', amount: 20, min_quantity: 1 }])
+      end
+      original.call(*args, **options, &block)
+    end
+
+    events = published { write!(25, currency: 'EUR') }
+
+    expect(events.map(&:name)).to eq(['price.updated'])
+    expect(events.first.metadata).to include('previous_amount' => '20.00')
   end
 
   it 'announces nothing when the wider transaction is rolled back' do

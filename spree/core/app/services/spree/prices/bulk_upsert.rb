@@ -98,12 +98,15 @@ module Spree
       private
 
       def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
+        base_keys = announced_base_keys(affected_keys)
+        # Read before the transaction, which on MySQL must open with its locks.
+        base_price_ids = base_prices(base_keys).values.map(&:id)
+
         Spree::Price.transaction do
           products_before = current_products(affected_keys)
           list_rows = (upsert_rows + clear_rows).select { |row| row[:price_list_id].present? }
           stored = stored_rungs(upsert_rows + clear_rows) if list_rows.any? && Spree::Events.enabled?
-          base_keys = affected_keys.select { |key| key[2].nil? }.map { |key| key.first(2) }
-          base_before = base_prices_for_events(base_keys, lock: true)
+          base_before = lock_base_prices(base_keys, base_price_ids)
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
           announce_price_changes(list_rows, stored)
@@ -115,10 +118,8 @@ module Spree
       # price publishes them here. The amounts it had go in the metadata: the
       # payload is the price as it is now, and no changeset is left to ask.
       def announce_base_price_changes(keys, before)
-        return if keys.empty? || !Spree::Events.lifecycle_enabled?
-
-        after = base_prices_for_events(keys)
-        events = keys.uniq.filter_map { |key| base_price_event(before[key], after[key]) }
+        after = base_prices(keys)
+        events = keys.filter_map { |key| base_price_event(before[key], after[key]) }
         return if events.empty?
 
         ActiveRecord.after_all_transactions_commit do
@@ -132,24 +133,52 @@ module Spree
         return [after, 'price.created'] if before.nil?
 
         previous = { previous_amount: before.amount, previous_compare_at_amount: before.compare_at_amount }
-        metadata = previous.transform_values { |amount| amount&.to_s('F') }
+        metadata = previous.transform_values do |amount|
+          Spree::Money::Rounding.format(amount, before.currency, unit_price: true) if amount
+        end
         return [before, 'price.deleted', nil, metadata] if after.nil?
         return if previous.values == [after.amount, after.compare_at_amount]
 
         [after, 'price.updated', nil, metadata]
       end
 
-      # Base prices charging an amount. Locked before the write, so the amount
-      # announced as previous is the one this write replaces.
+      # The base prices this batch writes, as `[variant_id, currency]` pairs, or
+      # none when their lifecycle events are off.
+      def announced_base_keys(affected_keys)
+        return [] unless Spree::Price.publish_events && Spree::Events.lifecycle_enabled?
+
+        affected_keys.select { |key| key[2].nil? }.map { |key| key.first(2) }.uniq
+      end
+
+      # Locks the prices about to be replaced, so the amounts announced as
+      # previous are the ones this write replaces. A key with no price has no
+      # row to lock, so its variant is locked instead and the price read again:
+      # another writer may have just added it. Prices go first, the order a
+      # price saved on its own takes, and by id, since a MySQL lock on a missing
+      # row blocks its neighbours.
+      #
+      # @return [Hash] as {#base_prices}
+      def lock_base_prices(keys, price_ids)
+        return {} if keys.empty?
+
+        locked = base_prices(keys, Spree::Price.where(id: price_ids).lock)
+        missing = keys - locked.keys
+        return locked if missing.empty?
+
+        Spree::Variant.where(id: missing.map(&:first).uniq).reorder(:id).lock.pluck(:id)
+        locked.merge(base_prices(missing))
+      end
+
+      # Base prices charging an amount.
       #
       # @param keys [Array<Array>] `[variant_id, currency]` pairs
       # @return [Hash] `{ [variant_id, currency] => Spree::Price }`
-      def base_prices_for_events(keys, lock: false)
-        return {} if keys.empty? || !Spree::Events.lifecycle_enabled?
+      def base_prices(keys, scope = Spree::Price.all)
+        return {} if keys.empty?
 
-        Spree::Price.listing.
+        scope.listing.
           where(variant_id: keys.map(&:first).uniq, currency: keys.map(&:last).uniq).
-          order(:id).lock(lock).
+          order(:id).
           index_by { |price| [price.variant_id.to_s, price.currency] }.
           slice(*keys)
       end
