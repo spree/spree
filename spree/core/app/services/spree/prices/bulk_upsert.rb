@@ -151,22 +151,18 @@ module Spree
       end
 
       # Locks the prices about to be replaced, so the amounts announced as
-      # previous are the ones this write replaces. A key with no price has no
-      # row to lock, so its variant is locked instead and the price read again:
-      # another writer may have just added it. Prices go first, the order a
-      # price saved on its own takes, and by id, since a MySQL lock on a missing
-      # row blocks its neighbours.
+      # previous are the ones this write replaces. Locked by id, since a MySQL
+      # lock on a missing row blocks its neighbours.
+      #
+      # A key with no price is read again, in case another writer has just added
+      # one. Nothing is locked for it: locking the variant before its price is
+      # the reverse of every other writer's order, and would deadlock with them.
       #
       # @return [Hash] as {#base_prices}
       def lock_base_prices(keys, price_ids)
-        return {} if keys.empty?
-
         locked = base_prices(keys, Spree::Price.where(id: price_ids).lock)
-        missing = keys - locked.keys
-        return locked if missing.empty?
 
-        Spree::Variant.where(id: missing.map(&:first).uniq).reorder(:id).lock.pluck(:id)
-        locked.merge(base_prices(missing))
+        locked.merge(base_prices(keys - locked.keys))
       end
 
       # Base prices charging an amount.
