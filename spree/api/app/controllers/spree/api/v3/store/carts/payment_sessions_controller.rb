@@ -84,7 +84,9 @@ module Spree
                   render json: serialize_resource(@payment_session.reload)
                 elsif @payment_session.errors.of_kind?(:base, :closed)
                   # The provider had already retired the payment, and the
-                  # gateway closed the session to match.
+                  # gateway closed the session to match: a refusal, but one
+                  # that changed the cart's checkout state.
+                  keep_order_lock_version!
                   render_payment_session_closed
                 else
                   render_errors(@payment_session.errors)

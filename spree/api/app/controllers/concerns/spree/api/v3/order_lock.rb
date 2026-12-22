@@ -43,6 +43,7 @@ module Spree
             end
 
             # Persist increment within the transaction so reloads inside yield see the new version
+            @keep_order_lock_version = false
             new_version = order.lock_version + 1
             order.update_column(:lock_version, new_version)
 
@@ -57,9 +58,17 @@ module Spree
               # after the yield, and the transaction still commits. With an
               # exception in flight the rollback takes the increment with it.
               raised = !$ERROR_INFO.equal?(exception_before)
-              order.update_column(:lock_version, new_version - 1) if !raised && performed? && response.status >= 400
+              refused = performed? && response.status >= 400
+              order.update_column(:lock_version, new_version - 1) if !raised && refused && !@keep_order_lock_version
             end
           end
+        end
+
+        # For a refusal that still changed something, such as a session the
+        # provider had already closed and is now closed here too: the cart's
+        # version moves, so a caller watching it sees the change.
+        def keep_order_lock_version!
+          @keep_order_lock_version = true
         end
 
         def handle_order_lock_conflict(exception)

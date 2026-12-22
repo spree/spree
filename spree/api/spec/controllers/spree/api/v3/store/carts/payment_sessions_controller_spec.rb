@@ -360,7 +360,10 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
       allow_any_instance_of(Spree::PaymentSession).to receive(:payment_method).and_return(gateway)
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+      # The session was closed here, so the cart's version moves with it.
+      expect do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+      end.to change { order.reload.lock_version }.by(1)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_session_closed')
