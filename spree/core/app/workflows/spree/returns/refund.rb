@@ -282,11 +282,14 @@ module Spree
           line_item = return_line_item.line_item
           next unless line_item&.gift_card?
 
-          count = [return_line_item.credited_quantity, gift_cards_still_owed(line_item)].min
-          next unless count.positive?
+          # Locked so two returns of the line refunded together do not count the same card.
+          line_item.with_lock do
+            count = [return_line_item.credited_quantity, gift_cards_still_owed(line_item)].min
+            next unless count.positive?
 
-          line_item.gift_cards.where(status: 'active', amount_used: 0).limit(count).each do |gift_card|
-            Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
+            line_item.gift_cards.where(status: 'active', amount_used: 0).limit(count).each do |gift_card|
+              Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
+            end
           end
         end
       end
