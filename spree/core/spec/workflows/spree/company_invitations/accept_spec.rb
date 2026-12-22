@@ -127,6 +127,23 @@ describe Spree::CompanyInvitations::Accept do
     end
   end
 
+  # The move lands after the root to lock was read.
+  it 'refuses when the company moves to another tree before the lock is held' do
+    division = create(:company_division, parent: company)
+    other = create(:company, store: store)
+    invitation = create(:company_invitation, company: division, email: 'new@example.com')
+    allow(Spree::Company).to receive(:lock).and_wrap_original do |lock|
+      Spree::Company.where(id: division.id).update_all(parent_id: other.id)
+      lock.call
+    end
+
+    result = described_class.call(invitation: invitation, customer: invited_customer)
+
+    expect(result).to be_failure
+    expect(division.memberships.reload).to be_empty
+    expect(invitation.reload).to be_pending
+  end
+
   it 'refuses an expired invitation' do
     invitation.update!(expires_at: 1.day.ago)
 

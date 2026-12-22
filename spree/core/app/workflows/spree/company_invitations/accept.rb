@@ -58,11 +58,13 @@ module Spree
       # The invitation can be withdrawn, or the member who sent it can lose
       # their role, while the customer registers, so it is checked again under
       # the locks {Spree::CompanyInvitation#revoke!} and the storefront's
-      # member changes take. The root is found before the transaction for the
-      # reason {Spree::Companies::MemberManagerGuard} gives.
+      # member changes take. The root is found before the transaction, and a
+      # company moved since is refused, for the reasons
+      # {Spree::Companies::MemberManagerGuard} gives.
       def lock_invitation
         Spree::Company.lock.find(@tree_root_id)
         invitation.lock!
+        failure(invitation, :invitation_tree_changed) unless invitation.company.root.id == @tree_root_id
       end
 
       def register_customer
@@ -97,12 +99,18 @@ module Spree
       # A member who sent the invitation must still hold every key of its role
       # when it is accepted, or removing them would not stop it handing out
       # their old role. Staff invitations have no inviter; one whose inviter
-      # was deleted is refused.
+      # was deleted is refused. A locking read, since a role staff change does
+      # not take the tree's lock.
       def inviter_may_grant?
         return true if invitation.inviter_id.nil?
         return false if invitation.inviter.nil?
 
-        (invitation.role.granted_keys - invitation.company.permission_keys_for(invitation.inviter)).empty?
+        held = Spree::CompanyMembership.
+               where(customer_id: invitation.inviter_id, company_id: invitation.company.self_and_ancestors.map(&:id)).
+               preload(:role).
+               lock.
+               flat_map(&:granted_keys)
+        (invitation.role.granted_keys - held).empty?
       end
     end
   end
