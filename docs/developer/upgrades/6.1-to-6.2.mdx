@@ -125,6 +125,8 @@ The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and a
 
 A feed lists the default channel's catalog and the prices a guest pays. When that channel hides prices from guests or requires a login, both addresses answer `401` and serve no file.
 
+A variant with no stock that accepts backorders is listed as `out of stock`. Google requires a ship date for a backordered item, and Spree has no restock date to send.
+
 ### Product workflows take the seller who is writing
 
 `Spree::Products::Create` and `Spree::Products::Update` take an optional `seller:` argument. The Seller API passes the signed-in seller, and the workflows use it to check the store's `seller_option_additions` setting before they add option types or values. Staff saves pass nothing and are not restricted.

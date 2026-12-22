@@ -123,8 +123,8 @@ Machine washable.</g:description>')
           variant.stock_levels.update_all(count_on_hand: 0, backorderable: true)
         end
 
-        it 'shows backorder' do
-          expect(xml).to include('<g:availability>backorder</g:availability>')
+        it 'shows out of stock, since Google requires a ship date with a backorder' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
         end
       end
 

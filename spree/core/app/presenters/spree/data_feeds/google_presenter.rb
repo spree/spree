@@ -168,7 +168,8 @@ module Spree
         return 'preorder' if variant.preorder?
         return 'out of stock' unless launched?(product)
 
-        quantifier.total_on_hand.positive? ? 'in stock' : 'backorder'
+        # Google wants a ship date with 'backorder', and Spree has none to give.
+        quantifier.total_on_hand.positive? ? 'in stock' : 'out of stock'
       end
     end
   end

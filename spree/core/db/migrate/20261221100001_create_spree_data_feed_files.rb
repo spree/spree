@@ -22,7 +22,7 @@ class CreateSpreeDataFeedFiles < ActiveRecord::Migration[8.1]
 
     change_table :spree_data_feeds, bulk: true do |t|
       t.datetime :stale_at
-      t.references :market, null: true, foreign_key: { to_table: :spree_markets }
+      t.references :market, null: true
     end
   end
 end
