@@ -1,4 +1,4 @@
-import { Subject, usePermissions } from '@spree/dashboard-core'
+import type { Storefront } from '@spree/admin-sdk'
 import {
   Badge,
   Button,
@@ -17,23 +17,24 @@ import {
 import { Loader2Icon, ZapIcon } from '@spree/dashboard-ui/icons'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useStoreSettings } from '../../hooks/use-store-settings'
 import {
-  receiving,
-  type StorefrontSyncHealth,
-  useCheckStorefrontSync,
-  useNewStorefrontSyncKey,
-  useStorefrontSync,
-  useSyncStorefront,
-} from '../../hooks/use-storefront-sync'
-import { useToggleWebhookEndpoint } from '../../hooks/use-webhook-endpoints'
+  useCanSyncStorefront,
+  useCheckStorefront,
+  useRenewStorefrontKey,
+  useStorefront,
+  useStorefrontKey,
+  useUpdateStorefront,
+} from '../../hooks/use-storefront'
 
 const KEY = 'admin.pages.settings.storefront.sync'
 
-const BADGES: Record<StorefrontSyncHealth, 'success' | 'warning' | 'destructive' | 'secondary'> = {
-  off: 'secondary',
+const BADGES: Record<
+  Exclude<Storefront['status'], 'not_connected'>,
+  'success' | 'warning' | 'destructive' | 'secondary'
+> = {
+  sync_off: 'secondary',
   needs_update: 'warning',
-  paused: 'secondary',
+  sync_paused: 'secondary',
   checking: 'secondary',
   unknown: 'secondary',
   working: 'success',
@@ -43,6 +44,13 @@ const BADGES: Record<StorefrontSyncHealth, 'success' | 'warning' | 'destructive'
   unreachable: 'destructive',
 }
 
+/** Saving the storefront again turns sync on, updates it or resumes it. */
+const TURN_ON_LABELS: Partial<Record<Storefront['status'], 'turn_on' | 'update' | 'resume'>> = {
+  sync_off: 'turn_on',
+  needs_update: 'update',
+  sync_paused: 'resume',
+}
+
 /**
  * Storefront sync: whether the storefront clears its cache when the catalog
  * changes, with the one action that moves it forward. Renders nothing
@@ -50,44 +58,27 @@ const BADGES: Record<StorefrontSyncHealth, 'success' | 'warning' | 'destructive'
  */
 export function StorefrontSyncCard({ className }: { className?: string }) {
   const { t } = useTranslation()
-  const { permissions } = usePermissions()
-  const { data: store } = useStoreSettings()
-  const sync = useStorefrontSync({ enabled: permissions.can('read', Subject.WebhookEndpoint) })
-  const turnOn = useSyncStorefront()
-  const check = useCheckStorefrontSync()
-  const newKey = useNewStorefrontSyncKey()
+  const { data: storefront } = useStorefront()
+  const sessionKey = useStorefrontKey()
+  const canSync = useCanSyncStorefront()
+  const update = useUpdateStorefront()
+  const check = useCheckStorefront()
+  const renewKey = useRenewStorefrontKey()
   const keyId = useId()
   const confirm = useConfirm()
-  const resume = useToggleWebhookEndpoint()
 
-  if (!sync?.health || !store?.storefront_url) return null
-  const { health, key } = sync
-  const { endpoint } = sync.state
-  const storefrontUrl = store.storefront_url
+  if (!storefront?.storefront_url || storefront.status === 'not_connected') return null
+  const { status, storefront_url: storefrontUrl } = storefront
 
-  const canCreate = permissions.can('create', Subject.WebhookEndpoint)
-  const canUpdate = permissions.can('update', Subject.WebhookEndpoint)
-  const canRenew = canCreate && permissions.can('destroy', Subject.WebhookEndpoint)
-  const busy = turnOn.isPending || check.isPending || newKey.isPending || resume.isPending
-  const keyProblem = health === 'key_missing' || health === 'key_mismatch'
+  const busy = update.isPending || check.isPending || renewKey.isPending
   // Until the storefront answers with the key, it stays on screen.
-  const showKey = !!key && health !== 'working'
+  const key = status === 'working' || status === 'sync_off' ? null : sessionKey
+  const turnOnLabel = TURN_ON_LABELS[status]
 
   let action: { label: string; run: () => void } | null = null
-  if (health === 'off' && canCreate) {
-    action = { label: t(`${KEY}.actions.turn_on`), run: () => turnOn.mutate(storefrontUrl) }
-  } else if (health === 'needs_update' && canUpdate) {
-    action = { label: t(`${KEY}.actions.update`), run: () => turnOn.mutate(storefrontUrl) }
-  } else if (health === 'paused' && canUpdate && endpoint) {
-    action = {
-      label: t(`${KEY}.actions.resume`),
-      run: () =>
-        resume.mutate(
-          { id: endpoint.id, active: true },
-          { onSuccess: (resumed) => check.mutate(resumed) },
-        ),
-    }
-  } else if (keyProblem && !key && canRenew && endpoint) {
+  if (turnOnLabel) {
+    action = { label: t(`${KEY}.actions.${turnOnLabel}`), run: () => update.mutate(storefrontUrl) }
+  } else if ((status === 'key_missing' || status === 'key_mismatch') && !key) {
     action = {
       label: t(`${KEY}.actions.new_key`),
       run: async () => {
@@ -97,11 +88,11 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
           variant: 'destructive',
           confirmLabel: t(`${KEY}.actions.new_key`),
         })
-        if (ok) newKey.mutate(endpoint)
+        if (ok) renewKey.mutate()
       },
     }
-  } else if (endpoint && receiving(endpoint) && health !== 'checking' && canUpdate) {
-    action = { label: t(`${KEY}.actions.check`), run: () => check.mutate(endpoint) }
+  } else if (status !== 'checking') {
+    action = { label: t(`${KEY}.actions.check`), run: () => check.mutate() }
   }
 
   return (
@@ -112,24 +103,24 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
       <ItemContent>
         <ItemTitle>
           {t(`${KEY}.title`)}
-          <Badge variant={BADGES[health]}>
-            {health === 'checking' && <Loader2Icon className="animate-spin" />}
-            {t(`${KEY}.status.${health}`)}
+          <Badge variant={BADGES[status]}>
+            {status === 'checking' && <Loader2Icon className="animate-spin" />}
+            {t(`${KEY}.status.${status}`)}
           </Badge>
         </ItemTitle>
         <ItemDescription className="line-clamp-none">{t(`${KEY}.description`)}</ItemDescription>
-        {health !== 'working' && health !== 'checking' && (
+        {status !== 'working' && status !== 'checking' && (
           <p
             className={cn(
               'text-base',
-              BADGES[health] === 'destructive' ? 'text-destructive' : 'text-muted-foreground',
+              BADGES[status] === 'destructive' ? 'text-destructive' : 'text-muted-foreground',
             )}
             role="status"
           >
-            {t(`${KEY}.help.${health}`)}
+            {t(`${KEY}.help.${status}`)}
           </p>
         )}
-        {showKey && (
+        {key && (
           <div className="flex flex-col gap-2 pt-2">
             <Label htmlFor={keyId}>{t(`${KEY}.key.label`)}</Label>
             <div className="flex items-center gap-1">
@@ -145,12 +136,12 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
           </div>
         )}
       </ItemContent>
-      {action && (
+      {action && canSync && (
         <ItemActions>
           <Button
             type="button"
             size="sm"
-            variant={health === 'off' ? 'default' : 'outline'}
+            variant={status === 'sync_off' ? 'default' : 'outline'}
             disabled={busy}
             onClick={action.run}
           >

@@ -1,5 +1,5 @@
 import type { Store } from '@spree/admin-sdk'
-import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
+import { useStore } from '@spree/dashboard-core'
 import {
   Button,
   CopyToClipboardButton,
@@ -21,8 +21,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStorefrontPublishableKey } from '../../hooks/use-api-keys'
 import { useOnSheetOpen } from '../../hooks/use-on-sheet-open'
-import { useConnectStorefront } from '../../hooks/use-store-settings'
-import { useSyncStorefront } from '../../hooks/use-storefront-sync'
+import { useUpdateStorefront } from '../../hooks/use-storefront'
 import { StorefrontSyncCard } from './storefront-sync-card'
 
 const STOREFRONT_REPOSITORY_URL = 'https://github.com/spree/storefront'
@@ -120,12 +119,7 @@ export function StorefrontConnectSheet({
     if (publishableKey) refetchKey()
   })
 
-  const connect = useConnectStorefront()
-  const sync = useSyncStorefront()
-  const { permissions } = usePermissions()
-  const canSync =
-    permissions.can('create', Subject.WebhookEndpoint) &&
-    permissions.can('update', Subject.WebhookEndpoint)
+  const update = useUpdateStorefront()
   // Set once saving turned storefront sync on with a new key, which the
   // storefront needs and Spree shows only now.
   const [showSync, setShowSync] = useState(false)
@@ -140,22 +134,14 @@ export function StorefrontConnectSheet({
       return
     }
 
-    connect.mutate(origin, {
-      onSuccess: async () => {
+    update.mutate(origin, {
+      onSuccess: ({ secret_key }) => {
         toastManager.add({
           type: 'success',
           title: t('admin.pages.getting_started.storefront_sheet.saved', { url: origin }),
         })
-        // A failure leaves the sync card's Turn on button to try again.
-        const synced = canSync ? await sync.mutateAsync(origin).catch(() => null) : null
-        if (synced?.endpoint.secret_key) setShowSync(true)
+        if (secret_key) setShowSync(true)
         else onOpenChange(false)
-      },
-      onError: (error) => {
-        toastManager.add({
-          type: 'error',
-          title: error instanceof Error ? error.message : String(error),
-        })
       },
     })
   }
@@ -301,7 +287,7 @@ export function StorefrontConnectSheet({
               </p>
             </div>
             <div>
-              <Button type="submit" disabled={!url.trim() || connect.isPending || sync.isPending}>
+              <Button type="submit" disabled={!url.trim() || update.isPending}>
                 {t('admin.pages.getting_started.storefront_sheet.save')}
               </Button>
             </div>

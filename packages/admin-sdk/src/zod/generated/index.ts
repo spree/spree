@@ -191,6 +191,7 @@ export { StockTransferItemSchema, type StockTransferItem } from './StockTransfer
 export { StoreSchema, type Store } from './Store';
 export { StoreCreditSchema, type StoreCredit } from './StoreCredit';
 export { StoreCreditEventSchema, type StoreCreditEvent } from './StoreCreditEvent';
+export { StorefrontSchema, type Storefront } from './Storefront';
 export { SupplierSchema, type Supplier } from './Supplier';
 export { TagSchema, type Tag } from './Tag';
 export { TaxCategorySchema, type TaxCategory } from './TaxCategory';

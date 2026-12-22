@@ -1,0 +1,246 @@
+# frozen_string_literal: true
+
+require 'swagger_helper'
+
+RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  include_context 'API v3 Admin'
+
+  let(:store) { Spree::Store.find(@default_store.id) }
+  let(:Authorization) { "Bearer #{admin_jwt_token}" }
+  let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+  let(:storefront) { Spree::Api::Storefront.new(store) }
+
+  before do
+    store.update!(preferred_storefront_url: 'https://shop.example.com')
+    allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
+  end
+
+  def json
+    JSON.parse(response.body)
+  end
+
+  def scoped_key(*scopes)
+    create(:api_key, :secret, store: store, scopes: scopes).plaintext_token
+  end
+
+  path '/api/v3/admin/storefront' do
+    get 'Get the storefront' do
+      tags 'Settings'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        The address customers shop at, and whether storefront sync works. Storefront sync clears the
+        storefront's cache whenever the catalog or the store's details change, so shoppers see
+        changes right away. `status` is one of:
+
+        - `not_connected`: the store has no storefront URL.
+        - `sync_off`, `needs_update`, `sync_paused`: the storefront is not sent every change. Update
+          the storefront with the same URL to turn sync on, bring it up to date or resume it.
+        - `checking`: a test event was just sent. Read the status again in a few seconds.
+        - `unknown`: the storefront has not answered yet. Check it.
+        - `working`: the storefront clears its cache.
+        - `key_missing`: the storefront has no key in `SPREE_WEBHOOK_SECRET`.
+        - `key_mismatch`: the storefront has a different key.
+        - `unsupported`: the storefront does not support sync. The Spree Next.js storefront does.
+        - `unreachable`: the storefront did not answer, or answered with an error.
+
+        For a key problem, the merchant gets a new key in the dashboard under Settings → Storefront &
+        checkout, sets it as `SPREE_WEBHOOK_SECRET` in the storefront and redeploys it.
+      DESC
+      admin_scope :read, :settings
+      agent_tool true
+
+      admin_sdk_example 'storefront/get'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+
+      response '200', 'the storefront' do
+        schema '$ref' => '#/components/schemas/Storefront'
+
+        run_test! do
+          expect(json).to eq('storefront_url' => 'https://shop.example.com', 'status' => 'sync_off', 'checked_at' => nil,
+                             'sync_error' => nil, 'secret_key' => nil)
+        end
+      end
+
+      response '401', 'unauthorized' do
+        let(:'x-spree-api-key') { 'invalid' }
+        let(:Authorization) { '' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+
+    patch 'Update the storefront' do
+      tags 'Settings'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Saves the address customers shop at, allows it to call the Store API, and turns storefront
+        sync on there with a test event. Send the same URL again to bring sync up to date or resume
+        it. The storefront answers the test within seconds, so read the status afterwards.
+
+        The first time, the answer carries `secret_key`, which the storefront needs as
+        `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
+        connected the storefront through one gets a key in the dashboard under Settings → Storefront
+        & checkout.
+
+        An address the store does not allow yet takes a store admin, or a key with `write_all`.
+        Turning sync on also takes `write_webhooks` and the read permission for everything the
+        events carry. Without them the URL is still saved, and `sync_error` says what is missing.
+      DESC
+      admin_scope :write, :settings
+      agent_tool true
+
+      admin_sdk_example 'storefront/update'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      request_body_for
+
+      let(:body) { { storefront_url: 'new-shop.example.com/en' } }
+
+      response '200', 'storefront updated' do
+        schema '$ref' => '#/components/schemas/Storefront'
+
+        run_test! do
+          expect(json).to include('storefront_url' => 'https://new-shop.example.com', 'status' => 'checking', 'sync_error' => nil)
+          expect(json['secret_key']).to eq(storefront.endpoint.secret_key)
+          expect(store.reload.preferred_storefront_url).to eq('https://new-shop.example.com')
+          expect(store.allowed_origins.pluck(:origin)).to include('https://new-shop.example.com')
+        end
+      end
+
+      response '403', 'a new address without admin authority' do
+        let(:'x-spree-api-key') { scoped_key('write_settings', 'write_webhooks') }
+        let(:Authorization) { '' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do
+          expect(store.reload.preferred_storefront_url).to eq('https://shop.example.com')
+          expect(store.allowed_origins.pluck(:origin)).not_to include('https://new-shop.example.com')
+        end
+      end
+
+      response '422', 'not a web address' do
+        let(:body) { { storefront_url: 'ftp://shop.example.com' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/storefront/check' do
+    post 'Check storefront sync' do
+      tags 'Settings'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Sends the storefront a test event. It answers within seconds, so read the status afterwards. ' \
+                  'Also takes `write_webhooks`.'
+      admin_scope :write, :settings
+
+      admin_sdk_example 'storefront/check'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+
+      response '200', 'test event sent' do
+        before { storefront.turn_on_sync! }
+
+        schema '$ref' => '#/components/schemas/Storefront'
+
+        run_test! { expect(json).to include('status' => 'checking', 'secret_key' => nil) }
+      end
+
+      response '403', 'without the webhooks permission' do
+        let(:'x-spree-api-key') { scoped_key('write_settings') }
+        let(:Authorization) { '' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '422', 'storefront sync is off' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! { expect(json.dig('error', 'code')).to eq('storefront_sync_off') }
+      end
+    end
+  end
+
+  path '/api/v3/admin/storefront/renew_key' do
+    post 'Get a new storefront sync key' do
+      tags 'Settings'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Replaces the key the storefront checks events with, for when it was lost before it was set.
+        The current key stops working at once: set the new one as `SPREE_WEBHOOK_SECRET` in the
+        storefront and redeploy it. Takes `write_webhooks` too, and the read permission for
+        everything the events carry.
+      DESC
+      admin_scope :write, :settings
+      agent_tool false, reason: 'The new key is a secret an assistant is never shown, so renewing it there would only stop sync.'
+
+      admin_sdk_example 'storefront/renew-key'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+
+      before { storefront.turn_on_sync! }
+
+      response '200', 'key renewed' do
+        let!(:old_key) { storefront.secret_key }
+
+        schema '$ref' => '#/components/schemas/Storefront'
+
+        run_test! do
+          expect(json['secret_key']).to be_present
+          expect(json['secret_key']).not_to eq(old_key)
+          expect(storefront.endpoint.reload.secret_key).to eq(json['secret_key'])
+        end
+      end
+
+      response '403', 'a caller who cannot read what the events carry' do
+        let(:'x-spree-api-key') { scoped_key('write_settings', 'write_webhooks') }
+        let(:Authorization) { '' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! { expect(json.dig('error', 'details', 'required_permissions')).to include('read_products') }
+      end
+    end
+  end
+
+  describe 'updating the storefront when sync cannot be turned on' do
+    def update_storefront(key, url = 'https://shop.example.com')
+      patch '/api/v3/admin/storefront', params: { storefront_url: url }, headers: { 'x-spree-api-key' => key }, as: :json
+    end
+
+    before { create(:allowed_origin, store: store, origin: 'https://shop.example.com') }
+
+    it 'names the permission missing, for an address already allowed' do
+      update_storefront(scoped_key('write_settings'))
+      expect(response).to have_http_status(:ok)
+      expect(json).to include('status' => 'sync_off', 'sync_error' => /write_webhooks/)
+
+      update_storefront(scoped_key('write_settings', 'write_webhooks'))
+      expect(json).to include('status' => 'sync_off', 'sync_error' => /read_products/)
+      expect(store.webhook_endpoints).to be_empty
+    end
+
+    it 'saves an address that cannot receive webhooks' do
+      update_storefront(secret_api_key.plaintext_token, 'http://127.0.0.1:3001')
+
+      expect(json).to include('storefront_url' => 'http://127.0.0.1:3001', 'status' => 'sync_off', 'sync_error' => be_present)
+    end
+  end
+end

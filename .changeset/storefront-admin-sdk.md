@@ -1,0 +1,5 @@
+---
+"@spree/admin-sdk": minor
+---
+
+Added `storefront`: `get()` answers the storefront URL and whether storefront sync works, `update()` saves the URL, allows it to call the Store API and turns sync on, `check()` sends the storefront a test event, and `renewKey()` gives it a new sync key.

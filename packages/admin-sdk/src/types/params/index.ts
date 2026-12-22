@@ -249,6 +249,7 @@ export type { StockTransferMarkInTransitParams } from './StockTransferMarkInTran
 export type { StockTransferUpdateParams } from './StockTransferUpdateParams'
 export type { StoreCreditApplyParams } from './StoreCreditApplyParams'
 export type { StoreUpdateParams } from './StoreUpdateParams'
+export type { StorefrontUpdateParams } from './StorefrontUpdateParams'
 export type { SupplierCreateParams } from './SupplierCreateParams'
 export type { SupplierUpdateParams } from './SupplierUpdateParams'
 export type { TaxCategoryCreateParams } from './TaxCategoryCreateParams'
