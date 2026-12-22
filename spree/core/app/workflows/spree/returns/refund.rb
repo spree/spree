@@ -271,9 +271,12 @@ module Spree
       # the units returned. A card the recipient has spent from is left alone
       # and the refund still goes through, as on Shopify.
       #
-      # Never more than the line's refunded returns still owe: a return whose
-      # refund the provider refused later is refunded again, and its first
-      # attempt already took its cards.
+      # Never more than the line's returns still owe: a return whose refund
+      # the provider refused later is refunded again, and its first attempt
+      # already took its cards. Such a return still counts, so the cards it
+      # took are not charged to another return of the same line. A refund the
+      # gateway accepted carries a transaction id; one refused at once never
+      # reached this step.
       def cancel_returned_gift_cards
         return_record.return_line_items.includes(line_item: { variant: :product }).find_each do |return_line_item|
           line_item = return_line_item.line_item
@@ -289,9 +292,10 @@ module Spree
       end
 
       def gift_cards_still_owed(line_item)
-        returned = Spree::ReturnLineItem.joins(:return).includes(:return).
-                   where(line_item: line_item, Spree::Return.table_name => { status: 'refunded' }).
-                   sum(&:credited_quantity)
+        accepted = Spree::Refund.where(originator_type: Spree::Return.name).where.not(transaction_id: [nil, '']).select(:originator_id)
+        returns = Spree::Return.where(status: 'refunded').or(Spree::Return.where(id: accepted))
+        returned = Spree::ReturnLineItem.where(line_item: line_item, return: returns).includes(:return).sum(&:credited_quantity)
+
         returned - line_item.gift_cards.where(status: 'canceled').count
       end
 

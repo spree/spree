@@ -373,6 +373,21 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       expect(cards.map(&:reload).count(&:canceled?)).to eq(1)
     end
 
+    # The card the refused return took stays its own, so another return of the
+    # same line still takes one.
+    it "does not charge a reopened return's cancelled gift card to another return" do
+      other = create(:received_return, store: store, order: return_record.order)
+      line_item = return_record.return_line_items.first.line_item
+      other.return_line_items.first.update_columns(line_item_id: line_item.id)
+      line_item.product.update_column(:gift_card, true)
+      cards = create_list(:gift_card, 3, line_item: line_item, store: store)
+
+      outcome(:refund_failed, refund_return)
+      expect(Spree::Returns::Refund.call(return_record: other)).to be_success
+
+      expect(cards.map(&:reload).count(&:canceled?)).to eq(2)
+    end
+
     # A redelivery of the old refusal lands while a new refund of the reopened
     # return is being sent: reopening then would let it be paid twice.
     it 'does not reopen the return again on a redelivery after a new refund' do
