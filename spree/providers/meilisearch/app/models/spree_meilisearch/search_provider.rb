@@ -24,10 +24,6 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
-    # How long a job's claim on a settings push holds before its tasks are
-    # recorded. A job that dies between claiming and queueing the tasks only
-    # holds the other jobs back this long.
-    SETTINGS_PUSH_CLAIM_TTL = 1.minute
     UNFINISHED_TASK_STATUSES = %w[enqueued processing].freeze
 
     def self.indexing_required?
@@ -162,9 +158,8 @@ module SpreeMeilisearch
         tasks << index.update_distinct_attribute(distinct_attribute)
       rescue StandardError
         # Part of this push may still apply, so an earlier record no longer
-        # describes the index; and the claim is released so the retry pushes.
+        # describes the index; with none left, the retry pushes again.
         Rails.cache.delete(index_settings_pending_cache_key)
-        Rails.cache.delete(@index_settings_claim_key) if @index_settings_claim_key
         raise
       end
       # Recorded before waiting: if the wait times out or polling fails, the
@@ -399,26 +394,22 @@ module SpreeMeilisearch
                         expires_in: SETTINGS_CACHE_TTL)
     end
 
-    # Whether this job must leave the settings push to another one. True while
-    # the recorded push of these settings is still queued, and once its tasks
-    # all succeeded (the settings then count as applied). Otherwise a new push
-    # is needed, and only the job that claims it pushes.
+    # Whether this job must not push the settings: true while the recorded
+    # push of these settings is still queued, and once its tasks all
+    # succeeded (the settings then count as applied). Jobs for one store run
+    # one at a time (IndexJob's limits_concurrency), so the job that finds a
+    # push needed is the only one pushing.
     def index_settings_push_pending?(digest)
       pending = Rails.cache.read(index_settings_pending_cache_key)
-      pending = nil unless pending.is_a?(Hash)
+      return false unless pending.is_a?(Hash) && pending[:digest] == digest
 
-      if pending && pending[:digest] == digest
-        case index_settings_push_status(pending[:task_uids])
-        when :unfinished then return true
-        when :succeeded
-          Rails.cache.write(index_settings_cache_key, digest, expires_in: SETTINGS_CACHE_TTL)
-          return true
-        end
+      case index_settings_push_status(pending[:task_uids])
+      when :unfinished then true
+      when :succeeded
+        Rails.cache.write(index_settings_cache_key, digest, expires_in: SETTINGS_CACHE_TTL)
+        true
+      else false
       end
-
-      # Only a claim another job holds holds this one back: a write the cache
-      # failed (nil, as RedisCacheStore returns when Redis is down) pushes.
-      claim_index_settings_push(digest, pending) == false
     end
 
     # :unfinished while any task is queued or Meilisearch cannot say,
@@ -434,18 +425,6 @@ module SpreeMeilisearch
       # A busy Meilisearch must not fail the job, nor make it queue more work.
       Rails.logger.warn { "[Meilisearch] Could not check index settings tasks for #{index_name}: #{e.message}" }
       :unfinished
-    end
-
-    # The claim is keyed on the settings to push and the record being
-    # replaced, so every job that sees the same state competes for the same
-    # claim. On a store that writes unless_exist atomically one of them wins;
-    # elsewhere they may each push once, and the tasks recorded last hold back
-    # every job after them. A job that dies before recording its tasks holds
-    # the others back for SETTINGS_PUSH_CLAIM_TTL.
-    def claim_index_settings_push(digest, pending)
-      token = Digest::SHA256.hexdigest([digest, pending&.dig(:digest), pending&.dig(:task_uids)].to_json)
-      @index_settings_claim_key = "#{index_settings_pending_cache_key}/claim/#{token}"
-      Rails.cache.write(@index_settings_claim_key, true, unless_exist: true, expires_in: SETTINGS_PUSH_CLAIM_TTL)
     end
 
     # Searchable attributes keep their order: Meilisearch ranks by it.

@@ -1028,14 +1028,6 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(mock_index).to have_received(:update_filterable_attributes).twice
       end
 
-      it 'lets only one of the jobs that see the failed push push again' do
-        described_class.new(store).index(product_1)
-        allow(mock_client).to receive(:tasks).and_return(tasks_with_status('failed'))
-        3.times { described_class.new(store).index(product_2) }
-
-        expect(mock_index).to have_received(:update_filterable_attributes).twice
-      end
-
       it 'neither fails the job nor pushes again when Meilisearch is too busy to report the tasks' do
         described_class.new(store).index(product_1)
         allow(mock_client).to receive(:tasks).and_raise(Meilisearch::ApiError.new(429, 'Too Many Requests', '{}'))
@@ -1084,7 +1076,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(mock_index).not_to have_received(:add_documents)
       end
 
-      it 'releases its claim so the retry pushes again' do
+      it 'pushes again on the retry' do
         expect { described_class.new(store).index(product_1) }.to raise_error(Meilisearch::TimeoutError)
         allow(mock_index).to receive(:update_sortable_attributes).and_return(settings_task)
         described_class.new(store).index(product_1)
@@ -1101,35 +1093,6 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect { described_class.new(store).ensure_index_settings! }.to raise_error(Meilisearch::TimeoutError)
         expect(cache.read(provider.send(:index_settings_pending_cache_key))).to be_nil
       end
-    end
-
-    it 'pushes when the cache fails to write the claim' do
-      allow(cache).to receive(:write).and_call_original
-      allow(cache).to receive(:write).with(a_string_including('/claim/'), any_args).and_return(nil)
-      cache.write(provider.send(:index_settings_pending_cache_key), { digest: 'old', task_uids: [7] })
-
-      2.times { described_class.new(store).index(product_1) }
-
-      expect(mock_index).to have_received(:update_filterable_attributes).once
-    end
-
-    it 'leaves the push to a job that claimed it and has not queued it yet' do
-      provider.send(:claim_index_settings_push, provider.send(:index_settings_digest), nil)
-
-      described_class.new(store).index(product_1)
-
-      expect(mock_index).not_to have_received(:update_filterable_attributes)
-      expect(mock_index).to have_received(:add_documents)
-    end
-
-    it 'pushes again after a claim expired without its tasks being queued' do
-      provider.send(:claim_index_settings_push, provider.send(:index_settings_digest), nil)
-
-      travel_to(described_class::SETTINGS_PUSH_CLAIM_TTL.from_now + 1.second) do
-        described_class.new(store).index(product_1)
-      end
-
-      expect(mock_index).to have_received(:update_filterable_attributes).once
     end
   end
 
