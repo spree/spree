@@ -876,8 +876,13 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     let(:cache) { ActiveSupport::Cache::MemoryStore.new }
     let(:settings_task) { instance_double(Meilisearch::Models::Task, uid: 7, await: nil, succeeded?: true) }
 
+    def tasks_with_status(status)
+      { 'results' => [{ 'uid' => 7, 'status' => status }] }
+    end
+
     before do
       allow(Rails).to receive(:cache).and_return(cache)
+      allow(mock_client).to receive(:tasks).and_return(tasks_with_status('failed'))
       allow(mock_index).to receive(:add_documents)
       %i[update_filterable_attributes update_sortable_attributes update_searchable_attributes update_distinct_attribute].each do |update|
         allow(mock_index).to receive(update).and_return(settings_task)
@@ -943,7 +948,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(mock_index).to have_received(:update_filterable_attributes).twice
     end
 
-    it 'pushes again when awaiting a settings task raised' do
+    it 'pushes again when awaiting a settings task raised and the task failed' do
       allow(settings_task).to receive(:await).and_raise(Meilisearch::ApiError.new(429, 'Too Many Requests', '{}'))
 
       expect { described_class.new(store).index(product_1) }.to raise_error(Meilisearch::ApiError)
@@ -951,6 +956,16 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       described_class.new(store).index(product_2)
 
       expect(mock_index).to have_received(:update_filterable_attributes).twice
+    end
+
+    it 'does not push again when awaiting a settings task raised but the task is still queued' do
+      allow(settings_task).to receive(:await).and_raise(Meilisearch::ApiError.new(429, 'Too Many Requests', '{}'))
+      allow(mock_client).to receive(:tasks).and_return(tasks_with_status('enqueued'))
+
+      expect { described_class.new(store).index(product_1) }.to raise_error(Meilisearch::ApiError)
+      described_class.new(store).index(product_2)
+
+      expect(mock_index).to have_received(:update_filterable_attributes).once
     end
 
     it 'forgets the remembered push when a later explicit push raises' do
@@ -978,10 +993,6 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     context 'when waiting for the settings tasks times out under a Meilisearch backlog' do
-      def tasks_with_status(status)
-        { 'results' => [{ 'uid' => 7, 'status' => status }] }
-      end
-
       before do
         allow(settings_task).to receive(:await).and_raise(Meilisearch::TimeoutError)
         allow(mock_client).to receive(:tasks).and_return(tasks_with_status('enqueued'))
@@ -1017,6 +1028,23 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(mock_index).to have_received(:update_filterable_attributes).twice
       end
 
+      it 'lets only one of the jobs that see the failed push push again' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_return(tasks_with_status('failed'))
+        3.times { described_class.new(store).index(product_2) }
+
+        expect(mock_index).to have_received(:update_filterable_attributes).twice
+      end
+
+      it 'neither fails the job nor pushes again when Meilisearch is too busy to report the tasks' do
+        described_class.new(store).index(product_1)
+        allow(mock_client).to receive(:tasks).and_raise(Meilisearch::ApiError.new(429, 'Too Many Requests', '{}'))
+
+        expect { described_class.new(store).index(product_2) }.not_to raise_error
+        expect(mock_index).to have_received(:update_filterable_attributes).once
+        expect(mock_index).to have_received(:add_documents).twice
+      end
+
       it 'pushes again once the queued tasks are gone' do
         described_class.new(store).index(product_1)
         allow(mock_client).to receive(:tasks).and_return({ 'results' => [] })
@@ -1039,8 +1067,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'leaves the push to a job that claimed it and has not queued it yet' do
-      cache.write(provider.send(:index_settings_pending_cache_key),
-                  { digest: provider.send(:index_settings_digest), task_uids: nil })
+      provider.send(:claim_index_settings_push, provider.send(:index_settings_digest), nil)
 
       described_class.new(store).index(product_1)
 
@@ -1049,9 +1076,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'pushes again after a claim expired without its tasks being queued' do
-      cache.write(provider.send(:index_settings_pending_cache_key),
-                  { digest: provider.send(:index_settings_digest), task_uids: nil },
-                  expires_in: described_class::SETTINGS_PUSH_CLAIM_TTL)
+      provider.send(:claim_index_settings_push, provider.send(:index_settings_digest), nil)
 
       travel_to(described_class::SETTINGS_PUSH_CLAIM_TTL.from_now + 1.second) do
         described_class.new(store).index(product_1)
