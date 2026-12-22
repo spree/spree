@@ -132,20 +132,23 @@ RSpec.describe Spree::CompanyRole, type: :model do
     expect(role.destroy).to be_truthy
   end
 
-  it 'locks its row before checking whether anything holds it' do
+  it 'takes no lock to refuse a role in use' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    expect(described_class).to receive(:lock).with(no_args).ordered.and_call_original
-    expect(role).to receive(:can_be_deleted?).ordered.and_call_original
+    create(:company_membership, company: company, role: role)
+    expect(described_class).not_to receive(:lock)
 
-    role.destroy
+    expect(role.destroy).to be(false)
   end
 
-  it 'counts who holds it with locking reads' do
-    role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    expect(role.memberships).to receive(:lock).with(no_args).and_call_original
-    expect(role.invitations).to receive(:lock).with(no_args).and_call_original
+  %i[memberships invitations].each do |holders|
+    it "cannot be deleted when a locking read finds #{holders} an ordinary one missed" do
+      role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
+      expect(described_class).to receive(:lock).with(no_args).ordered.and_call_original
+      expect(role.public_send(holders)).to receive(:lock).with(no_args).ordered.
+        and_return(instance_double(ActiveRecord::Relation, exists?: true))
 
-    expect(role.can_be_deleted?).to be(true)
+      expect(role.destroy).to be(false)
+    end
   end
 
   it 'cannot be given once deleted, even by someone who loaded it before' do

@@ -58,9 +58,7 @@ module Spree
     def can_be_deleted?
       # Any invitation, not only pending ones: `role_id` is required, so a
       # spent invitation must keep a role to point at.
-      # Locking reads, so a role deleted inside a longer MySQL transaction
-      # still sees who was given it since that transaction began.
-      [memberships, invitations].none? { |holders| holders.lock.exists? }
+      !memberships.exists? && !invitations.exists?
     end
 
     private
@@ -78,14 +76,22 @@ module Spree
       errors.add(:name, :cannot_be_changed, message: I18n.t('spree.company_role_name_cannot_be_changed'))
     end
 
-    # Locked first, so a member or invitation being given the role either is
-    # counted here or finds it gone (Spree::CompanyRoleHolder).
+    # Asked without locks first: a member change locks the membership and then
+    # its role, so locking a role in use the other way round could deadlock.
     def ensure_can_be_deleted
-      self.class.lock.where(id: id).pick(:id)
-      return if can_be_deleted?
+      return if can_be_deleted? && unheld_under_lock?
 
       errors.add(:base, :cannot_be_deleted, message: I18n.t('spree.company_role_cannot_be_deleted'))
       throw(:abort)
+    end
+
+    # The role is locked first, so a member or invitation being given it either
+    # is counted here or finds it gone (Spree::CompanyRoleHolder). The holders
+    # are read with a lock because a longer MySQL transaction would otherwise
+    # miss those added since it began.
+    def unheld_under_lock?
+      self.class.lock.where(id: id).pick(:id)
+      [memberships, invitations].none? { |holders| holders.lock.exists? }
     end
   end
 end
