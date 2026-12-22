@@ -120,10 +120,11 @@ module Spree
           # RFC 6750: the challenge names where to discover the authorization
           # server, which is how a consumer client starts its own sign-in.
           #
-          # Both URLs are built from the origin this request arrived on, so
-          # they match what the client used and each other. A client compares
-          # them, and a different scheme or host is enough for it to decide
-          # the document describes another resource and stop.
+          # Both URLs are on the origin this request arrived on when this
+          # installation answers there, so they match what the client used
+          # and each other. A client compares them, and a different scheme or
+          # host is enough for it to decide the document describes another
+          # resource and stop.
           #
           # No `scope`: it is a SHOULD, and listing every grantable key makes
           # a header several kilobytes long. A client reads the real list from
@@ -131,8 +132,8 @@ module Spree
           def oauth_challenge
             format(
               'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
-              realm: Spree::Api::Oauth.resource_identifier(:admin),
-              metadata: "#{request.base_url}/api/v3/oauth/protected-resource/admin"
+              realm: Spree::Api::Oauth.resource_identifier(:admin, request.base_url),
+              metadata: "#{Spree::Api::Oauth.answering_origin(request.base_url)}/api/v3/oauth/protected-resource/admin"
             )
           end
 

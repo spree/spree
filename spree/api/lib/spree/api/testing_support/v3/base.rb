@@ -11,8 +11,9 @@ module Spree
             jti: SecureRandom.uuid,
             iss: Spree::Api::V3::JwtAuthentication::JWT_ISSUER,
             aud: audience,
+            pwv: user.try(:password_version),
             exp: Time.current.to_i + expiration
-          }
+          }.compact
           secret = Spree::Api::Config[:jwt_secret_key].presence ||
                    Rails.application.credentials.jwt_secret_key ||
                    ENV['JWT_SECRET_KEY'] ||

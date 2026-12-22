@@ -13,6 +13,12 @@ module Spree
       preference :jwt_secret_key, :string, default: nil, env: 'SPREE_JWT_SECRET_KEY'
       preference :refresh_token_expiry, :integer, default: 2_592_000, env: 'SPREE_REFRESH_TOKEN_EXPIRY' # 30 days in seconds
 
+      # Further origins the Admin API answers on, beside the one in the URL
+      # options (`SPREE_HOST`): a tunnel, a proxy or a custom domain. Full
+      # origins such as `https://admin.example.com`. An OAuth client may sign
+      # in at any of them, and a token is accepted for any of them.
+      preference :oauth_additional_origins, :array, default: [], env: 'SPREE_OAUTH_ADDITIONAL_ORIGINS'
+
       # Rate limiting
       preference :rate_limit_per_key, :integer, default: 300, env: 'SPREE_RATE_LIMIT_PER_KEY' # per publishable API key + client IP (per visitor)
       preference :rate_limit_per_secret_key, :integer, default: 600, env: 'SPREE_RATE_LIMIT_PER_SECRET_KEY' # per secret API key, across the whole API
