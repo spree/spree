@@ -382,6 +382,7 @@ function PostalRulesSection({
   onChange: (rules: DeliveryZoneMemberValues[]) => void
 }) {
   const { t } = useTranslation()
+  const countryName = useCountryDisplayName()
   // Postal rules carry no id until they are saved, and the submitted payload
   // must not gain one, so React keys are minted here and kept out of the value.
   const keys = useRef<string[]>([])
@@ -424,7 +425,12 @@ function PostalRulesSection({
                 <SelectValue>
                   {(value) =>
                     countryOptions.find((option) => option.value === value)?.label ??
-                    t('admin.delivery_zones.select_country')
+                    // A rule saved through the API may name a country this zone
+                    // also covers whole — not offered for new rules, but still
+                    // the rule's country.
+                    (value
+                      ? countryName({ iso: value as CountryCode })
+                      : t('admin.delivery_zones.select_country'))
                   }
                 </SelectValue>
               </SelectTrigger>
