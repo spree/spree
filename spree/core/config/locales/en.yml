@@ -877,6 +877,7 @@ en:
     company_member_not_permitted: You can no longer change this member.
     company_member_tree_changed: The company was moved while this change was saved. Try again.
     company_role_cannot_be_deleted: This role is still held by members or invitations and cannot be deleted
+    company_role_name_cannot_be_changed: cannot be changed on the Admin and Buyer roles every company has
     company_role_not_grantable: You cannot give a role with permissions you do not hold
     company_role_not_in_company: must be one of this company's roles
     company_role_permissions_invalid: 'are not company permissions: %{keys}'

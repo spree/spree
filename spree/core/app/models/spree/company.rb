@@ -277,14 +277,12 @@ module Spree
 
     # @return [Spree::CompanyRole] the seeded role holding every company key
     def admin_role
-      roles.create_with(permissions: Spree.permissions.grantable_keys(Spree::CompanyRole::AUDIENCE)).
-        find_or_create_by!(name: Spree::CompanyRole::ADMIN)
+      seeded_role(Spree::CompanyRole::ADMIN, Spree.permissions.grantable_keys(Spree::CompanyRole::AUDIENCE))
     end
 
     # @return [Spree::CompanyRole] the seeded role every new member gets
     def buyer_role
-      roles.create_with(permissions: Spree::CompanyRole::BUYER_PERMISSIONS).
-        find_or_create_by!(name: Spree::CompanyRole::BUYER)
+      seeded_role(Spree::CompanyRole::BUYER, Spree::CompanyRole::BUYER_PERMISSIONS)
     end
 
     # What a customer may do on this node: the union of the keys of every
@@ -365,22 +363,35 @@ module Spree
 
     private
 
+    # Matched without case, like the name's uniqueness check, so a role
+    # stored as "Buyer" is found rather than created again and refused.
+    def seeded_role(name, permissions)
+      roles.find_by(Spree::CompanyRole.arel_table[:name].lower.eq(name)) ||
+        roles.create_with(permissions: permissions).find_or_create_by!(name: name)
+    end
+
     # The storefront's member checks read inherited keys while holding the
-    # tree root's lock, so a move takes the old and new roots' locks first,
-    # lowest id first, and never lands in the middle of one. If another move
-    # changed either root before the locks were held, this one is refused
-    # rather than retried, which could lock in the other order.
+    # tree root's lock, so a move locks this node and both its old and new
+    # parent chains, roots included, lowest id first, and never lands in the
+    # middle of one. If another move changed either chain before the locks
+    # were held, this one is refused rather than retried, which could lock in
+    # the other order. The parents are compared as the locking read returns
+    # them: a plain read could come from the query cache or, on MySQL, from
+    # the transaction's older snapshot.
     def lock_moved_trees
-      roots = moved_tree_roots
-      self.class.where(id: roots).order(:id).lock.load
-      return if moved_tree_roots == roots
+      parents = moved_tree_parents
+      locked = self.class.where(id: parents.keys).order(:id).lock.pluck(:id, :parent_id).to_h
+      return if locked == parents
 
       errors.add(:parent, :moved, message: I18n.t('spree.company_tree_changed'))
       throw(:abort)
     end
 
-    def moved_tree_roots
-      [parent_id_in_database, parent_id].map { |parent| parent ? self.class.find(parent).root.id : id }.uniq
+    # @return [Hash{Integer => Integer, nil}] parent id by node id, for this
+    #   node and everything above its old and new parents
+    def moved_tree_parents
+      chains = self.class.find([parent_id_in_database, parent_id].compact).flat_map(&:self_and_ancestors)
+      chains.to_h { |node| [node.id, node.parent_id] }.merge(id => parent_id_in_database)
     end
 
     def ensure_can_be_deleted

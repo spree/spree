@@ -66,6 +66,25 @@ RSpec.describe Spree::CompanyRole, type: :model do
     expect(create(:company).roles.build(name: 'approver')).to be_valid
   end
 
+  it 'keeps the names of the seeded roles, whatever their case' do
+    expect(buyer.update(name: 'purchaser')).to be(false)
+    expect(buyer.errors[:name]).to be_present
+    expect(admin.update(name: 'Admin')).to be(false)
+  end
+
+  it 'lets any other role be renamed' do
+    role = company.roles.create!(name: 'approver')
+
+    expect(role.update(name: 'reviewer')).to be(true)
+  end
+
+  it 'finds a seeded role stored in another case instead of creating a second' do
+    buyer.update_column(:name, 'Buyer')
+
+    expect { company.seed_roles }.not_to change(described_class, :count)
+    expect(company.buyer_role).to eq(buyer)
+  end
+
   it 'cannot be deleted while a member holds it' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
     create(:company_membership, company: company, role: role)

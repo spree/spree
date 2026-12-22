@@ -61,7 +61,15 @@ Spree.permissions.register_scope(:company_quotes, group: :company, audiences: %i
 
 - Use a symbol in `resources`, never a model class. A company key must never answer which *staff* permission covers a model.
 - `:company` alone keeps the keys off staff roles and API keys, like the seller panel's own scopes.
-- Every company's Admin role holds the new keys at once. Buyer's keys are fixed.
+- Companies created from then on get the new keys on their Admin role. Existing Admin roles, and every Buyer role, hold only the keys stored on them, so add yours where you want them.
+
+To give the new keys to the Admins of existing companies, run this once from the console:
+
+```ruby
+Spree::CompanyRole.where(name: 'admin').find_each do |role|
+  role.update!(permissions: role.permissions | %w[read_company_quotes write_company_quotes])
+end
+```
 
 Check a key from your Store API controller through the storefront access policy, which also requires standing over the company:
 

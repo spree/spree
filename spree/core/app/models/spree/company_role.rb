@@ -4,8 +4,9 @@ module Spree
   # (docs/plans/6.2-company-member-roles.md).
   #
   # Every company owns its roles and is seeded with two, `admin` and `buyer`,
-  # whose keys are written into +permissions+ like any other role's. Open
-  # source never creates or edits a role; an extension's role management does.
+  # whose keys are written into +permissions+ like any other role's. Those two
+  # keep their names, which is how the company finds them. Open source never
+  # creates or edits a role; an extension's role management does.
   #
   # Never a staff role: company roles are not Spree::Role rows, and customers
   # never hold Spree::RoleUser assignments.
@@ -14,6 +15,7 @@ module Spree
 
     ADMIN = 'admin'.freeze
     BUYER = 'buyer'.freeze
+    SEEDED_NAMES = [ADMIN, BUYER].freeze
     AUDIENCE = :company
     # What a new company's Buyer role is seeded with. Its Admin role is
     # seeded with every company key the catalog offers.
@@ -29,6 +31,7 @@ module Spree
 
     validates :name, presence: true, uniqueness: { scope: [:company_id, *spree_base_uniqueness_scope], case_sensitive: false }
     validate :permissions_must_be_company_keys, if: :permissions_changed?
+    validate :seeded_name_cannot_change, on: :update, if: :name_changed?
 
     # Prepended so it runs before the restrict on memberships.
     before_destroy :ensure_can_be_deleted, prepend: true
@@ -65,6 +68,12 @@ module Spree
       return if ungrantable.empty?
 
       errors.add(:permissions, :invalid, message: I18n.t('spree.company_role_permissions_invalid', keys: ungrantable.join(', ')))
+    end
+
+    def seeded_name_cannot_change
+      return unless SEEDED_NAMES.include?(name_in_database.downcase)
+
+      errors.add(:name, :cannot_be_changed, message: I18n.t('spree.company_role_name_cannot_be_changed'))
     end
 
     def ensure_can_be_deleted

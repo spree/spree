@@ -320,7 +320,7 @@ describe Spree::Company, type: :model do
     end
 
     describe 'moving a division' do
-      it "locks the old and new trees' roots before saving" do
+      it 'locks the division and both parent chains before saving' do
         root = create(:company)
         other = create(:company, store: root.store)
         division = create(:company, store: root.store, kind: 'division', parent: root)
@@ -336,16 +336,27 @@ describe Spree::Company, type: :model do
 
         division.update!(parent: other)
 
-        expect(locked).to contain_exactly(root.id, other.id)
+        expect(locked).to contain_exactly(root.id, other.id, division.id)
       end
 
+      # The other move is written with the query cache left as it was, as it
+      # would be by another process.
       it 'is refused when another move changed a root before the lock was held' do
         root = create(:company)
         other = create(:company, store: root.store)
+        new_root = create(:company, store: root.store)
         division = create(:company, store: root.store, kind: 'division', parent: root)
-        allow(division).to receive(:moved_tree_roots).and_return([root.id, other.id], [root.id, create(:company).id])
+        allow(division).to receive(:moved_tree_parents).and_wrap_original do |original|
+          original.call.tap do
+            Spree::Company.uncached(dirties: false) do
+              Spree::Company.where(id: other.id).update_all(parent_id: new_root.id)
+            end
+          end
+        end
 
-        expect(division.update(parent: other)).to be(false)
+        ActiveRecord::Base.cache do
+          expect(division.update(parent: other)).to be(false)
+        end
         expect(division.errors[:parent]).to be_present
         expect(division.reload.parent).to eq(root)
       end

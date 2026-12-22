@@ -159,7 +159,7 @@ Every company is created with two roles:
 | **Admin** | Everything below: edit the company and its address book, invite and remove members, change their roles, and see every order placed for the company |
 | **Buyer** | See the company and its address book, and buy for it — their own orders only |
 
-Each role is a list of **permission keys**, stored on the role. A permission added later, by an upgrade or an extension, reaches new companies' Admins; existing Admin roles gain it only when the upgrade or the extension adds it to them. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
+Each role is a list of **permission keys**, stored on the role. The Admin and Buyer roles can't be renamed. A permission added later, by an upgrade or an extension, reaches new companies' Admins; existing Admin roles gain it only when the upgrade or the extension adds it to them. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
 
 | Key | Lets a member |
 |---|---|
@@ -222,7 +222,7 @@ Two rules keep a company in control of itself:
 
 Your staff aren't bound by either rule: they assign roles from the company's **Members** card in the dashboard, or through the Admin API.
 
-To add a permission of your own, register a company scope — see [Permissions](/developer/customization/permissions#company-permissions). Admins get it straight away.
+To add a permission of your own, register a company scope — see [Permissions](/developer/customization/permissions#company-permissions). New companies' Admins get it automatically; existing Admin roles need it added.
 
 ## Buying for a company
 
