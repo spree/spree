@@ -5458,6 +5458,7 @@
     "preferences": {
       "additional_item": "Additional Item Cost",
       "amount": "Amount",
+      "restricted_key": "Restricted key",
       "api_key": "API key",
       "api_key_description": "Found in your EasyPost dashboard. A test key and a live key behave differently — the key itself decides the mode.",
       "merchant_account": "Merchant account",

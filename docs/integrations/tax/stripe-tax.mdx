@@ -1,0 +1,64 @@
+---
+title: "Connect Stripe Tax to Spree Commerce"
+sidebarTitle: Stripe Tax
+description: "Quote sales tax, VAT and GST with Stripe Tax. Spree does not record the sale, so you file and pay the tax yourself."
+---
+
+Stripe Tax quotes the tax on a cart from the buyer's address and your registrations in Stripe. Spree writes that quote onto the order as ordinary tax lines. It does not record the sale with Stripe, so Stripe files nothing and you file and pay the tax yourself.
+
+A calculation that is never recorded costs 5¢. Checkout asks again when the cart changes. Spree caches a quote for five minutes so one checkout stays near one calculation.
+
+<Info>You need a Stripe account with Stripe Tax set up. Use a test-mode restricted key while you try it. The payment method does not matter: a store can quote with Stripe Tax and take payment by card, check, or another gateway.</Info>
+
+## Installation
+
+Add the gem and restart the server:
+
+<CodeGroup>
+
+```bash Spree CLI (Docker)
+spree add stripe_tax
+```
+
+```ruby Without Spree CLI
+# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
+gem 'spree_stripe_tax'
+```
+
+</CodeGroup>
+
+`spree add stripe` installs Stripe payments, not Stripe Tax. The gem adds no tables.
+
+## Connect Stripe Tax
+
+In the admin, go to **Settings → Integrations** and open **Stripe Tax**.
+
+Create a restricted key in the Stripe Dashboard and grant only these permissions:
+
+- **Tax Calculations and Transactions**: Write. This is the quote. Write is also what records a sale, and Stripe does not offer a quote without it. This integration never records one: it does not call Stripe's tax transaction API. Say that in your own notes next to the key.
+- **Tax Settings and Registrations**: Read. Turning the integration on lists registrations, and does not create a calculation.
+- **Quotes**: Read. The tax category form loads Stripe's tax codes through this permission.
+
+Leave every other permission at None. Paste the key into **Restricted key**.
+
+Test mode and live mode are different keys. There is no sandbox switch. The key decides.
+
+Registrations live in the Stripe Dashboard, not in Spree. Where the account is not registered, Stripe returns no tax, and Spree stores that zero. A destination Stripe cannot price refuses checkout rather than charging zero.
+
+## Tax codes
+
+When a market uses Stripe Tax, the tax category form searches Stripe's tax codes as you type. Avalara's codes stay in Avalara's own search. A blank code is omitted and Stripe uses its default, the general tangible goods code `txcd_99999999`.
+
+## Choose it per market
+
+Connecting the integration does not turn it on. Open the market and set **Tax provider** to **Stripe Tax**. Another market can stay on Avalara or on Spree's own rates. Every market that selects Stripe Tax uses the one key on the integration.
+
+Every stock location that ships orders needs a complete address, a marketplace seller's included. The integration's setup check names any that do not. An order that ships from two locations is quoted once per location. A product shipped from two locations is quoted from each, for the units that location sends, and its tax is the total of both. Each shipment's cost is quoted with the products from its own location, including a product whose price is zero. A gift card is not quoted: selling one is a prepayment, and the tax is due on what the card later buys. Its price is stored as pre-tax. A certificate that exempts the shipment but not the product leaves the shipping charge on the order and records no shipping tax. A paid shipment with no taxable product beside it stops checkout, because Stripe cannot price shipping on its own. This happens when the shipment carries only gift cards, or when an exemption covers its products but not the shipment. Let the exemption cover the shipment too. Shipments from one location that use different shipping tax codes are quoted separately, each with the units that shipment carries. An order with more than 100 products from one location cannot be quoted and stops checkout, because Stripe takes 100 line items per calculation. A cart whose products and shipping are all zero is not sent to Stripe.
+
+An exemption certificate that covers the destination is sent with the quote, and the buyer is not charged tax on the lines the certificate covers. A certificate for another place is not sent.
+
+## What a quote does, and what it does not
+
+Spree asks Stripe when the cart, the address, or the lines change, and again for an exchange's replacement. A refund gives back the tax the customer paid. It does not ask Stripe. Placing, cancelling, or refunding an order does not call Stripe.
+
+A missing address or an empty cart writes no tax and does not block checkout. Disconnecting the integration while a market still uses Stripe Tax stops checkout in that market, so switch the market's tax provider first. A connected Stripe that times out stops checkout as a temporary failure. A connected Stripe that rejects the address stops checkout and names the shipping or billing address to correct. Spree does not replace a failed Stripe quote with zero tax or with its own rates.

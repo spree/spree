@@ -5515,6 +5515,7 @@
     "preferences": {
       "additional_item": "Koszt każdej kolejnej pozycji",
       "amount": "Kwota",
+      "restricted_key": "Klucz ograniczony",
       "api_key": "Klucz API",
       "api_key_description": "Znajdziesz go w panelu EasyPost. Klucz testowy i produkcyjny działają inaczej — to klucz decyduje o trybie.",
       "merchant_account": "Konto sprzedawcy",

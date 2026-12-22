@@ -1,0 +1,613 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.stripe.com/v1/tax/calculations
+    body:
+      encoding: UTF-8
+      string: currency=usd&customer_details[address][line1]=2+Lovely+Street&customer_details[address][line2]=Northwest&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1797540184&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=1000&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=2000+Main+Street&ship_from_details[address][city]=Irvine&ship_from_details[address][state]=CA&ship_from_details[address][postal_code]=92614&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
+    headers:
+      User-Agent:
+      - Stripe/v1 RubyBindings/18.4.3
+      Authorization:
+      - "<STRIPE_AUTHORIZATION>"
+      Stripe-Version:
+      - 2024-09-30.acacia
+      X-Stripe-Client-User-Agent:
+      - '{"bindings_version":"18.4.3","lang":"ruby","lang_version":"4.0.9 p0 (2026-10-23)","platform":"aarch64-linux","engine":"ruby","publisher":"stripe","uname":"Linux
+        version 7.0.12-linuxkit (root@buildkitsandbox) (gcc (Alpine 15.2.0) 15.2.0,
+        GNU ld (GNU Binutils) 2.45.1) #1 SMP PREEMPT Fri Aug 14 16:27:59 UTC 2026","hostname":"e2db7e74c18c"}'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Server:
+      - nginx
+      Date:
+      - Thu, 17 Dec 2026 20:43:05 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '5994'
+      Connection:
+      - keep-alive
+      Access-Control-Allow-Credentials:
+      - 'true'
+      Access-Control-Allow-Methods:
+      - GET, HEAD, PUT, PATCH, POST, DELETE
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Expose-Headers:
+      - Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required,
+        X-Stripe-Privileged-Session-Required
+      Access-Control-Max-Age:
+      - '300'
+      Cache-Control:
+      - no-cache, no-store
+      Content-Security-Policy:
+      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
+        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
+        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+        report-to csp
+      Idempotency-Key:
+      - 79282ed4-9c97-4851-9a89-4c2d600938b4
+      Original-Request:
+      - req_u1mkyr3EGmghsP
+      Report-To:
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      Reporting-Endpoints:
+      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      Request-Id:
+      - req_u1mkyr3EGmghsP
+      Stripe-Should-Retry:
+      - 'false'
+      Stripe-Version:
+      - 2024-09-30.acacia
+      Vary:
+      - Origin
+      X-Stripe-Priority-Routing-Enabled:
+      - 'true'
+      X-Stripe-Routing-Context-Priority-Tier:
+      - api-testmode
+      X-Wc:
+      - 3c3
+      Strict-Transport-Security:
+      - max-age=63072000; includeSubDomains; preload
+    body:
+      encoding: UTF-8
+      string: |-
+        {
+          "id": "taxcalc_1UnlW1Gl8ZkryZSX3J7lEgLH",
+          "object": "tax.calculation",
+          "amount_total": 12161,
+          "currency": "usd",
+          "customer": null,
+          "customer_details": {
+            "address": {
+              "city": "Seattle",
+              "country": "US",
+              "line1": "2 Lovely Street",
+              "line2": "Northwest",
+              "postal_code": "98109",
+              "state": "WA"
+            },
+            "address_source": "shipping",
+            "ip_address": null,
+            "tax_ids": [],
+            "taxability_override": "none"
+          },
+          "expires_at": 1805316185,
+          "line_items": {
+            "object": "list",
+            "data": [
+              {
+                "id": "tax_li_VpQMojtc8sQ1q6",
+                "object": "tax.calculation_line_item",
+                "amount": 10000,
+                "amount_tax": 1055,
+                "livemode": false,
+                "metadata": {},
+                "performance_location": null,
+                "product": null,
+                "quantity": 1,
+                "reference": "li_UkLWZg9DAJ",
+                "tax_behavior": "exclusive",
+                "tax_breakdown": [
+                  {
+                    "amount": 650,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "Washington",
+                      "level": "state",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "6.5",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 10000
+                  },
+                  {
+                    "amount": 240,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "King",
+                      "level": "county",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "2.4",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 10000
+                  },
+                  {
+                    "amount": 25,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "Seattle",
+                      "level": "city",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "0.25",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 10000
+                  },
+                  {
+                    "amount": 140,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "King County Regional Transit Authority",
+                      "level": "district",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "1.4",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 10000
+                  }
+                ],
+                "tax_code": "txcd_99999999"
+              }
+            ],
+            "has_more": false,
+            "total_count": 1,
+            "url": "/v1/tax/calculations/taxcalc_1UnlW1Gl8ZkryZSX3J7lEgLH/line_items"
+          },
+          "livemode": false,
+          "ship_from_details": {
+            "address": {
+              "city": "Irvine",
+              "country": "US",
+              "line1": "2000 Main Street",
+              "line2": null,
+              "postal_code": "92614",
+              "state": "CA"
+            }
+          },
+          "shipping_cost": {
+            "amount": 1000,
+            "amount_tax": 106,
+            "tax_behavior": "exclusive",
+            "tax_breakdown": [
+              {
+                "amount": 65,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "Washington",
+                  "level": "state",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "6.5",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 1000
+              },
+              {
+                "amount": 24,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "King",
+                  "level": "county",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "2.4",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 1000
+              },
+              {
+                "amount": 3,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "Seattle",
+                  "level": "city",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "0.25",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 1000
+              },
+              {
+                "amount": 14,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "King County Regional Transit Authority",
+                  "level": "district",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "1.4",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 1000
+              }
+            ],
+            "tax_code": "txcd_92010001"
+          },
+          "tax_amount_exclusive": 1161,
+          "tax_amount_inclusive": 0,
+          "tax_breakdown": [
+            {
+              "amount": 1161,
+              "inclusive": false,
+              "tax_rate_details": {
+                "country": "US",
+                "flat_amount": null,
+                "percentage_decimal": "10.55",
+                "rate_type": "percentage",
+                "state": "WA",
+                "tax_type": "sales_tax"
+              },
+              "taxability_reason": "standard_rated",
+              "taxable_amount": 11000
+            }
+          ],
+          "tax_date": 1797540184
+        }
+  recorded_at: Thu, 17 Dec 2026 20:43:05 GMT
+- request:
+    method: post
+    uri: https://api.stripe.com/v1/tax/calculations
+    body:
+      encoding: UTF-8
+      string: currency=usd&customer_details[address][line1]=2+Lovely+Street&customer_details[address][line2]=Northwest&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=98109&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1797540185&line_items[0][amount]=4000&line_items[0][quantity]=1&line_items[0][reference]=li_gbHJdmfrXB&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=800&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=100+Congress+Ave&ship_from_details[address][city]=Austin&ship_from_details[address][state]=TX&ship_from_details[address][postal_code]=78701&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
+    headers:
+      User-Agent:
+      - Stripe/v1 RubyBindings/18.4.3
+      Authorization:
+      - "<STRIPE_AUTHORIZATION>"
+      X-Stripe-Client-Telemetry:
+      - '{"last_request_metrics":{"request_id":"req_u1mkyr3EGmghsP","request_duration_ms":449,"usage":["stripe_client"]}}'
+      Stripe-Version:
+      - 2024-09-30.acacia
+      X-Stripe-Client-User-Agent:
+      - '{"bindings_version":"18.4.3","lang":"ruby","lang_version":"4.0.9 p0 (2026-10-23)","platform":"aarch64-linux","engine":"ruby","publisher":"stripe","uname":"Linux
+        version 7.0.12-linuxkit (root@buildkitsandbox) (gcc (Alpine 15.2.0) 15.2.0,
+        GNU ld (GNU Binutils) 2.45.1) #1 SMP PREEMPT Fri Aug 14 16:27:59 UTC 2026","hostname":"e2db7e74c18c"}'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Server:
+      - nginx
+      Date:
+      - Thu, 17 Dec 2026 20:43:06 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '5976'
+      Connection:
+      - keep-alive
+      Access-Control-Allow-Credentials:
+      - 'true'
+      Access-Control-Allow-Methods:
+      - GET, HEAD, PUT, PATCH, POST, DELETE
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Expose-Headers:
+      - Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required,
+        X-Stripe-Privileged-Session-Required
+      Access-Control-Max-Age:
+      - '300'
+      Cache-Control:
+      - no-cache, no-store
+      Content-Security-Policy:
+      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
+        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
+        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+        report-to csp
+      Idempotency-Key:
+      - '0838b859-26ea-47f2-ae11-69ba20d1d9eb'
+      Original-Request:
+      - req_6Sm7sLqGlSGrt9
+      Report-To:
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      Reporting-Endpoints:
+      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      Request-Id:
+      - req_6Sm7sLqGlSGrt9
+      Stripe-Should-Retry:
+      - 'false'
+      Stripe-Version:
+      - 2024-09-30.acacia
+      Vary:
+      - Origin
+      X-Stripe-Priority-Routing-Enabled:
+      - 'true'
+      X-Stripe-Routing-Context-Priority-Tier:
+      - api-testmode
+      X-Wc:
+      - 3c3
+      Strict-Transport-Security:
+      - max-age=63072000; includeSubDomains; preload
+    body:
+      encoding: UTF-8
+      string: |-
+        {
+          "id": "taxcalc_1UnlW1Gl8ZkryZSX057dLvGV",
+          "object": "tax.calculation",
+          "amount_total": 5306,
+          "currency": "usd",
+          "customer": null,
+          "customer_details": {
+            "address": {
+              "city": "Seattle",
+              "country": "US",
+              "line1": "2 Lovely Street",
+              "line2": "Northwest",
+              "postal_code": "98109",
+              "state": "WA"
+            },
+            "address_source": "shipping",
+            "ip_address": null,
+            "tax_ids": [],
+            "taxability_override": "none"
+          },
+          "expires_at": 1805316186,
+          "line_items": {
+            "object": "list",
+            "data": [
+              {
+                "id": "tax_li_VpQMVQxtkkkMpe",
+                "object": "tax.calculation_line_item",
+                "amount": 4000,
+                "amount_tax": 422,
+                "livemode": false,
+                "metadata": {},
+                "performance_location": null,
+                "product": null,
+                "quantity": 1,
+                "reference": "li_gbHJdmfrXB",
+                "tax_behavior": "exclusive",
+                "tax_breakdown": [
+                  {
+                    "amount": 260,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "Washington",
+                      "level": "state",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "6.5",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 4000
+                  },
+                  {
+                    "amount": 96,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "King",
+                      "level": "county",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "2.4",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 4000
+                  },
+                  {
+                    "amount": 10,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "Seattle",
+                      "level": "city",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "0.25",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 4000
+                  },
+                  {
+                    "amount": 56,
+                    "jurisdiction": {
+                      "country": "US",
+                      "display_name": "King County Regional Transit Authority",
+                      "level": "district",
+                      "state": "WA"
+                    },
+                    "sourcing": "destination",
+                    "tax_rate_details": {
+                      "display_name": "Sales Tax",
+                      "percentage_decimal": "1.4",
+                      "tax_type": "sales_tax"
+                    },
+                    "taxability_reason": "standard_rated",
+                    "taxable_amount": 4000
+                  }
+                ],
+                "tax_code": "txcd_99999999"
+              }
+            ],
+            "has_more": false,
+            "total_count": 1,
+            "url": "/v1/tax/calculations/taxcalc_1UnlW1Gl8ZkryZSX057dLvGV/line_items"
+          },
+          "livemode": false,
+          "ship_from_details": {
+            "address": {
+              "city": "Austin",
+              "country": "US",
+              "line1": "100 Congress Ave",
+              "line2": null,
+              "postal_code": "78701",
+              "state": "TX"
+            }
+          },
+          "shipping_cost": {
+            "amount": 800,
+            "amount_tax": 84,
+            "tax_behavior": "exclusive",
+            "tax_breakdown": [
+              {
+                "amount": 52,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "Washington",
+                  "level": "state",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "6.5",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 800
+              },
+              {
+                "amount": 19,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "King",
+                  "level": "county",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "2.4",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 800
+              },
+              {
+                "amount": 2,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "Seattle",
+                  "level": "city",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "0.25",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 800
+              },
+              {
+                "amount": 11,
+                "jurisdiction": {
+                  "country": "US",
+                  "display_name": "King County Regional Transit Authority",
+                  "level": "district",
+                  "state": "WA"
+                },
+                "sourcing": "destination",
+                "tax_rate_details": {
+                  "display_name": "Sales Tax",
+                  "percentage_decimal": "1.4",
+                  "tax_type": "sales_tax"
+                },
+                "taxability_reason": "standard_rated",
+                "taxable_amount": 800
+              }
+            ],
+            "tax_code": "txcd_92010001"
+          },
+          "tax_amount_exclusive": 506,
+          "tax_amount_inclusive": 0,
+          "tax_breakdown": [
+            {
+              "amount": 506,
+              "inclusive": false,
+              "tax_rate_details": {
+                "country": "US",
+                "flat_amount": null,
+                "percentage_decimal": "10.55",
+                "rate_type": "percentage",
+                "state": "WA",
+                "tax_type": "sales_tax"
+              },
+              "taxability_reason": "standard_rated",
+              "taxable_amount": 4800
+            }
+          ],
+          "tax_date": 1797540185
+        }
+  recorded_at: Thu, 17 Dec 2026 20:43:05 GMT
+recorded_with: VCR 6.4.1

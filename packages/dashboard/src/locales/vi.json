@@ -5441,6 +5441,7 @@
     "preferences": {
       "additional_item": "Chi phí vật phẩm bổ sung",
       "amount": "Số tiền",
+      "restricted_key": "Khóa hạn chế",
       "api_key": "Khóa API",
       "api_key_description": "Tìm thấy trong bảng điều khiển EasyPost của bạn. Khóa kiểm tra và khóa trực tiếp hoạt động khác nhau — chính khóa đó sẽ quyết định chế độ.",
       "merchant_account": "Tài khoản người bán",

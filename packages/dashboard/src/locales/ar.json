@@ -5494,6 +5494,7 @@
     "preferences": {
       "additional_item": "Additional Item Cost",
       "amount": "كمية",
+      "restricted_key": "مفتاح مقيّد",
       "api_key": "مفتاح API",
       "api_key_description": "يوجد في لوحة تحكم EasyPost. مفتاح الاختبار والمفتاح الحي يعملان بشكل مختلف — المفتاح نفسه يحدد الوضع.",
       "merchant_account": "حساب التاجر",
