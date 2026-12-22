@@ -95,8 +95,25 @@ export function supersedeCountry(selection: Selection, iso: CountryCode): Select
  * the same whole country being held twice, and a postal rule narrows it (a
  * courier zone around a hub inside a nationwide zone is the point of rules).
  */
-export function postalRuleCountries(rows: CountryRow[], selection: Selection): CountryRow[] {
-  return rows.filter((row) => !selection.countries.has(row.iso))
+export function postalRuleCountries(
+  rows: CountryRow[],
+  selection: Selection,
+  nameOf: (iso: CountryCode) => string,
+): CountryRow[] {
+  const offered = rows.filter((row) => !selection.countries.has(row.iso))
+
+  // A saved rule may name a country no market covers any more. It keeps an
+  // option of its own, or the select would show the placeholder over a value
+  // the rule still holds.
+  const known = new Set(rows.map((row) => row.iso))
+  for (const rule of selection.postalRules) {
+    const iso = rule.country_code
+    if (!iso || known.has(iso)) continue
+    known.add(iso)
+    offered.push({ iso, name: nameOf(iso), statesRequired: false, offMarket: true, claimed: false })
+  }
+
+  return offered
 }
 
 /** ISOs and per-country states that sibling zones of the same profile hold. */

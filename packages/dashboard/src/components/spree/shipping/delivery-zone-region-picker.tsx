@@ -232,7 +232,7 @@ export function DeliveryZoneRegionPicker({
         {postalOpen && (
           <PostalRulesSection
             rules={selection.postalRules}
-            countries={postalRuleCountries(rows, selection)}
+            countries={postalRuleCountries(rows, selection, (iso) => countryName({ iso }))}
             onChange={(postalRules) => apply({ postalRules })}
           />
         )}
@@ -475,6 +475,9 @@ function PostalRulesSection({
           type="button"
           variant="outline"
           size="sm"
+          // With every country already covered whole there is nothing a rule
+          // could narrow, and a rule without a country is refused on save.
+          disabled={countryOptions.length === 0}
           onClick={() =>
             onChange([
               ...rules,
