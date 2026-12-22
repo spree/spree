@@ -14,6 +14,12 @@ module Spree
     # Membership events, declared here because a price list has no join model
     # to declare them on: it prices a product when it carries price rows for
     # that product's variants.
+    # What product feeds regenerate on (docs/plans/6.2-product-feeds.md):
+    # activating or deactivating a list changes what a guest pays. No webhook
+    # endpoint receives them.
+    publishes_lifecycle_events
+    publishes_events :created, :updated, :deleted, webhook: false
+
     publishes_events 'price_list_product.created', 'price_list_product.deleted',
                      serializer: 'Spree::Api::V3::PriceListProductSerializer'
 

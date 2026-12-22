@@ -141,6 +141,7 @@ module Spree
       stock_reservations: :default,
       tax_identifiers: :default,
       data_requests: :default,
+      data_feeds: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|

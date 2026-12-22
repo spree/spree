@@ -356,4 +356,98 @@ RSpec.describe Spree::Market, type: :model do
       expect(market.errors[:tax_provider]).to be_present
     end
   end
+
+  describe '#stock_locations_shipping_here' do
+    let(:store) { @default_store }
+    let(:channel) { store.default_channel }
+    let(:market) { store.default_market }
+    let!(:stock_location) { store.stock_locations.first || create(:stock_location, store: store) }
+
+    before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
+
+    it 'is every served location when a delivery method ships anywhere' do
+      create(:delivery_method, store: store)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it "is a location whose delivery method's zone covers one of the market's countries" do
+      zone = create(:delivery_zone, store: store)
+      zone.members.create!(member_type: 'country', country_code: market.country_codes.first)
+      create(:delivery_method, store: store, delivery_zone: zone)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it 'is empty when no delivery method reaches the market' do
+      zone = create(:delivery_zone, store: store)
+      zone.members.create!(member_type: 'country', country_code: 'JP')
+      create(:delivery_method, store: store, delivery_zone: zone)
+
+      expect(market.stock_locations_shipping_here(channel)).to be_empty
+    end
+
+    it 'counts store pickup only with a counter in the market' do
+      stock_location.update!(pickup_enabled: true)
+      create(:pickup_delivery_method, store: store, delivery_profile: store.default_delivery_profile)
+      europe = create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')], default_locale: 'de')
+
+      expect(europe.stock_locations_shipping_here(channel)).to be_empty
+
+      stock_location.update_columns(country_code: 'DE')
+
+      expect(europe.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it "counts a seller's location only for methods offered to sellers" do
+      delivery_method = create(:delivery_method, store: store)
+      seller_location = create(:stock_location, store: store, seller: create(:seller, store: store))
+
+      expect(market.stock_locations_shipping_here(channel)).not_to include(seller_location)
+
+      delivery_method.update!(available_to_sellers: true)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(seller_location)
+    end
+
+    it 'leaves out a location the channel does not serve' do
+      create(:delivery_method, store: store)
+      other_location = create(:stock_location, store: store)
+      channel.channel_stock_locations.create!(stock_location: other_location)
+
+      expect(market.stock_locations_shipping_here(channel)).to eq([other_location])
+    end
+  end
+
+  # What product feeds regenerate on (docs/plans/6.2-product-feeds.md).
+  describe 'events', :events do
+    let!(:market) { create(:market, store: store) }
+    let(:published) { [] }
+
+    before do
+      allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, *rest|
+        published << name
+        original.call(name, *rest)
+      end
+    end
+
+    it 'publishes its lifecycle events' do
+      market.update!(supported_locales: %w[en fr])
+      market.destroy!
+
+      expect(published).to include('market.updated', 'market.deleted')
+    end
+
+    it 'stays silent for a market written while events are off, even when it commits later' do
+      Spree::Market.transaction do
+        Spree::Events.disable { create(:market, store: store) }
+      end
+
+      expect(published).not_to include('market.created')
+    end
+
+    it 'is not sent to webhooks' do
+      expect(Spree::Events.catalog.webhook?('market.updated')).to be(false)
+    end
+  end
 end

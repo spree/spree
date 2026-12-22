@@ -571,8 +571,8 @@ module Spree
       # We use `touch_all` rather than per-record `Variant#touch`: it bumps
       # every affected row in a single UPDATE. It also skips the product's
       # commit callbacks, so the search index, which stores prices, is
-      # refreshed here, and collections with price or sale rules re-match
-      # the products.
+      # refreshed here, collections with price or sale rules re-match the
+      # products, and the store's product feeds are regenerated.
       def touch_variants(variant_ids)
         return if variant_ids.empty?
 
@@ -582,7 +582,10 @@ module Spree
         products.touch_all
         products.includes(:store).group_by(&:store).each do |store, store_products|
           store_products.each(&:enqueue_search_index)
-          Spree::Product.bulk_auto_match_collections(store, store_products.map(&:id), changed: [:prices]) if store
+          next unless store
+
+          Spree::Product.bulk_auto_match_collections(store, store_products.map(&:id), changed: [:prices])
+          ActiveRecord.after_all_transactions_commit { Spree::DataFeed.mark_stale(store) }
         end
       end
 

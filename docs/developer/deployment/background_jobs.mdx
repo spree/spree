@@ -32,6 +32,7 @@ Scheduled work is defined in `config/recurring.yml`, Solid Queue's built-in cron
 | Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of products, categories and collections whose publishing window opened or closed on schedule |
 | Hourly | `Spree::Carts::ReapExpiredJob` | Deletes abandoned carts past their expiry; carts with a live payment are kept |
 | Hourly | `Spree::Collections::RegenerateTimeBasedJob` | Refreshes automatic collections with time-based rules, such as "available on" |
+| Every 4 hours | `Spree::DataFeeds::RegenerateAllJob` | Regenerates every active product feed, catching changes no event announces, such as a sale price whose start time passes |
 | Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds the rule-based membership of every collection, catching product changes that skipped the usual triggers |
 | Daily | `spree:price_history:prune` task | Deletes price history older than each store's retention period (EU Omnibus) |
 | Daily | `Spree::SellerPayouts::SweepDueJob` | Settles marketplace sellers who are due a payout (see below) |
@@ -142,6 +143,7 @@ Configure the queues with weights — Sidekiq's equivalent of Solid Queue's poll
   - [spree_tax_identifiers, 3]
   - [spree_payouts, 3]
   - [spree_data_requests, 1]
+  - [spree_data_feeds, 1]
   - [active_storage_transform, 3]
   - [active_storage_analysis, 1]
   - [active_storage_purge, 1]
@@ -170,6 +172,9 @@ announce_publications:
 regenerate_all_collections:
   cron: "30 2 * * *"
   class: Spree::Collections::RegenerateAllJob
+regenerate_data_feeds:
+  cron: "37 */4 * * *"
+  class: Spree::DataFeeds::RegenerateAllJob
 prune_price_history:
   cron: "0 4 * * *"
   class: PrunePriceHistoryJob

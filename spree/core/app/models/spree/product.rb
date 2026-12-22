@@ -454,9 +454,16 @@ module Spree
     #
     # @param origin [String, nil] the storefront's origin, the store's
     #   storefront URL setting
+    # @param market [Spree::Market, nil] with +locale+, prefixes the path with
+    #   the market's `/{country}/{locale}`, as a product feed's links need
+    # @param locale [String, nil]
     # @return [String, nil] nil when there is no storefront to link to
-    def storefront_url(origin = store&.preferred_storefront_url.presence)
-      "#{origin}/products/#{self[:slug]}" if origin.present?
+    def storefront_url(origin = store&.preferred_storefront_url.presence, market: nil, locale: nil)
+      return if origin.blank?
+
+      country = market&.default_country&.iso
+      prefix = "/#{country.downcase}/#{locale}" if country && locale.present?
+      "#{origin}#{prefix}/products/#{self[:slug]}"
     end
 
     self.whitelisted_ransackable_attributes = %w[

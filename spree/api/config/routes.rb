@@ -191,8 +191,10 @@ Spree::Core::Engine.add_routes do
         # Legacy path — emailed and bookmarked URLs outlive the rename. Removed in 6.5.
         get 'digitals/:token', to: 'digital_links#show', as: :digital_download
 
-        # Data Feeds (public, no auth required)
-        resources :feeds, only: [:show], controller: 'data_feeds', param: :slug
+        # Product feeds, for a server-side key
+        resources :data_feeds, only: [:show], param: :slug
+        # Keyless legacy feed URL. Removed in 6.5.
+        resources :feeds, only: [:show], param: :slug
       end
 
       namespace :admin do

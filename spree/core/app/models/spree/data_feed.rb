@@ -1,8 +1,18 @@
 module Spree
+  # A product feed: the store's catalog as files a shopping service reads.
+  # Files are generated in the background and kept in storage, never built
+  # per request (docs/plans/6.2-product-feeds.md).
   class DataFeed < Spree.base_class
     has_prefix_id :df
 
+    # How long a change waits before the feed is regenerated, so a burst of
+    # changes costs one run.
+    REGENERATE_DELAY = 10.minutes
+    STALE_MARKER_EXPIRY = 1.hour
+
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
+    belongs_to :market, class_name: 'Spree::Market', optional: true
+    has_many :files, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
 
     scope :for_store, ->(store) { where(store: store) }
     scope :active, -> { where(active: true) }
@@ -14,8 +24,76 @@ module Spree
       validates :name, uniqueness: { scope: :store_id }
       validates :slug, uniqueness: { scope: :store_id }
     end
+    validate :market_belongs_to_store, if: :market
 
+    # Feeds with no regeneration queued.
+    scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
+
+    after_commit :generate_later, on: %i[create update], if: :just_activated?
+    # Nothing refreshes an inactive feed, so its files would be stale by the
+    # time it is turned on again.
+    after_commit :remove_files, on: :update, if: :just_deactivated?
+
+    # Marks the store's active feeds stale and queues one regeneration for
+    # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
+    # queued, so it is left alone, unless the marker is older than any run
+    # takes to start: then the process that set it stopped before queueing.
+    #
+    # @param store [Spree::Store]
+    # @return [void]
+    def self.mark_stale(store)
+      # Whole seconds, so the job's copy matches the column on every database.
+      marker = Time.current.floor
+      store.data_feeds.active.unclaimed.ids.each do |id|
+        next unless unclaimed.where(id: id).update_all(stale_at: marker) == 1
+
+        enqueued = begin
+          Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id, marker)
+        rescue StandardError
+          where(id: id).update_all(stale_at: nil)
+          raise
+        end
+        # perform_later answers false when the queue refuses the job.
+        where(id: id).update_all(stale_at: nil) unless enqueued
+      end
+    end
+
+    # @return [void]
+    def generate_later
+      Spree::DataFeeds::GenerateJob.perform_later(id)
+    end
+
+    # The files a generation writes, as market and language pairs. A type
+    # that does not say gets one file, for the default market in its default
+    # language.
+    #
+    # @return [Array<Array(Spree::Market, String)>]
+    def file_targets
+      market = store.default_market
+      market ? [[market, market.default_locale]] : []
+    end
+
+    # Builds the presenter for one file. A presenter written before 6.2
+    # takes the feed alone.
+    #
+    # @return [Spree::DataFeeds::BasePresenter]
+    def presenter_for(channel:, market:, locale:, origin:)
+      presenter_class = self.class.presenter_class
+      return presenter_class.new(self, channel: channel, market: market, locale: locale, origin: origin) if takes_file_context?(presenter_class)
+
+      Spree::Deprecation.warn(
+        "#{presenter_class}#initialize takes the feed alone. Accept channel:, market:, locale: and origin: as well. Removed in Spree 6.5."
+      )
+      presenter_class.new(self)
+    end
+
+    # @deprecated The API address of the keyless feed URL, itself deprecated.
+    #   Removed in 6.5.
     def formatted_url
+      Spree::Deprecation.warn(
+        'Spree::DataFeed#formatted_url is deprecated and will be removed in Spree 6.5. ' \
+        'Feeds are served by the storefront at /{country}/{locale}/feeds/{slug}.xml.'
+      )
       "#{store.formatted_url}/api/v3/store/feeds/#{slug}.xml"
     end
 
@@ -24,6 +102,32 @@ module Spree
     def generate_slug
       new_slug = slug.blank? ? SecureRandom.uuid : slug.parameterize
       write_attribute(:slug, new_slug)
+    end
+
+    # A presenter written before 6.2 takes the feed alone, so it has no
+    # `market:` keyword, whether it defines #initialize or inherits one.
+    def takes_file_context?(presenter_class)
+      presenter_class.instance_method(:initialize).parameters.any? do |type, name|
+        type == :keyrest || (%i[key keyreq].include?(type) && name == :market)
+      end
+    end
+
+    def just_deactivated?
+      !active? && saved_change_to_active?
+    end
+
+    # Under the feed's lock, as attaching a file is, and only while the feed
+    # is still off: it may have been turned on again since.
+    def remove_files
+      with_lock { files.destroy_all unless active? }
+    end
+
+    def just_activated?
+      active? && (previously_new_record? || saved_change_to_active?)
+    end
+
+    def market_belongs_to_store
+      errors.add(:market, :invalid) unless market.store_id == store_id
     end
 
     class << self
@@ -37,6 +141,16 @@ module Spree
 
       def presenter_class
         raise NotImplementedError
+      end
+
+      # @return [String] the MIME type of the feed's files
+      def content_type
+        'application/xml'
+      end
+
+      # @return [String] the extension of the feed's files
+      def file_extension
+        'xml'
       end
 
       def available_types

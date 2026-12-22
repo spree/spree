@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - YARD comments (`@param`, `@return`) on classes and non-obvious public methods only; never on private helpers.
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
+- Every job namespace has its own queue: jobs in `Spree::DataFeeds` declare `queue_as Spree.queues.data_feeds`. Add the key to `Spree.queues` in `spree/core/lib/spree/core.rb` with `:default` as its value, so an installation that does not list the queue still runs the jobs, and add the queue to the Sidekiq list in `docs/developer/deployment/background_jobs.mdx`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
 - **Imports:** platform-specific column names and values belong in an import preset, never in `Spree::ImportSchemas::*` or a row processor. Row processors read `attributes`, never `row.data_json`. Historical orders brought in from another system go through `Spree::Orders::ImportHistorical`, which moves no stock and sends no notifications. Orders Spree sells itself (admin orders, subscription renewals) keep using `Orders::Create` and `Orders::Complete` (`docs/plans/6.2-csv-import-presets-and-order-import.md`).
 - Apply YAGNI and DRY approaches

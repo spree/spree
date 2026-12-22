@@ -1,0 +1,171 @@
+require 'spec_helper'
+
+describe Spree::DataFeed, type: :model do
+  let(:store) { @default_store }
+
+  describe 'generating on create and activation' do
+    it 'generates a new active feed at once' do
+      expect { create(:google_data_feed, store: store) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+    end
+
+    it 'does not generate a new inactive feed' do
+      expect { create(:google_data_feed, store: store, active: false) }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+    end
+
+    it 'generates a feed when it is activated' do
+      data_feed = create(:google_data_feed, store: store, active: false)
+
+      expect { data_feed.update!(active: true) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+    end
+
+    it 'removes its files when it is deactivated, so turning it on again serves nothing stale' do
+      data_feed = create(:google_data_feed, store: store)
+      create(:data_feed_file, :generated, data_feed: data_feed)
+
+      data_feed.update!(active: false)
+
+      expect(data_feed.files.reload).to be_empty
+    end
+
+    it 'keeps the files of a feed turned on again before its cleanup ran' do
+      data_feed = create(:google_data_feed, store: store)
+      create(:data_feed_file, :generated, data_feed: data_feed)
+      data_feed.update_columns(active: true)
+
+      data_feed.send(:remove_files)
+
+      expect(data_feed.files.reload).not_to be_empty
+    end
+
+    it 'does not generate on a rename' do
+      data_feed = create(:google_data_feed, store: store)
+
+      expect { data_feed.update!(name: 'Renamed') }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+    end
+  end
+
+  describe '.mark_stale' do
+    let!(:data_feed) { create(:google_data_feed, store: store) }
+    let!(:inactive_feed) { create(:google_data_feed, store: store, name: 'Off', active: false) }
+
+    it 'marks active feeds stale and queues one regeneration ten minutes later' do
+      freeze_time do
+        expect { described_class.mark_stale(store) }.
+          to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, Time.current).at(10.minutes.from_now).exactly(:once)
+
+        expect(data_feed.reload.stale_at).to eq(Time.current)
+        expect(inactive_feed.reload.stale_at).to be_nil
+      end
+    end
+
+    it 'adds nothing for a feed already stale' do
+      described_class.mark_stale(store)
+
+      expect { described_class.mark_stale(store) }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+    end
+
+    it "leaves another store's feeds alone" do
+      other_feed = create(:google_data_feed, store: create(:store))
+
+      described_class.mark_stale(store)
+
+      expect(other_feed.reload.stale_at).to be_nil
+    end
+
+    it 'queues again for a marker whose process stopped before queueing' do
+      data_feed.update_columns(stale_at: 2.hours.ago)
+
+      expect { described_class.mark_stale(store) }.
+        to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
+    end
+
+    it 'leaves the feed unmarked when the queue refuses the job' do
+      job = instance_double(ActiveJob::ConfiguredJob, perform_later: false)
+      allow(Spree::DataFeeds::GenerateJob).to receive(:set).and_return(job)
+
+      described_class.mark_stale(store)
+
+      expect(data_feed.reload.stale_at).to be_nil
+    end
+  end
+
+  describe 'market' do
+    it "must be one of the feed's store's markets" do
+      data_feed = build(:google_data_feed, store: store, market: create(:market, store: create(:store)))
+
+      expect(data_feed).not_to be_valid
+      expect(data_feed.errors[:market]).to be_present
+    end
+
+    it 'is optional' do
+      expect(build(:google_data_feed, store: store)).to be_valid
+    end
+  end
+
+  it 'deletes its files with it' do
+    feed_file = create(:data_feed_file, data_feed: create(:google_data_feed, store: store))
+
+    feed_file.data_feed.destroy!
+
+    expect(Spree::DataFeedFile.exists?(feed_file.id)).to be(false)
+  end
+
+  # A feed type an application registered before 6.2.
+  describe 'a custom feed type' do
+    let(:legacy_presenter) do
+      Class.new do
+        def initialize(data_feed)
+          @data_feed = data_feed
+        end
+
+        def call
+          "<feed>#{@data_feed.slug}</feed>"
+        end
+      end
+    end
+    let(:feed_class) do
+      presenter = legacy_presenter
+      Class.new(Spree::DataFeed::Google) do
+        define_singleton_method(:presenter_class) { presenter }
+        define_method(:file_targets) { Spree::DataFeed.instance_method(:file_targets).bind_call(self) }
+      end
+    end
+    let(:data_feed) { create(:google_data_feed, store: store, slug: 'custom').becomes(feed_class) }
+
+    it 'gets one file, for the default market in its default language' do
+      expect(data_feed.file_targets).to eq([[store.default_market, store.default_market.default_locale]])
+    end
+
+    it 'still builds with a presenter that takes the feed alone, with a warning' do
+      expect(Spree::Deprecation).to receive(:warn).with(/Removed in Spree 6.5/)
+
+      presenter = data_feed.presenter_for(channel: store.default_channel, market: store.default_market, locale: 'en', origin: 'https://shop.example.com')
+
+      expect(presenter.call).to eq('<feed>custom</feed>')
+    end
+
+    context 'with a presenter that subclasses BasePresenter and passes the feed up' do
+      let(:legacy_presenter) do
+        Class.new(Spree::DataFeeds::BasePresenter) do
+          def initialize(data_feed)
+            super
+            @tag = 'feed'
+          end
+
+          def call
+            "<#{@tag}>#{market.currency}</#{@tag}>"
+          end
+        end
+      end
+
+      it "builds in the store's default market" do
+        allow(Spree::Deprecation).to receive(:warn)
+
+        presenter = data_feed.presenter_for(channel: store.default_channel, market: store.default_market, locale: 'en', origin: 'https://shop.example.com')
+
+        expect(presenter.call).to eq("<feed>#{store.default_market.currency}</feed>")
+        expect(Spree::Deprecation).to have_received(:warn).with(/Removed in Spree 6.5/)
+      end
+    end
+  end
+end
