@@ -56,13 +56,17 @@ module Spree
       # Saves the storefront URL and allows it to call the Store API.
       #
       # @param origin [String] from {Spree::AllowedOrigin.normalize_origin}
-      # @return [void]
-      def connect!(origin)
+      # @param allow_new_origin [Boolean] whether an address the store does not allow yet may be added
+      # @return [Boolean] false when the address is new and may not be added
+      def connect!(origin, allow_new_origin:)
+        return false unless allowed?(origin) || allow_new_origin
+
         @store.transaction do
-          @store.allowed_origins.create!(origin: origin) unless allowed?(origin)
+          @store.allowed_origins.find_or_create_by!(origin: origin) if allow_new_origin
           @store.update!(preferred_storefront_url: origin)
         end
         @endpoint = nil
+        true
       end
 
       # @return [String, nil] where the storefront receives events, nil without a storefront URL

@@ -50,12 +50,11 @@ module Spree
             # A page on an allowed origin receives the session of any admin who
             # opens it, so adding one takes the authority of an admin
             # (see AllowedOriginsController).
-            unless storefront.allowed?(origin) || caller_holds_admin_role?
+            unless storefront.connect!(origin, allow_new_origin: caller_holds_admin_role?)
               return render_error(code: ERROR_CODES[:access_denied], message: 'Only a store admin can connect a storefront at a new address',
                                   status: :forbidden)
             end
 
-            storefront.connect!(origin)
             sync_error = turn_on_sync
             check_storefront if sync_error.nil?
             render_storefront(sync_error: sync_error)
