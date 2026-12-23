@@ -55,7 +55,7 @@ module Spree
             # strong one, which would then never match again.
             return unless stale?(etag: blob.checksum, last_modified: blob.created_at, public: false)
 
-            return render_too_many_downloads unless data_feed_download_slots.try_acquire(1, DOWNLOAD_SLOT_WAIT)
+            return render_too_many_downloads unless data_feed_download_slots.try_acquire(1, data_feed_download_wait)
 
             begin
               send_data_feed_blob(blob)
@@ -71,9 +71,12 @@ module Spree
             render_feed_not_ready
           end
 
-          # @return [Concurrent::Semaphore]
           def data_feed_download_slots
             DOWNLOAD_SLOTS
+          end
+
+          def data_feed_download_wait
+            DOWNLOAD_SLOT_WAIT
           end
 
           def send_data_feed_blob(blob)

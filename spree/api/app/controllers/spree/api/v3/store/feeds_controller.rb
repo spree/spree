@@ -42,6 +42,11 @@ module Spree
             KEYLESS_DOWNLOAD_SLOTS
           end
 
+          # None, because each waiting request holds a server thread.
+          def data_feed_download_wait
+            0
+          end
+
           def set_deprecation_headers
             response.headers['Deprecation'] = "@#{DEPRECATED_AT}"
             response.headers['Link'] = %(<#{UPGRADE_GUIDE}>; rel="deprecation")

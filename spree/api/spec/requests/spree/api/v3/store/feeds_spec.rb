@@ -25,9 +25,10 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
 
     # Anyone can call this address, so its slow downloads must not refuse the
     # storefront's.
-    it "limits its downloads apart from the storefront's" do
-      stub_const('Spree::Api::V3::Store::StreamsDataFeedFile::DOWNLOAD_SLOT_WAIT', 0.01)
-      stub_const('Spree::Api::V3::Store::FeedsController::KEYLESS_DOWNLOAD_SLOTS', Concurrent::Semaphore.new(0))
+    it "limits its downloads apart from the storefront's, without waiting" do
+      slots = Concurrent::Semaphore.new(0)
+      stub_const('Spree::Api::V3::Store::FeedsController::KEYLESS_DOWNLOAD_SLOTS', slots)
+      expect(slots).to receive(:try_acquire).with(1, 0).and_call_original
 
       get '/api/v3/store/feeds/google.xml'
       expect(response).to have_http_status(:too_many_requests)
