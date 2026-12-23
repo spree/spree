@@ -557,6 +557,22 @@ RSpec.describe SpreeStripe::PayoutProvider do
       end
     end
 
+    # The seller was moved to a new account between the read and the write:
+    # what Stripe said of the old one must not reach the new one.
+    it 'does not write an answer about an account that is no longer the seller\'s' do
+      seller.update!(payouts_enabled_at: nil)
+      allow(Stripe::Account).to receive(:retrieve) do
+        Spree::Seller.find(seller.id).set_payout_account_reference(described_class, 'acct_replacement')
+        Stripe::StripeObject.construct_from(
+          id: 'acct_seller', payouts_enabled: true, requirements: { disabled_reason: nil, errors: [] }
+        )
+      end
+
+      described_class.new.onboarded?(seller)
+
+      expect(seller.reload.payouts_enabled_at).to be_nil
+    end
+
     # One checklist asks the same account three questions.
     it 'asks Stripe and reports a failure once per instance' do
       allow(Stripe::Account).to receive(:retrieve).and_raise(Stripe::APIError.new('boom'))

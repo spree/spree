@@ -139,7 +139,10 @@ module SpreeStripe
       # Nothing can be sent to an account the platform cannot reach, whatever
       # a webhook last said about it — and while the stamp stands, transfers
       # keep being attempted and refused.
-      return forget_payable(seller) if UNREACHABLE.equal?(account)
+      if UNREACHABLE.equal?(account)
+        self.class.record_payable(seller, seller.payout_account_reference(self.class), false)
+        return false
+      end
       return seller.payouts_enabled? if account.nil?
 
       # What Stripe says, written down. The stamp is a cache of a webhook that
@@ -147,18 +150,42 @@ module SpreeStripe
       # unfinished checklist they have finished, or one still counted payable
       # after Stripe withdrew it. Recording the answer keeps the workflows
       # that gate money on the column honest without their asking.
-      stamp = account.payouts_enabled ? (seller.payouts_enabled_at || Time.current) : nil
-
-      if seller.payouts_enabled_at != stamp
-        became_payable = stamp.present?
-        seller.update!(payouts_enabled_at: stamp)
-        # Whatever they earned while we believed they could not be paid. The
-        # webhook normally does this; noticing here covers the case where it
-        # never arrived, which is otherwise money sitting pending forever.
-        Spree::SellerTransfers::ExecutePendingJob.perform_later(seller.id) if became_payable
-      end
+      self.class.record_payable(seller, account.id, account.payouts_enabled)
 
       account.payouts_enabled
+    end
+
+    # Writes whether the seller can be paid, as Stripe said of +account_id+ —
+    # but only while that is still the seller's account.
+    #
+    # The stamp admits the seller's *current* account to the transfer worker
+    # and the settlement sweep. An answer about an account that has since been
+    # replaced (see Gateway::Connect#create_connect_account_link) must not
+    # reach it, in either direction: an old account's readiness must not make
+    # an unverified replacement payable, and its refusal must not pause one
+    # Stripe has just enabled. Checked under the seller's row lock, which the
+    # replacement takes too.
+    #
+    # Whatever they earned while we believed they could not be paid is sent
+    # the moment they become payable. The webhook normally notices; this
+    # covers the case where it never arrived, which is otherwise money
+    # sitting pending forever.
+    #
+    # @return [void]
+    def self.record_payable(seller, account_id, payable)
+      became_payable = false
+
+      seller.with_lock do
+        next if account_id.blank? || seller.payout_account_reference(self) != account_id
+
+        stamp = payable ? (seller.payouts_enabled_at || Time.current) : nil
+        next if seller.payouts_enabled_at == stamp
+
+        became_payable = stamp.present?
+        seller.update!(payouts_enabled_at: stamp)
+      end
+
+      Spree::SellerTransfers::ExecutePendingJob.perform_later(seller.id) if became_payable
     end
 
     # Which of the three things is true, read off the account itself.
@@ -429,11 +456,6 @@ module SpreeStripe
 
       Rails.error.report(e, handled: true, context: { seller_id: seller.id }, source: 'spree_stripe')
       nil
-    end
-
-    def forget_payable(seller)
-      seller.update!(payouts_enabled_at: nil) if seller.payouts_enabled_at
-      false
     end
 
     def gateway_for(store)

@@ -6,6 +6,7 @@ en:
       errors:
         authentication_required: The card issuer requires the customer to authenticate this payment.
         connected_account_unreachable: Stripe can no longer reach this seller's connected account. It was closed, its access was revoked, or it belongs to a different Stripe account than the one this store uses now. The seller needs to set up payouts again.
+        connected_account_holds_money: This seller's earlier Stripe account can no longer be reached, and it still holds earnings or payouts that are not settled. Reconcile them with Stripe before the seller sets up payouts again.
         no_saved_payment_method: This payment source has no saved Stripe payment method to charge.
         payment_declined: The payment was declined.
         publishable_key_provided: You have provided your publishable key instead of your secret key
