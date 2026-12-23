@@ -54,6 +54,15 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
     end
   end
 
+  it 'does not serve a ChatGPT feed, which is newer than this address' do
+    feed = create(:open_ai_data_feed, store: store, slug: 'openai', market: market)
+    create(:data_feed_file, :generated, data_feed: feed, market: market, locale: market.default_locale)
+
+    get '/api/v3/store/feeds/openai.xml'
+
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'answers 404 while no file is generated, such as with the storefront URL setting blank' do
     get '/api/v3/store/feeds/google.xml'
 

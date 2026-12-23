@@ -15681,6 +15681,9 @@ paths:
             application/xml:
               schema:
                 type: string
+            application/jsonl:
+              schema:
+                type: string
         '403':
           description: a key that is not server-side
           content:

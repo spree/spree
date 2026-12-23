@@ -44,14 +44,15 @@ module Spree
 
         options = option_labels(variant)
         title = [product.name, *options.values].join(' - ')
-        custom_values = custom_field_values(product)
+        own_values = option_values_by_key(variant)
+        custom_values = custom_field_values(product).except(*own_values.keys)
 
         {
           item_id: variant.prefixed_id,
           title: title.truncate(MAX_TITLE_LENGTH),
           description: (plain_description(product).presence || title).truncate(MAX_DESCRIPTION_LENGTH),
           url: item_url(product, variant, single_variant: single_variant),
-          brand: custom_values['brand'],
+          brand: own_values['brand'] || custom_values['brand'],
           seller_name: variant.resolved_seller&.name || store.name,
           image_url: image_url,
           availability: AVAILABILITY.fetch(availability_for(product, variant)),
@@ -62,7 +63,7 @@ module Spree
           is_eligible_checkout: false,
           gtin: gtin_for(product, variant, single_variant: single_variant),
           **(single_variant ? {} : { group_id: product.prefixed_id, listing_has_variations: true, variant_dict: options }),
-          **optional_attributes(custom_values.except(*option_keys(variant)))
+          **optional_attributes(custom_values)
         }.compact
       end
 
@@ -98,9 +99,12 @@ module Spree
       end
 
       # OpenAI wants these fields to agree with `variant_dict`, and a product's
-      # custom field holds one value for all of its variants.
-      def option_keys(variant)
-        variant.option_values.map { |value| value.option_type.name.parameterize.underscore }
+      # custom field holds one value for all of its variants, so the variant's
+      # own option replaces it.
+      #
+      # @return [Hash{String => String}] such as `{ "color" => "Black" }`
+      def option_values_by_key(variant)
+        variant.option_values.to_h { |value| [value.option_type.name.parameterize.underscore, value.label] }
       end
 
       def custom_field_values(product)

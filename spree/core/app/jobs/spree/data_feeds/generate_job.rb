@@ -54,10 +54,8 @@ module Spree
         targets.each do |target|
           # Listed again, since turning the feed off and on deletes the files.
           file = list_files([target]).first
-          # Stops once the feed is turned off or deleted: its files went with it.
-          break unless file
-
-          file.generate
+          # None once the feed is turned off, deleted or moved to another market.
+          file&.generate
         end
         return unless still_active?
 
@@ -68,15 +66,15 @@ module Spree
         end
       end
 
-      # Under the feed's lock, as deactivation's cleanup is, so no file is
-      # listed again once the feed is turned off.
+      # Under the feed's lock, as the cleanup after a change is, so no file is
+      # listed again once the feed is turned off or moved to another market.
       #
       # @return [Array<Spree::DataFeedFile>] none for a feed that is off or gone
       def list_files(targets)
         @data_feed.with_lock do
           next [] unless @data_feed.active?
 
-          targets.map { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
+          (targets & @data_feed.file_targets).map { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
         end
       rescue ActiveRecord::RecordNotFound
         [] # Deleted since the run started.

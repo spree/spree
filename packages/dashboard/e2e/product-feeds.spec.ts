@@ -126,8 +126,9 @@ test.describe('product feeds', () => {
   test('enables the ChatGPT feed for one market and moves it to another', async ({ page }) => {
     const creds = await login(page)
     await setStorefrontUrl(page, creds, STOREFRONT_URL)
+    const marketName = `Feed test market ${Date.now()}`
     const market = await adminRequest<{ id: string }>(page, creds, 'post', '/markets', {
-      name: 'Feed test market',
+      name: marketName,
       currency: 'JPY',
       country_codes: ['JP'],
       default_locale: 'ja',
@@ -142,7 +143,7 @@ test.describe('product feeds', () => {
 
       await page.getByRole('button', { name: /^edit$/i }).click()
       await page.getByRole('combobox', { name: 'Market' }).click()
-      await page.getByRole('option', { name: 'Feed test market' }).click()
+      await page.getByRole('option', { name: marketName }).click()
       await page.getByRole('button', { name: /^save$/i }).click()
 
       await expect(address).toHaveText(`${STOREFRONT_URL}/jp/ja/feeds/openai.jsonl`, {

@@ -143,6 +143,13 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
       expect(item).not_to have_key('size')
     end
 
+    it "sends the variant's own brand when brand is an option" do
+      option_type.update!(name: 'brand', label: 'Brand')
+      add_field('brand', 'Nike')
+
+      expect(item).to include('brand' => 'Small', 'variant_dict' => { 'Brand' => 'Small' })
+    end
+
     it 'leaves out a value OpenAI does not take, and a brand the product does not have' do
       add_field('condition', 'like new')
 

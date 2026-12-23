@@ -49,6 +49,32 @@ describe Spree::DataFeed::OpenAi, type: :model do
       expect { data_feed.update!(market: europe) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
     end
 
+    it 'removes the file of the market it leaves at once' do
+      data_feed = create(:open_ai_data_feed, store: store)
+      create(:data_feed_file, :generated, data_feed: data_feed, market: data_feed.market)
+
+      data_feed.update!(market: europe)
+
+      expect(data_feed.files.reload).to be_empty
+    end
+
+    it 'is not brought back by a run that started before it changed' do
+      data_feed = create(:open_ai_data_feed, store: store)
+      moved = false
+      allow_any_instance_of(described_class).to receive(:file_targets).and_wrap_original do |original|
+        original.call.tap do
+          next if moved
+
+          moved = true
+          described_class.find(data_feed.id).update!(market: europe)
+        end
+      end
+
+      Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
+
+      expect(data_feed.files.reload.map(&:market)).not_to include(default_market)
+    end
+
     it 'does not generate a feed that is turned off when it changes' do
       data_feed = create(:open_ai_data_feed, store: store, active: false)
 

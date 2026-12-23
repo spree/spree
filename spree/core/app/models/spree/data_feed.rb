@@ -44,6 +44,8 @@ module Spree
     # Nothing refreshes an inactive feed, so its files would be stale by the
     # time it is turned on again.
     after_commit :remove_files, on: :update, if: :just_deactivated?
+    # At once, so the old address never goes on serving the other market's prices.
+    after_commit :remove_files_of_other_markets, on: :update, if: :just_moved_to_another_market?
 
     # Marks the store's active feeds stale and queues one regeneration for
     # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
@@ -134,6 +136,10 @@ module Spree
     # is still off: it may have been turned on again since.
     def remove_files
       with_lock { files.destroy_all unless active? }
+    end
+
+    def remove_files_of_other_markets
+      with_lock { files.where.not(market_id: market_id).destroy_all }
     end
 
     def lock_row

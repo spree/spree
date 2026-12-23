@@ -32,7 +32,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
     get 'Get a product feed file' do
       tags 'Product Feeds'
-      produces 'application/xml'
+      produces 'application/xml', 'application/jsonl'
       security [api_key: []]
       description <<~DESC
         Streams the stored file of a product feed for one market and language, as the storefront
