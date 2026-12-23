@@ -461,6 +461,19 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         expect(Stripe::Account).not_to have_received(:create)
       end
 
+      # A caller holding a seller whose references were loaded before the
+      # replacement must still see the account that is on file now.
+      it 'reads the account on file, not one preloaded before the replacement' do
+        stale = Spree::Seller.includes(:external_references).find(seller.id)
+        stale.external_references.load
+        Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
+        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
+        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+
+        expect(gateway.send(:replace_unreachable_account, stale, 'acct_old')).to eq('acct_winner')
+        expect(Stripe::Account).not_to have_received(:create)
+      end
+
       # Two clicks racing: the slower one must not overwrite the account the
       # seller may already be onboarding to.
       it 'links to the account that won when another request replaced it first' do

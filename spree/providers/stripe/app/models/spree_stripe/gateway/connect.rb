@@ -127,13 +127,17 @@ module SpreeStripe
       # @return [String] the account the seller should be onboarded to
       def replace_unreachable_account(seller, unreachable_id)
         # Another request may already have replaced it — and the new account
-        # may already hold earnings, which are not the old account's.
-        current = payout_account_for(seller)
+        # may already hold earnings, which are not the old account's. Read
+        # under the lock, which also reloads the seller, so neither a stale
+        # association nor a replacement in between can be mistaken for money
+        # on the old account.
+        current, holds_money = seller.with_lock do
+          on_file = payout_account_for(seller)
+          [on_file, on_file == unreachable_id && holds_money_on_account?(seller)]
+        end
         return current unless current == unreachable_id
 
-        if holds_money_on_account?(seller)
-          raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money')
-        end
+        raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money') if holds_money
 
         created = create_connect_account(seller, replacing: unreachable_id)
 
