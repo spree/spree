@@ -18,14 +18,14 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
   before do
     # The product factory's own variant, which has no options.
     product.variants.where.not(id: [variant.id, other_variant.id]).destroy_all
-    set_stock(count_on_hand: 10, backorderable: false)
+    update_stock(count_on_hand: 10, backorderable: false)
   end
 
-  def set_stock(attributes)
+  def update_stock(attributes)
     Spree::StockLevel.where(variant_id: product.reload.variants.ids).update_all(attributes)
   end
 
-  def set_field(key, value)
+  def add_field(key, value)
     create(:custom_field, resource: product, custom_field_definition: create(:custom_field_definition, label: key, key: key), value: value)
   end
 
@@ -106,13 +106,13 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
 
   describe 'availability' do
     it 'is backorder without stock when the variant takes backorders' do
-      set_stock(count_on_hand: 0, backorderable: true)
+      update_stock(count_on_hand: 0, backorderable: true)
 
       expect(item['availability']).to eq('backorder')
     end
 
     it 'is out of stock without either' do
-      set_stock(count_on_hand: 0, backorderable: false)
+      update_stock(count_on_hand: 0, backorderable: false)
 
       expect(item['availability']).to eq('out_of_stock')
     end
@@ -126,17 +126,25 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
 
   describe 'custom fields' do
     it 'sends the ones OpenAI knows, and no others' do
-      set_field('brand', 'Nike')
-      set_field('mpn', 'NK-100')
-      set_field('condition', 'Refurbished')
-      set_field('internal_note', 'secret')
+      add_field('brand', 'Nike')
+      add_field('mpn', 'NK-100')
+      add_field('condition', 'Refurbished')
+      add_field('internal_note', 'secret')
 
       expect(item).to include('brand' => 'Nike', 'mpn' => 'NK-100', 'condition' => 'refurbished')
       expect(item).not_to have_key('internal_note')
     end
 
+    it "leaves out a field that the variant's own option already answers" do
+      add_field('size', 'Small to Large')
+      add_field('color', 'Black')
+
+      expect(item).to include('color' => 'Black', 'variant_dict' => { 'Size' => 'Small' })
+      expect(item).not_to have_key('size')
+    end
+
     it 'leaves out a value OpenAI does not take, and a brand the product does not have' do
-      set_field('condition', 'like new')
+      add_field('condition', 'like new')
 
       expect(item.keys).not_to include('condition', 'brand')
     end

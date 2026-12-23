@@ -13,9 +13,11 @@ module Spree
     SVG
     LOGO_URL = "data:image/svg+xml;base64,#{Base64.strict_encode64(LOGO_SVG)}".freeze
 
-    before_validation :set_default_market, if: -> { market.nil? && store }
+    # Only a new feed: one whose market was deleted waits for the merchant to
+    # pick another, rather than listing a market nobody chose.
+    before_validation :set_default_market, on: :create, if: -> { market.nil? && store }
 
-    validates :market, presence: true
+    validates :market, presence: true, if: -> { new_record? || market_id_changed? }
 
     # @return [Array<Array(Spree::Market, String)>] none once its market is deleted
     def file_targets

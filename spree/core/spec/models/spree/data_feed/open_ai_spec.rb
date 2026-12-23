@@ -26,6 +26,16 @@ describe Spree::DataFeed::OpenAi, type: :model do
       expect(create(:open_ai_data_feed, store: store, market: europe).market).to eq(europe)
     end
 
+    it 'stays empty once it is deleted, until the merchant picks another' do
+      data_feed = create(:open_ai_data_feed, store: store, market: europe)
+      europe.destroy!
+      data_feed.reload.update!(active: false)
+
+      expect(data_feed.reload.market).to be_nil
+      expect(data_feed.update(market: default_market)).to be(true)
+      expect(data_feed.update(market: nil)).to be(false)
+    end
+
     it 'must be a market of the store' do
       data_feed = build(:open_ai_data_feed, store: store, market: create(:store).default_market)
 

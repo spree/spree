@@ -7,7 +7,8 @@ module Spree
                    name: :string,
                    slug: :string,
                    active: :boolean,
-                   market_id: [:string, nullable: true, comment: 'The market an `openai` feed covers. Null for a `google` feed, which covers every market.']
+                   market_id: [:string, nullable: true,
+                                        comment: 'The market an `openai` feed covers. Null for a `google` feed, which covers every market.']
 
           prefixed_id_attributes :market
 

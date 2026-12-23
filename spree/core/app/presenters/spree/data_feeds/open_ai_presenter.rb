@@ -62,7 +62,7 @@ module Spree
           is_eligible_checkout: false,
           gtin: gtin_for(product, variant, single_variant: single_variant),
           **(single_variant ? {} : { group_id: product.prefixed_id, listing_has_variations: true, variant_dict: options }),
-          **optional_attributes(custom_values)
+          **optional_attributes(custom_values.except(*option_keys(variant)))
         }.compact
       end
 
@@ -95,6 +95,12 @@ module Spree
       def option_labels(variant)
         variant.option_values.sort_by { |value| value.option_type.position }.
           to_h { |value| [value.option_type.label, value.label] }.compact_blank
+      end
+
+      # OpenAI wants these fields to agree with `variant_dict`, and a product's
+      # custom field holds one value for all of its variants.
+      def option_keys(variant)
+        variant.option_values.map { |value| value.option_type.name.parameterize.underscore }
       end
 
       def custom_field_values(product)
