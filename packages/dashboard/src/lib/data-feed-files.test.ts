@@ -1,6 +1,12 @@
 import type { DataFeed, DataFeedFile } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
-import { dataFeedFileState, dataFeedRun, dataFeedState, isRunPending } from './data-feed-files'
+import {
+  dataFeedFileState,
+  dataFeedRun,
+  dataFeedState,
+  isFeedPending,
+  isRunPending,
+} from './data-feed-files'
 
 function file(attributes: Partial<DataFeedFile>): DataFeedFile {
   return {
@@ -53,7 +59,8 @@ describe('dataFeedFileState', () => {
 })
 
 describe('dataFeedState', () => {
-  const feed = (files: DataFeedFile[], active = true) => ({ active, files }) as unknown as DataFeed
+  const feed = (files: DataFeedFile[], active = true) =>
+    ({ id: 'df_1', active, files }) as unknown as DataFeed
   const written = { generated_at: '2026-12-22T10:00:00.000Z', error_code: null } as DataFeedFile
   const unwritten = { generated_at: null, error_code: null } as DataFeedFile
   const failed = { generated_at: null, error_code: 'generation_failed' } as DataFeedFile
@@ -75,5 +82,17 @@ describe('dataFeedState', () => {
   it('waits for the first files, unless the feed is off', () => {
     expect(dataFeedState(feed([]), run)).toBe('generating')
     expect(dataFeedState(feed([], false), run)).toBeNull()
+  })
+
+  it('waits for a feed turned back on before its old files were deleted, and for no other feed', () => {
+    const old = file({ generated_at: '2026-12-22T10:00:00Z' })
+    const restarted = feed([old])
+    const other = { ...feed([old]), id: 'df_2' }
+    const run = { ...dataFeedRun([old]), feedId: 'df_1' }
+
+    expect(isFeedPending(restarted, run)).toBe(true)
+    expect(dataFeedState(restarted, run)).toBe('generating')
+    expect(isFeedPending(other, run)).toBe(false)
+    expect(dataFeedState(other, run)).toBe('ready')
   })
 })

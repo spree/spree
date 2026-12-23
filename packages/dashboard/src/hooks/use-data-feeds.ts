@@ -8,7 +8,7 @@ import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboa
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { useEffect, useState } from 'react'
-import { type DataFeedRun, isRunPending } from '../lib/data-feed-files'
+import { type DataFeedRun, isFeedPending, isRunPending } from '../lib/data-feed-files'
 
 const RUN_POLL_INTERVAL = 2000
 
@@ -49,9 +49,7 @@ export function useDataFeeds(run: DataFeedRun | null) {
     // A run changes the files in the background, so a cached answer is never fresh.
     staleTime: 0,
     refetchInterval: ({ state }) =>
-      run && state.data?.data.some(({ active, files }) => active && isRunPending(files, run))
-        ? RUN_POLL_INTERVAL
-        : false,
+      run && state.data?.data.some((feed) => isFeedPending(feed, run)) ? RUN_POLL_INTERVAL : false,
   })
 }
 

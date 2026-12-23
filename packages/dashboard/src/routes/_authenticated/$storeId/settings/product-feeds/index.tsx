@@ -20,7 +20,7 @@ import {
   useEnableDataFeed,
   useUpdateDataFeed,
 } from '../../../../../hooks/use-data-feeds'
-import { type DataFeedRun, dataFeedState } from '../../../../../lib/data-feed-files'
+import { type DataFeedRun, dataFeedRun, dataFeedState } from '../../../../../lib/data-feed-files'
 
 export const Route = createFileRoute('/_authenticated/$storeId/settings/product-feeds/')({
   component: ProductFeedsPage,
@@ -52,7 +52,7 @@ function ProductFeedsPage() {
                   type={type}
                   feed={feed}
                   run={run}
-                  onActivated={() => setRun({ after: null })}
+                  onActivated={() => setRun({ ...dataFeedRun(feed.files), feedId: feed.id })}
                 />
               ) : (
                 <AvailableFeedRow

@@ -18,10 +18,12 @@ export const DATA_FEED_FILE_STATUS: Record<DataFeedFileState, string> = {
 
 /**
  * A run in progress. `after` is when the newest file was last written before
- * the run was asked for, or null when the feed had no files.
+ * the run was asked for, or null when the feed had no files. `feedId` is the feed
+ * the run was asked for on, where a page shows several.
  */
 export interface DataFeedRun {
   after: string | null
+  feedId?: string
 }
 
 /** Starts watching for a run that replaces the feed's current files. */
@@ -46,12 +48,16 @@ export function isRunPending(files: DataFeedFile[] = [], run: DataFeedRun) {
   return files.length === 0 || files.some((file) => awaitsRun(file, run))
 }
 
+/** Whether a feed, one of several on the page, has files left to write in the run. */
+export function isFeedPending({ id, active, files }: DataFeed, run: DataFeedRun) {
+  return active && isRunPending(files, run.feedId === id ? run : { after: null })
+}
+
 /** The state of a feed as a whole: a failed file first, then one not written yet. Null while it is off. */
-export function dataFeedState(
-  { active, files = [] }: DataFeed,
-  run: DataFeedRun | null,
-): DataFeedFileState | null {
+export function dataFeedState(feed: DataFeed, run: DataFeedRun | null): DataFeedFileState | null {
+  const { active, files = [] } = feed
   if (!active) return null
+  if (run?.feedId === feed.id && isFeedPending(feed, run)) return 'generating'
   const failure = files.find((file) => file.error_code)?.error_code
   if (failure) return failure
   if (!isRunPending(files, { after: null })) return 'ready'

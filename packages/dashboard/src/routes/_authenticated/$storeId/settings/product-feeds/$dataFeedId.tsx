@@ -190,7 +190,7 @@ function ProductFeedBody({
         <EditDataFeedSheet
           feed={feed}
           onClose={() => setEditing(false)}
-          onActivated={() => onRunRequested({ after: null })}
+          onActivated={() => onRunRequested(dataFeedRun(feed.files))}
         />
       )}
     </>
