@@ -60897,8 +60897,8 @@ paths:
         bearer_auth: []
       description: |-
         Saves the address customers shop at, allows it to call the Store API, and turns storefront
-        sync on there with a test event. Send the same URL again to bring sync up to date or resume
-        it. The storefront answers the test within seconds, so read the status afterwards.
+        sync on there with a test event. Leave the URL out to bring sync up to date or
+        resume it at the saved one. The storefront answers the test within seconds, so read the status afterwards.
 
         The first time, the answer carries `secret_key`, which the storefront needs as
         `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
@@ -107208,11 +107208,10 @@ components:
       properties:
         storefront_url:
           type: string
-          description: The address customers shop at. Only its scheme, host and port
-            are kept; `https` is assumed without a scheme.
+          description: The address customers shop at. Leave it out to keep the saved
+            one and only turn sync on. Only its scheme, host and port are kept; `https`
+            is assumed without a scheme.
           example: https://shop.example.com
-      required:
-      - storefront_url
     SupplierCreateParams:
       type: object
       properties:

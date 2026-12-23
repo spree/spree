@@ -68,7 +68,7 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
   const confirm = useConfirm()
 
   if (!storefront?.storefront_url || storefront.status === 'not_connected') return null
-  const { status, storefront_url: storefrontUrl, key_id: currentKeyId } = storefront
+  const { status, key_id: currentKeyId } = storefront
 
   const busy = update.isPending || check.isPending || renewKey.isPending
   // Until the storefront answers with the key, it stays on screen.
@@ -77,7 +77,7 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
 
   let action: { label: string; run: () => void } | null = null
   if (turnOnLabel) {
-    action = { label: t(`${KEY}.actions.${turnOnLabel}`), run: () => update.mutate(storefrontUrl) }
+    action = { label: t(`${KEY}.actions.${turnOnLabel}`), run: () => update.mutate(undefined) }
   } else if ((status === 'key_missing' || status === 'key_mismatch') && !key && currentKeyId) {
     action = {
       label: t(`${KEY}.actions.new_key`),

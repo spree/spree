@@ -81,8 +81,8 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Saves the address customers shop at, allows it to call the Store API, and turns storefront
-        sync on there with a test event. Send the same URL again to bring sync up to date or resume
-        it. The storefront answers the test within seconds, so read the status afterwards.
+        sync on there with a test event. Leave the URL out to bring sync up to date or
+        resume it at the saved one. The storefront answers the test within seconds, so read the status afterwards.
 
         The first time, the answer carries `secret_key`, which the storefront needs as
         `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
@@ -299,6 +299,26 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
       expect(json.dig('error', 'code')).to eq('storefront_sync_off')
       expect(endpoint.reload.secret_key).to eq(key)
+    end
+
+    it 'resumes sync at the saved address, without authority over addresses' do
+      store.allowed_origins.destroy_all
+      storefront.turn_on_sync!
+      storefront.endpoint.disable!(notify: false)
+      reads = Spree::WebhookEndpoint.permissions_to_receive(storefront.endpoint.subscriptions)
+
+      patch '/api/v3/admin/storefront', headers: { 'x-spree-api-key' => scoped_key('write_settings', 'write_webhooks', *reads) }, as: :json
+
+      expect(json).to include('storefront_url' => 'https://shop.example.com', 'status' => 'checking', 'sync_error' => nil)
+      expect(store.allowed_origins).to be_empty
+    end
+
+    it 'needs an address when none is saved' do
+      store.update!(preferred_storefront_url: nil)
+
+      patch '/api/v3/admin/storefront', headers: { 'x-spree-api-key' => secret_api_key.plaintext_token }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it 'leaves alone an endpoint the caller may not update' do
