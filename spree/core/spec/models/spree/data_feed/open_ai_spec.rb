@@ -1,0 +1,75 @@
+require 'spec_helper'
+
+describe Spree::DataFeed::OpenAi, type: :model do
+  let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
+  let(:default_market) { store.default_market }
+  let!(:europe) do
+    create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
+                    default_locale: 'de', supported_locales: %w[de fr])
+  end
+
+  describe 'market' do
+    it 'is the one that sells to the United States when none is given' do
+      default_market.update!(country_codes: ['CA'])
+      united_states = create(:market, store: store, name: 'American', currency: 'USD', countries: [Spree::Country.by_iso('US')])
+
+      expect(create(:open_ai_data_feed, store: store).market).to eq(united_states)
+    end
+
+    it 'is the default market when none sells to the United States' do
+      default_market.update!(country_codes: ['CA'])
+
+      expect(create(:open_ai_data_feed, store: store).market).to eq(default_market)
+    end
+
+    it 'keeps the one given' do
+      expect(create(:open_ai_data_feed, store: store, market: europe).market).to eq(europe)
+    end
+
+    it 'must be a market of the store' do
+      data_feed = build(:open_ai_data_feed, store: store, market: create(:store).default_market)
+
+      expect(data_feed).not_to be_valid
+      expect(data_feed.errors).to be_of_kind(:market, :invalid)
+    end
+
+    it 'generates the feed at once when it changes' do
+      data_feed = create(:open_ai_data_feed, store: store)
+
+      expect { data_feed.update!(market: europe) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+    end
+
+    it 'does not generate a feed that is turned off when it changes' do
+      data_feed = create(:open_ai_data_feed, store: store, active: false)
+
+      expect { data_feed.update!(market: europe) }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+    end
+  end
+
+  describe '#file_targets' do
+    let(:data_feed) { create(:open_ai_data_feed, store: store, market: europe) }
+
+    it 'is one file, for the market in its default language' do
+      expect(data_feed.file_targets).to eq([[europe, 'de']])
+    end
+
+    it 'is empty once the market is deleted, so its file is removed' do
+      create(:data_feed_file, data_feed: data_feed, market: europe, locale: 'de')
+      europe.destroy!
+
+      expect(data_feed.reload.file_targets).to eq([])
+      Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
+      expect(data_feed.files.reload).to be_empty
+    end
+  end
+
+  it 'writes a JSON Lines file at an address that says so' do
+    data_feed = create(:open_ai_data_feed, store: store, market: europe, slug: 'openai')
+    Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
+    file = data_feed.files.reload.sole
+
+    expect(file.error_code).to be_nil
+    expect(file.file.content_type).to eq('application/jsonl')
+    expect(file.storefront_url).to eq('https://shop.example.com/de/de/feeds/openai.jsonl')
+  end
+end

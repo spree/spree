@@ -16,7 +16,8 @@ module Spree
     STALE_MARKER_EXPIRY = 1.hour
 
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
-    belongs_to :market, class_name: 'Spree::Market', optional: true
+    # Set for a type that covers one market, see {.single_market?}.
+    belongs_to :market, class_name: 'Spree::Market', optional: true, inverse_of: :data_feeds
     has_many :files, -> { order(:id) }, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
 
     scope :for_store, ->(store) { where(store: store) }
@@ -34,11 +35,12 @@ module Spree
     # One feed of each type per store: the dashboard turns a type on or off.
     validates :type, uniqueness: { scope: :store_id }, allow_nil: true
     validate :market_belongs_to_store, if: :market
+    validates :market, absence: true, unless: -> { self.class.single_market? }
 
     # Feeds with no regeneration queued.
     scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
 
-    after_commit :generate_later, on: %i[create update], if: :just_activated?
+    after_commit :generate_later, on: %i[create update], if: -> { just_activated? || just_moved_to_another_market? }
     # Nothing refreshes an inactive feed, so its files would be stale by the
     # time it is turned on again.
     after_commit :remove_files, on: :update, if: :just_deactivated?
@@ -143,6 +145,10 @@ module Spree
       active? && (previously_new_record? || saved_change_to_active?)
     end
 
+    def just_moved_to_another_market?
+      active? && saved_change_to_market_id?
+    end
+
     def market_belongs_to_store
       errors.add(:market, :invalid) unless market.store_id == store_id
     end
@@ -178,10 +184,19 @@ module Spree
         I18n.t("spree.data_feeds.#{api_type}.description", default: description)
       end
 
+      # @return [Boolean] whether a feed of the type covers one market, which
+      #   the merchant chooses, instead of every market
+      def single_market?
+        false
+      end
+
       # @return [Array<Hash>] the registered types and what the dashboard shows of them
       def types_listing
         available_types.map do |klass|
-          { type: klass.api_type, label: klass.label, description: klass.human_description, logo_url: klass.logo_url }
+          {
+            type: klass.api_type, label: klass.label, description: klass.human_description, logo_url: klass.logo_url,
+            single_market: klass.single_market?
+          }
         end
       end
 

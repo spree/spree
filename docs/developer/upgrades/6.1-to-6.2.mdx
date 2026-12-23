@@ -121,6 +121,8 @@ The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on
 
 A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
 
+There is also a new feed type for ChatGPT. Enable it under **Settings → Product feeds**. A custom storefront that already serves feeds must accept addresses that end in `.jsonl` as well: see [the route](/developer/storefront/product-feeds#the-route).
+
 The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and answers with a `Deprecation` header. It serves the default store's default market in that market's default language, from storage, and answers `404` until a file is generated, so until **Settings → Storefront** is filled in. Run the `generate_data_feeds` step straight after deploying and let your job workers finish it, then open the old address once to check it answers before Google fetches it again.
 
 A feed lists the default channel's catalog and the prices a guest pays. When that channel hides prices from guests or requires a login, both addresses answer `401` and serve no file.

@@ -1,3 +1,17 @@
+## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
+
+**Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
+
+**Decision:** The storefront serves the `openai` feed at its own address, `/{country}/{locale}/feeds/{slug}.jsonl`, as it serves Google's, and the merchant enters that address in OpenAI's portal. The feed covers one market per store, by default the one that sells to the United States.
+
+**Why:** Both services then work the same way for the merchant. Spree stores no OpenAI credential and has no second way to deliver a file.
+
+**Rejected:** an SFTP upload job.
+
+**Consequences:** OpenAI decides when it fetches the file, and Spree cannot show whether it was accepted. A storefront that already serves feeds must accept `.jsonl` addresses.
+
+**Plans amended:** `6.2-product-feeds.md`.
+
 ## 2026-12-22: The 5.6 upgrade moves images inline, gives 5.x delivery methods a profile, and lists staff left without a role
 
 **Context:** Upgrading a 5.6.1 store with `db:migrate` and `spree:upgrade` (V-3931) failed in five places. The roles migration copied a role for each further store while the global unique index on the role's name was still in place. `INSERT … ON CONFLICT DO NOTHING` dropped every copy, so the staff and invitations it re-pointed got `role_id` NULL, and the migration failed on the invitations' NOT NULL. A store with no pending invitation completed the migration and lost those staff without an error. `migrate_master_images_to_product_media` only enqueued jobs, and `remove_master_variant` ran two steps later, deleting every image a worker had not moved yet. Deleting a master that still had media or media links raised `cannot update a destroyed record` from the variant's thumbnail refresh, after the delete had committed and before `variant_count` was recounted. `migrate_delivery_profiles` matched methods by `store_id` while every 5.x method's store was still NULL, and folded categories moved only their products, so no 5.x method had a profile and checkout quoted no rates. `backfill_delivery_and_stock_store_ids` skipped soft-deleted methods.

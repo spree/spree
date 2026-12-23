@@ -6,6 +6,7 @@ export const DataFeedTypeSchema = z.object({
   label: z.string(),
   description: z.string().nullable(),
   logo_url: z.string().nullable(),
+  single_market: z.boolean(),
 });
 
 export type DataFeedType = z.infer<typeof DataFeedTypeSchema>;

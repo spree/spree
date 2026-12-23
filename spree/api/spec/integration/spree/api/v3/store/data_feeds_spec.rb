@@ -36,7 +36,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       security [api_key: []]
       description <<~DESC
         Streams the stored file of a product feed for one market and language, as the storefront
-        serves it at `/{country}/{locale}/feeds/{slug}.xml`. Feeds are generated in the background;
+        serves it at `/{country}/{locale}/feeds/{slug}.xml`. The file of an `openai` feed, which ChatGPT
+        reads, is JSON Lines and ends in `.jsonl`. Feeds are generated in the background;
         this endpoint never builds one. Only a server-side publishable key may read a feed: any other
         key gets `403`. The country and locale must match one of the feed's files exactly, with no
         fallback to the default market or language. Feeds list what the store's default channel sells,

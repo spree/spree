@@ -72,6 +72,35 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
     end
   end
 
+  describe 'the market of an openai feed' do
+    let!(:canada) { create(:market, store: store, name: 'Canada', currency: 'CAD', countries: [Spree::Country.by_iso('CA')]) }
+
+    it 'is chosen by the request' do
+      post :create, params: { type: 'openai', name: 'ChatGPT', market_id: canada.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to include('type' => 'openai', 'market_id' => canada.prefixed_id)
+    end
+
+    it 'can be changed, but never to a market of another store' do
+      feed = create(:open_ai_data_feed, store: store)
+
+      patch :update, params: { id: feed.prefixed_id, market_id: canada.prefixed_id }, as: :json
+      expect(json_response).to include('market_id' => canada.prefixed_id)
+
+      patch :update, params: { id: feed.prefixed_id, market_id: other_store.default_market.prefixed_id }, as: :json
+      expect(response).not_to be_successful
+      expect(feed.reload.market).to eq(canada)
+    end
+
+    it 'is refused on a google feed, which covers every market' do
+      patch :update, params: { id: data_feed.prefixed_id, market_id: canada.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'details')).to have_key('market')
+    end
+  end
+
   describe 'PATCH #update' do
     it 'keeps the type' do
       patch :update, params: { id: data_feed.prefixed_id, type: 'other', name: 'Renamed' }, as: :json

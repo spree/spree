@@ -168,7 +168,7 @@ describe Spree::DataFeed, type: :model do
   describe '.types_listing' do
     it 'describes each registered type' do
       expect(described_class.types_listing).to include(
-        type: 'google', label: 'Google Merchant Center', description: Spree::DataFeed::Google.description,
+        type: 'google', label: 'Google Merchant Center', description: Spree::DataFeed::Google.description, single_market: false,
         logo_url: a_string_starting_with('data:image/svg+xml')
       )
     end

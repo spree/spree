@@ -22,6 +22,10 @@ module Spree
                            description: "The last part of the feed's storefront address. " \
                                         'A new feed without one gets a random one; an update without one keeps the current one. ' \
                                         'Changing it changes the address a shopping service must be given.'
+            body.attribute :market_id, :id,
+                           description: 'The market an `openai` feed covers. ' \
+                                        'A new feed without one takes the market that sells to the United States, or else the default market. ' \
+                                        "Changing it changes the feed's address. A `google` feed covers every market and takes none."
             body.attribute :active, :boolean,
                            description: 'A new feed is active unless this is false. ' \
                                         'Turning a feed off deletes its files; turning it on generates them again.'
