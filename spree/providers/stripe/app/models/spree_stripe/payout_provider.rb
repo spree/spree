@@ -45,6 +45,25 @@ module SpreeStripe
       Stripe::IdempotencyError
     ].freeze
 
+    # Stripe's answer when the platform's key cannot reach a connected account
+    # at all: the account was deleted, the seller revoked the platform, or the
+    # store has since connected a different Stripe account than the one that
+    # opened it. Unlike an outage this does not pass — asking again gets the
+    # same refusal — so the seller has to be onboarded again.
+    #
+    # Stripe sends it as a 403, which the gem raises as a PermissionError, but
+    # so is a restricted key missing a permission; only the account refusal
+    # carries `account_invalid` or names the account it cannot reach.
+    UNREACHABLE = :unreachable
+    private_constant :UNREACHABLE
+
+    def self.unreachable_account_error?(error)
+      return false unless error.is_a?(Stripe::StripeError)
+
+      error.code == 'account_invalid' ||
+        (error.is_a?(Stripe::PermissionError) && error.message.to_s.include?('does not have access to account'))
+    end
+
     def self.display_name
       'Stripe Connect'
     end
@@ -117,6 +136,10 @@ module SpreeStripe
     # a row is incomplete needs it too.
     def onboarded?(seller)
       account = retrieve_account(seller)
+      # Nothing can be sent to an account the platform cannot reach, whatever
+      # a webhook last said about it — and while the stamp stands, transfers
+      # keep being attempted and refused.
+      return forget_payable(seller) if UNREACHABLE.equal?(account)
       return seller.payouts_enabled? if account.nil?
 
       # What Stripe says, written down. The stamp is a cache of a webhook that
@@ -148,6 +171,9 @@ module SpreeStripe
     # rather than enumerate what it wants, since that flow already knows.
     def onboarding_state(seller)
       account = retrieve_account(seller)
+      # The seller has to set up payouts again, and onboarding opens them a
+      # fresh account (see Gateway::Connect#create_connect_account_link).
+      return :action if UNREACHABLE.equal?(account)
       return nil if account.nil? || account.payouts_enabled
 
       reason = account.requirements&.disabled_reason.to_s
@@ -162,6 +188,7 @@ module SpreeStripe
     # a field simply not provided yet has no error and nothing to say.
     def onboarding_message(seller)
       account = retrieve_account(seller)
+      return I18n.t('spree.stripe.errors.connected_account_unreachable') if UNREACHABLE.equal?(account)
       return nil if account.nil?
 
       Array(account.requirements&.errors).filter_map { |error| error[:reason] }.first
@@ -376,17 +403,37 @@ module SpreeStripe
 
     # Nil rather than raising: a checklist row asking why it is incomplete
     # must not take the page down because Stripe is unreachable.
+    #
+    # The answer is kept per instance, failures included. One checklist asks
+    # three questions of the same account, and an account that cannot be
+    # fetched would otherwise be asked for — and reported — three times.
+    #
+    # An account the platform can no longer reach answers {UNREACHABLE} and is
+    # not reported: it is a state of the seller, shown to the operator on the
+    # checklist, not a fault — and reporting it on every page that lists the
+    # seller drowns the outages this report is for.
     def retrieve_account(seller)
       account_id = seller.payout_account_reference(self.class)
       return nil if account_id.blank?
 
       @retrieved_accounts ||= {}
-      @retrieved_accounts[account_id] ||= Stripe::Account.retrieve(
-        account_id, gateway_for(seller.store).api_options
-      )
+      return @retrieved_accounts[account_id] if @retrieved_accounts.key?(account_id)
+
+      @retrieved_accounts[account_id] = fetch_account(seller, account_id)
+    end
+
+    def fetch_account(seller, account_id)
+      Stripe::Account.retrieve(account_id, gateway_for(seller.store).api_options)
     rescue Stripe::StripeError => e
+      return UNREACHABLE if self.class.unreachable_account_error?(e)
+
       Rails.error.report(e, handled: true, context: { seller_id: seller.id }, source: 'spree_stripe')
       nil
+    end
+
+    def forget_payable(seller)
+      seller.update!(payouts_enabled_at: nil) if seller.payouts_enabled_at
+      false
     end
 
     def gateway_for(store)

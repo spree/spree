@@ -73,19 +73,20 @@ module SpreeStripe
         ensure_connect_webhook_endpoint
 
 
-        account_id = payout_account_for(seller) || create_connect_account(seller).tap do |created|
-          seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
-        end
+        account_id = payout_account_for(seller) || open_connect_account(seller)
 
-        Stripe::AccountLink.create(
-          {
-            account: account_id,
-            refresh_url: refresh_url,
-            return_url: return_url,
-            type: 'account_onboarding'
-          },
-          api_options
-        ).url
+        begin
+          account_link_url(account_id, refresh_url, return_url)
+        rescue Stripe::StripeError => e
+          raise unless SpreeStripe::PayoutProvider.unreachable_account_error?(e)
+
+          # The account on file is one this platform can no longer reach —
+          # deleted, revoked, or opened under a Stripe account the store has
+          # since replaced. Nothing can be paid into it, so linking to it
+          # again would leave the seller unable ever to finish onboarding.
+          # They start over on an account this platform owns.
+          account_link_url(open_connect_account(seller, replacing: account_id), refresh_url, return_url)
+        end
       end
 
       # Where Stripe sends events originating in sellers' connected accounts.
@@ -102,12 +103,30 @@ module SpreeStripe
 
       private
 
-      def create_connect_account(seller)
+      def open_connect_account(seller, replacing: nil)
+        create_connect_account(seller, replacing: replacing).tap do |created|
+          seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
+        end
+      end
+
+      def account_link_url(account_id, refresh_url, return_url)
+        Stripe::AccountLink.create(
+          {
+            account: account_id,
+            refresh_url: refresh_url,
+            return_url: return_url,
+            type: 'account_onboarding'
+          },
+          api_options
+        ).url
+      end
+
+      def create_connect_account(seller, replacing: nil)
         params = connect_account_params(seller)
 
         Stripe::Account.create(
           params,
-          api_options.merge(idempotency_key: account_idempotency_key(seller, params))
+          api_options.merge(idempotency_key: account_idempotency_key(seller, params, replacing: replacing))
         ).id
       end
 
@@ -169,8 +188,10 @@ module SpreeStripe
       # is deduplicated, while a corrected one — a fixed country, an email the
       # seller has since filled in — is a different request and gets a fresh
       # attempt rather than yesterday's cached failure.
-      def account_idempotency_key(seller, params)
-        digest = Digest::SHA256.hexdigest(params.to_json)
+      # A replacement names the account it replaces, so the key cannot replay
+      # the very account it is replacing when Stripe still holds that answer.
+      def account_idempotency_key(seller, params, replacing: nil)
+        digest = Digest::SHA256.hexdigest((replacing ? [params, replacing] : params).to_json)
 
         "spree-seller-#{seller.prefixed_id}-#{digest[0, 32]}"
       end

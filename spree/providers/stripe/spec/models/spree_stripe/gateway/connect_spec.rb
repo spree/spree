@@ -269,6 +269,57 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
     end
 
+    # Deleted, revoked, or opened under the Stripe account the store used
+    # before. Linking to it again would leave the seller unable ever to finish.
+    context 'when the platform can no longer reach the account the seller holds' do
+      let(:unreachable) do
+        Stripe::PermissionError.new(
+          "The provided key 'sk_test_***' does not have access to account 'acct_old' (or that account does not exist).",
+          http_status: 403
+        )
+      end
+
+      before do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_old')
+        allow(Stripe::AccountLink).to receive(:create) do |params, _options|
+          raise unreachable if params[:account] == 'acct_old'
+
+          Stripe::StripeObject.construct_from(url: 'https://connect.stripe.com/setup/fresh')
+        end
+        allow(Stripe::Account).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'acct_fresh'))
+      end
+
+      it 'opens a fresh account and links to its onboarding' do
+        url = gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(url).to eq('https://connect.stripe.com/setup/fresh')
+        expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+      end
+
+      # Stripe may still hold the answer that opened the old account.
+      it 'cannot replay the account it replaces' do
+        keys = []
+        allow(Stripe::Account).to receive(:create) do |_params, options|
+          keys << options[:idempotency_key]
+          Stripe::StripeObject.construct_from(id: 'acct_fresh')
+        end
+        params = gateway.send(:connect_account_params, seller)
+
+        gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(keys.first).not_to eq(gateway.send(:account_idempotency_key, seller, params))
+      end
+    end
+
+    it 'does not replace the account on any other refusal' do
+      allow(Stripe::AccountLink).to receive(:create).and_raise(Stripe::APIError.new('boom'))
+
+      expect(Stripe::Account).not_to receive(:create)
+      expect do
+        gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+      end.to raise_error(Stripe::APIError)
+    end
+
     # Stripe caches a refusal against the key for a day. A key that does not
     # move with what is being sent would replay yesterday's failure at a
     # seller who has since corrected the thing that caused it.
