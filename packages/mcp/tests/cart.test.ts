@@ -7,6 +7,9 @@ const ID = `cart_abc.${TOKEN}`
 const STORE = { ...STORE_RECORD, storefront_url: 'https://shop.example.test' }
 const checkoutPath = ({ id, token }: { id: string; token: string }) =>
   `/cart/resume?${new URLSearchParams({ id, token })}`
+const orderPath = ({ id, token }: { id: string; token: string }) =>
+  `/orders/view?${new URLSearchParams({ id, token })}`
+const ORDER_LINK = `https://shop.example.test/orders/view?id=cart_abc&token=${TOKEN}`
 const LINK = `https://shop.example.test/cart/resume?id=cart_abc&token=${TOKEN}`
 const LINES = [{ item: { id: 'variant_1' }, quantity: 2 }]
 const CANCEL_META = { 'idempotency-key': 'key-1' }
@@ -60,7 +63,10 @@ function orderJson(overrides: Record<string, unknown> = {}) {
 
 const missing = apiError.bind(null, 404, 'record_not_found', 'Cart not found')
 
-function setup(routes: Record<string, unknown> = {}, options = { checkoutPath }) {
+function setup(
+  routes: Record<string, unknown> = {},
+  options: Parameters<typeof handlerFor>[1] = { checkoutPath, orderPath },
+) {
   const api = stubApi({ 'GET /store': STORE, ...routes })
   const handler = handlerFor(api.client, options)
   return {
@@ -581,7 +587,7 @@ describe('create_checkout and get_checkout', () => {
     expect(checkout).toMatchObject({
       id: ID,
       status: 'completed',
-      order: { id: ID, label: 'R1001' },
+      order: { id: ID, label: 'R1001', permalink_url: ORDER_LINK },
     })
     expect(checkout).not.toHaveProperty('continue_url')
     expect(asked()).toHaveLength(2)
@@ -683,6 +689,7 @@ describe('get_order', () => {
       ucp: { capabilities: { 'dev.ucp.shopping.order': [{ version: '2026-08-25' }] } },
       id: ID,
       checkout_id: ID,
+      permalink_url: ORDER_LINK,
       label: 'R1001',
       currency: 'USD',
     })
@@ -746,6 +753,16 @@ describe('get_order', () => {
     expect(order.fulfillment.events.map((event: any) => event.type)).toEqual(['fulfilled'])
   })
 
+  it('names no order page when the storefront has none', async () => {
+    const { call } = setup(
+      { 'GET /carts/cart_abc': missing(), 'GET /orders/cart_abc': orderJson() },
+      { checkoutPath },
+    )
+
+    expect(await call('get_order', { id: ID })).not.toHaveProperty('permalink_url')
+    expect((await call('get_checkout', { id: ID })).order).toEqual({ id: ID, label: 'R1001' })
+  })
+
   it('answers not found before the checkout is paid', async () => {
     const answer = await read((_: Call) => apiError(404, 'order_not_found', 'No'))
 
@@ -772,6 +789,27 @@ it.each([
   expect(log).toHaveBeenCalledWith(expect.stringContaining(name), expect.any(TypeError))
   log.mockRestore()
 })
+
+it.each(['get_order', 'get_checkout'])(
+  'logs an orderPath that fails in %s, rather than blaming the store',
+  async (name) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client } = stubApi({
+      'GET /store': STORE,
+      'GET /carts/cart_abc': missing(),
+      'GET /orders/cart_abc': orderJson(),
+    })
+    const handler = handlerFor(client, { orderPath: () => 'orders/view' })
+    const response = await callTool(handler, name, { id: ID })
+
+    expect(response.result?.isError).toBe(true)
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining(name),
+      expect.objectContaining({ message: expect.stringContaining('orderPath') }),
+    )
+    log.mockRestore()
+  },
+)
 
 it('sends a Store API 429 on a cart back as one', async () => {
   const { client } = stubApi({

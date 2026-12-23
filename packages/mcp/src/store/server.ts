@@ -5,7 +5,7 @@ import { isObject } from '../json'
 import { VERSION } from '../version'
 import type { StoreOperations } from './store'
 import { defaultStoreTools } from './tools/define'
-import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tools/tool'
+import type { JsonSchema, StorefrontLinks, StoreTool, StoreToolResult } from './tools/tool'
 import { isSpreeError, refusalFor } from './tools/tool'
 
 const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on without it.'
@@ -95,7 +95,7 @@ export function buildServer<Context>(
   tools: readonly StoreTool<Context>[],
   context: Context,
   signal: AbortSignal,
-  checkoutUrl: StoreToolContext['checkoutUrl'] = () => null,
+  links: StorefrontLinks,
 ): Server {
   const server = new Server(
     {
@@ -131,9 +131,9 @@ export function buildServer<Context>(
     const meta = isObject(args.meta) ? args.meta : undefined
     let answer: StoreToolResult
     try {
-      answer = await tool.call({ store: storeFor(meta), meta, context, signal, checkoutUrl }, args)
+      answer = await tool.call({ store: storeFor(meta), meta, context, signal, ...links }, args)
     } catch (caught) {
-      // Only the host's code throws, in a custom tool or checkoutPath: the
+      // Only the host's code throws, in a custom tool, checkoutPath or orderPath: the
       // package's own tools turn every failure into an answer.
       if (isSpreeError(caught)) return errorResult(refusalFor(caught).message)
       console.error(`@spree/mcp: the tool ${tool.name} failed`, caught)

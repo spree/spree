@@ -46,6 +46,7 @@ export const DELETE = handler
 | `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 | `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it. Tools read the link from `ctx.checkoutUrl`; without this option there is none |
+| `orderPath` | Optional. Returns the path of your page that shows an order, from the id and token of the cart it came from, such as ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``. The page reads the order with `orders.get(id, {}, { spreeToken: token })`. Agents get the link as the order's `permalink_url`, which UCP requires, and tools read it from `ctx.orderUrl`; without this option there is none |
 | `tools` | Optional. The tools agents are offered: `defaultStoreTools` unless given |
 | `context` | Optional. An object passed to every tool as `ctx.context` |
 
@@ -94,9 +95,11 @@ UCP tools answer amounts as integers in the currency's minor units. The other to
 
 The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. The `checkoutPath` page must replace that token with `carts.rotateToken()` when the shopper continues, before it treats the cart as theirs: until then the agent can still read, change and cancel the cart. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent's signature is not checked yet, so the store shows every agent as not verified.
 
+The `orderPath` page opens for whoever holds the link, and the agent holds it too. Do not show the shopper's name, email or address there without another check, such as asking for the order's email: `get_order` leaves them out for the same reason.
+
 ## Your own tools
 
-`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl, orderUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
 
 ```ts
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'

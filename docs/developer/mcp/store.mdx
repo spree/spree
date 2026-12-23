@@ -166,7 +166,7 @@ A checkout's `status` tells the assistant what to do next:
 
 `continue_url` opens the cart on your storefront. It needs your [storefront URL](/user/settings/storefront) and, in a custom storefront, the [`checkoutPath` option](#a-custom-storefront). Once the shopper presses Continue there, the checkout is theirs: the assistant's id stops working, and it can read neither what they enter nor the order they place. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
 
-`get_order` therefore answers only for an order whose checkout the shopper did not take over from the link. It never includes the shopper's name, email or address.
+`get_order` therefore answers only for an order whose checkout the shopper did not take over from the link. It never includes the shopper's name, email or address. Its `permalink_url` opens the order on your storefront, when your storefront sets the [`orderPath` option](#a-custom-storefront).
 
 ### Which assistant started an order
 
@@ -240,6 +240,8 @@ export function GET() {
 
 The page `checkoutPath` names must replace the cart's token when the shopper presses Continue, before it treats the cart as theirs. Until it does, the assistant can still read, change and cancel the cart, and read the order it becomes. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
 
+The page `orderPath` names opens for whoever holds the link, and the assistant holds it too. Do not show the shopper's name, email or address there without another check, such as asking for the order's email.
+
 `callerAddress` stands for however your storefront reads a shopper's address. In another framework, pass the handler the route's standard `Request` and return its `Response`.
 
 | Option | Rule |
@@ -249,6 +251,7 @@ The page `checkoutPath` names must replace the cart's token when the shopper pre
 | `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 | `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link, and a checkout says the shopper cannot finish it |
+| `orderPath` | Optional. Returns the path of your page that shows an order, from the id and token of the cart it came from, such as ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``. The page reads the order with `orders.get(id, {}, { spreeToken: token })`. It follows the same address rules as `checkoutPath`. Assistants get the link as the order's `permalink_url`, which UCP requires, so without this option an assistant that checks answers strictly may refuse the order |
 | `tools` | Optional. The tools assistants are offered: `defaultStoreTools` unless given. See [store tools](/developer/mcp/custom-tools#store-tools) to add, leave out or replace one |
 | `context` | Optional. An object passed to every tool, such as a client for your own endpoints |
 

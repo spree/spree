@@ -1,7 +1,7 @@
 import type { Json } from '../../json'
 import { compact, isObject } from '../../json'
-import type { CartCredentials } from '../checkout-link'
 import type { StoreOperations } from '../store'
+import type { CartCredentials } from '../storefront-link'
 import type { UcpMessage } from '../ucp'
 import * as ucp from '../ucp'
 import { CONTEXT_SCHEMA, localization, META_SCHEMA, SIGNALS_SCHEMA } from './input'
@@ -202,14 +202,17 @@ const getOrder: StoreTool = {
     },
     required: ['id'],
   },
-  call: async ({ store }, args) => {
+  call: async ({ store, orderUrl }, args) => {
     const cart = ucp.parseCartId(args.id)
     if (!cart) return orderNotFound()
+
+    let json: Json
     try {
-      return ucp.order(await purchase(store, cart), ucp.cartId(cart))
+      json = await purchase(store, cart)
     } catch (caught) {
       return isMissing(caught) ? orderNotFound() : failure(caught, 'order')
     }
+    return ucp.order(json, { id: ucp.cartId(cart), permalinkUrl: orderUrl(cart) })
   },
 }
 
@@ -234,7 +237,7 @@ async function create(
 }
 
 async function read(
-  { store, checkoutUrl }: StoreToolContext,
+  { store, checkoutUrl, orderUrl }: StoreToolContext,
   kind: Kind,
   id: unknown,
   messages: UcpMessage[] = [],
@@ -247,7 +250,7 @@ async function read(
     json = (await store.carts.get(cart)) as unknown as Json
   } catch (caught) {
     if (!isMissing(caught)) return failure(caught, kind)
-    return finished(store, cart, kind, caught, true)
+    return finished(store, cart, kind, caught, orderUrl)
   }
   return present(json, cart, kind, checkoutUrl, messages)
 }
@@ -303,8 +306,8 @@ async function cancel(
 }
 
 /**
- * Called outside the Store API calls' `try`: a `checkoutPath` that throws is the
- * host's mistake, which belongs in its log and is not a store that did not answer.
+ * Called outside the Store API calls' `try`, as `orderUrl` is: a path option
+ * that throws is the host's mistake, which belongs in its log and is not a store that did not answer.
  */
 function present(
   json: Json,
@@ -322,29 +325,31 @@ function present(
  * The answer for a cart the Store API no longer serves. A token it refused is
  * not looked up again: the buyer took the cart over. Otherwise the cart may
  * have become an order, which a checkout reads as completed and nothing can
- * change any more.
+ * change any more. Only a read passes `orderUrl`.
  */
 async function finished(
   store: StoreOperations,
   cart: CartCredentials,
   kind: Kind,
   caught: unknown,
-  reading = false,
+  orderUrl?: StoreToolContext['orderUrl'],
 ): Promise<StoreToolResult> {
   if (refusalFor(caught).status !== 404) return notFound(kind)
 
+  let order: Json
   try {
-    const order = await purchase(store, cart)
-    return kind === 'checkout' && reading
-      ? ucp.completedCheckout(order, ucp.cartId(cart))
-      : ucp.error(
-          'not_allowed',
-          `This ${kind} is completed and cannot be changed. Read the order with get_order.`,
-          kind,
-        )
+    order = await purchase(store, cart)
   } catch (failed) {
     return isMissing(failed) ? notFound(kind) : failure(failed, kind)
   }
+  if (kind === 'checkout' && orderUrl) {
+    return ucp.completedCheckout(order, { id: ucp.cartId(cart), permalinkUrl: orderUrl(cart) })
+  }
+  return ucp.error(
+    'not_allowed',
+    `This ${kind} is completed and cannot be changed. Read the order with get_order.`,
+    kind,
+  )
 }
 
 /** Read through the cart, so a checkout divided between sellers answers with the whole purchase. */

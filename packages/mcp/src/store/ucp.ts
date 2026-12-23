@@ -1,7 +1,7 @@
 import { fromMinorUnits, multiplyMoney, toMinorUnits } from '@spree/core'
 import type { Json } from '../json'
 import { compact, isObject } from '../json'
-import type { CartCredentials } from './checkout-link'
+import type { CartCredentials } from './storefront-link'
 
 // Store API records reshaped into Universal Commerce Protocol objects, here
 // and nowhere else. Every value comes from a Store API answer, so an agent
@@ -295,10 +295,16 @@ export function canceledCheckout(json: Json, id: string) {
   return checkoutObject(json, id, 'canceled', { messages: presentList(warnings(json)) })
 }
 
+interface OrderDetails {
+  id: string
+  /** Where the order is shown, when the store has such a page. */
+  permalinkUrl?: string | null
+}
+
 /** @param json - what the cart became: a Store API order, or an order group */
-export function completedCheckout(json: Json, id: string) {
+export function completedCheckout(json: Json, { id, permalinkUrl }: OrderDetails) {
   return checkoutObject(json, id, 'completed', {
-    order: compact({ id, label: present(json.number) }),
+    order: compact({ id, label: present(json.number), permalink_url: permalinkUrl }),
   })
 }
 
@@ -378,12 +384,13 @@ function contents(json: Json, id: string) {
  *
  * @param json - a Store API order, or the group a checkout was divided into
  */
-export function order(json: Json, id: string) {
+export function order(json: Json, { id, permalinkUrl }: OrderDetails) {
   return compact({
     ucp: envelope('order'),
     id,
     label: present(json.number),
     checkout_id: id,
+    permalink_url: permalinkUrl,
     line_items: purchases(json).flatMap(orderLines),
     fulfillment: { events: purchases(json).flatMap(fulfillmentEvents) },
     currency: json.currency,

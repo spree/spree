@@ -1,6 +1,6 @@
 import type { Client, RequestOptions } from '@spree/sdk'
 import { SpreeError } from '@spree/sdk'
-import type { CartCredentials } from './checkout-link'
+import type { CartCredentials } from './storefront-link'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
 
 /** What a tool asks for in the shopper's language and market. */
