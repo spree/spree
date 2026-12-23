@@ -7,7 +7,7 @@ module Spree
         module StreamsDataFeedFile
           extend ActiveSupport::Concern
 
-          CHUNK_SIZE = 5.megabytes
+          CHUNK_SIZE = 1.megabyte
 
           included do
             include ActiveStorage::Streaming
@@ -39,21 +39,23 @@ module Spree
             blob = feed_file.file.blob
             # The blob is created when the file is written; generated_at is when
             # its rendering started.
-            return unless stale?(strong_etag: blob.checksum, last_modified: blob.created_at, public: false)
+            # A weak ETag, because a proxy that compresses the file weakens a
+            # strong one, which would then never match again.
+            return unless stale?(etag: blob.checksum, last_modified: blob.created_at, public: false)
 
-            # Read before the response starts, so bytes missing from storage
-            # answer with an error instead of an empty success.
-            first_chunk = blob.download_chunk(0...[CHUNK_SIZE, blob.byte_size].min)
-
-            response.cache_control.replace(private: true)
-            # Not send_blob_stream: Active Storage serves XML as a binary download.
-            send_stream(filename: blob.filename.sanitized, disposition: :inline, type: blob.content_type) do |stream|
-              stream.write(first_chunk)
-              (first_chunk.bytesize...blob.byte_size).step(CHUNK_SIZE) do |offset|
-                stream.write(blob.download_chunk(offset...[offset + CHUNK_SIZE, blob.byte_size].min))
+            # Fetched whole before the response starts: a stream cannot report
+            # an error, so storage failing part way would serve half a feed as
+            # a complete one.
+            blob.open do |file|
+              response.cache_control.replace(private: true)
+              # Not send_blob_stream: Active Storage serves XML as a binary download.
+              send_stream(filename: blob.filename.sanitized, disposition: :inline, type: blob.content_type) do |stream|
+                while (chunk = file.read(CHUNK_SIZE))
+                  stream.write(chunk)
+                end
               end
             end
-          rescue ActiveStorage::FileNotFoundError
+          rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError
             raise if response.committed?
 
             response.headers.except!('ETag', 'Last-Modified')

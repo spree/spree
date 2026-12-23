@@ -122,6 +122,32 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       expect(response).to have_http_status(:not_modified)
     end
 
+    # A proxy that compresses the file turns a strong ETag into a weak one.
+    it 'sends a weak ETag, which survives a proxy that compresses the file' do
+      get_feed
+
+      expect(response.headers['ETag']).to start_with('W/')
+    end
+
+    it 'sends a file larger than one chunk whole' do
+      stub_const('Spree::Api::V3::Store::StreamsDataFeedFile::CHUNK_SIZE', 10)
+
+      get_feed
+
+      expect(response.body).to eq(feed_file.file.download.force_encoding(response.body.encoding))
+    end
+
+    it 'answers feed_not_ready, not half a file, when storage returns only part of it' do
+      blob = feed_file.file.blob
+      blob.service.upload(blob.key, StringIO.new(blob.download.first(20)))
+
+      get_feed
+
+      expect(response).to have_http_status(:not_found)
+      expect(JSON.parse(response.body).dig('error', 'code')).to eq('feed_not_ready')
+      expect(response.headers['ETag']).to be_nil
+    end
+
     it 'takes the country and locale from the headers too, and varies on them' do
       get_feed({}, 'x-spree-country' => country.upcase, 'x-spree-locale' => locale)
 

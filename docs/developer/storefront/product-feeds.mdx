@@ -5,15 +5,15 @@ description: "Serve your store's product feeds from your own storefront, and man
 
 A product feed is the store's catalog in a file that a shopping service such as Google Merchant Center fetches. Spree generates the files in the background and keeps them private. Your storefront serves them on its own domain, because shopping services expect the feed and the products it links to on the same site.
 
-Merchants enable feeds in the dashboard under [**Settings → Product feeds**](/user/settings/product-feeds), which shows the address of every file. For a feed with the slug `google-shopping`, the address of the English file for the United States is:
+Merchants enable feeds in the dashboard under [**Settings → Product feeds**](/user/settings/product-feeds), which shows the address of every file. For a feed with the slug `google`, the address of the English file for the United States is:
 
 ```text
-https://your-storefront.com/us/en/feeds/google-shopping.xml
+https://your-storefront.com/us/en/feeds/google.xml
 ```
 
 ## The route
 
-The dashboard shows addresses of the form `/{country}/{locale}/feeds/{slug}.xml`, so your storefront must answer at that path. The route reads the file from the Store API and passes it on.
+The dashboard shows addresses of the form `/{country}/{locale}/feeds/{slug}.xml`, so your storefront must answer at that path. The [Next.js storefront](/developer/storefront/nextjs/quickstart) already does. In your own storefront, add a route that reads the file from the Store API and passes it on.
 
 Spree gives a feed file only to a [server-side publishable key](/developer/sdk/configuration), because the file holds the whole catalog. Read it from your storefront's server, never from the browser.
 
@@ -43,8 +43,11 @@ Spree gives a feed file only to a [server-side publishable key](/developer/sdk/c
         },
       })
 
+      if (response.status === 404) return new Response(null, { status: 404 })
       if (!response.ok && response.status !== 304) {
-        return new Response(null, { status: response.status === 404 ? 404 : 502 })
+        // 401 and 403 need a change of settings; see the table below.
+        console.error(`Product feed: the Store API answered ${response.status}`)
+        return new Response(null, { status: 502 })
       }
 
       const headers = new Headers()
@@ -58,13 +61,15 @@ Spree gives a feed file only to a [server-side publishable key](/developer/sdk/c
   </Tab>
   <Tab title="cURL">
     ```bash
-    curl 'https://your-store.com/api/v3/store/data_feeds/google-shopping?country=us&locale=en' \
+    curl 'https://your-store.com/api/v3/store/data_feeds/google?country=us&locale=en' \
       -H 'x-spree-api-key: pk_xxx'
     ```
   </Tab>
 </Tabs>
 
 The country and the locale must match one of the feed's files exactly. Unlike the rest of the Store API, this endpoint never falls back to the default market or language, so a mistyped address cannot serve another market's prices.
+
+The Store API answers with one of these. The route above passes on `200`, `304` and `404`. It turns every other status into `502` and logs the original, so a refused key does not look like an outage.
 
 | Status | Meaning |
 | --- | --- |
@@ -84,7 +89,7 @@ Expand `files` to get each file's address and state. Creating a feed generates i
     const feed = await client.dataFeeds.create({
       type: 'google',
       name: 'Google Shopping',
-      slug: 'google-shopping',
+      slug: 'google',
     })
 
     const { files } = await client.dataFeeds.get(feed.id, { expand: ['files'] })
@@ -97,7 +102,7 @@ Expand `files` to get each file's address and state. Creating a feed generates i
     curl -X POST 'https://your-store.com/api/v3/admin/data_feeds' \
       -H 'x-spree-api-key: sk_xxx' \
       -H 'Content-Type: application/json' \
-      -d '{ "type": "google", "name": "Google Shopping", "slug": "google-shopping" }'
+      -d '{ "type": "google", "name": "Google Shopping", "slug": "google" }'
 
     curl 'https://your-store.com/api/v3/admin/data_feeds/df_xxx?expand=files' \
       -H 'x-spree-api-key: sk_xxx'
