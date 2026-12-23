@@ -5,6 +5,7 @@ ko:
       cannot_delete: "%{model}을(를) 삭제할 수 없습니다"
       current_password_invalid: 현재 비밀번호가 올바르지 않거나 입력되지 않았습니다
       errors:
+        data_feed_busy: 현재 다운로드 중인 피드 파일이 너무 많습니다. 1분 후에 다시 시도하세요.
         data_feed_inactive: 이 피드는 꺼져 있습니다. 파일을 생성하려면 피드를 켜세요.
         data_feed_not_queued: 파일 생성을 시작하지 못했습니다. 몇 분 후에 다시 시도하세요.
         data_feed_not_ready: 이 피드에는 아직 해당 국가와 언어의 파일이 없습니다. 백그라운드에서 생성되니 몇 분 후에 다시 시도하세요.

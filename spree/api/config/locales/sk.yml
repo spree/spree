@@ -5,6 +5,7 @@ sk:
       cannot_delete: "%{model} nie je možné odstrániť"
       current_password_invalid: Aktuálne heslo je neplatné alebo chýba
       errors:
+        data_feed_busy: Práve sa sťahuje príliš veľa súborov feedov. Skúste to znova o minútu.
         data_feed_inactive: Tento feed je vypnutý. Zapnite ho, aby sa vygenerovali jeho súbory.
         data_feed_not_queued: Generovanie súborov sa nepodarilo spustiť. Skúste to znova o niekoľko minút.
         data_feed_not_ready: Tento feed zatiaľ nemá súbor pre túto krajinu a jazyk. Generuje sa na pozadí; skúste to znova o niekoľko minút.

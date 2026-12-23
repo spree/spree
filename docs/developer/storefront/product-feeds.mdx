@@ -46,6 +46,13 @@ Spree gives a feed file only to a [server-side publishable key](/developer/sdk/c
       })
 
       if (response.status === 404) return new Response(null, { status: 404 })
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('retry-after')
+        return new Response(null, {
+          status: 429,
+          headers: retryAfter ? { 'retry-after': retryAfter } : {},
+        })
+      }
       if (!response.ok && response.status !== 304) {
         // 401 and 403 need a change of settings; see the table below.
         console.error(`Product feed: the Store API answered ${response.status}`)
@@ -71,7 +78,7 @@ Spree gives a feed file only to a [server-side publishable key](/developer/sdk/c
 
 The country and the locale must match one of the feed's files exactly. Unlike the rest of the Store API, this endpoint never falls back to the default market or language, so a mistyped address cannot serve another market's prices.
 
-The Store API answers with one of these. The route above passes on `200`, `304` and `404`. It turns every other status into `502` and logs the original, so a refused key does not look like an outage.
+The Store API answers with one of these. The route above passes on `200`, `304`, `404` and `429`. It turns every other status into `502` and logs the original, so a refused key does not look like an outage.
 
 | Status | Meaning |
 | --- | --- |

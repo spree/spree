@@ -5,6 +5,7 @@ ku:
       cannot_delete: "%{model} nayê jêbirin"
       current_password_invalid: Şîfreya niha nederbasdar e an kêm e
       errors:
+        data_feed_busy: Niha gelek zêde pelên feedan tên daxistin. Piştî deqeyekê dîsa biceribîne.
         data_feed_inactive: Ev feed girtî ye. Ji bo çêkirina pelên wê, wê veke.
         data_feed_not_queued: Çêkirina pelan nehat destpêkirin. Piştî çend deqeyan dîsa biceribîne.
         data_feed_not_ready: Ji bo wî welatî û wî zimanî hîn pelê vê feedê tune ye. Ew di paşperdeyê de tê çêkirin; piştî çend deqeyan dîsa biceribîne.

@@ -5,6 +5,7 @@ pl:
       cannot_delete: "%{model} nie może zostać usunięty"
       current_password_invalid: Bieżące hasło jest nieprawidłowe lub go brakuje
       errors:
+        data_feed_busy: Zbyt wiele plików feedów jest teraz pobieranych. Spróbuj ponownie za minutę.
         data_feed_inactive: Ten feed jest wyłączony. Włącz go, aby wygenerować jego pliki.
         data_feed_not_queued: Nie udało się rozpocząć generowania plików. Spróbuj ponownie za kilka minut.
         data_feed_not_ready: Ten feed nie ma jeszcze pliku dla tego kraju i języka. Jest on generowany w tle; spróbuj ponownie za kilka minut.

@@ -11,6 +11,7 @@ nl:
         api_version_removed: 'API %{version} is verwijderd in Spree 6. Gebruik API v3: de Store API (/api/v3/store) voor storefronts en apps, of de Admin API (/api/v3/admin) voor de backoffice. Zie https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Het kanaal waaraan deze API-sleutel is gekoppeld, is niet actief.
         channel_mismatch: Het opgevraagde kanaal komt niet overeen met het kanaal waaraan deze API-sleutel is gekoppeld.
+        data_feed_busy: Er worden op dit moment te veel feedbestanden gedownload. Probeer het over een minuut opnieuw.
         data_feed_inactive: Deze feed staat uit. Zet hem aan om de bestanden te genereren.
         data_feed_not_queued: Het genereren van de bestanden kon niet worden gestart. Probeer het over een paar minuten opnieuw.
         data_feed_not_ready: Deze feed heeft nog geen bestand voor dat land en die taal. Het wordt op de achtergrond gegenereerd; probeer het over een paar minuten opnieuw.

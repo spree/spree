@@ -55,12 +55,12 @@ module Spree
             # strong one, which would then never match again.
             return unless stale?(etag: blob.checksum, last_modified: blob.created_at, public: false)
 
-            return render_too_many_downloads unless DOWNLOAD_SLOTS.try_acquire(1, DOWNLOAD_SLOT_WAIT)
+            return render_too_many_downloads unless data_feed_download_slots.try_acquire(1, DOWNLOAD_SLOT_WAIT)
 
             begin
               send_data_feed_blob(blob)
             ensure
-              DOWNLOAD_SLOTS.release
+              data_feed_download_slots.release
             end
           rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError => e
             raise if response.committed?
@@ -69,6 +69,11 @@ module Spree
 
             response.headers.except!('ETag', 'Last-Modified')
             render_feed_not_ready
+          end
+
+          # @return [Concurrent::Semaphore]
+          def data_feed_download_slots
+            DOWNLOAD_SLOTS
           end
 
           def send_data_feed_blob(blob)
@@ -95,7 +100,7 @@ module Spree
             response.headers.except!('ETag', 'Last-Modified')
             response.headers['Retry-After'] = DOWNLOAD_RETRY_AFTER.to_s
             render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:rate_limit_exceeded],
-                         message: 'Too many requests. Please retry later.', status: :too_many_requests)
+                         message: I18n.t('spree.api.errors.data_feed_busy'), status: :too_many_requests)
           end
         end
       end

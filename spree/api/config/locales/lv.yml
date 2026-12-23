@@ -5,6 +5,7 @@ lv:
       cannot_delete: "%{model} nevar dzēst"
       current_password_invalid: Pašreizējā parole ir nederīga vai trūkst
       errors:
+        data_feed_busy: Pašlaik tiek lejupielādēts pārāk daudz plūsmu failu. Mēģiniet vēlreiz pēc minūtes.
         data_feed_inactive: Šī plūsma ir izslēgta. Ieslēdziet to, lai ģenerētu tās failus.
         data_feed_not_queued: Neizdevās sākt failu ģenerēšanu. Mēģiniet vēlreiz pēc dažām minūtēm.
         data_feed_not_ready: Šai plūsmai vēl nav faila šai valstij un valodai. Tas tiek ģenerēts fonā; mēģiniet vēlreiz pēc dažām minūtēm.

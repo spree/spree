@@ -5,6 +5,7 @@ it:
       cannot_delete: "%{model} non può essere eliminato"
       current_password_invalid: La password attuale non è valida o è mancante
       errors:
+        data_feed_busy: Al momento sono in corso troppi download di file dei feed. Riprova tra un minuto.
         data_feed_inactive: Questo feed è disattivato. Attivalo per generare i suoi file.
         data_feed_not_queued: Impossibile avviare la generazione dei file. Riprova tra qualche minuto.
         data_feed_not_ready: Questo feed non ha ancora un file per quel paese e quella lingua. Viene generato in background; riprova tra qualche minuto.

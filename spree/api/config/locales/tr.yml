@@ -5,6 +5,7 @@ tr:
       cannot_delete: "%{model} silinemez"
       current_password_invalid: Mevcut parola geçersiz veya eksik
       errors:
+        data_feed_busy: Şu anda çok fazla akış dosyası indiriliyor. Bir dakika sonra tekrar deneyin.
         data_feed_inactive: Bu akış kapalı. Dosyalarını oluşturmak için akışı açın.
         data_feed_not_queued: Dosyaların oluşturulması başlatılamadı. Birkaç dakika sonra tekrar deneyin.
         data_feed_not_ready: Bu akışın o ülke ve dil için henüz bir dosyası yok. Arka planda oluşturuluyor; birkaç dakika sonra tekrar deneyin.
