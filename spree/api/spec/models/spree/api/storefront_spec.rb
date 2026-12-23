@@ -32,7 +32,7 @@ RSpec.describe Spree::Api::Storefront do
   end
 
   it 'saves the address and allows it to call the Store API, once' do
-    2.times { storefront.connect!('https://new.example.com') }
+    2.times { storefront.connect!('https://new.example.com', allow_new_origin: true) }
 
     expect(store.reload.preferred_storefront_url).to eq('https://new.example.com')
     expect(store.allowed_origins.where(origin: 'https://new.example.com').count).to eq(1)
@@ -108,10 +108,18 @@ RSpec.describe Spree::Api::Storefront do
     expect(existing.webhook_deliveries).to include(in_flight)
   end
 
+  it 'never adds an address without the authority to, even one removed meanwhile' do
+    allow(storefront).to receive(:allowed?).and_return(true)
+
+    storefront.connect!('https://removed.example.com', allow_new_origin: false)
+
+    expect(store.allowed_origins.where(origin: 'https://removed.example.com')).to be_empty
+  end
+
   it 'trusts no answer from the old address after a move' do
     existing = endpoint
     create(:webhook_delivery, webhook_endpoint: existing, success: true, response_code: 200, delivered_at: Time.current)
-    storefront.connect!('https://new.example.com')
+    storefront.connect!('https://new.example.com', allow_new_origin: true)
 
     storefront.turn_on_sync!
 
