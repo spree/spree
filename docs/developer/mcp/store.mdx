@@ -161,7 +161,8 @@ A checkout's `status` tells the assistant what to do next:
 | --- | --- |
 | `incomplete` | The checkout has no items yet, or your store has no checkout page to send the shopper to |
 | `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url` |
-| `completed` | The shopper has paid. `get_order` reads the order |
+| `complete_in_progress` | The shopper has checked out and your store is still placing the order, such as one divided between sellers. The assistant reads it again in a moment |
+| `completed` | The order is placed. `get_order` reads it |
 | `canceled` | The checkout was canceled |
 
 `continue_url` opens the cart on your storefront. It needs your [storefront URL](/user/settings/storefront) and, in a custom storefront, the [`checkoutPath` option](#a-custom-storefront). Once the shopper presses Continue there, the checkout is theirs: the assistant's id stops working, and it can read neither what they enter nor the order they place. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).

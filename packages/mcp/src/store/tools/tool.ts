@@ -11,13 +11,13 @@ export interface StorefrontLinks {
   /**
    * The link that opens a cart in the storefront's checkout, for a UCP
    * `continue_url`. Null when the store has no storefront URL setting, the
-   * setting is plain http outside local development, or the host passed no
-   * `checkoutPath`.
+   * setting is plain http outside local development, or the host's
+   * `checkoutPath` is missing or failed.
    */
   checkoutUrl(cart: CartCredentials): string | null
   /**
    * The link to the order a cart became, for a UCP `permalink_url`. Null as
-   * for `checkoutUrl`, or when the host passed no `orderPath`.
+   * for `checkoutUrl`, with the host's `orderPath`.
    */
   orderUrl(cart: CartCredentials): string | null
 }

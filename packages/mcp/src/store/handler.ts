@@ -10,7 +10,12 @@ import type { Json } from '../json'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { bindStore } from './store'
-import { type CheckoutPath, type OrderPath, storefrontLink } from './storefront-link'
+import {
+  type CartCredentials,
+  type CheckoutPath,
+  type OrderPath,
+  storefrontLink,
+} from './storefront-link'
 import { checkTools, defaultStoreTools } from './tools/define'
 import type { StorefrontLinks, StoreTool } from './tools/tool'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
@@ -207,9 +212,19 @@ export function createStoreMcpHandler<Context = undefined>(
       })
     const forwarded = protocolRequest(request, body)
     const { name, storefront_url: storefrontUrl } = key.store
+    const link = (option: 'checkoutPath' | 'orderPath', cart: CartCredentials) => {
+      try {
+        return storefrontLink(storefrontUrl, option, options[option], cart)
+      } catch (error) {
+        // The host's mistake, for its log. The agent still gets its answer: a
+        // cart just created is lost to it without the id.
+        console.error(`@spree/mcp: ${option} failed, so agents get no link from it`, error)
+        return null
+      }
+    }
     const links: StorefrontLinks = {
-      checkoutUrl: (cart) => storefrontLink(storefrontUrl, 'checkoutPath', checkoutPath, cart),
-      orderUrl: (cart) => storefrontLink(storefrontUrl, 'orderPath', orderPath, cart),
+      checkoutUrl: (cart) => link('checkoutPath', cart),
+      orderUrl: (cart) => link('orderPath', cart),
     }
     const server = () => buildServer(storeFor, name, tools, context, deadline, links)
     let response: Response

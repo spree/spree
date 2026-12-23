@@ -206,13 +206,13 @@ const getOrder: StoreTool = {
     const cart = ucp.parseCartId(args.id)
     if (!cart) return orderNotFound()
 
-    let json: Json
     try {
-      json = await purchase(store, cart)
+      const json = await purchase(store, cart)
+      if (!ucp.isPlaced(json)) return orderInProgress()
+      return ucp.order(json, { id: ucp.cartId(cart), permalinkUrl: orderUrl(cart) })
     } catch (caught) {
       return isMissing(caught) ? orderNotFound() : failure(caught, 'order')
     }
-    return ucp.order(json, { id: ucp.cartId(cart), permalinkUrl: orderUrl(cart) })
   },
 }
 
@@ -305,10 +305,6 @@ async function cancel(
   }
 }
 
-/**
- * Called outside the Store API calls' `try`, as `orderUrl` is: a path option
- * that throws is the host's mistake, which belongs in its log and is not a store that did not answer.
- */
 function present(
   json: Json,
   { id, token }: CartCredentials,
@@ -336,20 +332,22 @@ async function finished(
 ): Promise<StoreToolResult> {
   if (refusalFor(caught).status !== 404) return notFound(kind)
 
-  let order: Json
   try {
-    order = await purchase(store, cart)
+    const order = await purchase(store, cart)
+    if (kind === 'checkout' && orderUrl) {
+      const id = ucp.cartId(cart)
+      return ucp.isPlaced(order)
+        ? ucp.completedCheckout(order, { id, permalinkUrl: orderUrl(cart) })
+        : ucp.completingCheckout(order, id)
+    }
+    return ucp.error(
+      'not_allowed',
+      `This ${kind} is completed and cannot be changed. Read the order with get_order.`,
+      kind,
+    )
   } catch (failed) {
     return isMissing(failed) ? notFound(kind) : failure(failed, kind)
   }
-  if (kind === 'checkout' && orderUrl) {
-    return ucp.completedCheckout(order, { id: ucp.cartId(cart), permalinkUrl: orderUrl(cart) })
-  }
-  return ucp.error(
-    'not_allowed',
-    `This ${kind} is completed and cannot be changed. Read the order with get_order.`,
-    kind,
-  )
 }
 
 /** Read through the cart, so a checkout divided between sellers answers with the whole purchase. */
@@ -505,6 +503,15 @@ function notFound(kind: Kind) {
     'not_found',
     `No ${kind} with this id. One the buyer continued on the store's own checkout is theirs now and no longer reachable here; otherwise start a new one with create_${kind}.`,
     kind,
+  )
+}
+
+function orderInProgress() {
+  return ucp.error(
+    'order_in_progress',
+    'The buyer has checked out and the store is still placing the order. Read it again in a moment.',
+    'order',
+    { severity: 'recoverable' },
   )
 }
 

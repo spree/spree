@@ -753,6 +753,25 @@ describe('get_order', () => {
     expect(order.fulfillment.events.map((event: any) => event.type)).toEqual(['fulfilled'])
   })
 
+  it("does not report a divided checkout as placed until every seller's order is", async () => {
+    const { items, fulfillments, manual_discounts, ...group } = orderJson({ number: 'G1' })
+    const { call } = setup({
+      'GET /carts/cart_abc': missing(),
+      'GET /orders/cart_abc': {
+        ...group,
+        orders: [orderJson(), orderJson({ completed_at: null })],
+      },
+    })
+
+    const checkout = await call('get_checkout', { id: ID })
+    expect(checkout.status).toBe('complete_in_progress')
+    expect(checkout).not.toHaveProperty('order')
+    expect((await call('get_order', { id: ID })).messages[0]).toMatchObject({
+      code: 'order_in_progress',
+      severity: 'recoverable',
+    })
+  })
+
   it('names no order page when the storefront has none', async () => {
     const { call } = setup(
       { 'GET /carts/cart_abc': missing(), 'GET /orders/cart_abc': orderJson() },
@@ -774,42 +793,41 @@ it.each([
   ['create_cart', { cart: { line_items: LINES } }],
   ['get_cart', { id: ID }],
   ['update_cart', { id: ID, cart: { line_items: LINES } }],
-])('logs a checkoutPath that fails in %s, rather than blaming the store', async (name, args) => {
+])('still answers %s with the cart when checkoutPath fails, and logs it', async (name, args) => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { client } = stubApi({
-    'GET /store': STORE,
-    'POST /carts': cartJson(),
-    'GET /carts/cart_abc': cartJson(),
-    'PATCH /carts/cart_abc': cartJson(),
-  })
-  const handler = handlerFor(client, { checkoutPath: () => 'cart/resume' })
-  const response = await callTool(handler, name, args)
+  const { call } = setup(
+    {
+      'POST /carts': cartJson(),
+      'GET /carts/cart_abc': cartJson(),
+      'PATCH /carts/cart_abc': cartJson(),
+    },
+    { checkoutPath: () => 'cart/resume' },
+  )
+  const cart = await call(name, args)
 
-  expect(response.result?.isError).toBe(true)
-  expect(log).toHaveBeenCalledWith(expect.stringContaining(name), expect.any(TypeError))
+  expect(cart.id).toBe(ID)
+  expect(cart).not.toHaveProperty('continue_url')
+  expect(log).toHaveBeenCalledWith(expect.stringContaining('checkoutPath'), expect.any(TypeError))
   log.mockRestore()
 })
 
-it.each(['get_order', 'get_checkout'])(
-  'logs an orderPath that fails in %s, rather than blaming the store',
-  async (name) => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { client } = stubApi({
-      'GET /store': STORE,
-      'GET /carts/cart_abc': missing(),
-      'GET /orders/cart_abc': orderJson(),
-    })
-    const handler = handlerFor(client, { orderPath: () => 'orders/view' })
-    const response = await callTool(handler, name, { id: ID })
+it('still answers with the order when orderPath fails, and logs it', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { call } = setup(
+    { 'GET /orders/cart_abc': orderJson() },
+    {
+      orderPath: () => {
+        throw new Error('no such page')
+      },
+    },
+  )
+  const order = await call('get_order', { id: ID })
 
-    expect(response.result?.isError).toBe(true)
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining(name),
-      expect.objectContaining({ message: expect.stringContaining('orderPath') }),
-    )
-    log.mockRestore()
-  },
-)
+  expect(order.label).toBe('R1001')
+  expect(order).not.toHaveProperty('permalink_url')
+  expect(log).toHaveBeenCalledWith(expect.stringContaining('orderPath'), expect.any(Error))
+  log.mockRestore()
+})
 
 it('sends a Store API 429 on a cart back as one', async () => {
   const { client } = stubApi({

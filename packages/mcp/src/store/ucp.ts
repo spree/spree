@@ -308,7 +308,26 @@ export function completedCheckout(json: Json, { id, permalinkUrl }: OrderDetails
   })
 }
 
-type CheckoutStatus = 'incomplete' | 'requires_escalation' | 'completed' | 'canceled'
+/** A checkout the store is still placing. The specification allows no `order` in it. */
+export function completingCheckout(json: Json, id: string) {
+  return checkoutObject(json, id, 'complete_in_progress', {})
+}
+
+/**
+ * Whether every order of a purchase is placed. A checkout divided between
+ * sellers places them one after another, and one still waiting has no
+ * `completed_at`.
+ */
+export function isPlaced(json: Json): boolean {
+  return purchases(json).every((purchase) => present(purchase.completed_at) !== undefined)
+}
+
+type CheckoutStatus =
+  | 'incomplete'
+  | 'requires_escalation'
+  | 'complete_in_progress'
+  | 'completed'
+  | 'canceled'
 
 function checkoutObject(json: Json, id: string, status: CheckoutStatus, rest: Json) {
   return compact({
