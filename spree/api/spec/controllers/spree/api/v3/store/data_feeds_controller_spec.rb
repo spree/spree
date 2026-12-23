@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe Spree::Api::V3::Store::DataFeedsController, type: :controller do
+  render_views
+
+  include_context 'API v3 Store'
+
+  let(:api_key) { create(:api_key, :publishable, :server_side, store: store) }
+  let(:market) { store.default_market }
+  let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
+  let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+  before do
+    stub_store_preferences(store, storefront_url: 'https://shop.example.com')
+    request.headers['x-spree-api-key'] = api_key.token
+  end
+
+  describe 'GET #show' do
+    def request_feed
+      get :show, params: { slug: 'google', country: market.default_country.iso.downcase, locale: market.default_locale }
+    end
+
+    # A proxy that compresses the file turns a strong ETag into a weak one.
+    it 'sends a weak ETag, which survives a proxy that compresses the file' do
+      request_feed
+
+      expect(response.headers['ETag']).to start_with('W/')
+    end
+
+    it 'sends a file larger than one chunk whole' do
+      stub_const('Spree::Api::V3::Store::StreamsDataFeedFile::CHUNK_SIZE', 10)
+
+      request_feed
+
+      expect(response.body).to eq(feed_file.file.download.force_encoding(response.body.encoding))
+    end
+
+    it 'answers feed_not_ready, not half a file, when storage returns only part of it' do
+      blob = feed_file.file.blob
+      blob.service.upload(blob.key, StringIO.new(blob.download.first(20)))
+
+      expect(Rails.error).to receive(:report).with(an_instance_of(ActiveStorage::IntegrityError), hash_including(source: 'spree.data_feeds'))
+
+      request_feed
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response.dig('error', 'code')).to eq('feed_not_ready')
+      expect(response.headers['ETag']).to be_nil
+    end
+  end
+end
