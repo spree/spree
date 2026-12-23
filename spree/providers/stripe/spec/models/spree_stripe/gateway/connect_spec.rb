@@ -197,6 +197,15 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         expect(earning.reload.payout_id).to eq(payout.id)
       end
 
+      # Failed before the replacement: its earnings were released already.
+      it 'leaves a payout whose failure was already processed alone' do
+        payout.update!(status: 'failed')
+
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_failed
+      end
+
       it 'ignores a payout Spree never made' do
         expect { deliver('payout.failed', 'po_unknown') }.not_to(change { payout.reload.status })
       end

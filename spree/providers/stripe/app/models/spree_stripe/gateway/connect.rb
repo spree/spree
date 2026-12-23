@@ -369,7 +369,9 @@ module SpreeStripe
 
             Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
           else
-            payout.unresolve! unless payout.unresolved?
+            # A failure already processed released its earnings, which may
+            # have been settled again since; reopening it would park nothing.
+            payout.unresolve! unless payout.unresolved? || payout.failed?
           end
         end
       end
