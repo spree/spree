@@ -141,6 +141,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       blob = feed_file.file.blob
       blob.service.upload(blob.key, StringIO.new(blob.download.first(20)))
 
+      expect(Rails.error).to receive(:report).with(an_instance_of(ActiveStorage::IntegrityError), hash_including(source: 'spree.data_feeds'))
+
       get_feed
 
       expect(response).to have_http_status(:not_found)

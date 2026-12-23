@@ -55,8 +55,10 @@ module Spree
                 end
               end
             end
-          rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError
+          rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError => e
             raise if response.committed?
+
+            Rails.error.report(e, context: { data_feed_file_id: feed_file.id }, source: 'spree.data_feeds')
 
             response.headers.except!('ETag', 'Last-Modified')
             render_feed_not_ready

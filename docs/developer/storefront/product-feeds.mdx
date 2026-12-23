@@ -75,9 +75,10 @@ The Store API answers with one of these. The route above passes on `200`, `304` 
 | --- | --- |
 | `200` | The file |
 | `304` | The file has not changed since the `ETag` or `Last-Modified` you sent |
-| `401` | The default sales channel hides prices from guests or requires a login |
+| `401` | The key is missing or wrong, or the default sales channel hides prices from guests or requires a login |
 | `403` | The key is not a server-side key |
 | `404` | No active feed has that slug, country and locale, or its file is not generated yet |
+| `429` | Too many requests. `Retry-After` says how many seconds to wait |
 
 ## Managing feeds through the Admin API
 
