@@ -181,6 +181,22 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         expect(earning.reload.payout_id).to eq(payout.id)
       end
 
+      # The event found the seller while the old account was still theirs,
+      # and the account was replaced before it acted.
+      it 'parks a bank return when the account is replaced after the seller was found' do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_seller')
+        allow(gateway).to receive(:seller_for_account).and_wrap_original do |original, account_id|
+          original.call(account_id).tap do
+            Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_new')
+          end
+        end
+
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
       it 'ignores a payout Spree never made' do
         expect { deliver('payout.failed', 'po_unknown') }.not_to(change { payout.reload.status })
       end

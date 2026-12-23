@@ -299,26 +299,44 @@ module SpreeStripe
       # a webhook on any non-2xx or timeout, and without that match a second
       # delivery would skip the settlement it already completed and land on the
       # next one still owed — marking an unrelated payout paid.
+      #
+      # The route is chosen under the seller's row lock, which a replacement
+      # takes too: an event that found the seller just before their account
+      # was replaced must not then release earnings as if the account were
+      # still theirs.
       def handle_payout(event, status)
         object = event.data.object
         seller = seller_for_account(event.account)
         return handle_replaced_account_payout(object, status) if seller.nil?
 
+        seller.with_lock do
+          if payout_account_for(seller) == event.account
+            apply_current_account_payout(seller, object, status)
+          else
+            handle_replaced_account_payout(object, status)
+          end
+        end
+      end
+
+      def apply_current_account_payout(seller, object, status)
         payout = find_payout(seller, object)
         return if payout.nil?
 
-        if status == 'paid'
-          # A redelivery of a settlement already completed changes nothing.
-          return if payout.completed?
+        payout.with_lock do
+          if status == 'paid'
+            # A redelivery of a settlement already completed changes nothing.
+            next if payout.completed?
 
-          Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
-        else
-          # Answered even on a completed settlement. A bank can return a payout
-          # days after it was paid, and the money is back in the seller's
-          # balance whether or not our books had moved on — left alone, the
-          # ledger reports a seller settled while Stripe still holds their
-          # earnings. Failing it releases them for the next sweep to send again.
-          payout.fail!
+            Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          else
+            # Answered even on a completed settlement. A bank can return a
+            # payout days after it was paid, and the money is back in the
+            # seller's balance whether or not our books had moved on — left
+            # alone, the ledger reports a seller settled while Stripe still
+            # holds their earnings. Failing it releases them for the next
+            # sweep to send again.
+            payout.fail!
+          end
         end
       end
 
@@ -339,15 +357,20 @@ module SpreeStripe
                  find_by(reference: object.id)
         return if payout.nil?
 
-        if status == 'paid'
-          # Only a payout still owed. A parked one may be a bank return this
-          # paid event predates, delivered again; the old account cannot be
-          # asked which came last, so the operator decides.
-          return unless payout.pending? || payout.processing?
+        # Under the payout's row lock, so a paid and a failed delivery racing
+        # each other cannot both pass their checks: the second sees what the
+        # first wrote.
+        payout.with_lock do
+          if status == 'paid'
+            # Only a payout still owed. A parked one may be a bank return this
+            # paid event predates, delivered again; the old account cannot be
+            # asked which came last, so the operator decides.
+            next unless payout.pending? || payout.processing?
 
-          Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
-        else
-          payout.unresolve! unless payout.unresolved?
+            Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          else
+            payout.unresolve! unless payout.unresolved?
+          end
         end
       end
 
