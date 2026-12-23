@@ -573,6 +573,21 @@ RSpec.describe SpreeStripe::PayoutProvider do
       expect(seller.reload.payouts_enabled_at).to be_nil
     end
 
+    # Account A was replaced by B, which Stripe has enabled, while A's
+    # refusal was on its way back: it must not pause B.
+    it 'does not let an old account\'s refusal clear the stamp of its replacement' do
+      replacement_stamp = 1.hour.ago.change(usec: 0)
+      allow(Stripe::Account).to receive(:retrieve) do
+        record = Spree::Seller.find(seller.id)
+        record.set_payout_account_reference(described_class, 'acct_replacement')
+        record.update!(payouts_enabled_at: replacement_stamp)
+        raise unreachable_account_error
+      end
+
+      expect(described_class.new.onboarded?(seller)).to be(false)
+      expect(seller.reload.payouts_enabled_at).to eq(replacement_stamp)
+    end
+
     # One checklist asks the same account three questions.
     it 'asks Stripe and reports a failure once per instance' do
       allow(Stripe::Account).to receive(:retrieve).and_raise(Stripe::APIError.new('boom'))

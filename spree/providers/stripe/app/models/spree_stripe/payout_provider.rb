@@ -135,12 +135,14 @@ module SpreeStripe
     # The account is fetched once per instance either way, since answering why
     # a row is incomplete needs it too.
     def onboarded?(seller)
-      account = retrieve_account(seller)
+      account_id = seller.payout_account_reference(self.class)
+      account = retrieve_account(seller, account_id)
       # Nothing can be sent to an account the platform cannot reach, whatever
       # a webhook last said about it — and while the stamp stands, transfers
-      # keep being attempted and refused.
+      # keep being attempted and refused. Bound to the account that was asked
+      # about, not whichever one is on file by the time the answer came back.
       if UNREACHABLE.equal?(account)
-        self.class.record_payable(seller, seller.payout_account_reference(self.class), false)
+        self.class.record_payable(seller, account_id, false)
         return false
       end
       return seller.payouts_enabled? if account.nil?
@@ -439,8 +441,7 @@ module SpreeStripe
     # not reported: it is a state of the seller, shown to the operator on the
     # checklist, not a fault — and reporting it on every page that lists the
     # seller drowns the outages this report is for.
-    def retrieve_account(seller)
-      account_id = seller.payout_account_reference(self.class)
+    def retrieve_account(seller, account_id = seller.payout_account_reference(self.class))
       return nil if account_id.blank?
 
       @retrieved_accounts ||= {}

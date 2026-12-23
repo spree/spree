@@ -357,6 +357,15 @@ RSpec.describe SpreeStripe::Gateway::Connect do
           expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
         end
 
+        # Completed without anything being sent to Stripe.
+        it 'replaces it when the only completed earning is zero' do
+          create(:seller_transfer, seller: seller, order: order, amount: 0, currency: 'USD', status: 'completed')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+
         it 'replaces it when earnings are only waiting to be sent' do
           create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
 

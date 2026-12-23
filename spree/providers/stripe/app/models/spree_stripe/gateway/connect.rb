@@ -153,9 +153,10 @@ module SpreeStripe
       end
 
       # Transferred but not yet paid out, sent with no answer yet, or a
-      # payout Stripe has not confirmed.
+      # payout Stripe has not confirmed. A zero earning is completed without
+      # sending anything (see PayoutProvider#transfer!), so it holds nothing.
       def holds_money_on_account?(seller)
-        seller.seller_transfers.unsettled.exists? ||
+        seller.seller_transfers.unsettled.where.not(amount: 0).exists? ||
           seller.seller_transfers.with_status('processing', 'unresolved').exists? ||
           seller.seller_payouts.with_status('pending', 'processing', 'unresolved').exists?
       end
