@@ -5,6 +5,7 @@ et:
       cannot_delete: "%{model} ei saa kustutada"
       current_password_invalid: Praegune parool on vale või puudub
       errors:
+        data_feed_busy: Praegu laaditakse alla liiga palju voogude faile. Proovige minuti pärast uuesti.
         data_feed_inactive: See voog on välja lülitatud. Failide loomiseks lülitage see sisse.
         data_feed_not_queued: Failide loomist ei õnnestunud käivitada. Proovige mõne minuti pärast uuesti.
         data_feed_not_ready: Sellel vool pole selle riigi ja keele jaoks veel faili. See luuakse taustal; proovige mõne minuti pärast uuesti.

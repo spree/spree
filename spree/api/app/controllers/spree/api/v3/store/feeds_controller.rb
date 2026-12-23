@@ -12,6 +12,10 @@ module Spree
           DEPRECATED_AT = Time.utc(2026, 12, 21).to_i
           UPGRADE_GUIDE = 'https://spreecommerce.org/docs/developer/upgrades/6.1-to-6.2#product-feeds-are-generated-in-the-background'.freeze
 
+          # Its own, because anyone can call this address: slow downloads here
+          # must not keep the storefront from reading its feeds.
+          KEYLESS_DOWNLOAD_SLOTS = Concurrent::Semaphore.new(1)
+
           skip_before_action :authenticate_api_key!
           skip_before_action :authenticate_user
           before_action :set_deprecation_headers
@@ -33,6 +37,15 @@ module Spree
           end
 
           private
+
+          def data_feed_download_slots
+            KEYLESS_DOWNLOAD_SLOTS
+          end
+
+          # None, because each waiting request holds a server thread.
+          def data_feed_download_wait
+            0
+          end
 
           def set_deprecation_headers
             response.headers['Deprecation'] = "@#{DEPRECATED_AT}"

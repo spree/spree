@@ -5,6 +5,7 @@ sl-SI:
       cannot_delete: "%{model} ni mogoče izbrisati"
       current_password_invalid: Trenutno geslo je neveljavno ali manjka
       errors:
+        data_feed_busy: Trenutno se prenaša preveč datotek virov. Poskusite znova čez minuto.
         data_feed_inactive: Ta vir je izklopljen. Vklopite ga, da ustvarite njegove datoteke.
         data_feed_not_queued: Ustvarjanja datotek ni bilo mogoče začeti. Poskusite znova čez nekaj minut.
         data_feed_not_ready: Ta vir še nima datoteke za to državo in jezik. Ustvarja se v ozadju; poskusite znova čez nekaj minut.

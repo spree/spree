@@ -23,6 +23,23 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
       expect(response.headers['Cache-Control']).to include('private')
     end
 
+    # Anyone can call this address, so its slow downloads must not refuse the
+    # storefront's.
+    it "limits its downloads apart from the storefront's, without waiting" do
+      slots = Concurrent::Semaphore.new(0)
+      stub_const('Spree::Api::V3::Store::FeedsController::KEYLESS_DOWNLOAD_SLOTS', slots)
+      expect(slots).to receive(:try_acquire).with(1, 0).and_call_original
+
+      get '/api/v3/store/feeds/google.xml'
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers['Retry-After']).to eq('30')
+
+      key = create(:api_key, :publishable, :server_side, store: store)
+      get '/api/v3/store/data_feeds/google', params: { country: market.default_country.iso, locale: market.default_locale },
+                                             headers: { 'x-spree-api-key' => key.token }
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'never builds a file' do
       expect(Spree::DataFeeds::GooglePresenter).not_to receive(:new)
 

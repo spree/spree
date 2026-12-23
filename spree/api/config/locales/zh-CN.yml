@@ -5,6 +5,7 @@ zh-CN:
       cannot_delete: "%{model} 无法删除"
       current_password_invalid: 当前密码无效或缺失
       errors:
+        data_feed_busy: 当前正在下载的 Feed 文件过多，请一分钟后重试。
         data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。
         data_feed_not_queued: 无法开始生成文件，请几分钟后重试。
         data_feed_not_ready: 此 Feed 尚无该国家和语言的文件。文件正在后台生成，请几分钟后重试。

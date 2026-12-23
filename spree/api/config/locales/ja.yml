@@ -5,6 +5,7 @@ ja:
       cannot_delete: "%{model}を削除できません"
       current_password_invalid: 現在のパスワードが無効か、入力されていません
       errors:
+        data_feed_busy: 現在、ダウンロード中のフィードファイルが多すぎます。1分後にもう一度お試しください。
         data_feed_inactive: このフィードはオフになっています。ファイルを生成するにはオンにしてください。
         data_feed_not_queued: ファイルの生成を開始できませんでした。数分後にもう一度お試しください。
         data_feed_not_ready: このフィードには、その国と言語のファイルがまだありません。バックグラウンドで生成されます。数分後にもう一度お試しください。

@@ -5,6 +5,7 @@ id:
       cannot_delete: "%{model} tidak dapat dihapus"
       current_password_invalid: Kata sandi saat ini tidak valid atau tidak ada
       errors:
+        data_feed_busy: Terlalu banyak berkas feed yang sedang diunduh saat ini. Coba lagi dalam satu menit.
         data_feed_inactive: Feed ini dinonaktifkan. Aktifkan untuk membuat berkasnya.
         data_feed_not_queued: Pembuatan berkas tidak dapat dimulai. Coba lagi dalam beberapa menit.
         data_feed_not_ready: Feed ini belum memiliki berkas untuk negara dan bahasa tersebut. Berkas dibuat di latar belakang; coba lagi dalam beberapa menit.

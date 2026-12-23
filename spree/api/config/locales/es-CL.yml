@@ -3,6 +3,7 @@ es-CL:
   spree:
     api:
       errors:
+        data_feed_busy: Se están descargando demasiados archivos de feeds en este momento. Inténtelo de nuevo en un minuto.
         data_feed_inactive: Este feed está desactivado. Actívelo para generar sus archivos.
         data_feed_not_queued: No se pudo iniciar la generación de los archivos. Inténtelo de nuevo en unos minutos.
         data_feed_not_ready: Este feed aún no tiene un archivo para ese país e idioma. Se genera en segundo plano; inténtelo de nuevo en unos minutos.

@@ -5,6 +5,7 @@ nb:
       cannot_delete: "%{model} kan ikke slettes"
       current_password_invalid: Gjeldende passord er ugyldig eller mangler
       errors:
+        data_feed_busy: For mange feedfiler lastes ned akkurat nå. Prøv igjen om et minutt.
         data_feed_inactive: Denne feeden er slått av. Slå den på for å generere filene.
         data_feed_not_queued: Genereringen av filene kunne ikke startes. Prøv igjen om noen minutter.
         data_feed_not_ready: Denne feeden har ingen fil for det landet og språket ennå. Den genereres i bakgrunnen; prøv igjen om noen minutter.

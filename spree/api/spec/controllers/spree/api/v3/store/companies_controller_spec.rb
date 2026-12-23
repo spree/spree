@@ -62,7 +62,10 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
       count_queries = lambda do
         queries = 0
         counter = ->(*, payload) { queries += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
-        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index, as: :json }
+        # Without the query cache, which one request here would fill for the next.
+        ActiveRecord::Base.uncached do
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index, as: :json }
+        end
         queries
       end
 
