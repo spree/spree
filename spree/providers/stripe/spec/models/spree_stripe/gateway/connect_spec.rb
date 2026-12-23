@@ -134,6 +134,58 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       end
     end
 
+    # The seller was moved to a new account after Spree paid them on the old
+    # one; the old account is no longer on file.
+    context 'for a payout made on an account the seller was moved off' do
+      let!(:payout) do
+        create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_old', status: 'completed')
+      end
+      let!(:earning) do
+        create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
+                                             order: create(:order, store: store, seller: seller))
+      end
+
+      before { seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_new') }
+
+      def deliver(type, payout_id = 'po_old')
+        allow(Stripe::Webhook).to receive(:construct_event).and_return(
+          stripe_event(type, { id: payout_id, currency: 'usd', amount: 4_000 }, account: 'acct_seller')
+        )
+        gateway.handle_payout_webhook(raw_body, headers)
+      end
+
+      # The bank returned it to the old account, which can no longer be paid
+      # out of: releasing the earnings would pay them again from the new one.
+      it 'parks a bank return for an operator, keeping its earnings claimed' do
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
+      it 'confirms a payout still on its way' do
+        payout.update!(status: 'processing')
+
+        deliver('payout.paid')
+
+        expect(payout.reload).to be_completed
+      end
+
+      it 'ignores a payout Spree never made' do
+        expect { deliver('payout.failed', 'po_unknown') }.not_to(change { payout.reload.status })
+      end
+
+      it 'ignores a payout made for another store' do
+        other_store = create(:store)
+        other_seller = create(:seller, :approved, store: other_store)
+        create(:seller_payout, seller: other_seller, currency: 'USD', reference: 'po_other', status: 'completed')
+
+        deliver('payout.failed', 'po_other')
+
+        expect(Spree::SellerPayout.find_by(reference: 'po_other')).to be_completed
+      end
+    end
+
     context 'payout.failed' do
       let!(:payout) { create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_1') }
 

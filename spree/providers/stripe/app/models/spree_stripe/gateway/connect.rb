@@ -298,7 +298,7 @@ module SpreeStripe
       def handle_payout(event, status)
         object = event.data.object
         seller = seller_for_account(event.account)
-        return if seller.nil?
+        return handle_replaced_account_payout(object, status) if seller.nil?
 
         payout = find_payout(seller, object)
         return if payout.nil?
@@ -315,6 +315,32 @@ module SpreeStripe
           # ledger reports a seller settled while Stripe still holds their
           # earnings. Failing it releases them for the next sweep to send again.
           payout.fail!
+        end
+      end
+
+      # A payout made on an account the seller has since been moved off (see
+      # #replace_unreachable_account). That account is no longer on file, so
+      # its events name nobody — but Spree stored Stripe's payout id when it
+      # made the payout, and the signed event repeats it. Matched by that id
+      # alone, among this store's sellers.
+      #
+      # Paid confirms it as usual. A failure is parked rather than failed: the
+      # money went back to the old account's balance, which this platform can
+      # no longer pay out of, and releasing the earnings would have the next
+      # sweep pay them again from the new account. An operator reconciles it
+      # with Stripe; the earnings stay claimed until they do.
+      def handle_replaced_account_payout(object, status)
+        payout = Spree::SellerPayout.joins(:seller).
+                 where(Spree::Seller.table_name => { store_id: store&.id }).
+                 find_by(reference: object.id)
+        return if payout.nil?
+
+        if status == 'paid'
+          return if payout.completed?
+
+          Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+        else
+          payout.unresolve! unless payout.unresolved?
         end
       end
 
