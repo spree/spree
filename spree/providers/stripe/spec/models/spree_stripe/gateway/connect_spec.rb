@@ -366,6 +366,24 @@ RSpec.describe SpreeStripe::Gateway::Connect do
           expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
         end
 
+        # Stripe refused it outright, so nothing moved; it is retried to the
+        # new account once that one is payable.
+        it 'replaces it when a transfer was only refused' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'processing')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+
+        it 'refuses while a transfer is unresolved' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'unresolved')
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+        end
+
         it 'replaces it when earnings are only waiting to be sent' do
           create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
 
@@ -373,6 +391,22 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
           expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
         end
+      end
+
+      # The faster request already replaced it, and the new account has since
+      # been paid into: those earnings are not the old account's.
+      it 'links to the account that already replaced it, whatever that account holds' do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
+        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
+        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+        allow(Stripe::AccountLink).to receive(:create) do |params, _options|
+          Stripe::StripeObject.construct_from(url: "https://connect.stripe.com/setup/#{params[:account]}")
+        end
+
+        url = gateway.send(:replace_unreachable_account, seller, 'acct_old')
+
+        expect(url).to eq('acct_winner')
+        expect(Stripe::Account).not_to have_received(:create)
       end
 
       # Two clicks racing: the slower one must not overwrite the account the

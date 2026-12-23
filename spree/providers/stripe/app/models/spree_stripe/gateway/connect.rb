@@ -126,6 +126,11 @@ module SpreeStripe
       #
       # @return [String] the account the seller should be onboarded to
       def replace_unreachable_account(seller, unreachable_id)
+        # Another request may already have replaced it — and the new account
+        # may already hold earnings, which are not the old account's.
+        current = payout_account_for(seller)
+        return current unless current == unreachable_id
+
         if holds_money_on_account?(seller)
           raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money')
         end
@@ -153,11 +158,16 @@ module SpreeStripe
       end
 
       # Transferred but not yet paid out, sent with no answer yet, or a
-      # payout Stripe has not confirmed. A zero earning is completed without
-      # sending anything (see PayoutProvider#transfer!), so it holds nothing.
+      # payout Stripe has not confirmed.
+      #
+      # A zero earning is completed without sending anything (see
+      # PayoutProvider#transfer!), and a `processing` transfer is one Stripe
+      # refused outright — likely this very account — so neither holds money.
+      # Both follow the seller to the new account. Only `unresolved`, where
+      # nobody knows whether the money moved, does.
       def holds_money_on_account?(seller)
         seller.seller_transfers.unsettled.where.not(amount: 0).exists? ||
-          seller.seller_transfers.with_status('processing', 'unresolved').exists? ||
+          seller.seller_transfers.with_status('unresolved').exists? ||
           seller.seller_payouts.with_status('pending', 'processing', 'unresolved').exists?
       end
 
