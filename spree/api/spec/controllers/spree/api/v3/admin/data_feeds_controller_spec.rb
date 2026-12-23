@@ -14,9 +14,12 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
   describe 'GET #index' do
     subject { get :index, params: { expand: 'files' }, as: :json }
 
+    let(:custom_feed) { CustomDataFeed.create!(store: store, name: 'Custom') }
+
     before do
+      stub_const('CustomDataFeed', Class.new(Spree::DataFeed) { def self.provider_name = 'custom' })
       create(:data_feed_file, data_feed: data_feed)
-      create(:data_feed_file, data_feed: create(:google_data_feed, store: store, name: 'Google Ads'))
+      create(:data_feed_file, data_feed: custom_feed)
     end
 
     it_behaves_like 'a list without N+1 queries'
@@ -24,7 +27,7 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
     it "lists only the store's feeds" do
       subject
 
-      expect(json_response['data'].pluck('name')).to contain_exactly('Google Shopping', 'Google Ads')
+      expect(json_response['data'].pluck('name')).to contain_exactly('Google Shopping', 'Custom')
     end
 
     it 'gives no address while the storefront URL is blank' do
@@ -38,12 +41,20 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
     it 'filters by type' do
       get :index, params: { q: { type_eq: 'google' } }, as: :json
 
-      expect(json_response['data'].size).to eq(2)
+      expect(json_response['data'].pluck('name')).to eq(['Google Shopping'])
     end
   end
 
   describe 'POST #create' do
+    it 'refuses a second feed of a type' do
+      post :create, params: { type: 'google', name: 'Google Ads' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'details')).to have_key('type')
+    end
+
     it 'never takes the store or a class name from the request' do
+      data_feed.destroy!
       post :create, params: { type: 'google', name: 'Mine', store_id: other_store.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:created)

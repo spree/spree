@@ -1,4 +1,4 @@
-import type { DataFeedFile } from '@spree/admin-sdk'
+import type { DataFeed, DataFeedFile } from '@spree/admin-sdk'
 
 export type DataFeedFileState =
   | 'ready'
@@ -44,4 +44,12 @@ export function dataFeedFileState(file: DataFeedFile, run: DataFeedRun | null): 
 /** Whether the run has files left to write. */
 export function isRunPending(files: DataFeedFile[] = [], run: DataFeedRun) {
   return files.length === 0 || files.some((file) => awaitsRun(file, run))
+}
+
+/** The state of a feed as a whole: a failed file first, then one not written yet. Null while it is off. */
+export function dataFeedState({ active, files = [] }: DataFeed): DataFeedFileState | null {
+  if (!active) return null
+  const failure = files.find((file) => file.error_code)?.error_code
+  if (failure) return failure
+  return isRunPending(files, { after: null }) ? 'generating' : 'ready'
 }

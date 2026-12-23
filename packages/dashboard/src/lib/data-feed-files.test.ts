@@ -1,6 +1,6 @@
-import type { DataFeedFile } from '@spree/admin-sdk'
+import type { DataFeed, DataFeedFile } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
-import { dataFeedFileState, dataFeedRun, isRunPending } from './data-feed-files'
+import { dataFeedFileState, dataFeedRun, dataFeedState, isRunPending } from './data-feed-files'
 
 function file(attributes: Partial<DataFeedFile>): DataFeedFile {
   return {
@@ -49,5 +49,23 @@ describe('dataFeedFileState', () => {
 
     expect(isRunPending([], run)).toBe(true)
     expect(isRunPending([file({ error_code: 'storefront_url_missing' })], run)).toBe(false)
+  })
+})
+
+describe('dataFeedState', () => {
+  const feed = (files: DataFeedFile[], active = true) => ({ active, files }) as unknown as DataFeed
+  const written = { generated_at: '2026-12-22T10:00:00.000Z', error_code: null } as DataFeedFile
+  const unwritten = { generated_at: null, error_code: null } as DataFeedFile
+  const failed = { generated_at: null, error_code: 'generation_failed' } as DataFeedFile
+
+  it('names what needs attention first', () => {
+    expect(dataFeedState(feed([written, unwritten, failed]))).toBe('generation_failed')
+    expect(dataFeedState(feed([written, unwritten]))).toBe('generating')
+    expect(dataFeedState(feed([written]))).toBe('ready')
+  })
+
+  it('waits for the first files, unless the feed is off', () => {
+    expect(dataFeedState(feed([]))).toBe('generating')
+    expect(dataFeedState(feed([], false))).toBeNull()
   })
 })

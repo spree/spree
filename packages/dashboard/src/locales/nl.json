@@ -941,16 +941,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Een feed zet je producten in bestanden die een shoppingdienst leest, één voor elke markt en taal.",
-      "create_label": "Feed aanmaken",
-      "create_title": "Nieuwe productfeed",
-      "delete_confirm": {
-        "message": "{{name}} en de bestanden worden verwijderd, en de adressen werken niet meer.",
-        "title": "Productfeed verwijderen?"
-      },
+      "description": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center lezen, één per markt en taal.",
       "details_title": "Details",
       "edit_title": "Productfeed bewerken",
-      "empty": "Nog geen productfeeds",
+      "enable": "Inschakelen",
       "files": {
         "copy_address_aria": "Adres kopiëren voor {{market}}, {{language}}",
         "empty": "Nog geen bestanden",
@@ -963,16 +957,15 @@
       },
       "inactive": "Inactief",
       "load_failed": "Kan deze productfeed niet laden",
+      "manage": "Bestanden bekijken",
       "messages": {
-        "created": "Productfeed aangemaakt",
-        "deleted": "Productfeed verwijderd",
         "regenerate_failed": "Kan de feed niet opnieuw genereren",
         "regenerating": "Nieuwe bestanden worden gegenereerd",
-        "updated": "Productfeed bijgewerkt"
+        "updated": "Productfeed bijgewerkt",
+        "enabled": "Productfeed ingeschakeld"
       },
-      "new_cta": "Nieuwe feed",
+      "not_enabled": "Niet ingeschakeld",
       "regenerate": "Nu opnieuw genereren",
-      "search_placeholder": "Zoeken op naam…",
       "state_help": {
         "generation_failed": "De laatste keer is mislukt. Als er een eerder bestand is, blijft dat op dit adres beschikbaar.",
         "storefront_url_missing": "De links in het bestand hebben de URL van je storefront nodig. Vul die in bij de storefrontinstellingen en genereer de feed daarna opnieuw."
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "Als je een feed uitzet, worden de bestanden verwijderd."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "Het laatste deel van het adres van elk bestand. Als je dit wijzigt, registreer dan de nieuwe adressen bij de shoppingdienst.",
-          "help": "Het laatste deel van het adres van elk bestand. Laat je dit leeg, dan wordt een willekeurige waarde gebruikt.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Type"
+          "help": "Het laatste deel van het adres van elk bestand. Als je dit wijzigt, registreer dan de nieuwe adressen bij de shoppingdienst."
         }
       },
       "delivery_method": {
@@ -6865,7 +6850,6 @@
       "collections": "Groepen producten die je samen presenteert, handmatig of op basis van regels gekozen.",
       "companies": "Zakelijke kopers, hun teams en de voorwaarden waaronder ze kopen.",
       "customer_groups": "Groepen waarin je klanten indeelt, voor prijzen en promoties.",
-      "data_feeds": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center lezen, één per markt en taal.",
       "delivery_profiles": "Regels voor hoe een product wordt verzonden, per product toegepast.",
       "options": "Keuzes zoals maat of kleur die van één product varianten maken.",
       "price_lists": "Alternatieve prijzen die gelden wanneer hun regels overeenkomen.",

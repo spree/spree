@@ -7,28 +7,26 @@ A product feed lists your catalog in a file that a shopping service reads: each 
 
 To manage product feeds, navigate to **Settings → Product feeds**, under the **Selling** group.
 
+The page lists the shopping services Spree can make a feed for. Your store has one feed for each service, and it covers all your markets and languages.
+
 ## Feed Types
 
-- **Google Merchant Center Feed** - For Google Shopping ads and free listings. Google takes one language and one currency per file, so the feed has a file for each language of each of your [markets](/user/settings/markets). A store with one market in English and French gets two files.
+- **Google Merchant Center** - For Google Shopping ads and free listings. Google takes one language and one currency per file, so the feed has a file for each language of each of your [markets](/user/settings/markets). A store with one market in English and French gets two files.
 
 ## Before You Start
 
 - **Enter your storefront URL.** Every address and every product link in a feed starts with it. Set it in [**Settings → Storefront & checkout**](/user/settings/storefront). Until you do, Spree generates no files.
 - **Check who can browse your store.** A feed shows what a guest sees on your default sales channel. When that channel hides prices or requires a login, its feeds cannot be read.
 
-## How to Create a Feed
+## How to Enable a Feed
 
-1. Click **New feed**.
-2. Choose the **Type**.
-3. Enter a **Name**, such as Google Shopping. Only your team sees it.
-4. Enter a **Slug** if you want a readable address, such as `google-shopping`. Leave it blank and Spree picks a random one.
-5. Click **Create feed**.
+Click **Enable** next to the shopping service. The feed's own page opens, where you find the address of each file.
 
 Spree starts generating the files straight away and the page updates as each one is ready. A large catalog can take a few minutes.
 
 ## Reading the Files List
 
-Open a feed to see its files. Each row shows:
+Click **View files** next to a feed to open its page. Each row shows:
 
 - **Market and language** - Who the file is for. Below it is the file's address, where the shopping service fetches it. Click the copy icon to copy it.
 - **Status** - Whether the file is ready:
@@ -63,11 +61,10 @@ Spree generates a feed again:
 
 The shopping service sees the update the next time it fetches the file.
 
-## Changing or Removing a Feed
+## Changing or Turning Off a Feed
 
-- **Changing the slug** changes the address of every file. Give the shopping service the new addresses, because the old ones stop working.
-- **Turning a feed off** deletes its files. Turn **Active** on again to generate new ones at the same addresses.
-- **Deleting a feed** removes it and its files for good.
+- **Turning a feed off** deletes its files, so its addresses stop working. Use the switch in the list. Turn it on again to generate new files at the same addresses.
+- **Changing the slug** changes the address of every file. Open the feed and click **Edit**. Give the shopping service the new addresses, because the old ones stop working.
 
 ## Related
 

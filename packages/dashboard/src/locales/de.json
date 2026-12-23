@@ -940,16 +940,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Ein Feed listet Ihre Produkte in Dateien auf, die ein Shopping-Dienst liest, eine für jeden Markt und jede Sprache.",
-      "create_label": "Feed erstellen",
-      "create_title": "Neuer Produkt-Feed",
-      "delete_confirm": {
-        "message": "{{name}} und seine Dateien werden gelöscht, und seine Adressen funktionieren nicht mehr.",
-        "title": "Produkt-Feed löschen?"
-      },
+      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center lesen, eine pro Markt und Sprache.",
       "details_title": "Details",
       "edit_title": "Produkt-Feed bearbeiten",
-      "empty": "Noch keine Produkt-Feeds",
+      "enable": "Aktivieren",
       "files": {
         "copy_address_aria": "Adresse für {{market}}, {{language}} kopieren",
         "empty": "Noch keine Dateien",
@@ -962,16 +956,15 @@
       },
       "inactive": "Inaktiv",
       "load_failed": "Dieser Produkt-Feed konnte nicht geladen werden",
+      "manage": "Dateien ansehen",
       "messages": {
-        "created": "Produkt-Feed erstellt",
-        "deleted": "Produkt-Feed gelöscht",
         "regenerate_failed": "Der Feed konnte nicht neu erzeugt werden",
         "regenerating": "Neue Dateien werden erzeugt",
-        "updated": "Produkt-Feed aktualisiert"
+        "updated": "Produkt-Feed aktualisiert",
+        "enabled": "Produkt-Feed aktiviert"
       },
-      "new_cta": "Neuer Feed",
+      "not_enabled": "Nicht aktiviert",
       "regenerate": "Jetzt neu erzeugen",
-      "search_placeholder": "Nach Namen suchen…",
       "state_help": {
         "generation_failed": "Der letzte Lauf ist fehlgeschlagen. Eine frühere Datei ist, falls vorhanden, weiterhin unter dieser Adresse verfügbar.",
         "storefront_url_missing": "Die Links in der Datei benötigen die URL Ihres Shops. Geben Sie sie in den Shop-Einstellungen ein und erzeugen Sie den Feed dann neu."
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "Wenn Sie einen Feed deaktivieren, werden seine Dateien gelöscht."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "Der letzte Teil der Adresse jeder Datei. Wenn Sie ihn ändern, registrieren Sie die neuen Adressen beim Shopping-Dienst.",
-          "help": "Der letzte Teil der Adresse jeder Datei. Bleibt das Feld leer, wird ein zufälliger Wert verwendet.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Typ"
+          "help": "Der letzte Teil der Adresse jeder Datei. Wenn Sie ihn ändern, registrieren Sie die neuen Adressen beim Shopping-Dienst."
         }
       },
       "delivery_method": {
@@ -6865,7 +6850,6 @@
       "collections": "Produktgruppen, die Sie gemeinsam vermarkten — manuell oder per Regel.",
       "companies": "Geschäftskunden, ihre Teams und die Konditionen, zu denen sie kaufen.",
       "customer_groups": "Gruppen, in die Sie Kunden einteilen — für Preise und Aktionen.",
-      "data_feeds": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center lesen, eine pro Markt und Sprache.",
       "delivery_profiles": "Regeln dafür, wie ein Produkt versendet wird, je Produkt angewendet.",
       "options": "Auswahlmöglichkeiten wie Größe oder Farbe, aus denen Varianten entstehen.",
       "price_lists": "Alternative Preise, die gelten, wenn ihre Regeln zutreffen.",

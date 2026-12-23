@@ -50,8 +50,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
-        Creates a feed and generates its files in the background. Until the store's storefront URL is set, no
-        file is written and each one reports `storefront_url_missing`.
+        Creates a feed and generates its files in the background. A store has one feed of each type. Until the
+        store's storefront URL is set, no file is written and each one reports `storefront_url_missing`.
       DESC
       admin_scope :write, :settings
       admin_sdk_example 'data-feeds/create'
@@ -61,6 +61,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       request_body_for
 
       response '201', 'product feed created' do
+        before { data_feed.destroy! }
+
         let(:body) { { type: 'google', name: 'Google free listings', slug: 'google-free' } }
 
         schema '$ref' => '#/components/schemas/DataFeed'
@@ -71,7 +73,7 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
         end
       end
 
-      response '422', 'unknown type' do
+      response '422', 'unknown type, or one the store already has a feed of' do
         let(:body) { { type: 'unknown', name: 'Google free listings' } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -99,7 +101,7 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('DataFeedType'))
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data']).to include('type' => 'google', 'label' => 'Google Merchant Center Feed')
+          expect(JSON.parse(response.body)['data']).to include(a_hash_including('type' => 'google', 'label' => 'Google Merchant Center'))
         end
       end
     end
@@ -228,7 +230,7 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       end
 
       response '422', 'the feed is turned off' do
-        let(:id) { create(:google_data_feed, store: store, active: false).prefixed_id }
+        let(:id) { data_feed.tap { |feed| feed.update!(active: false) }.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

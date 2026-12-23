@@ -5,16 +5,10 @@
       "link": "Añádelos en Entidades comerciales"
     },
     "data_feeds": {
-      "create_description": "Un feed enumera sus productos en archivos que lee un servicio de compras, uno por cada mercado e idioma.",
-      "create_label": "Crear feed",
-      "create_title": "Nuevo feed de productos",
-      "delete_confirm": {
-        "message": "Se eliminarán {{name}} y sus archivos, y sus direcciones dejarán de funcionar.",
-        "title": "¿Eliminar feed de productos?"
-      },
+      "description": "Su catálogo en archivos que leen servicios de compras como Google Merchant Center, uno por mercado e idioma.",
       "details_title": "Detalles",
       "edit_title": "Editar feed de productos",
-      "empty": "Aún no hay feeds de productos",
+      "enable": "Habilitar",
       "files": {
         "copy_address_aria": "Copiar la dirección para {{market}}, {{language}}",
         "empty": "Aún no hay archivos",
@@ -27,16 +21,15 @@
       },
       "inactive": "Inactivo",
       "load_failed": "No se pudo cargar este feed de productos",
+      "manage": "Ver archivos",
       "messages": {
-        "created": "Feed de productos creado",
-        "deleted": "Feed de productos eliminado",
         "regenerate_failed": "No se pudo regenerar el feed",
         "regenerating": "Generando archivos nuevos",
-        "updated": "Feed de productos actualizado"
+        "updated": "Feed de productos actualizado",
+        "enabled": "Feed de productos habilitado"
       },
-      "new_cta": "Nuevo feed",
+      "not_enabled": "No habilitado",
       "regenerate": "Regenerar ahora",
-      "search_placeholder": "Buscar por nombre…",
       "state_help": {
         "generation_failed": "La última ejecución falló. Si existe un archivo anterior, sigue disponible en esta dirección.",
         "storefront_url_missing": "Los enlaces del archivo necesitan la URL de su tienda. Introdúzcala en la configuración de la tienda y regenere el feed."
@@ -1833,16 +1826,8 @@
         "active": {
           "help": "Al desactivar un feed se eliminan sus archivos."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "La última parte de la dirección de cada archivo. Si la cambia, registre las nuevas direcciones en el servicio de compras.",
-          "help": "La última parte de la dirección de cada archivo. Si se deja en blanco, se usa una aleatoria.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Tipo"
+          "help": "La última parte de la dirección de cada archivo. Si la cambia, registre las nuevas direcciones en el servicio de compras."
         }
       },
       "delivery_method": {
@@ -6641,7 +6626,6 @@
       "collections": "Grupos de productos que destacás juntos, elegidos a mano o por regla.",
       "companies": "Compradores corporativos, sus equipos y las condiciones en las que compran.",
       "customer_groups": "Grupos en los que clasificás a los clientes, para precios y promociones.",
-      "data_feeds": "Su catálogo en archivos que leen servicios de compras como Google Merchant Center, uno por mercado e idioma.",
       "delivery_profiles": "Reglas sobre cómo se envía un producto, aplicadas por producto.",
       "options": "Elecciones como talle o color que convierten un producto en variantes.",
       "price_lists": "Precios alternativos que se aplican cuando coinciden sus reglas.",

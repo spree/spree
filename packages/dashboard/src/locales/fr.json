@@ -940,16 +940,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Un flux répertorie vos produits dans des fichiers lus par un service d'achat, un pour chaque marché et chaque langue.",
-      "create_label": "Créer le flux",
-      "create_title": "Nouveau flux de produits",
-      "delete_confirm": {
-        "message": "{{name}} et ses fichiers seront supprimés, et ses adresses cesseront de fonctionner.",
-        "title": "Supprimer le flux de produits ?"
-      },
+      "description": "Votre catalogue en fichiers lus par des services d'achat tels que Google Merchant Center, un par marché et par langue.",
       "details_title": "Détails",
       "edit_title": "Modifier le flux de produits",
-      "empty": "Aucun flux de produits pour l'instant",
+      "enable": "Activer",
       "files": {
         "copy_address_aria": "Copier l'adresse pour {{market}}, {{language}}",
         "empty": "Aucun fichier pour l'instant",
@@ -962,16 +956,15 @@
       },
       "inactive": "Inactif",
       "load_failed": "Impossible de charger ce flux de produits",
+      "manage": "Voir les fichiers",
       "messages": {
-        "created": "Flux de produits créé",
-        "deleted": "Flux de produits supprimé",
         "regenerate_failed": "Impossible de régénérer le flux",
         "regenerating": "Génération de nouveaux fichiers",
-        "updated": "Flux de produits mis à jour"
+        "updated": "Flux de produits mis à jour",
+        "enabled": "Flux de produits activé"
       },
-      "new_cta": "Nouveau flux",
+      "not_enabled": "Non activé",
       "regenerate": "Régénérer maintenant",
-      "search_placeholder": "Rechercher par nom…",
       "state_help": {
         "generation_failed": "La dernière exécution a échoué. S'il existe un fichier antérieur, il reste disponible à cette adresse.",
         "storefront_url_missing": "Les liens du fichier nécessitent l'URL de votre boutique. Saisissez-la dans les paramètres de la boutique, puis régénérez le flux."
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "Désactiver un flux supprime ses fichiers."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "La dernière partie de l'adresse de chaque fichier. Si vous la modifiez, enregistrez les nouvelles adresses auprès du service d'achat.",
-          "help": "La dernière partie de l'adresse de chaque fichier. Si ce champ est vide, une valeur aléatoire est utilisée.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Type"
+          "help": "La dernière partie de l'adresse de chaque fichier. Si vous la modifiez, enregistrez les nouvelles adresses auprès du service d'achat."
         }
       },
       "delivery_method": {
@@ -6868,7 +6853,6 @@
       "collections": "Des groupes de produits mis en avant ensemble, choisis à la main ou par règle.",
       "companies": "Les acheteurs professionnels, leurs équipes et leurs conditions d’achat.",
       "customer_groups": "Les groupes dans lesquels vous classez vos clients, pour les prix et les promotions.",
-      "data_feeds": "Votre catalogue en fichiers lus par des services d'achat tels que Google Merchant Center, un par marché et par langue.",
       "delivery_profiles": "Les règles d’expédition d’un produit, appliquées produit par produit.",
       "options": "Des choix comme la taille ou la couleur qui déclinent un produit en variantes.",
       "price_lists": "Des prix alternatifs qui s’appliquent quand leurs règles correspondent.",

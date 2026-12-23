@@ -938,16 +938,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Feed 会把您的商品列在供购物服务读取的文件中，每个市场和语言各一个。",
-      "create_label": "创建 Feed",
-      "create_title": "新建商品 Feed",
-      "delete_confirm": {
-        "message": "{{name}} 及其文件将被删除，其地址将停止工作。",
-        "title": "删除该商品 Feed？"
-      },
+      "description": "供 Google Merchant Center 等购物服务读取的商品目录文件，每个市场和语言各一个。",
       "details_title": "详情",
       "edit_title": "编辑商品 Feed",
-      "empty": "还没有商品 Feed",
+      "enable": "启用",
       "files": {
         "copy_address_aria": "复制 {{market}}、{{language}} 的地址",
         "empty": "还没有文件",
@@ -960,16 +954,15 @@
       },
       "inactive": "未启用",
       "load_failed": "无法加载此商品 Feed",
+      "manage": "查看文件",
       "messages": {
-        "created": "商品 Feed 已创建",
-        "deleted": "商品 Feed 已删除",
         "regenerate_failed": "无法重新生成 Feed",
         "regenerating": "正在生成新文件",
-        "updated": "商品 Feed 已更新"
+        "updated": "商品 Feed 已更新",
+        "enabled": "商品 Feed 已启用"
       },
-      "new_cta": "新建 Feed",
+      "not_enabled": "尚未设置",
       "regenerate": "立即重新生成",
-      "search_placeholder": "按名称搜索…",
       "state_help": {
         "generation_failed": "上次生成失败。如果有之前的文件，仍可通过此地址访问。",
         "storefront_url_missing": "文件中的链接需要您的店面网址。请在店面设置中填写，然后重新生成 Feed。"
@@ -1864,16 +1857,8 @@
         "active": {
           "help": "关闭 Feed 会删除其文件。"
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "每个文件地址的最后一部分。如果更改，请在购物服务中登记新地址。",
-          "help": "每个文件地址的最后一部分。留空则使用随机值。",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "类型"
+          "help": "每个文件地址的最后一部分。如果更改，请在购物服务中登记新地址。"
         }
       },
       "delivery_method": {
@@ -6851,7 +6836,6 @@
       "collections": "一起陈列的商品组合，可手动挑选或按规则生成。",
       "companies": "企业买家、他们的团队，以及采购条款。",
       "customer_groups": "用于定价和促销的客户分组。",
-      "data_feeds": "供 Google Merchant Center 等购物服务读取的商品目录文件，每个市场和语言各一个。",
       "delivery_profiles": "按商品应用的配送规则。",
       "options": "尺码、颜色等选项，用于生成商品的多个款式。",
       "price_lists": "规则匹配时生效的备选价格。",

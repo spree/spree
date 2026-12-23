@@ -9,9 +9,11 @@ module Spree
           include Typelizer::DSL
 
           typelize type: [:string, comment: 'The value to send as `type`, e.g. google'],
-                   label: :string
+                   label: :string,
+                   description: [:string, nullable: true, comment: 'One line on what the feed is for'],
+                   logo_url: [:string, nullable: true, comment: 'An absolute URL or a `data:` URI']
 
-          attributes :type, :label
+          attributes :type, :label, :description, :logo_url
         end
       end
     end

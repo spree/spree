@@ -952,16 +952,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Feed zawiera listę produktów w plikach odczytywanych przez serwis zakupowy, po jednym na każdy rynek i język.",
-      "create_label": "Utwórz feed",
-      "create_title": "Nowy feed produktowy",
-      "delete_confirm": {
-        "message": "{{name}} i jego pliki zostaną usunięte, a jego adresy przestaną działać.",
-        "title": "Usunąć feed produktowy?"
-      },
+      "description": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center, po jednym na rynek i język.",
       "details_title": "Szczegóły",
       "edit_title": "Edytuj feed produktowy",
-      "empty": "Brak feedów produktowych",
+      "enable": "Włącz",
       "files": {
         "copy_address_aria": "Kopiuj adres: {{market}}, {{language}}",
         "empty": "Brak plików",
@@ -974,16 +968,15 @@
       },
       "inactive": "Nieaktywny",
       "load_failed": "Nie udało się załadować tego feedu produktowego",
+      "manage": "Zobacz pliki",
       "messages": {
-        "created": "Feed produktowy utworzony",
-        "deleted": "Feed produktowy usunięty",
         "regenerate_failed": "Nie udało się ponownie wygenerować feedu",
         "regenerating": "Generowanie nowych plików",
-        "updated": "Feed produktowy zaktualizowany"
+        "updated": "Feed produktowy zaktualizowany",
+        "enabled": "Feed produktowy włączony"
       },
-      "new_cta": "Nowy feed",
+      "not_enabled": "Niewłączony",
       "regenerate": "Wygeneruj ponownie",
-      "search_placeholder": "Szukaj po nazwie…",
       "state_help": {
         "generation_failed": "Ostatnie generowanie nie powiodło się. Jeśli istnieje wcześniejszy plik, jest nadal dostępny pod tym adresem.",
         "storefront_url_missing": "Linki w pliku wymagają adresu URL sklepu. Podaj go w ustawieniach sklepu, a następnie wygeneruj feed ponownie."
@@ -1887,16 +1880,8 @@
         "active": {
           "help": "Wyłączenie feedu usuwa jego pliki."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym.",
-          "help": "Ostatnia część adresu każdego pliku. Jeśli pole jest puste, używana jest losowa wartość.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Typ"
+          "help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym."
         }
       },
       "delivery_method": {
@@ -6934,7 +6919,6 @@
       "collections": "Grupy produktów prezentowane razem, wybrane ręcznie lub regułą.",
       "companies": "Klienci biznesowi, ich zespoły i warunki, na jakich kupują.",
       "customer_groups": "Grupy, do których przypisujesz klientów — dla cen i promocji.",
-      "data_feeds": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center, po jednym na rynek i język.",
       "delivery_profiles": "Reguły wysyłki produktu, stosowane dla każdego produktu.",
       "options": "Cechy takie jak rozmiar czy kolor, które tworzą warianty produktu.",
       "price_lists": "Alternatywne ceny, które obowiązują, gdy pasują ich reguły.",

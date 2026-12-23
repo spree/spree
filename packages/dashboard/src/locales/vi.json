@@ -940,16 +940,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "Nguồn cấp liệt kê sản phẩm của bạn trong các tệp mà dịch vụ mua sắm đọc, mỗi thị trường và ngôn ngữ một tệp.",
-      "create_label": "Tạo nguồn cấp",
-      "create_title": "Nguồn cấp sản phẩm mới",
-      "delete_confirm": {
-        "message": "{{name}} và các tệp của nó sẽ bị xóa, và các địa chỉ của nó sẽ ngừng hoạt động.",
-        "title": "Xóa nguồn cấp sản phẩm?"
-      },
+      "description": "Danh mục của bạn dưới dạng tệp để các dịch vụ mua sắm như Google Merchant Center đọc, mỗi thị trường và ngôn ngữ một tệp.",
       "details_title": "Chi tiết",
       "edit_title": "Chỉnh sửa nguồn cấp sản phẩm",
-      "empty": "Chưa có nguồn cấp sản phẩm",
+      "enable": "Bật",
       "files": {
         "copy_address_aria": "Sao chép địa chỉ cho {{market}}, {{language}}",
         "empty": "Chưa có tệp",
@@ -962,16 +956,15 @@
       },
       "inactive": "Không hoạt động",
       "load_failed": "Không thể tải nguồn cấp sản phẩm này",
+      "manage": "Xem tệp",
       "messages": {
-        "created": "Đã tạo nguồn cấp sản phẩm",
-        "deleted": "Đã xóa nguồn cấp sản phẩm",
         "regenerate_failed": "Không thể tạo lại nguồn cấp",
         "regenerating": "Đang tạo tệp mới",
-        "updated": "Đã cập nhật nguồn cấp sản phẩm"
+        "updated": "Đã cập nhật nguồn cấp sản phẩm",
+        "enabled": "Đã bật nguồn cấp sản phẩm"
       },
-      "new_cta": "Nguồn cấp mới",
+      "not_enabled": "Chưa bật",
       "regenerate": "Tạo lại ngay",
-      "search_placeholder": "Tìm kiếm theo tên…",
       "state_help": {
         "generation_failed": "Lần chạy gần nhất đã thất bại. Nếu có tệp trước đó, tệp vẫn có tại địa chỉ này.",
         "storefront_url_missing": "Các liên kết trong tệp cần URL cửa hàng của bạn. Hãy nhập URL trong cài đặt cửa hàng rồi tạo lại nguồn cấp."
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "Tắt nguồn cấp sẽ xóa các tệp của nó."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm.",
-          "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu để trống, một giá trị ngẫu nhiên sẽ được dùng.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Loại"
+          "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm."
         }
       },
       "delivery_method": {
@@ -6865,7 +6850,6 @@
       "collections": "Các nhóm sản phẩm bạn buôn bán cùng nhau, được chọn thủ công hoặc theo quy tắc.",
       "companies": "Người mua doanh nghiệp, nhóm của họ và các điều khoản họ mua.",
       "customer_groups": "Nhóm bạn sắp xếp khách hàng vào để định giá và khuyến mãi.",
-      "data_feeds": "Danh mục của bạn dưới dạng tệp để các dịch vụ mua sắm như Google Merchant Center đọc, mỗi thị trường và ngôn ngữ một tệp.",
       "delivery_profiles": "Quy tắc về cách vận chuyển sản phẩm, áp dụng cho mỗi sản phẩm.",
       "options": "Các lựa chọn như kích thước hoặc màu sắc biến một sản phẩm thành nhiều biến thể.",
       "price_lists": "Giá thay thế được áp dụng khi quy tắc của chúng phù hợp.",

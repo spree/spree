@@ -1,13 +1,13 @@
-import type { DataFeed, DataFeedCreateParams, DataFeedUpdateParams } from '@spree/admin-sdk'
-import {
-  adminClient,
-  useResourceKey,
-  useResourceKeyBuilder,
-  useResourceMutation,
-} from '@spree/dashboard-core'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  DataFeed,
+  DataFeedCreateParams,
+  DataFeedType,
+  DataFeedUpdateParams,
+} from '@spree/admin-sdk'
+import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
-import { type DataFeedRun, isRunPending } from '../lib/data-feed-files'
+import { type DataFeedRun, dataFeedState, isRunPending } from '../lib/data-feed-files'
 
 const RUN_POLL_INTERVAL = 2000
 
@@ -17,6 +17,21 @@ export function useDataFeedTypes() {
     queryKey: useResourceKey('data-feed-types'),
     queryFn: () => adminClient.dataFeeds.types(),
     staleTime: 30 * 60 * 1000,
+  })
+}
+
+/** Every feed of the store with its files, refetched while one is generated for the first time. */
+export function useDataFeeds() {
+  return useQuery({
+    queryKey: useResourceKey('data-feeds'),
+    // A store has one feed of each type, so a page holds them all.
+    queryFn: () => adminClient.dataFeeds.list({ expand: ['files'], limit: 100 }),
+    // A run changes the files in the background, so a cached answer is never fresh.
+    staleTime: 0,
+    refetchInterval: ({ state }) =>
+      state.data?.data.some((feed) => dataFeedState(feed) === 'generating')
+        ? RUN_POLL_INTERVAL
+        : false,
   })
 }
 
@@ -30,12 +45,19 @@ export function useDataFeed(id: string, run: DataFeedRun | null) {
   })
 }
 
-export function useCreateDataFeed() {
-  return useResourceMutation<DataFeed, Error, DataFeedCreateParams>({
-    mutationFn: (params) => adminClient.dataFeeds.create(params),
+/** Creates the feed of a type, at an address that ends with the type's name. */
+export function useEnableDataFeed() {
+  return useResourceMutation<DataFeed, Error, DataFeedType>({
+    mutationFn: ({ type, label }) =>
+      adminClient.dataFeeds.create({
+        type,
+        name: label,
+        slug: type,
+      } satisfies DataFeedCreateParams),
     invalidate: [['data-feeds']],
-    successMessage: i18n.t('admin.data_feeds.messages.created'),
+    successMessage: i18n.t('admin.data_feeds.messages.enabled'),
     errorMessage: i18n.t('admin.errors.failed_to_create'),
+    showValidationErrors: true,
   })
 }
 
@@ -54,20 +76,5 @@ export function useRegenerateDataFeed() {
     invalidate: [['data-feeds']],
     successMessage: i18n.t('admin.data_feeds.messages.regenerating'),
     errorMessage: i18n.t('admin.data_feeds.messages.regenerate_failed'),
-  })
-}
-
-export function useDeleteDataFeed() {
-  const queryClient = useQueryClient()
-  const buildKey = useResourceKeyBuilder()
-
-  return useResourceMutation<void, Error, string>({
-    mutationFn: (id) => adminClient.dataFeeds.delete(id),
-    invalidate: [['data-feeds']],
-    successMessage: i18n.t('admin.data_feeds.messages.deleted'),
-    errorMessage: i18n.t('admin.errors.failed_to_delete'),
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: buildKey('data-feeds', id) })
-    },
   })
 }

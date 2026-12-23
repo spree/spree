@@ -3,6 +3,8 @@ module Spree
   # Files are generated in the background and kept in storage, never built
   # per request (docs/plans/6.2-product-feeds.md).
   class DataFeed < Spree.base_class
+    include Spree::ProviderListing
+
     has_prefix_id :df
 
     self.whitelisted_ransackable_attributes = %w[name slug type active]
@@ -29,6 +31,8 @@ module Spree
       validates :name, uniqueness: { scope: :store_id }
       validates :slug, uniqueness: { scope: :store_id }
     end
+    # A feed covers everything its type can list, so a second one would repeat it.
+    validates :type, uniqueness: { scope: :store_id }, allow_nil: true
     validate :market_belongs_to_store, if: :market
 
     # Feeds with no regeneration queued.
@@ -161,9 +165,24 @@ module Spree
         self == Spree::DataFeed ? super : provider_name
       end
 
-      # @return [Array<Hash>] the registered types and their names
+      # One line on what the feed is for, shown in the dashboard.
+      #
+      # @return [String, nil]
+      def description
+        nil
+      end
+
+      # @return [String, nil] the `spree.data_feeds.<api_type>.description`
+      #   translation when there is one, otherwise {.description}
+      def human_description
+        I18n.t("spree.data_feeds.#{api_type}.description", default: description)
+      end
+
+      # @return [Array<Hash>] the registered types and what the dashboard shows of them
       def types_listing
-        available_types.map { |klass| { type: klass.api_type, label: klass.label } }
+        available_types.map do |klass|
+          { type: klass.api_type, label: klass.label, description: klass.human_description, logo_url: klass.logo_url }
+        end
       end
 
       # @return [String] the MIME type of the feed's files

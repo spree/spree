@@ -940,16 +940,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "フィードは、ショッピングサービスが読み取るファイルに商品を一覧にします。マーケットと言語ごとに 1 つ作成されます。",
-      "create_label": "フィードを作成",
-      "create_title": "新しい商品フィード",
-      "delete_confirm": {
-        "message": "{{name}} とそのファイルが削除され、アドレスは使えなくなります。",
-        "title": "商品フィードを削除しますか？"
-      },
+      "description": "Google Merchant Center などのショッピングサービスが読み取るカタログファイルです。マーケットと言語ごとに 1 つ作成されます。",
       "details_title": "詳細",
       "edit_title": "商品フィードを編集",
-      "empty": "商品フィードはまだありません",
+      "enable": "有効にする",
       "files": {
         "copy_address_aria": "{{market}}、{{language}} のアドレスをコピー",
         "empty": "ファイルはまだありません",
@@ -962,16 +956,15 @@
       },
       "inactive": "無効",
       "load_failed": "この商品フィードを読み込めませんでした",
+      "manage": "ファイルを表示",
       "messages": {
-        "created": "商品フィードを作成しました",
-        "deleted": "商品フィードを削除しました",
         "regenerate_failed": "フィードを再生成できませんでした",
         "regenerating": "新しいファイルを生成しています",
-        "updated": "商品フィードを更新しました"
+        "updated": "商品フィードを更新しました",
+        "enabled": "商品フィードを有効にしました"
       },
-      "new_cta": "新しいフィード",
+      "not_enabled": "未設定",
       "regenerate": "今すぐ再生成",
-      "search_placeholder": "名前で検索…",
       "state_help": {
         "generation_failed": "前回の生成に失敗しました。以前のファイルがある場合は、このアドレスで引き続き利用できます。",
         "storefront_url_missing": "ファイル内のリンクにはストアフロントの URL が必要です。ストアフロントの設定で入力してから、フィードを再生成してください。"
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "フィードをオフにすると、ファイルが削除されます。"
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "各ファイルのアドレスの末尾部分です。変更した場合は、新しいアドレスをショッピングサービスに登録してください。",
-          "help": "各ファイルのアドレスの末尾部分です。空欄の場合はランダムな値が使われます。",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "種類"
+          "help": "各ファイルのアドレスの末尾部分です。変更した場合は、新しいアドレスをショッピングサービスに登録してください。"
         }
       },
       "delivery_method": {
@@ -6864,7 +6849,6 @@
       "collections": "一緒に売り出す商品のまとまりです。手動かルールで選びます。",
       "companies": "事業者の買い手、そのチームと購入条件です。",
       "customer_groups": "価格やプロモーションのために顧客を分けるグループです。",
-      "data_feeds": "Google Merchant Center などのショッピングサービスが読み取るカタログファイルです。マーケットと言語ごとに 1 つ作成されます。",
       "delivery_profiles": "商品の配送のルールです。商品ごとに適用します。",
       "options": "サイズや色など、1 つの商品をバリアントに分ける選択肢です。",
       "price_lists": "ルールに合ったときに適用する別の価格です。",

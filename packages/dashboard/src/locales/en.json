@@ -940,16 +940,10 @@
       }
     },
     "data_feeds": {
-      "create_description": "A feed lists your products in files a shopping service reads, one for each market and language.",
-      "create_label": "Create feed",
-      "create_title": "New product feed",
-      "delete_confirm": {
-        "message": "{{name}} and its files will be deleted, and its addresses will stop working.",
-        "title": "Delete product feed?"
-      },
+      "description": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
       "details_title": "Details",
       "edit_title": "Edit product feed",
-      "empty": "No product feeds yet",
+      "enable": "Enable",
       "files": {
         "copy_address_aria": "Copy address for {{market}}, {{language}}",
         "empty": "No files yet",
@@ -962,16 +956,15 @@
       },
       "inactive": "Inactive",
       "load_failed": "Couldn't load this product feed",
+      "manage": "View files",
       "messages": {
-        "created": "Product feed created",
-        "deleted": "Product feed deleted",
         "regenerate_failed": "Couldn't regenerate the feed",
         "regenerating": "Generating new files",
-        "updated": "Product feed updated"
+        "updated": "Product feed updated",
+        "enabled": "Product feed enabled"
       },
-      "new_cta": "New feed",
+      "not_enabled": "Not enabled",
       "regenerate": "Regenerate now",
-      "search_placeholder": "Search by name…",
       "state_help": {
         "generation_failed": "The last run failed. If there is an earlier file, it is still available at this address.",
         "storefront_url_missing": "Links in the file need your storefront URL. Enter it in the storefront settings, then regenerate the feed."
@@ -1869,16 +1862,8 @@
         "active": {
           "help": "Turning a feed off deletes its files."
         },
-        "name": {
-          "placeholder": "Google Shopping"
-        },
         "slug": {
-          "change_help": "The last part of each file's address. If you change it, register the new addresses with the shopping service.",
-          "help": "The last part of each file's address. Left blank, a random one is used.",
-          "placeholder": "google-shopping"
-        },
-        "type": {
-          "label": "Type"
+          "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."
         }
       },
       "delivery_method": {
@@ -6865,7 +6850,6 @@
       "collections": "Groups of products you merchandise together, picked by hand or by rule.",
       "companies": "Business buyers, their teams and the terms they buy on.",
       "customer_groups": "Groups you sort customers into, for pricing and promotions.",
-      "data_feeds": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
       "delivery_profiles": "Rules for how a product ships, applied per product.",
       "options": "Choices like size or colour that turn one product into variants.",
       "price_lists": "Alternative prices that apply when their rules match.",

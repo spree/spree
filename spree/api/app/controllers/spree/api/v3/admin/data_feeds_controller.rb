@@ -15,7 +15,7 @@ module Spree
           request_params :data_feed do |body|
             body.attribute :type, :string,
                            required: true, only: :create, example: 'google',
-                           description: 'A type from the data feed types endpoint.'
+                           description: 'A type from the data feed types endpoint. A store has one feed of each type.'
             body.attribute :name, :string, required: true, on: :create, example: 'Google Shopping'
             body.attribute :slug, :string,
                            example: 'google-shopping',

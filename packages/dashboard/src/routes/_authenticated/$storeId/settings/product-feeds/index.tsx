@@ -1,189 +1,152 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import type { DataFeed } from '@spree/admin-sdk'
-import {
-  adminClient,
-  Can,
-  mapSpreeErrorsToForm,
-  ResourceTable,
-  resourceSearchSchema,
-  Subject,
-  usePermissions,
-} from '@spree/dashboard-core'
-import {
-  Button,
-  RowActions,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  useConfirm,
-  useRowClickBridge,
-} from '@spree/dashboard-ui'
-import { PlusIcon } from '@spree/dashboard-ui/icons'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
+import type { DataFeed, DataFeedType } from '@spree/admin-sdk'
+import { PageHeader, Subject, usePermissions } from '@spree/dashboard-core'
+import { Button, Card, ErrorState, RelativeTime, Skeleton, Switch } from '@spree/dashboard-ui'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod/v4'
-import { DataFeedFormFields } from '../../../../../components/spree/data-feed-form'
-import { useCreateDataFeed, useDeleteDataFeed } from '../../../../../hooks/use-data-feeds'
+import { DataFeedFileBadge } from '../../../../../components/spree/data-feed-file-badge'
+import { ProviderRow } from '../../../../../components/spree/integrations/provider-row'
 import {
-  DATA_FEED_DEFAULTS,
-  type DataFeedFormValues,
-  dataFeedFormSchema,
-  dataFeedValuesToParams,
-} from '../../../../../schemas/data-feed'
-import '../../../../../tables/data-feeds'
-
-const productFeedsSearchSchema = resourceSearchSchema.extend({
-  new: z.coerce.boolean().optional(),
-})
+  useDataFeeds,
+  useDataFeedTypes,
+  useEnableDataFeed,
+  useUpdateDataFeed,
+} from '../../../../../hooks/use-data-feeds'
+import { dataFeedState } from '../../../../../lib/data-feed-files'
 
 export const Route = createFileRoute('/_authenticated/$storeId/settings/product-feeds/')({
-  validateSearch: productFeedsSearchSchema,
   component: ProductFeedsPage,
 })
 
 function ProductFeedsPage() {
   const { t } = useTranslation()
-  const { storeId } = Route.useParams()
-  const search = Route.useSearch() as z.infer<typeof productFeedsSearchSchema>
-  const navigate = useNavigate()
-  const confirm = useConfirm()
-  const deleteMutation = useDeleteDataFeed()
-  const { permissions } = usePermissions()
-  const canUpdate = permissions.can('update', Subject.DataFeed)
-
-  const openFeed = (id: string, edit = false) =>
-    navigate({
-      to: '/$storeId/settings/product-feeds/$dataFeedId',
-      params: { storeId, dataFeedId: id },
-      search: (edit ? { edit: true } : {}) as never,
-    })
-
-  const setCreating = (creating: boolean) =>
-    navigate({
-      replace: !creating,
-      search: (prev: Record<string, unknown>) => {
-        const { new: _new, ...rest } = prev
-        return (creating ? { ...rest, new: true } : rest) as never
-      },
-    })
-
-  useRowClickBridge('data-data-feed-id', (id: string) => openFeed(id))
-
-  async function handleDelete(feed: DataFeed) {
-    const ok = await confirm({
-      title: t('admin.data_feeds.delete_confirm.title'),
-      message: t('admin.data_feeds.delete_confirm.message', { name: feed.name }),
-      variant: 'destructive',
-      confirmLabel: t('admin.actions.delete'),
-    })
-    if (ok) await deleteMutation.mutateAsync(feed.id).catch(() => undefined)
-  }
+  const types = useDataFeedTypes()
+  const feeds = useDataFeeds()
+  const error = types.error ?? feeds.error
 
   return (
-    <>
-      <ResourceTable<DataFeed>
-        tableKey="data-feeds"
-        queryKey="data-feeds"
-        queryFn={(params) => adminClient.dataFeeds.list(params)}
-        defaultParams={{ expand: ['files'] }}
-        // A run changes the files in the background, so a cached page is never fresh.
-        staleTime={0}
-        searchParams={search}
-        rowActions={(feed) => (
-          <RowActions
-            actions={[
-              {
-                key: 'edit',
-                label: t('admin.actions.edit'),
-                visible: canUpdate,
-                onSelect: () => openFeed(feed.id, true),
-              },
-              {
-                key: 'delete',
-                destructive: true,
-                visible: permissions.can('destroy', Subject.DataFeed),
-                disabled: deleteMutation.isPending,
-                onSelect: () => handleDelete(feed),
-              },
-            ]}
-          />
-        )}
-        actions={
-          <Can I="create" a={Subject.DataFeed}>
-            <Button size="sm" className="h-[2.125rem]" onClick={() => setCreating(true)}>
-              <PlusIcon className="size-4" />
-              {t('admin.data_feeds.new_cta')}
-            </Button>
-          </Can>
-        }
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        docsPath="settings/product-feeds"
+        title={t('admin.data_feeds.title')}
+        description={t('admin.data_feeds.description')}
       />
 
-      {search.new && (
-        <CreateDataFeedSheet
-          onClose={() => setCreating(false)}
-          onCreated={(feed) => openFeed(feed.id)}
+      {types.data && feeds.data ? (
+        <Card>
+          <ul className="divide-y divide-border-subtle">
+            {types.data.data.map((type) => {
+              const feed = feeds.data.data.find((entry) => entry.type === type.type)
+              return feed ? (
+                <EnabledFeedRow key={type.type} type={type} feed={feed} />
+              ) : (
+                <AvailableFeedRow key={type.type} type={type} />
+              )
+            })}
+          </ul>
+        </Card>
+      ) : error ? (
+        <ErrorState
+          error={error}
+          onRetry={() => {
+            void types.refetch()
+            void feeds.refetch()
+          }}
         />
+      ) : (
+        <Skeleton className="h-16 w-full" />
       )}
-    </>
+    </div>
   )
 }
 
-function CreateDataFeedSheet({
-  onClose,
-  onCreated,
-}: {
-  onClose: () => void
-  onCreated: (feed: DataFeed) => void
-}) {
+/** A type the store has a feed of, turned on or off. */
+function EnabledFeedRow({ type, feed }: { type: DataFeedType; feed: DataFeed }) {
   const { t } = useTranslation()
-  const createMutation = useCreateDataFeed()
-  const form = useForm<DataFeedFormValues>({
-    resolver: zodResolver(dataFeedFormSchema),
-    defaultValues: DATA_FEED_DEFAULTS,
-  })
-
-  async function onSubmit(values: DataFeedFormValues) {
-    try {
-      onCreated(
-        await createMutation.mutateAsync({ type: values.type, ...dataFeedValuesToParams(values) }),
-      )
-    } catch (err) {
-      if (!mapSpreeErrorsToForm(err, form.setError)) throw err
-    }
-  }
+  const { storeId } = Route.useParams()
+  const { permissions } = usePermissions()
+  const updateMutation = useUpdateDataFeed(feed.id)
+  const files = feed.files ?? []
+  const state = dataFeedState(feed)
+  const generatedAt = files
+    .flatMap((file) => file.generated_at ?? [])
+    .sort()
+    .at(-1)
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{t('admin.data_feeds.create_title')}</SheetTitle>
-          <SheetDescription>{t('admin.data_feeds.create_description')}</SheetDescription>
-        </SheetHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-            <DataFeedFormFields form={form} creating />
-          </div>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={form.formState.isSubmitting}
+    <ProviderRow
+      data-feed-type={type.type}
+      name={type.label}
+      logoUrl={type.logo_url}
+      status={feed.active ? 'active' : 'inactive'}
+      statusLabel={feed.active ? t('admin.fields.active.label') : t('admin.data_feeds.inactive')}
+      badges={state && state !== 'ready' && <DataFeedFileBadge state={state} />}
+      description={type.description}
+      details={
+        generatedAt && (
+          <p className="text-muted-foreground text-xs">
+            {t('admin.data_feeds.files.title')}: {files.length}
+            {' · '}
+            {t('admin.data_feeds.files.generated_at')}: <RelativeTime iso={generatedAt} />
+          </p>
+        )
+      }
+      actions={
+        <>
+          <Switch
+            checked={updateMutation.isPending ? !feed.active : feed.active}
+            disabled={!permissions.can('update', Subject.DataFeed) || updateMutation.isPending}
+            aria-label={t('admin.integrations.toggle_label', { name: type.label })}
+            onCheckedChange={(active) => updateMutation.mutate({ active })}
+          />
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              to="/$storeId/settings/product-feeds/$dataFeedId"
+              params={{ storeId, dataFeedId: feed.id }}
             >
-              {t('admin.actions.cancel')}
-            </Button>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting
-                ? t('admin.actions.creating')
-                : t('admin.data_feeds.create_label')}
-            </Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+              {t('admin.data_feeds.manage')}
+            </Link>
+          </Button>
+        </>
+      }
+    />
+  )
+}
+
+function AvailableFeedRow({ type }: { type: DataFeedType }) {
+  const { t } = useTranslation()
+  const { storeId } = Route.useParams()
+  const navigate = useNavigate()
+  const { permissions } = usePermissions()
+  const enableMutation = useEnableDataFeed()
+
+  return (
+    <ProviderRow
+      data-feed-type={type.type}
+      name={type.label}
+      logoUrl={type.logo_url}
+      status="not_connected"
+      statusLabel={t('admin.data_feeds.not_enabled')}
+      description={type.description}
+      actions={
+        permissions.can('create', Subject.DataFeed) && (
+          <Button
+            size="sm"
+            disabled={enableMutation.isPending}
+            onClick={() =>
+              enableMutation.mutate(type, {
+                // Its page has the addresses to give the shopping service.
+                onSuccess: (feed) =>
+                  navigate({
+                    to: '/$storeId/settings/product-feeds/$dataFeedId',
+                    params: { storeId, dataFeedId: feed.id },
+                  }),
+              })
+            }
+          >
+            {t('admin.data_feeds.enable')}
+          </Button>
+        )
+      }
+    />
   )
 }

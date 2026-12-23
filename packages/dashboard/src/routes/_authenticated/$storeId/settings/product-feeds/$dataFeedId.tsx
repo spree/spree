@@ -7,7 +7,6 @@ import {
   PageHeader,
   Slot,
   Subject,
-  usePermissions,
 } from '@spree/dashboard-core'
 import {
   ActiveBadge,
@@ -53,10 +52,9 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { DataFeedFileBadge } from '../../../../../components/spree/data-feed-file-badge'
 import { DataFeedFormFields } from '../../../../../components/spree/data-feed-form'
-import { DataFeedTypeLabel } from '../../../../../components/spree/data-feed-type-label'
 import {
   useDataFeed,
-  useDeleteDataFeed,
+  useDataFeedTypes,
   useRegenerateDataFeed,
   useUpdateDataFeed,
 } from '../../../../../hooks/use-data-feeds'
@@ -70,7 +68,6 @@ import {
   type DataFeedFormValues,
   dataFeedFormSchema,
   dataFeedToFormValues,
-  dataFeedValuesToParams,
 } from '../../../../../schemas/data-feed'
 
 // A large catalog takes minutes, and without a job worker a run never ends.
@@ -129,19 +126,14 @@ function ProductFeedBody({
   const { edit } = Route.useSearch()
   const navigate = useNavigate()
   const { data: store } = useStoreSettings()
-  const deleteMutation = useDeleteDataFeed()
+  const { data: types } = useDataFeedTypes()
+  const type = types?.data.find((entry) => entry.type === feed.type)
   const regenerateMutation = useRegenerateDataFeed()
-  const { permissions } = usePermissions()
 
   // Replaced, so the page's back arrow leaves the page instead of reopening
   // the sheet.
   const setEditing = (editing: boolean) =>
     navigate({ search: (editing ? { edit: true } : {}) as never, replace: true })
-
-  async function handleDelete() {
-    await deleteMutation.mutateAsync(feed.id)
-    navigate({ to: '/$storeId/settings/product-feeds', params: { storeId } })
-  }
 
   function handleRegenerate() {
     const nextRun = dataFeedRun(feed.files)
@@ -153,15 +145,12 @@ function ProductFeedBody({
       <ResourceLayout
         header={
           <PageHeader
-            title={feed.name}
-            subtitle={<DataFeedTypeLabel type={feed.type} />}
+            title={type?.label ?? feed.name}
+            description={type?.description}
             backTo="settings/product-feeds"
             docsPath="settings/product-feeds"
             resource={feed}
             endpoint={`/api/v3/admin/data_feeds/${feed.id}`}
-            onDelete={permissions.can('destroy', Subject.DataFeed) ? handleDelete : undefined}
-            deleteConfirmTitle={t('admin.data_feeds.delete_confirm.title')}
-            deleteConfirmMessage={t('admin.data_feeds.delete_confirm.message', { name: feed.name })}
             actions={
               <Can I="update" a={Subject.DataFeed}>
                 {feed.active && (
@@ -288,7 +277,7 @@ function FileRow({ file, run }: { file: DataFeedFile; run: DataFeedRun | null })
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  className="max-w-64 cursor-help truncate rounded-sm font-mono text-muted-foreground text-xs"
+                  className="max-w-80 cursor-help truncate rounded-sm font-mono text-muted-foreground text-xs"
                 >
                   {file.storefront_url}
                 </button>
@@ -372,7 +361,7 @@ function EditDataFeedSheet({
 
   async function onSubmit(values: DataFeedFormValues) {
     try {
-      await updateMutation.mutateAsync(dataFeedValuesToParams(values))
+      await updateMutation.mutateAsync(values)
       if (values.active && !feed.active) onActivated()
       onClose()
     } catch (err) {

@@ -45972,8 +45972,8 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Creates a feed and generates its files in the background. Until the store's storefront URL is set, no
-        file is written and each one reports `storefront_url_missing`.
+        Creates a feed and generates its files in the background. A store has one feed of each type. Until the
+        store's storefront URL is set, no file is written and each one reports `storefront_url_missing`.
 
 
         **Required scope:** `write_settings` (for API-key authentication).
@@ -46024,7 +46024,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/DataFeed"
         '422':
-          description: unknown type
+          description: unknown type, or one the store already has a feed of
           content:
             application/json:
               example:
@@ -46087,7 +46087,9 @@ paths:
               example:
                 data:
                 - type: google
-                  label: Google Merchant Center Feed
+                  label: Google Merchant Center
+                  description: Your products in Google Shopping ads and free listings.
+                  logo_url: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMiAtMTIgNzIgNzIiPgogIDxwYXRoIGZpbGw9IiNFQTQzMzUiIGQ9Ik0yNCA5LjVjMy41NCAwIDYuNzEgMS4yMiA5LjIxIDMuNmw2Ljg1LTYuODVDMzUuOSAyLjM4IDMwLjQ3IDAgMjQgMCAxNC42MiAwIDYuNTEgNS4zOCAyLjU2IDEzLjIybDcuOTggNi4xOUMxMi40MyAxMy43MiAxNy43NCA5LjUgMjQgOS41eiIvPgogIDxwYXRoIGZpbGw9IiM0Mjg1RjQiIGQ9Ik00Ni45OCAyNC41NWMwLTEuNTctLjE1LTMuMDktLjM4LTQuNTVIMjR2OS4wMmgxMi45NGMtLjU4IDIuOTYtMi4yNiA1LjQ4LTQuNzggNy4xOGw3LjczIDZjNC41MS00LjE4IDcuMDktMTAuMzYgNy4wOS0xNy42NXoiLz4KICA8cGF0aCBmaWxsPSIjRkJCQzA1IiBkPSJNMTAuNTMgMjguNTljLS40OC0xLjQ1LS43Ni0yLjk5LS43Ni00LjU5cy4yNy0zLjE0Ljc2LTQuNTlsLTcuOTgtNi4xOUMuOTIgMTYuNDYgMCAyMC4xMiAwIDI0YzAgMy44OC45MiA3LjU0IDIuNTYgMTAuNzhsNy45Ny02LjE5eiIvPgogIDxwYXRoIGZpbGw9IiMzNEE4NTMiIGQ9Ik0yNCA0OGM2LjQ4IDAgMTEuOTMtMi4xMyAxNS44OS01LjgxbC03LjczLTZjLTIuMTUgMS40NS00LjkyIDIuMy04LjE2IDIuMy02LjI2IDAtMTEuNTctNC4yMi0xMy40Ny05LjkxbC03Ljk4IDYuMTlDNi41MSA0Mi42MiAxNC42MiA0OCAyNCA0OHoiLz4KPC9zdmc+Cg==
               schema:
                 type: object
                 properties:
@@ -78915,9 +78917,19 @@ components:
           description: The value to send as `type`, e.g. google
         label:
           type: string
+        description:
+          type: string
+          nullable: true
+          description: One line on what the feed is for
+        logo_url:
+          type: string
+          nullable: true
+          description: An absolute URL or a `data:` URI
       required:
       - type
       - label
+      - description
+      - logo_url
       x-typelizer: true
     DataRequest:
       type: object
@@ -100960,7 +100972,8 @@ components:
       properties:
         type:
           type: string
-          description: A type from the data feed types endpoint.
+          description: A type from the data feed types endpoint. A store has one feed
+            of each type.
           example: google
         name:
           type: string

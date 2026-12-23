@@ -1,30 +1,28 @@
 import { expect, type Page, test } from '@playwright/test'
-import {
-  adminRequest,
-  type E2ELoginSession,
-  gotoIndex,
-  login,
-  openRowMenu,
-  rowButton,
-  section,
-} from './helpers'
+import { adminRequest, type E2ELoginSession, login, section } from './helpers'
 
 const FEEDS_PATH = (storeId: string) => `/${storeId}/settings/product-feeds`
-const CTA = /^new feed$/i
+const NAME = 'Google Merchant Center'
 const STOREFRONT_URL = 'https://feeds.example.com'
 
 async function setStorefrontUrl(page: Page, creds: E2ELoginSession, url: string | null) {
   await adminRequest(page, creds, 'patch', '/store', { storefront_url: url })
 }
 
-async function createFeed(page: Page, name: string, slug: string) {
-  await page.getByRole('button', { name: CTA }).click()
-  await expect(page.getByRole('heading', { name: /new product feed/i })).toBeVisible()
-  await expect(page.locator('#data-feed-type')).toContainText('Google Merchant Center Feed')
-  await page.getByRole('textbox', { name: 'Name' }).fill(name)
-  await page.getByRole('textbox', { name: 'Slug' }).fill(slug)
-  await page.getByRole('button', { name: /^create feed$/i }).click()
-  await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+// A store has one feed of each type, so one left behind would already be enabled.
+async function deleteFeeds(page: Page, creds: E2ELoginSession) {
+  const { data } = await adminRequest<{ data: { id: string }[] }>(page, creds, 'get', '/data_feeds')
+  for (const { id } of data) await adminRequest(page, creds, 'delete', `/data_feeds/${id}`)
+}
+
+const feedRow = (page: Page) =>
+  page.getByRole('main').getByRole('listitem').filter({ hasText: NAME })
+
+async function enableFeed(page: Page, storeId: string) {
+  await page.goto(FEEDS_PATH(storeId))
+  await feedRow(page).getByRole('button', { name: 'Enable' }).click({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: NAME })).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(/product-feeds\/df_/)
 }
 
 // Every test changes the one shared store's storefront URL.
@@ -42,26 +40,24 @@ test.describe('product feeds', () => {
       '/store',
     )
     originalUrl = store.storefront_url
+    await deleteFeeds(page, creds)
   })
 
   test.afterEach(async ({ page }) => {
-    await setStorefrontUrl(page, await login(page), originalUrl)
+    const creds = await login(page)
+    await deleteFeeds(page, creds)
+    await setStorefrontUrl(page, creds, originalUrl)
   })
 
-  test('creates a feed, lists its files and regenerates it', async ({ page }) => {
+  test('enables a feed, lists its files and regenerates it', async ({ page }) => {
     const creds = await login(page)
     await setStorefrontUrl(page, creds, STOREFRONT_URL)
-    await gotoIndex(page, FEEDS_PATH(creds.store_id), CTA)
-
-    const slug = `e2e-google-${Date.now()}`
-    const name = `E2E Google ${slug}`
-    await createFeed(page, name, slug)
+    await enableFeed(page, creds.store_id)
 
     // The files appear once the background run has written them.
-    const files = section(page, /^files/i)
-    const file = files
+    const file = section(page, /^files/i)
       .getByRole('row')
-      .filter({ hasText: `/feeds/${slug}.xml` })
+      .filter({ hasText: '/feeds/google.xml' })
       .first()
     await expect(file.getByText('Ready')).toBeVisible({ timeout: 60_000 })
     await expect(file).toContainText(`${STOREFRONT_URL}/`)
@@ -72,20 +68,20 @@ test.describe('product feeds', () => {
     await expect(file.getByText('Ready')).toBeVisible({ timeout: 60_000 })
 
     await page.goto(FEEDS_PATH(creds.store_id))
-    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+    await expect(feedRow(page).getByRole('switch')).toBeChecked({ timeout: 15_000 })
+    await expect(feedRow(page).getByRole('button', { name: 'Enable' })).toHaveCount(0)
+    await feedRow(page).getByRole('link', { name: 'View files' }).click()
+    await expect(file).toBeVisible({ timeout: 15_000 })
   })
 
   test('points to the storefront setting while no storefront URL is set', async ({ page }) => {
     const creds = await login(page)
     await setStorefrontUrl(page, creds, null)
-    await gotoIndex(page, FEEDS_PATH(creds.store_id), CTA)
-
-    const slug = `e2e-no-url-${Date.now()}`
-    await createFeed(page, `E2E No URL ${slug}`, slug)
+    await enableFeed(page, creds.store_id)
 
     const files = section(page, /^files/i)
     await expect(files.getByText('No storefront URL').first()).toBeVisible({ timeout: 60_000 })
-    await expect(files.getByText(`/feeds/${slug}.xml`)).toHaveCount(0)
+    await expect(files.getByText('/feeds/google.xml')).toHaveCount(0)
 
     await page
       .getByRole('main')
@@ -94,29 +90,29 @@ test.describe('product feeds', () => {
     await expect(page).toHaveURL(/\/settings\/storefront/)
   })
 
-  test('turns a feed off and deletes it', async ({ page }) => {
+  test('changes the address of a feed and turns it off and on', async ({ page }) => {
     const creds = await login(page)
     await setStorefrontUrl(page, creds, STOREFRONT_URL)
-    await gotoIndex(page, FEEDS_PATH(creds.store_id), CTA)
-
-    const slug = `e2e-off-${Date.now()}`
-    const name = `E2E Off ${slug}`
-    await createFeed(page, name, slug)
+    await enableFeed(page, creds.store_id)
 
     await page.getByRole('button', { name: /^edit$/i }).click()
-    await page.getByRole('switch', { name: /active/i }).click()
+    await page.getByRole('textbox', { name: 'Slug' }).fill('google-shopping')
     await page.getByRole('button', { name: /^save$/i }).click()
+    const files = section(page, /^files/i)
+    await expect(files.getByText('/feeds/google-shopping.xml').first()).toBeVisible({
+      timeout: 60_000,
+    })
+
+    await page.goto(FEEDS_PATH(creds.store_id))
+    const toggle = feedRow(page).getByRole('switch')
+    await toggle.click({ timeout: 15_000 })
+    await expect(feedRow(page).getByText('Inactive')).toBeVisible({ timeout: 15_000 })
+    await feedRow(page).getByRole('link', { name: 'View files' }).click()
     await expect(page.getByText(/turned off, so it has no files/i)).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('button', { name: /regenerate now/i })).toHaveCount(0)
 
     await page.goto(FEEDS_PATH(creds.store_id))
-    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
-    await openRowMenu(page, name)
-    await page.getByRole('menuitem', { name: /^delete$/i }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^delete$/i })
-      .click()
-    await expect(rowButton(page, name)).toHaveCount(0, { timeout: 15_000 })
+    await toggle.click({ timeout: 15_000 })
+    await expect(feedRow(page).getByText(/last generated/i)).toBeVisible({ timeout: 60_000 })
   })
 })

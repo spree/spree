@@ -1,7 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
 export type DataFeedCreateParams = {
-  /** A type from the data feed types endpoint. */
+  /** A type from the data feed types endpoint. A store has one feed of each type. */
   type: string
   name: string
   /**
