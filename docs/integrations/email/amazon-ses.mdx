@@ -29,7 +29,7 @@ The host follows the pattern `email-smtp.<region>.amazonaws.com`. Pick the regio
 
 **Not every SES region has an SMTP endpoint.** Cape Town, Hyderabad, Jakarta, Malaysia, Milan, Zurich, Tel Aviv, Bahrain, UAE and Calgary offer the SES API but no SMTP host, so a region that works for the API may not work here — check the [SES endpoints reference](https://docs.aws.amazon.com/general/latest/gr/ses.html#ses_smtp_endpoints) before settling on one.
 
-Use port 587 (or 25 or 2587) for STARTTLS; 465 and 2465 are implicit TLS, which Spree does not use. SES requires TLS on every connection, so there is no unencrypted option to fall back to.
+Use port 587 (or 25 or 2587) for STARTTLS; 465 and 2465 use implicit TLS, which also works. SES requires TLS on every connection, so there is no unencrypted option to fall back to.
 
 ## Getting SMTP credentials
 
