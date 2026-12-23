@@ -45,13 +45,17 @@ export function useStorefrontKey(storefront: Storefront | undefined) {
   return data && data.id === storefront?.key_id ? data.value : null
 }
 
-/** Whether the signed-in person may turn storefront sync on and check it. */
+/**
+ * Whether the signed-in person may turn storefront sync on and check it. Only
+ * the first time does that create a webhook endpoint.
+ */
 export function useCanSyncStorefront() {
   const { permissions } = usePermissions()
+  const { data: storefront } = useStorefront()
+  const hasEndpoint = !!storefront?.key_id
   return (
     permissions.can('update', Subject.Store) &&
-    permissions.can('create', Subject.WebhookEndpoint) &&
-    permissions.can('update', Subject.WebhookEndpoint)
+    permissions.can(hasEndpoint ? 'update' : 'create', Subject.WebhookEndpoint)
   )
 }
 
