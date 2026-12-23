@@ -130,6 +130,7 @@ module Spree
           @endpoint = @store.webhook_endpoints.create!(name: ENDPOINT_NAME, url: webhook_url, subscriptions: subscriptions)
         elsif !sync_on?
           endpoint.update!(url: webhook_url, subscriptions: up_to_date? ? endpoint.subscriptions : subscriptions, active: true)
+          forget_answers
         end
       end
 
@@ -139,6 +140,15 @@ module Spree
       # @return [void]
       def renew_key!
         endpoint.renew_secret_key!
+        forget_answers
+      end
+
+      # Names the current key without revealing it, so a caller can tell
+      # whether the key it holds or saw is still the one in use.
+      #
+      # @return [String, nil]
+      def key_id
+        endpoint && Digest::SHA256.hexdigest(endpoint.secret_key).first(16)
       end
 
       # Sends a test event, whose answer {#status} then reports.
@@ -146,7 +156,7 @@ module Spree
       # @return [void]
       def check!
         endpoint.send_test!
-        @pending_test = @answer = nil
+        forget_answers
       end
 
       # @return [String, nil] the key, only on the instance that created or renewed it
@@ -156,8 +166,12 @@ module Spree
 
       private
 
+      def forget_answers
+        @pending_test = @answer = nil
+      end
+
       def pending_test
-        @pending_test ||= endpoint.current_deliveries.for_event(TEST_EVENT).pending.recent.first
+        @pending_test ||= endpoint.webhook_deliveries.for_event(TEST_EVENT).pending.recent.first
       end
 
       # The latest answer from the endpoint as it is now. A test sent since and never answered makes it out of date.

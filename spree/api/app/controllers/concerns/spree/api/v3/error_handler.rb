@@ -81,6 +81,7 @@ module Spree
 
           # Storefront errors
           storefront_sync_off: 'storefront_sync_off',
+          storefront_key_changed: 'storefront_key_changed',
 
           # Export errors
           export_not_ready: 'export_not_ready',

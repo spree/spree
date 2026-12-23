@@ -6,7 +6,7 @@ const client = createAdminClient({
 })
 
 // region:example
-const { secret_key } = await client.storefront.renewKey()
+const { secret_key } = await client.storefront.renewKey({ key_id: '9f86d081884c7d65' })
 
 // endregion:example
 

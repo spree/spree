@@ -34,6 +34,7 @@ module Spree
     # rejoins the `enabled` scope. `#enable!` handles this too, but we can't
     # rely on every call site using it.
     before_save :clear_disabled_state_when_reactivated
+    before_update :renew_configuration_version
 
     self.whitelisted_ransackable_attributes = %w[name url active]
     search_by :url
@@ -96,13 +97,12 @@ module Spree
       @reveal_secret_in_response = true
     end
 
-    # The deliveries created since the endpoint last changed. An older one may
-    # have gone to another URL or been signed with another key, so its outcome
-    # says nothing about the endpoint as it is now.
+    # The deliveries last sent with the URL and key the endpoint has now. The
+    # outcome of any other says nothing about the endpoint as it is.
     #
     # @return [ActiveRecord::Relation<Spree::WebhookDelivery>]
     def current_deliveries
-      webhook_deliveries.where(created_at: updated_at..)
+      webhook_deliveries.where(configuration_version: configuration_version)
     end
 
     # Number of consecutive failed deliveries before auto-disabling
@@ -243,28 +243,34 @@ module Spree
     # Check if auto-disable threshold has been reached
     # and disable if so.
     def check_auto_disable!
-      # The endpoint may have changed while the delivery was under way.
-      reload
-      return if auto_disabled?
+      # Locked, so a new key or URL cannot land between the count and the switch.
+      disabled = with_lock do
+        next false if auto_disabled? || !failing_repeatedly?
 
-      consecutive_failures = current_deliveries
-        .where(success: false)
-        .where.not(delivered_at: nil)
-        .order(delivered_at: :desc)
-        .limit(AUTO_DISABLE_THRESHOLD)
-
-      return if consecutive_failures.count < AUTO_DISABLE_THRESHOLD
-
-      # Verify they're all failures (no successes interspersed)
-      last_success = current_deliveries.successful.order(delivered_at: :desc).pick(:delivered_at)
-      oldest_failure = consecutive_failures.last&.delivered_at
-
-      if last_success.nil? || (oldest_failure && oldest_failure > last_success)
-        disable!
+        disable!(notify: false)
+        true
       end
+
+      Spree::WebhookMailer.endpoint_disabled(self).deliver_later if disabled
     end
 
     private
+
+    def failing_repeatedly?
+      failures = current_deliveries.failed.where.not(delivered_at: nil).order(delivered_at: :desc).
+                 limit(AUTO_DISABLE_THRESHOLD).pluck(:delivered_at)
+      return false if failures.size < AUTO_DISABLE_THRESHOLD
+
+      last_success = current_deliveries.successful.maximum(:delivered_at)
+      last_success.nil? || failures.last > last_success
+    end
+
+    # Switching a failing endpoint back on starts its failure count again.
+    def renew_configuration_version
+      return unless will_save_change_to_url? || will_save_change_to_secret_key? || (will_save_change_to_active? && active)
+
+      self.configuration_version = SecureRandom.uuid
+    end
 
     def generate_secret_key
       self.secret_key ||= SecureRandom.hex(32)

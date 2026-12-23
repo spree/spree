@@ -551,6 +551,44 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
+    context 'when the endpoint is switched back on after failing' do
+      it 'starts the count again' do
+        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        endpoint.check_auto_disable!
+        endpoint.enable!
+
+        endpoint.check_auto_disable!
+
+        expect(endpoint.reload.active).to be true
+      end
+    end
+
+    context 'when the endpoint is only renamed' do
+      it 'keeps the count' do
+        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        endpoint.update!(name: 'Renamed')
+
+        endpoint.check_auto_disable!
+
+        expect(endpoint.reload.active).to be false
+      end
+    end
+
+    context 'when a delivery queued before a change succeeds after it' do
+      it 'counts as a success of the endpoint as it is now' do
+        queued = create(:webhook_delivery, webhook_endpoint: endpoint, delivered_at: nil)
+        endpoint.renew_secret_key!
+        fail_now = -> { described_class.find(endpoint.id).send_test!.complete!(response_code: 500, execution_time: 1) }
+        allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
+
+        (described_class::AUTO_DISABLE_THRESHOLD - 1).times { fail_now.call }
+        Spree::WebhookDelivery.find(queued.id).complete!(response_code: 200, execution_time: 1)
+        fail_now.call
+
+        expect(endpoint.reload.active).to be true
+      end
+    end
+
     context 'when the failures came before the endpoint last changed' do
       it 'does not disable the endpoint' do
         stale = described_class.find(endpoint.id)

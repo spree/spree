@@ -60871,9 +60871,9 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: sync_off
+                key_id:
                 secret_key:
                 checked_at:
-                webhook_endpoint_id:
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -60951,9 +60951,9 @@ paths:
               example:
                 storefront_url: https://new-shop.example.com
                 status: checking
+                key_id: 45090776651a472b
                 secret_key: b84cc13dd156a7f154ce38064bf82f2fb1eb35e19ed0baf3f305b64d914b69e7
                 checked_at:
-                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61031,9 +61031,9 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
+                key_id: fcf7f6fff022a950
                 secret_key:
                 checked_at:
-                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61089,10 +61089,10 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          const { secret_key } = await client.storefront.renewKey()
+          const { secret_key } = await client.storefront.renewKey({ key_id: '9f86d081884c7d65' })
       - lang: bash
         label: Spree CLI
-        source: spree api post /storefront/renew_key
+        source: spree api post /storefront/renew_key -d '{"key_id":"9f86d081884c7d65"}'
       x-spree-sdk-call: client.storefront.renewKey
       parameters:
       - name: x-spree-api-key
@@ -61113,9 +61113,9 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
+                key_id: 3e30fbcd45954211
                 secret_key: 2412274ffb9c8ac5537144f62e8e4768325df95d68e557846f01dcb792d2b3dc
                 checked_at:
-                webhook_endpoint_id: whe_UkLWZg9DAJ
                 sync_error:
               schema:
                 "$ref": "#/components/schemas/Storefront"
@@ -61136,6 +61136,23 @@ paths:
                     - read_sellers
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: the key has changed since
+          content:
+            application/json:
+              example:
+                error:
+                  code: storefront_key_changed
+                  message: The storefront sync key has changed. Read the storefront
+                    again before renewing it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StorefrontRenewKeyParams"
+        required: true
   "/api/v3/admin/tags":
     get:
       summary: List tags
@@ -94437,6 +94454,11 @@ components:
           - key_mismatch
           - unsupported
           - unreachable
+        key_id:
+          type: string
+          nullable: true
+          description: Names the current sync key without revealing it. Changes with
+            the key.
         secret_key:
           type: string
           nullable: true
@@ -94446,10 +94468,6 @@ components:
           type: string
           nullable: true
           description: When the storefront last answered, or failed to
-        webhook_endpoint_id:
-          type: string
-          nullable: true
-          description: The webhook endpoint behind storefront sync.
         sync_error:
           type: string
           nullable: true
@@ -94458,9 +94476,9 @@ components:
       required:
       - storefront_url
       - status
+      - key_id
       - secret_key
       - checked_at
-      - webhook_endpoint_id
       - sync_error
       x-typelizer: true
     Supplier:
@@ -107175,6 +107193,16 @@ components:
           description: A `signed_id` from `files.upload()` for the logo in transactional
             emails, or null to remove it.
           nullable: true
+    StorefrontRenewKeyParams:
+      type: object
+      properties:
+        key_id:
+          type: string
+          description: The `key_id` of the key to replace, so a key renewed meanwhile
+            is not replaced again.
+          example: 9f86d081884c7d65
+      required:
+      - key_id
     StorefrontUpdateParams:
       type: object
       properties:
