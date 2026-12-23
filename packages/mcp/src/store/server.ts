@@ -72,10 +72,10 @@ const READ_ONLY = {
   openWorldHint: false,
 }
 
-/** The hints for a tool that changes something. Only cancelling destroys anything. */
+/** The hints for a tool that changes something. An update destroys too: it removes the lines it leaves out. */
 const EFFECTS = {
   create: { ...READ_ONLY, readOnlyHint: false, idempotentHint: false },
-  update: { ...READ_ONLY, readOnlyHint: false },
+  update: { ...READ_ONLY, readOnlyHint: false, destructiveHint: true },
   delete: { ...READ_ONLY, readOnlyHint: false, destructiveHint: true },
 }
 

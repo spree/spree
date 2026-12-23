@@ -134,7 +134,9 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
   const request = (localization?: Localization): RequestOptions => ({
     locale: localization?.locale,
     country: localization?.country,
-    currency: localization?.currency,
+    // Blank rather than left out, which would send the client's own default
+    // currency in place of the market's.
+    currency: localization?.currency ?? '',
     channel: options.channel,
     buyerIp: options.buyerIp,
     signal: options.deadline

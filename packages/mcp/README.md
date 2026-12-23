@@ -92,7 +92,7 @@ An agent can fill a cart and start a checkout, but not pay. A checkout with item
 
 UCP tools answer amounts as integers in the currency's minor units. The other tools answer with the Store API's own records.
 
-The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. It stops working when the shopper continues on your storefront's checkout. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent's signature is not checked yet, so the store shows every agent as not verified.
+The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. The `checkoutPath` page must replace that token with `carts.rotateToken()` when the shopper continues, before it treats the cart as theirs: until then the agent can still read, change and cancel the cart. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent's signature is not checked yet, so the store shows every agent as not verified.
 
 ## Your own tools
 

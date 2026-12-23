@@ -238,6 +238,8 @@ export function GET() {
 }
 ```
 
+The page `checkoutPath` names must replace the cart's token when the shopper presses Continue, before it treats the cart as theirs. Until it does, the assistant can still read, change and cancel the cart, and read the order it becomes. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
+
 `callerAddress` stands for however your storefront reads a shopper's address. In another framework, pass the handler the route's standard `Request` and return its `Response`.
 
 | Option | Rule |

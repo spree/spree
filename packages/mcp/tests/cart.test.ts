@@ -148,6 +148,18 @@ describe('create_cart', () => {
     expect(cart.line_items[0].totals[0]).toEqual({ type: 'subtotal', amount: 50 })
   })
 
+  it("prices the cart in the market's currency, whatever the client's own default is", async () => {
+    const { client, calls } = stubApi({ 'GET /store': STORE, 'POST /carts': cartJson() })
+    client.setCurrency('GBP')
+    await callTool(handlerFor(client), 'create_cart', {
+      cart: { line_items: LINES, context: { address_country: 'DE' } },
+    })
+
+    const create = calls.find((call) => call.method === 'POST')
+    expect(create?.headers.get('x-spree-country')).toBe('DE')
+    expect(create?.headers.has('x-spree-currency')).toBe(false)
+  })
+
   it('adds up two entries for one variant, which the cart keeps on one line', async () => {
     const { call, asked } = setup({ 'POST /carts': cartJson() })
     await call('create_cart', {

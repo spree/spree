@@ -64,7 +64,7 @@ describe('createStoreMcpHandler', () => {
 
     const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
     const create = { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
-    const update = { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
+    const update = { readOnlyHint: false, destructiveHint: true, idempotentHint: true }
     const cancel = { readOnlyHint: false, destructiveHint: true, idempotentHint: true }
     expect(
       body.result.tools.map((tool: { name: string; annotations: unknown }) => [
