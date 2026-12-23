@@ -37,6 +37,8 @@ Spree gives a feed file only to a [server-side publishable key](/developer/sdk/c
       const etag = request.headers.get('if-none-match')
       const response = await fetch(url, {
         cache: 'no-store',
+        // Never send the key on to another address.
+        redirect: 'error',
         headers: {
           'x-spree-api-key': process.env.SPREE_PUBLISHABLE_KEY!,
           ...(etag ? { 'if-none-match': etag } : {}),
@@ -78,7 +80,7 @@ The Store API answers with one of these. The route above passes on `200`, `304` 
 | `401` | The key is missing or wrong, or the default sales channel hides prices from guests or requires a login |
 | `403` | The key is not a server-side key |
 | `404` | No active feed has that slug, country and locale, or its file is not generated yet |
-| `429` | Too many requests. `Retry-After` says how many seconds to wait |
+| `429` | Too many requests, or too many files being downloaded at once. `Retry-After` says how many seconds to wait |
 
 ## Managing feeds through the Admin API
 

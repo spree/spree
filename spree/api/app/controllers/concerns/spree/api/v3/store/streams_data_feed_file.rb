@@ -1,3 +1,5 @@
+require 'concurrent/atomic/semaphore'
+
 module Spree
   module Api
     module V3
@@ -8,6 +10,16 @@ module Spree
           extend ActiveSupport::Concern
 
           CHUNK_SIZE = 1.megabyte
+
+          # Each download holds a copy of the file on disk and a server thread
+          # until it is sent, so a server process sends only a few at a time.
+          MAX_SIMULTANEOUS_DOWNLOADS = 2
+          DOWNLOAD_SLOTS = Concurrent::Semaphore.new(MAX_SIMULTANEOUS_DOWNLOADS)
+
+          # Seconds. Long enough for most downloads ahead to finish, because a
+          # shopping service may fetch the files of several markets at once.
+          DOWNLOAD_SLOT_WAIT = 5
+          DOWNLOAD_RETRY_AFTER = 30
 
           included do
             include ActiveStorage::Streaming
@@ -43,6 +55,23 @@ module Spree
             # strong one, which would then never match again.
             return unless stale?(etag: blob.checksum, last_modified: blob.created_at, public: false)
 
+            return render_too_many_downloads unless DOWNLOAD_SLOTS.try_acquire(1, DOWNLOAD_SLOT_WAIT)
+
+            begin
+              send_data_feed_blob(blob)
+            ensure
+              DOWNLOAD_SLOTS.release
+            end
+          rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError => e
+            raise if response.committed?
+
+            Rails.error.report(e, context: { data_feed_file_id: feed_file.id }, source: 'spree.data_feeds')
+
+            response.headers.except!('ETag', 'Last-Modified')
+            render_feed_not_ready
+          end
+
+          def send_data_feed_blob(blob)
             # Fetched whole before the response starts: a stream cannot report
             # an error, so storage failing part way would serve half a feed as
             # a complete one.
@@ -55,18 +84,18 @@ module Spree
                 end
               end
             end
-          rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError => e
-            raise if response.committed?
-
-            Rails.error.report(e, context: { data_feed_file_id: feed_file.id }, source: 'spree.data_feeds')
-
-            response.headers.except!('ETag', 'Last-Modified')
-            render_feed_not_ready
           end
 
           def render_feed_not_ready
             render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:feed_not_ready],
                          message: I18n.t('spree.api.errors.data_feed_not_ready'), status: :not_found)
+          end
+
+          def render_too_many_downloads
+            response.headers.except!('ETag', 'Last-Modified')
+            response.headers['Retry-After'] = DOWNLOAD_RETRY_AFTER.to_s
+            render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:rate_limit_exceeded],
+                         message: 'Too many requests. Please retry later.', status: :too_many_requests)
           end
         end
       end

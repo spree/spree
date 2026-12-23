@@ -49,5 +49,47 @@ RSpec.describe Spree::Api::V3::Store::DataFeedsController, type: :controller do
       expect(json_response.dig('error', 'code')).to eq('feed_not_ready')
       expect(response.headers['ETag']).to be_nil
     end
+
+    context 'when as many downloads run as the server allows' do
+      let(:slots) { Concurrent::Semaphore.new(1) }
+
+      before do
+        stub_const('Spree::Api::V3::Store::StreamsDataFeedFile::DOWNLOAD_SLOTS', slots)
+        stub_const('Spree::Api::V3::Store::StreamsDataFeedFile::DOWNLOAD_SLOT_WAIT', 0.01)
+      end
+
+      it 'asks the client to come back, without a validator for a file it did not send' do
+        slots.acquire
+
+        request_feed
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(json_response.dig('error', 'code')).to eq('rate_limit_exceeded')
+        expect(response.headers['Retry-After']).to eq('30')
+        expect(response.headers['ETag']).to be_nil
+        expect(slots.available_permits).to eq(0)
+      end
+
+      it 'still answers a client whose copy is current' do
+        request_feed
+        slots.acquire
+        request.headers['If-None-Match'] = response.headers['ETag']
+
+        request_feed
+
+        expect(response).to have_http_status(:not_modified)
+      end
+
+      it 'frees the place when a download ends or fails' do
+        request_feed
+        expect(slots.available_permits).to eq(1)
+
+        feed_file.file.blob.service.delete(feed_file.file.blob.key)
+        request_feed
+
+        expect(response).to have_http_status(:not_found)
+        expect(slots.available_permits).to eq(1)
+      end
+    end
   end
 end
