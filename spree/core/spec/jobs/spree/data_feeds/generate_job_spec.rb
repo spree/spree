@@ -29,6 +29,51 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     expect(data_feed.files).to all(satisfy { |feed_file| feed_file.file.attached? })
   end
 
+  it 'lists every file before it writes the first' do
+    listed = []
+    allow_any_instance_of(Spree::DataFeedFile).to receive(:generate) { listed << data_feed.files.reload.size }
+
+    described_class.perform_now(data_feed.id)
+
+    expect(listed.first).to eq(data_feed.file_targets.size)
+  end
+
+  {
+    'turned off' => ->(data_feed) { data_feed.update!(active: false) },
+    'deleted' => ->(data_feed) { data_feed.destroy! }
+  }.each do |state, change|
+    it "lists no file for a feed #{state} once the run has started" do
+      allow_any_instance_of(Spree::DataFeed::Google).to receive(:file_targets).and_wrap_original do |original|
+        original.call.tap { change.call(Spree::DataFeed.find(data_feed.id)) }
+      end
+
+      described_class.perform_now(data_feed.id)
+
+      expect(Spree::DataFeedFile.where(data_feed_id: data_feed.id)).to be_empty
+    end
+  end
+
+  it 'writes the files left when the feed is turned off and on again during the run' do
+    toggled = false
+    allow_any_instance_of(Spree::DataFeedFile).to receive(:generate).and_wrap_original do |original|
+      original.call.tap do
+        next if toggled
+
+        toggled = true
+        feed = Spree::DataFeed.find(data_feed.id)
+        feed.update!(active: false)
+        feed.update!(active: true)
+      end
+    end
+
+    described_class.perform_now(data_feed.id)
+
+    left = data_feed.file_targets.drop(1).map { |market, locale| [market.id, locale] }
+    written = data_feed.files.reload.select { |file| file.file.attached? }
+    expect(left).not_to be_empty
+    expect(written.map { |file| [file.market_id, file.locale] }).to match_array(left)
+  end
+
   it 'clears stale_at' do
     data_feed.update_columns(stale_at: Time.current)
 

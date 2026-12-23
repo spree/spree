@@ -46,7 +46,10 @@ describe Spree::DataFeed, type: :model do
 
   describe '.mark_stale' do
     let!(:data_feed) { create(:google_data_feed, store: store) }
-    let!(:inactive_feed) { create(:google_data_feed, store: store, name: 'Off', active: false) }
+    let!(:inactive_feed) do
+      stub_const('CustomDataFeed', Class.new(described_class))
+      CustomDataFeed.create!(store: store, name: 'Off', active: false)
+    end
 
     it 'marks active feeds stale and queues one regeneration ten minutes later' do
       freeze_time do
@@ -86,6 +89,67 @@ describe Spree::DataFeed, type: :model do
       described_class.mark_stale(store)
 
       expect(data_feed.reload.stale_at).to be_nil
+    end
+  end
+
+  describe '#destroy' do
+    it 'locks the feed before it reads the files, so one a run has just listed goes too' do
+      data_feed = create(:google_data_feed, store: store)
+      data_feed.files.load
+      allow(data_feed.class).to receive(:lock).and_wrap_original do |original|
+        Spree::DataFeedFile.create!(data_feed_id: data_feed.id, market: store.default_market, locale: 'fr')
+        original.call
+      end
+
+      data_feed.destroy!
+
+      expect(data_feed.class).to have_received(:lock)
+      expect(Spree::DataFeedFile.where(data_feed_id: data_feed.id)).to be_empty
+    end
+  end
+
+  describe 'type' do
+    let!(:data_feed) { create(:google_data_feed, store: store) }
+
+    it 'is taken once per store' do
+      duplicate = build(:google_data_feed, store: store, name: 'Google Ads')
+
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors).to be_of_kind(:type, :taken)
+      expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it 'is free for another store and for another type' do
+      stub_const('CustomDataFeed', Class.new(described_class))
+
+      expect(build(:google_data_feed, store: create(:store))).to be_valid
+      expect(CustomDataFeed.new(store: store, name: 'Custom')).to be_valid
+    end
+  end
+
+  describe 'slug' do
+    it 'keeps its value when it is blanked, so registered addresses go on working' do
+      data_feed = create(:google_data_feed, store: store, slug: 'google-shopping')
+
+      data_feed.update!(slug: '')
+
+      expect(data_feed.reload.slug).to eq('google-shopping')
+    end
+  end
+
+  describe '.api_type' do
+    it "is the provider's name, never the class" do
+      expect(described_class.api_type).to eq('data_feed')
+      expect(described_class.api_type_for('Spree::DataFeed::Google')).to eq('google')
+    end
+  end
+
+  describe '.types_listing' do
+    it 'describes each registered type' do
+      expect(described_class.types_listing).to include(
+        type: 'google', label: 'Google Merchant Center', description: Spree::DataFeed::Google.description,
+        logo_url: a_string_starting_with('data:image/svg+xml')
+      )
     end
   end
 

@@ -939,6 +939,53 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
+      "details_title": "Details",
+      "edit_title": "Edit product feed",
+      "enable": "Enable",
+      "files": {
+        "copy_address_aria": "Copy address for {{market}}, {{language}}",
+        "empty": "No files yet",
+        "empty_generating": "Generating files. This can take a few minutes.",
+        "empty_inactive": "This feed is turned off, so it has no files.",
+        "generated_at": "Last generated",
+        "items": "Items",
+        "market": "Market and language",
+        "title": "Files"
+      },
+      "inactive": "Inactive",
+      "load_failed": "Couldn't load this product feed",
+      "manage": "View files",
+      "messages": {
+        "regenerate_failed": "Couldn't regenerate the feed",
+        "regenerating": "Generating new files",
+        "updated": "Product feed updated",
+        "enabled": "Product feed enabled"
+      },
+      "not_enabled": "Not enabled",
+      "regenerate": "Regenerate now",
+      "state_help": {
+        "generation_failed": "The last run failed. If there is an earlier file, it is still available at this address.",
+        "storefront_url_missing": "Links in the file need your storefront URL. Enter it in the storefront settings, then regenerate the feed."
+      },
+      "states": {
+        "generating": "Generating",
+        "generation_failed": "Failed",
+        "pending": "Not generated yet",
+        "ready": "Ready",
+        "storefront_url_missing": "No storefront URL"
+      },
+      "storefront_url_notice": {
+        "link": "Storefront settings",
+        "text": "This feed has no addresses until you enter your storefront URL."
+      },
+      "title": "Product feeds",
+      "turn_off_confirm": {
+        "title": "Turn off {{name}}?",
+        "confirm": "Turn off"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "New delivery method",
       "cards": {
@@ -1814,6 +1861,14 @@
       },
       "customer_id": {
         "label": "Customer"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Turning a feed off deletes its files."
+        },
+        "slug": {
+          "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6400,6 +6455,7 @@
         "markets": "Countries you sell to and their currencies",
         "payment_methods": "Payment providers, manual methods and when payments are taken",
         "policies": "Terms, privacy, returns and shipping documents",
+        "product_feeds": "Your catalog as files for shopping services",
         "product_types": "Templates that pre-fill new products",
         "reasons": "Reasons offered for returns, refunds and claims",
         "roles": "Permission sets you assign to staff",
@@ -6442,6 +6498,7 @@
         "markets": "Markets",
         "payment_methods": "Payments",
         "policies": "Policies",
+        "product_feeds": "Product feeds",
         "product_types": "Product types",
         "profile": "Profile",
         "reasons": "Returns & reasons",

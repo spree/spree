@@ -68,7 +68,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
 | `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
-| `install_recurring_jobs` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
+| `schedule_data_feeds` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
 
 ## Behavior changes
 
@@ -111,13 +111,13 @@ A publishable key created before Spree 6.1 is not server-side. If your storefron
 
 ### Product feeds are generated in the background
 
-Product feeds are no longer built on every request. A background job writes each Google feed as one file per market and language, and keeps the files in private storage. It runs when a feed is created or activated, ten minutes after a product, price or stock change, and every four hours. The `install_recurring_jobs` data step schedules the four-hourly run.
+Product feeds are no longer built on every request. A background job writes each Google feed as one file per market and language, and keeps the files in private storage. It runs when a feed is created or activated, ten minutes after a product, price or stock change, and every four hours. The `schedule_data_feeds` data step schedules the four-hourly run.
 
 Feed jobs run on the `default` queue. A large catalog can keep a worker busy for a while, so you can give them a queue of their own: set `Spree.queues.data_feeds = :spree_data_feeds` in `config/initializers/spree.rb`, and add `spree_data_feeds` near the end of the queues in `config/queue.yml`, or in `config/sidekiq.yml` if you use Sidekiq. A queue missing from that file never runs.
 
 Every product link in a feed starts with **Settings → Storefront**, followed by the file's `/{country}/{locale}`. A store with that setting empty gets no feed file: an allowed origin does not count. Fill it in before you upgrade.
 
-The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Register those addresses with Google Merchant Center, one per market and language.
+The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Copy each one from **Settings → Product feeds** in the dashboard and register it with Google Merchant Center. See [Product Feeds](/user/settings/product-feeds), and [Product feeds](/developer/storefront/product-feeds) for adding the route to a custom storefront.
 
 A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
 
@@ -125,7 +125,9 @@ The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and a
 
 A feed lists the default channel's catalog and the prices a guest pays. When that channel hides prices from guests or requires a login, both addresses answer `401` and serve no file.
 
-A variant with no stock that accepts backorders is listed as `out of stock`. Google requires a ship date for a backordered item, and Spree has no restock date to send.
+A variant with no stock that accepts backorders is listed as `out of stock`. Google requires a ship date for a backordered item, and Spree has no restock date to send. A pre-order with neither a ship date nor a launch date ahead of it is listed as `out of stock` for the same reason.
+
+A feed leaves out a `sale_price` or `shipping` custom field whose amount is in another currency than the file's market.
 
 ### Product workflows take the seller who is writing
 

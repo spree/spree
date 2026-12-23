@@ -939,6 +939,53 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Votre catalogue en fichiers lus par des services d'achat tels que Google Merchant Center, un par marché et par langue.",
+      "details_title": "Détails",
+      "edit_title": "Modifier le flux de produits",
+      "enable": "Activer",
+      "files": {
+        "copy_address_aria": "Copier l'adresse pour {{market}}, {{language}}",
+        "empty": "Aucun fichier pour l'instant",
+        "empty_generating": "Génération des fichiers. Cela peut prendre quelques minutes.",
+        "empty_inactive": "Ce flux est désactivé, il n'a donc aucun fichier.",
+        "generated_at": "Dernière génération",
+        "items": "Articles",
+        "market": "Marché et langue",
+        "title": "Fichiers"
+      },
+      "inactive": "Inactif",
+      "load_failed": "Impossible de charger ce flux de produits",
+      "manage": "Voir les fichiers",
+      "messages": {
+        "regenerate_failed": "Impossible de régénérer le flux",
+        "regenerating": "Génération de nouveaux fichiers",
+        "updated": "Flux de produits mis à jour",
+        "enabled": "Flux de produits activé"
+      },
+      "not_enabled": "Non activé",
+      "regenerate": "Régénérer maintenant",
+      "state_help": {
+        "generation_failed": "La dernière exécution a échoué. S'il existe un fichier antérieur, il reste disponible à cette adresse.",
+        "storefront_url_missing": "Les liens du fichier nécessitent l'URL de votre boutique. Saisissez-la dans les paramètres de la boutique, puis régénérez le flux."
+      },
+      "states": {
+        "generating": "Génération en cours",
+        "generation_failed": "Échec",
+        "pending": "Pas encore généré",
+        "ready": "Prêt",
+        "storefront_url_missing": "Pas d'URL de boutique"
+      },
+      "storefront_url_notice": {
+        "link": "Paramètres de la boutique",
+        "text": "Ce flux n'a pas d'adresse tant que vous n'avez pas saisi l'URL de votre boutique."
+      },
+      "title": "Flux de produits",
+      "turn_off_confirm": {
+        "title": "Désactiver {{name}} ?",
+        "confirm": "Désactiver"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "Nouvelle méthode de livraison",
       "cards": {
@@ -1814,6 +1861,14 @@
       },
       "customer_id": {
         "label": "Client"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Désactiver un flux supprime ses fichiers."
+        },
+        "slug": {
+          "help": "La dernière partie de l'adresse de chaque fichier. Si vous la modifiez, enregistrez les nouvelles adresses auprès du service d'achat."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6403,6 +6458,7 @@
         "markets": "Pays où vous vendez et leurs devises",
         "payment_methods": "Prestataires de paiement, méthodes manuelles et moment de l’encaissement",
         "policies": "Conditions, confidentialité, retours et livraison",
+        "product_feeds": "Votre catalogue en fichiers pour les services d'achat",
         "product_types": "Modèles qui préremplissent les nouveaux produits",
         "reasons": "Motifs proposés pour retours, remboursements et réclamations",
         "roles": "Ensembles d'autorisations attribués au personnel",
@@ -6445,6 +6501,7 @@
         "markets": "Marchés",
         "payment_methods": "Paiements",
         "policies": "Politiques",
+        "product_feeds": "Flux de produits",
         "product_types": "Types de produit",
         "profile": "Profil",
         "reasons": "Retours et motifs",

@@ -939,6 +939,53 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Danh mục của bạn dưới dạng tệp để các dịch vụ mua sắm như Google Merchant Center đọc, mỗi thị trường và ngôn ngữ một tệp.",
+      "details_title": "Chi tiết",
+      "edit_title": "Chỉnh sửa nguồn cấp sản phẩm",
+      "enable": "Bật",
+      "files": {
+        "copy_address_aria": "Sao chép địa chỉ cho {{market}}, {{language}}",
+        "empty": "Chưa có tệp",
+        "empty_generating": "Đang tạo tệp. Quá trình này có thể mất vài phút.",
+        "empty_inactive": "Nguồn cấp này đang tắt nên không có tệp nào.",
+        "generated_at": "Lần tạo gần nhất",
+        "items": "Mục",
+        "market": "Thị trường và ngôn ngữ",
+        "title": "Tệp"
+      },
+      "inactive": "Không hoạt động",
+      "load_failed": "Không thể tải nguồn cấp sản phẩm này",
+      "manage": "Xem tệp",
+      "messages": {
+        "regenerate_failed": "Không thể tạo lại nguồn cấp",
+        "regenerating": "Đang tạo tệp mới",
+        "updated": "Đã cập nhật nguồn cấp sản phẩm",
+        "enabled": "Đã bật nguồn cấp sản phẩm"
+      },
+      "not_enabled": "Chưa bật",
+      "regenerate": "Tạo lại ngay",
+      "state_help": {
+        "generation_failed": "Lần chạy gần nhất đã thất bại. Nếu có tệp trước đó, tệp vẫn có tại địa chỉ này.",
+        "storefront_url_missing": "Các liên kết trong tệp cần URL cửa hàng của bạn. Hãy nhập URL trong cài đặt cửa hàng rồi tạo lại nguồn cấp."
+      },
+      "states": {
+        "generating": "Đang tạo",
+        "generation_failed": "Thất bại",
+        "pending": "Chưa được tạo",
+        "ready": "Sẵn sàng",
+        "storefront_url_missing": "Chưa có URL cửa hàng"
+      },
+      "storefront_url_notice": {
+        "link": "Cài đặt cửa hàng",
+        "text": "Nguồn cấp này chưa có địa chỉ cho đến khi bạn nhập URL cửa hàng."
+      },
+      "title": "Nguồn cấp sản phẩm",
+      "turn_off_confirm": {
+        "title": "Tắt {{name}}?",
+        "confirm": "Tắt"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "Phương thức giao hàng mới",
       "cards": {
@@ -1814,6 +1861,14 @@
       },
       "customer_id": {
         "label": "Khách hàng"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Tắt nguồn cấp sẽ xóa các tệp của nó."
+        },
+        "slug": {
+          "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -6400,6 +6455,7 @@
         "markets": "Các quốc gia bạn bán hàng và đơn vị tiền tệ của họ",
         "payment_methods": "Nhà cung cấp thanh toán, phương thức thủ công và thời điểm thu tiền",
         "policies": "Điều khoản, quyền riêng tư, tài liệu trả lại và vận chuyển",
+        "product_feeds": "Danh mục của bạn dưới dạng tệp cho các dịch vụ mua sắm",
         "product_types": "Mẫu điền sẵn sản phẩm mới",
         "reasons": "Lý do đưa ra để trả lại, hoàn tiền và yêu cầu bồi thường",
         "roles": "Bộ quyền bạn gán cho nhân viên",
@@ -6442,6 +6498,7 @@
         "markets": "Thị trường",
         "payment_methods": "Thanh toán",
         "policies": "Chính sách",
+        "product_feeds": "Nguồn cấp sản phẩm",
         "product_types": "Các loại sản phẩm",
         "profile": "Hồ sơ",
         "reasons": "Trả lại & lý do",

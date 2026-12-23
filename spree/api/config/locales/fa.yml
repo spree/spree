@@ -4,6 +4,11 @@ fa:
     api:
       cannot_delete: "%{model} قابل حذف نیست"
       current_password_invalid: گذرواژه فعلی نامعتبر یا وارد نشده است
+      errors:
+        data_feed_inactive: این فید خاموش است. برای ساخت فایل‌های آن، روشنش کنید.
+        data_feed_not_queued: ساخت فایل‌ها آغاز نشد. چند دقیقه دیگر دوباره تلاش کنید.
+        data_feed_not_ready: این فید هنوز فایلی برای این کشور و زبان ندارد. فایل در پس‌زمینه ساخته می‌شود؛ چند دقیقه دیگر دوباره تلاش کنید.
+        data_feed_server_side_key_required: فیدهای محصول فقط با کلید عمومی سمت سرور خوانده می‌شوند.
       newsletter_verification_token_invalid: توکن تأیید خبرنامه نامعتبر یا منقضی شده است.
       password_reset_requested: اگر حسابی برای آن ایمیل وجود داشته باشد، دستورالعمل بازنشانی گذرواژه ارسال شده است.
       password_reset_token_invalid: توکن بازنشانی گذرواژه نامعتبر یا منقضی شده است.

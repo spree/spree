@@ -4,6 +4,11 @@ pt-BR:
     api:
       cannot_delete: "%{model} não pode ser excluído"
       current_password_invalid: A senha atual é inválida ou está ausente
+      errors:
+        data_feed_inactive: Este feed está desativado. Ative-o para gerar os arquivos.
+        data_feed_not_queued: Não foi possível iniciar a geração dos arquivos. Tente novamente em alguns minutos.
+        data_feed_not_ready: Este feed ainda não tem um arquivo para esse país e idioma. Ele é gerado em segundo plano; tente novamente em alguns minutos.
+        data_feed_server_side_key_required: Os feeds de produtos só podem ser lidos com uma chave publicável do lado do servidor.
       password_reset_requested: Se existir uma conta para esse e-mail, as instruções de redefinição de senha foram enviadas.
       password_reset_token_invalid: O token de redefinição de senha é inválido ou expirou.
       unauthorized: Você não está autorizado a realizar essa ação.

@@ -20,6 +20,9 @@ module Spree
         custom_label_3 custom_label_4 mobile_link additional_image_link
       ].freeze
 
+      # Optional attributes whose value names an amount with its currency.
+      PRICED_ATTRIBUTES = %w[sale_price shipping].freeze
+
       # @return [String] RSS XML feed for Google Merchant Center
       def call
         @item_count = 0
@@ -94,8 +97,7 @@ module Spree
         xml['g'].price "#{amount} #{currency}"
         availability_status = availability(product, variant)
         xml['g'].availability availability_status
-        # A pre-order is available when it ships.
-        available_from = (variant.preorder_ships_at if availability_status == 'preorder') || product.available_on
+        available_from = availability_status == 'preorder' ? preorder_date(product, variant) : product.available_on
         xml['g'].availability_date available_from.xmlschema if available_from.present?
       end
 
@@ -103,9 +105,18 @@ module Spree
         product.storefront_custom_fields.each do |custom_field|
           key = attribute_key(custom_field)
           next unless OPTIONAL_ATTRIBUTES.include?(key)
+          next if PRICED_ATTRIBUTES.include?(key) && in_another_currency?(custom_field.text_value)
 
           append_g_element(xml, key, custom_field.text_value)
         end
+      end
+
+      # A custom field holds one value for every market, but a file holds one
+      # currency: Google rejects an item whose sale price is in another.
+      def in_another_currency?(value)
+        # A shipping value may name a service such as "2 Day" before the amount.
+        named_currency = value.to_s.scan(/\d\s*([a-z]{3})\b/i).flatten.reverse.find { |code| ::Money::Currency.find(code) }
+        named_currency.present? && !named_currency.casecmp?(currency)
       end
 
       # Google wants one GTIN per variant, never shared between variants. The
@@ -164,12 +175,18 @@ module Spree
 
         quantifier = quantifier_for(variant, product)
         return 'out of stock' unless quantifier.can_supply?
-        # A pre-order ships later, even with stock on hand.
-        return 'preorder' if variant.preorder?
+        # A pre-order ships later, even with stock on hand. Google requires a
+        # date with it, as it does with 'backorder' below.
+        return preorder_date(product, variant) ? 'preorder' : 'out of stock' if variant.preorder?
         return 'out of stock' unless launched?(product)
 
         # Google wants a ship date with 'backorder', and Spree has none to give.
         quantifier.total_on_hand.positive? ? 'in stock' : 'out of stock'
+      end
+
+      # When the pre-order ships or, with no ship date, when its product launches.
+      def preorder_date(product, variant)
+        variant.preorder_ships_at || (product.available_on if product.available_on&.future?)
       end
     end
   end

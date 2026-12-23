@@ -3,7 +3,12 @@ module Spree
   # Files are generated in the background and kept in storage, never built
   # per request (docs/plans/6.2-product-feeds.md).
   class DataFeed < Spree.base_class
+    include Spree::ProviderListing
+
     has_prefix_id :df
+
+    self.whitelisted_ransackable_attributes = %w[name slug type active]
+    search_by :name, :slug
 
     # How long a change waits before the feed is regenerated, so a burst of
     # changes costs one run.
@@ -12,18 +17,22 @@ module Spree
 
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
     belongs_to :market, class_name: 'Spree::Market', optional: true
-    has_many :files, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
+    has_many :files, -> { order(:id) }, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
 
     scope :for_store, ->(store) { where(store: store) }
     scope :active, -> { where(active: true) }
 
     before_validation :generate_slug
+    # Before the files are destroyed, so a run lists none that would be left.
+    before_destroy :lock_row, prepend: true
 
     with_options presence: true do
       validates :store
       validates :name, uniqueness: { scope: :store_id }
       validates :slug, uniqueness: { scope: :store_id }
     end
+    # One feed of each type per store: the dashboard turns a type on or off.
+    validates :type, uniqueness: { scope: :store_id }, allow_nil: true
     validate :market_belongs_to_store, if: :market
 
     # Feeds with no regeneration queued.
@@ -58,7 +67,7 @@ module Spree
       end
     end
 
-    # @return [void]
+    # @return [ActiveJob::Base, false] false when the queue refuses the job
     def generate_later
       Spree::DataFeeds::GenerateJob.perform_later(id)
     end
@@ -99,7 +108,10 @@ module Spree
 
     private
 
+    # A blank slug keeps the one the feed has, whose addresses are registered
+    # with a shopping service.
     def generate_slug
+      self.slug = slug_was if slug.blank?
       new_slug = slug.blank? ? SecureRandom.uuid : slug.parameterize
       write_attribute(:slug, new_slug)
     end
@@ -122,6 +134,11 @@ module Spree
       with_lock { files.destroy_all unless active? }
     end
 
+    def lock_row
+      self.class.lock.where(id: id).pick(:id)
+      files.reset
+    end
+
     def just_activated?
       active? && (previously_new_record? || saved_change_to_active?)
     end
@@ -141,6 +158,31 @@ module Spree
 
       def presenter_class
         raise NotImplementedError
+      end
+
+      # @return [String] the feed's type on the wire
+      def api_type
+        self == Spree::DataFeed ? super : provider_name
+      end
+
+      # One line on what the feed is for, shown in the dashboard.
+      #
+      # @return [String, nil]
+      def description
+        nil
+      end
+
+      # @return [String, nil] the `spree.data_feeds.<api_type>.description`
+      #   translation when there is one, otherwise {.description}
+      def human_description
+        I18n.t("spree.data_feeds.#{api_type}.description", default: description)
+      end
+
+      # @return [Array<Hash>] the registered types and what the dashboard shows of them
+      def types_listing
+        available_types.map do |klass|
+          { type: klass.api_type, label: klass.label, description: klass.human_description, logo_url: klass.logo_url }
+        end
       end
 
       # @return [String] the MIME type of the feed's files

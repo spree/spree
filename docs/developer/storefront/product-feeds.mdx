@@ -1,0 +1,119 @@
+---
+title: "Product feeds"
+description: "Serve your store's product feeds from your own storefront, and manage them through the Admin API."
+---
+
+A product feed is the store's catalog in a file that a shopping service such as Google Merchant Center fetches. Spree generates the files in the background and keeps them private. Your storefront serves them on its own domain, because shopping services expect the feed and the products it links to on the same site.
+
+Merchants enable feeds in the dashboard under [**Settings → Product feeds**](/user/settings/product-feeds), which shows the address of every file. For a feed with the slug `google-shopping`, the address of the English file for the United States is:
+
+```text
+https://your-storefront.com/us/en/feeds/google-shopping.xml
+```
+
+## The route
+
+The dashboard shows addresses of the form `/{country}/{locale}/feeds/{slug}.xml`, so your storefront must answer at that path. The route reads the file from the Store API and passes it on.
+
+Spree gives a feed file only to a [server-side publishable key](/developer/sdk/configuration), because the file holds the whole catalog. Read it from your storefront's server, never from the browser.
+
+<Tabs>
+  <Tab title="Next.js">
+    ```ts app/[country]/[locale]/feeds/[file]/route.ts
+    const HEADERS = ['content-type', 'etag', 'last-modified']
+
+    export async function GET(
+      request: Request,
+      { params }: { params: Promise<{ country: string; locale: string; file: string }> },
+    ) {
+      const { country, locale, file } = await params
+      const slug = file.replace(/\.xml$/, '')
+      const url = new URL(
+        `/api/v3/store/data_feeds/${encodeURIComponent(slug)}`,
+        process.env.SPREE_API_URL,
+      )
+      url.search = new URLSearchParams({ country, locale }).toString()
+
+      const etag = request.headers.get('if-none-match')
+      const response = await fetch(url, {
+        cache: 'no-store',
+        headers: {
+          'x-spree-api-key': process.env.SPREE_PUBLISHABLE_KEY!,
+          ...(etag ? { 'if-none-match': etag } : {}),
+        },
+      })
+
+      if (!response.ok && response.status !== 304) {
+        return new Response(null, { status: response.status === 404 ? 404 : 502 })
+      }
+
+      const headers = new Headers()
+      for (const name of HEADERS) {
+        const value = response.headers.get(name)
+        if (value) headers.set(name, value)
+      }
+      return new Response(response.body, { status: response.status, headers })
+    }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/data_feeds/google-shopping?country=us&locale=en' \
+      -H 'x-spree-api-key: pk_xxx'
+    ```
+  </Tab>
+</Tabs>
+
+The country and the locale must match one of the feed's files exactly. Unlike the rest of the Store API, this endpoint never falls back to the default market or language, so a mistyped address cannot serve another market's prices.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | The file |
+| `304` | The file has not changed since the `ETag` or `Last-Modified` you sent |
+| `401` | The default sales channel hides prices from guests or requires a login |
+| `403` | The key is not a server-side key |
+| `404` | No active feed has that slug, country and locale, or its file is not generated yet |
+
+## Managing feeds through the Admin API
+
+Expand `files` to get each file's address and state. Creating a feed generates its files in the background. A store has one feed of each type, so creating a second one of the same type answers `422`.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```ts
+    const feed = await client.dataFeeds.create({
+      type: 'google',
+      name: 'Google Shopping',
+      slug: 'google-shopping',
+    })
+
+    const { files } = await client.dataFeeds.get(feed.id, { expand: ['files'] })
+
+    await client.dataFeeds.regenerate(feed.id)
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://your-store.com/api/v3/admin/data_feeds' \
+      -H 'x-spree-api-key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "type": "google", "name": "Google Shopping", "slug": "google-shopping" }'
+
+    curl 'https://your-store.com/api/v3/admin/data_feeds/df_xxx?expand=files' \
+      -H 'x-spree-api-key: sk_xxx'
+
+    curl -X POST 'https://your-store.com/api/v3/admin/data_feeds/df_xxx/regenerate' \
+      -H 'x-spree-api-key: sk_xxx'
+    ```
+  </Tab>
+</Tabs>
+
+A file's `error_code` says why the last run wrote nothing:
+
+- `storefront_url_missing` - The store has no storefront URL, so the links in the file cannot be built.
+- `generation_failed` - The run stopped on an error. The previous file is still served.
+
+## Related
+
+- [Product Feeds in the user guide](/user/settings/product-feeds)
+- [Background jobs](/developer/deployment/background_jobs) - How often feeds are regenerated, and giving them their own queue

@@ -193,6 +193,22 @@ Machine washable.</g:description>')
         end
       end
 
+      context 'when only a location without the variant ships to the market and the variant needs no stock' do
+        it 'shows out of stock for a variant that is not tracked' do
+          variant.update!(track_inventory: false)
+          variant.stock_levels.delete_all
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows out of stock for a pre-order' do
+          variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
+          variant.stock_levels.delete_all
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
       context "when the variant's seller is suspended" do
         let(:seller) { create(:seller, :approved, store: store) }
 
@@ -213,6 +229,23 @@ Machine washable.</g:description>')
         it 'shows preorder, available when it ships' do
           expect(xml).to include('<g:availability>preorder</g:availability>')
           expect(xml).to include("<g:availability_date>#{variant.preorder_ships_at.xmlschema}</g:availability_date>")
+        end
+      end
+
+      context 'when the variant is a pre-order with no ship date' do
+        before { variant.update!(preorderable: true, preorder_ships_at: nil) }
+
+        it 'shows out of stock once launched, since Google requires a date with a pre-order' do
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows preorder until the launch, available when it launches' do
+          launch = 1.month.from_now.beginning_of_minute
+          product.product_publications.update_all(published_at: launch)
+
+          item = items_by_id(xml)[variant.id]
+          expect(item['availability']).to eq('preorder')
+          expect(item['availability_date']).to eq(launch.xmlschema)
         end
       end
 
@@ -253,6 +286,36 @@ Machine washable.</g:description>')
 
       it 'includes product custom_fields' do
         expect(xml).to include("<g:brand>#{product.custom_fields.first.value}</g:brand>")
+      end
+    end
+
+    context 'custom_field with a price' do
+      let(:product) { create(:product) }
+
+      def set_price_field(key, value)
+        create(:custom_field, resource: product, custom_field_definition: create(:custom_field_definition, label: key, key: key), value: value)
+      end
+
+      it "sends one in the file's currency" do
+        set_price_field('sale_price', "9.99 #{market.currency}")
+        set_price_field('shipping', "US::2 Day:4.99 #{market.currency}")
+
+        expect(xml).to include("<g:sale_price>9.99 #{market.currency}</g:sale_price>")
+        expect(xml).to include("<g:shipping>US::2 Day:4.99 #{market.currency}</g:shipping>")
+      end
+
+      it 'sends one that names no currency' do
+        set_price_field('shipping', 'US::2 Day:4.99')
+
+        expect(xml).to include('<g:shipping>US::2 Day:4.99</g:shipping>')
+      end
+
+      it 'leaves out one in another currency' do
+        set_price_field('sale_price', '9.99 JPY')
+        set_price_field('shipping', 'JP::Standard:500 JPY')
+
+        expect(xml).not_to include('<g:sale_price>')
+        expect(xml).not_to include('<g:shipping>')
       end
     end
 

@@ -65,12 +65,16 @@ module Spree
         Spree::Stock::Quantifier.new(variant, stock_levels: levels)
       end
 
-      # Whether the variant's seller is selling today and something can deliver
-      # it to the market. Stock alone does not say: a variant that is not
-      # tracked, or is a pre-order, can be supplied with no stock level.
+      # Whether the variant's seller is selling today and a location that stocks
+      # the variant can deliver it to the market. The quantity alone does not
+      # say: a variant that is not tracked, or is a pre-order, counts as
+      # supplied anywhere, but checkout packs it only where it has a stock level.
       def sold_in_market?(variant, product = variant.product)
         seller = variant.resolved_seller
-        (seller.nil? || seller.sellable?) && shipping_location_ids(variant, product).any?
+        return false unless seller.nil? || seller.sellable?
+
+        location_ids = shipping_location_ids(variant, product)
+        variant.stock_levels.any? { |level| location_ids.include?(level.stock_location_id) }
       end
 
       def inventory_provider

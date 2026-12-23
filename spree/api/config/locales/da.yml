@@ -4,6 +4,11 @@ da:
     api:
       cannot_delete: "%{model} kan ikke slettes"
       current_password_invalid: Den nuværende adgangskode er ugyldig eller mangler
+      errors:
+        data_feed_inactive: Dette feed er slået fra. Slå det til for at generere dets filer.
+        data_feed_not_queued: Genereringen af filerne kunne ikke startes. Prøv igen om et par minutter.
+        data_feed_not_ready: Dette feed har endnu ingen fil til det land og sprog. Den genereres i baggrunden; prøv igen om et par minutter.
+        data_feed_server_side_key_required: Produktfeeds kan kun læses med en offentlig nøgle på serversiden.
       newsletter_verification_token_invalid: Bekræftelsestokenet for nyhedsbrevet er ugyldigt eller er udløbet.
       password_reset_requested: Hvis der findes en konto for den e-mail, er instruktioner til nulstilling af adgangskode blevet sendt.
       password_reset_token_invalid: Tokenet til nulstilling af adgangskode er ugyldigt eller er udløbet.

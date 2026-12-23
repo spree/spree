@@ -4,7 +4,7 @@ describe Spree::DataFeeds::RegenerateAllJob, type: :job do
   let(:store) { @default_store }
   let!(:data_feed) { create(:google_data_feed, store: store) }
   let!(:other_store_feed) { create(:google_data_feed, store: create(:store)) }
-  let!(:inactive_feed) { create(:google_data_feed, store: store, name: 'Off', active: false) }
+  let!(:inactive_feed) { create(:google_data_feed, store: create(:store), active: false) }
 
   it 'runs on the data feeds queue' do
     expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)
