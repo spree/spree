@@ -48,9 +48,14 @@ module Spree
       # markets and languages, so a file is never kept without being written.
       def generate
         targets = @data_feed.file_targets
-        list_files(targets).each do |file|
+        # Listed before any is written, so whoever watches the run sees every
+        # file it has left to write.
+        list_files(targets)
+        targets.each do |target|
+          # Listed again, since turning the feed off and on deletes the files.
+          file = list_files([target]).first
           # Stops once the feed is turned off or deleted: its files went with it.
-          break unless still_active?
+          break unless file
 
           file.generate
         end
@@ -63,9 +68,10 @@ module Spree
         end
       end
 
-      # Listed before any is written, so whoever watches the run sees every
-      # file it has left to write. Under the feed's lock, as deactivation's
-      # cleanup is, so no file is listed again once the feed is turned off.
+      # Under the feed's lock, as deactivation's cleanup is, so no file is
+      # listed again once the feed is turned off.
+      #
+      # @return [Array<Spree::DataFeedFile>] none for a feed that is off or gone
       def list_files(targets)
         @data_feed.with_lock do
           next [] unless @data_feed.active?
