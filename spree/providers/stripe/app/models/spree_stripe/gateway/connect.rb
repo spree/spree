@@ -340,7 +340,10 @@ module SpreeStripe
         return if payout.nil?
 
         if status == 'paid'
-          return if payout.completed?
+          # Only a payout still owed. A parked one may be a bank return this
+          # paid event predates, delivered again; the old account cannot be
+          # asked which came last, so the operator decides.
+          return unless payout.pending? || payout.processing?
 
           Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
         else

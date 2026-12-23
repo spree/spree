@@ -171,6 +171,16 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         expect(payout.reload).to be_completed
       end
 
+      # Stripe redelivers events; a paid that predates the return must not
+      # settle it again.
+      it 'keeps a returned payout parked when an earlier paid event is delivered again' do
+        deliver('payout.failed')
+        deliver('payout.paid')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
       it 'ignores a payout Spree never made' do
         expect { deliver('payout.failed', 'po_unknown') }.not_to(change { payout.reload.status })
       end
