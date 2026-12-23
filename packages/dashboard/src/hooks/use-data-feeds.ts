@@ -7,7 +7,7 @@ import type {
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
-import { type DataFeedRun, dataFeedState, isRunPending } from '../lib/data-feed-files'
+import { type DataFeedRun, isRunPending } from '../lib/data-feed-files'
 
 const RUN_POLL_INTERVAL = 2000
 
@@ -20,7 +20,7 @@ export function useDataFeedTypes() {
   })
 }
 
-/** Every feed of the store with its files, refetched while one is generated for the first time. */
+/** Every feed of the store with its files, refetched while one has files never written. */
 export function useDataFeeds() {
   return useQuery({
     queryKey: useResourceKey('data-feeds'),
@@ -29,7 +29,7 @@ export function useDataFeeds() {
     // A run changes the files in the background, so a cached answer is never fresh.
     staleTime: 0,
     refetchInterval: ({ state }) =>
-      state.data?.data.some((feed) => dataFeedState(feed) === 'generating')
+      state.data?.data.some(({ active, files }) => active && isRunPending(files, { after: null }))
         ? RUN_POLL_INTERVAL
         : false,
   })
@@ -45,14 +45,17 @@ export function useDataFeed(id: string, run: DataFeedRun | null) {
   })
 }
 
-/** Creates the feed of a type, at an address that ends with the type's name. */
+/**
+ * Creates the feed of a type, at an address that ends with the type's name. When
+ * another feed has that address, the server picks a random one.
+ */
 export function useEnableDataFeed() {
-  return useResourceMutation<DataFeed, Error, DataFeedType>({
-    mutationFn: ({ type, label }) =>
+  return useResourceMutation<DataFeed, Error, DataFeedType & { slugTaken: boolean }>({
+    mutationFn: ({ type, label, slugTaken }) =>
       adminClient.dataFeeds.create({
         type,
         name: label,
-        slug: type,
+        ...(slugTaken ? {} : { slug: type }),
       } satisfies DataFeedCreateParams),
     invalidate: [['data-feeds']],
     successMessage: i18n.t('admin.data_feeds.messages.enabled'),

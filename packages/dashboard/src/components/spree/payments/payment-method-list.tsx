@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   CardFooter,
+  ProviderRow,
   Switch,
 } from '@spree/dashboard-ui'
 import { PlusIcon, TriangleAlertIcon } from '@spree/dashboard-ui/icons'
@@ -15,7 +16,6 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
 import { isTestGateway } from '../../../schemas/payment-method'
-import { ProviderRow } from '../integrations/provider-row'
 import { PaymentMethodConditionsSummary } from '../payment-method-editors/payment-method-conditions'
 import { paymentProviderLabel } from '../payment-method-editors/payment-method-sheets'
 

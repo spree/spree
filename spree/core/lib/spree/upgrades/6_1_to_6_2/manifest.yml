@@ -36,8 +36,8 @@ steps:
 
       Idempotent: it queues one generation per active feed.
 
-  - id: install_recurring_jobs
-    name: "Schedule the jobs Spree needs to run on a timer"
+  - id: schedule_data_feeds
+    name: "Schedule the regeneration of product feeds"
     task: "spree:install:recurring_jobs"
     notes: |
       Spree 6.2 adds Spree::DataFeeds::RegenerateAllJob, which regenerates

@@ -1,14 +1,29 @@
-import {
-  cn,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@spree/dashboard-ui'
 import type { ComponentProps, ReactNode } from 'react'
-import { IntegrationLogo } from './integration-card'
+import { cn } from '../lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '../ui/item'
+
+/** An outside service's logo, a hosted URL or a data URI, or the first letter of its name without one. */
+export function IntegrationLogo({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  return (
+    // Brand logos are drawn for a light background, so the tile behind one
+    // stays white in dark mode too; the letter fallback follows the theme.
+    // The tile is 16:9 because most logos are wordmarks, and every tile shares
+    // the shape so names line up. A logo fills it, clipped to its corners so
+    // it never spills past the border drawn over it.
+    <Avatar
+      className={cn(
+        'aspect-video h-10 w-auto shrink-0 rounded-lg after:rounded-lg after:border-border-subtle',
+        logoUrl ? 'overflow-hidden bg-white' : 'bg-background p-1.5',
+      )}
+    >
+      {logoUrl && <AvatarImage src={logoUrl} className="aspect-auto rounded-lg object-contain" />}
+      <AvatarFallback className="rounded-md bg-transparent font-semibold">
+        {name.charAt(0).toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
 
 export type ProviderRowStatus = 'active' | 'inactive' | 'not_connected'
 

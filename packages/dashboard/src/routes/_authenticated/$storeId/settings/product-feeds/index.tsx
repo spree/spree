@@ -1,10 +1,17 @@
 import type { DataFeed, DataFeedType } from '@spree/admin-sdk'
 import { PageHeader, Subject, usePermissions } from '@spree/dashboard-core'
-import { Button, Card, ErrorState, RelativeTime, Skeleton, Switch } from '@spree/dashboard-ui'
+import {
+  Button,
+  Card,
+  ErrorState,
+  ProviderRow,
+  RelativeTime,
+  Skeleton,
+  Switch,
+} from '@spree/dashboard-ui'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DataFeedFileBadge } from '../../../../../components/spree/data-feed-file-badge'
-import { ProviderRow } from '../../../../../components/spree/integrations/provider-row'
 import {
   useDataFeeds,
   useDataFeedTypes,
@@ -39,7 +46,11 @@ function ProductFeedsPage() {
               return feed ? (
                 <EnabledFeedRow key={type.type} type={type} feed={feed} />
               ) : (
-                <AvailableFeedRow key={type.type} type={type} />
+                <AvailableFeedRow
+                  key={type.type}
+                  type={type}
+                  slugTaken={feeds.data.data.some((entry) => entry.slug === type.type)}
+                />
               )
             })}
           </ul>
@@ -112,7 +123,7 @@ function EnabledFeedRow({ type, feed }: { type: DataFeedType; feed: DataFeed }) 
   )
 }
 
-function AvailableFeedRow({ type }: { type: DataFeedType }) {
+function AvailableFeedRow({ type, slugTaken }: { type: DataFeedType; slugTaken: boolean }) {
   const { t } = useTranslation()
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
@@ -133,14 +144,17 @@ function AvailableFeedRow({ type }: { type: DataFeedType }) {
             size="sm"
             disabled={enableMutation.isPending}
             onClick={() =>
-              enableMutation.mutate(type, {
-                // Its page has the addresses to give the shopping service.
-                onSuccess: (feed) =>
-                  navigate({
-                    to: '/$storeId/settings/product-feeds/$dataFeedId',
-                    params: { storeId, dataFeedId: feed.id },
-                  }),
-              })
+              enableMutation.mutate(
+                { ...type, slugTaken },
+                {
+                  // Its page has the addresses to give the shopping service.
+                  onSuccess: (feed) =>
+                    navigate({
+                      to: '/$storeId/settings/product-feeds/$dataFeedId',
+                      params: { storeId, dataFeedId: feed.id },
+                    }),
+                },
+              )
             }
           >
             {t('admin.data_feeds.enable')}
