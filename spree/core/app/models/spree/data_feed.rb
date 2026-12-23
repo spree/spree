@@ -31,7 +31,7 @@ module Spree
       validates :name, uniqueness: { scope: :store_id }
       validates :slug, uniqueness: { scope: :store_id }
     end
-    # A feed covers everything its type can list, so a second one would repeat it.
+    # One feed of each type per store: the dashboard turns a type on or off.
     validates :type, uniqueness: { scope: :store_id }, allow_nil: true
     validate :market_belongs_to_store, if: :market
 

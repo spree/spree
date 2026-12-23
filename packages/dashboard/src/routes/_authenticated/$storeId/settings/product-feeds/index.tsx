@@ -8,17 +8,19 @@ import {
   RelativeTime,
   Skeleton,
   Switch,
+  useConfirm,
 } from '@spree/dashboard-ui'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DataFeedFileBadge } from '../../../../../components/spree/data-feed-file-badge'
 import {
+  useDataFeedRun,
   useDataFeeds,
   useDataFeedTypes,
   useEnableDataFeed,
   useUpdateDataFeed,
 } from '../../../../../hooks/use-data-feeds'
-import { dataFeedState } from '../../../../../lib/data-feed-files'
+import { type DataFeedRun, dataFeedState } from '../../../../../lib/data-feed-files'
 
 export const Route = createFileRoute('/_authenticated/$storeId/settings/product-feeds/')({
   component: ProductFeedsPage,
@@ -26,8 +28,9 @@ export const Route = createFileRoute('/_authenticated/$storeId/settings/product-
 
 function ProductFeedsPage() {
   const { t } = useTranslation()
+  const [run, setRun] = useDataFeedRun()
   const types = useDataFeedTypes()
-  const feeds = useDataFeeds()
+  const feeds = useDataFeeds(run)
   const error = types.error ?? feeds.error
 
   return (
@@ -44,7 +47,13 @@ function ProductFeedsPage() {
             {types.data.data.map((type) => {
               const feed = feeds.data.data.find((entry) => entry.type === type.type)
               return feed ? (
-                <EnabledFeedRow key={type.type} type={type} feed={feed} />
+                <EnabledFeedRow
+                  key={type.type}
+                  type={type}
+                  feed={feed}
+                  run={run}
+                  onActivated={() => setRun({ after: null })}
+                />
               ) : (
                 <AvailableFeedRow
                   key={type.type}
@@ -71,17 +80,40 @@ function ProductFeedsPage() {
 }
 
 /** A type the store has a feed of, turned on or off. */
-function EnabledFeedRow({ type, feed }: { type: DataFeedType; feed: DataFeed }) {
+function EnabledFeedRow({
+  type,
+  feed,
+  run,
+  onActivated,
+}: {
+  type: DataFeedType
+  feed: DataFeed
+  run: DataFeedRun | null
+  onActivated: () => void
+}) {
   const { t } = useTranslation()
   const { storeId } = Route.useParams()
   const { permissions } = usePermissions()
-  const updateMutation = useUpdateDataFeed(feed.id)
+  const updateMutation = useUpdateDataFeed(feed.id, { showValidationErrors: true })
+  const confirm = useConfirm()
   const files = feed.files ?? []
-  const state = dataFeedState(feed)
+  const state = dataFeedState(feed, run)
   const generatedAt = files
     .flatMap((file) => file.generated_at ?? [])
     .sort()
     .at(-1)
+
+  async function handleToggle(active: boolean) {
+    const confirmed =
+      active ||
+      (await confirm({
+        title: t('admin.data_feeds.turn_off_confirm.title', { name: type.label }),
+        message: t('admin.fields.data_feed.active.help'),
+        variant: 'destructive',
+        confirmLabel: t('admin.data_feeds.turn_off_confirm.confirm'),
+      }))
+    if (confirmed) updateMutation.mutate({ active }, { onSuccess: () => active && onActivated() })
+  }
 
   return (
     <ProviderRow
@@ -107,7 +139,7 @@ function EnabledFeedRow({ type, feed }: { type: DataFeedType; feed: DataFeed }) 
             checked={updateMutation.isPending ? !feed.active : feed.active}
             disabled={!permissions.can('update', Subject.DataFeed) || updateMutation.isPending}
             aria-label={t('admin.integrations.toggle_label', { name: type.label })}
-            onCheckedChange={(active) => updateMutation.mutate({ active })}
+            onCheckedChange={handleToggle}
           />
           <Button variant="outline" size="sm" asChild>
             <Link

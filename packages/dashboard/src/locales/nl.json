@@ -981,7 +981,11 @@
         "link": "Storefrontinstellingen",
         "text": "Deze feed heeft geen adressen totdat je de URL van je storefront invult."
       },
-      "title": "Productfeeds"
+      "title": "Productfeeds",
+      "turn_off_confirm": {
+        "title": "{{name}} uitzetten?",
+        "confirm": "Uitzetten"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "Nieuwe verzendmethode",

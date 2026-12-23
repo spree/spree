@@ -980,7 +980,11 @@
         "link": "Cài đặt cửa hàng",
         "text": "Nguồn cấp này chưa có địa chỉ cho đến khi bạn nhập URL cửa hàng."
       },
-      "title": "Nguồn cấp sản phẩm"
+      "title": "Nguồn cấp sản phẩm",
+      "turn_off_confirm": {
+        "title": "Tắt {{name}}?",
+        "confirm": "Tắt"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "Phương thức giao hàng mới",

@@ -47,9 +47,13 @@ export function isRunPending(files: DataFeedFile[] = [], run: DataFeedRun) {
 }
 
 /** The state of a feed as a whole: a failed file first, then one not written yet. Null while it is off. */
-export function dataFeedState({ active, files = [] }: DataFeed): DataFeedFileState | null {
+export function dataFeedState(
+  { active, files = [] }: DataFeed,
+  run: DataFeedRun | null,
+): DataFeedFileState | null {
   if (!active) return null
   const failure = files.find((file) => file.error_code)?.error_code
   if (failure) return failure
-  return isRunPending(files, { after: null }) ? 'generating' : 'ready'
+  if (!isRunPending(files, { after: null })) return 'ready'
+  return run ? 'generating' : 'pending'
 }

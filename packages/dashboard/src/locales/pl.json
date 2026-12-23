@@ -992,7 +992,11 @@
         "link": "Ustawienia sklepu",
         "text": "Ten feed nie ma adresów, dopóki nie podasz adresu URL sklepu."
       },
-      "title": "Feedy produktowe"
+      "title": "Feedy produktowe",
+      "turn_off_confirm": {
+        "title": "Wyłączyć {{name}}?",
+        "confirm": "Wyłącz"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "Nowa metoda dostawy",

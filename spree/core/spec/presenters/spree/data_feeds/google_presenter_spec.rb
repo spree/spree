@@ -304,6 +304,12 @@ Machine washable.</g:description>')
         expect(xml).to include("<g:shipping>US::2 Day:4.99 #{market.currency}</g:shipping>")
       end
 
+      it 'sends one that names no currency' do
+        set_price_field('shipping', 'US::2 Day:4.99')
+
+        expect(xml).to include('<g:shipping>US::2 Day:4.99</g:shipping>')
+      end
+
       it 'leaves out one in another currency' do
         set_price_field('sale_price', '9.99 JPY')
         set_price_field('shipping', 'JP::Standard:500 JPY')

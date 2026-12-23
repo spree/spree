@@ -980,7 +980,11 @@
         "link": "Shop-Einstellungen",
         "text": "Dieser Feed hat keine Adressen, bis Sie die URL Ihres Shops eingeben."
       },
-      "title": "Produkt-Feeds"
+      "title": "Produkt-Feeds",
+      "turn_off_confirm": {
+        "title": "{{name}} deaktivieren?",
+        "confirm": "Deaktivieren"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "Neue Versandart",

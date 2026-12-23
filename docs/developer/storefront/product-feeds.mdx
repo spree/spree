@@ -5,7 +5,7 @@ description: "Serve your store's product feeds from your own storefront, and man
 
 A product feed is the store's catalog in a file that a shopping service such as Google Merchant Center fetches. Spree generates the files in the background and keeps them private. Your storefront serves them on its own domain, because shopping services expect the feed and the products it links to on the same site.
 
-Merchants create feeds in the dashboard under [**Settings → Product feeds**](/user/settings/product-feeds), which shows the address of every file. For a feed with the slug `google-shopping`, the address of the English file for the United States is:
+Merchants enable feeds in the dashboard under [**Settings → Product feeds**](/user/settings/product-feeds), which shows the address of every file. For a feed with the slug `google-shopping`, the address of the English file for the United States is:
 
 ```text
 https://your-storefront.com/us/en/feeds/google-shopping.xml
@@ -76,7 +76,7 @@ The country and the locale must match one of the feed's files exactly. Unlike th
 
 ## Managing feeds through the Admin API
 
-Expand `files` to get each file's address and state. Creating a feed generates its files in the background.
+Expand `files` to get each file's address and state. Creating a feed generates its files in the background. A store has one feed of each type, so creating a second one of the same type answers `422`.
 
 <Tabs>
   <Tab title="Admin SDK">

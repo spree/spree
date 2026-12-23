@@ -46,7 +46,7 @@ import {
 } from '@spree/dashboard-ui'
 import { AlertTriangleIcon, PencilIcon, RotateCcwIcon, RssIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -54,6 +54,7 @@ import { DataFeedFileBadge } from '../../../../../components/spree/data-feed-fil
 import { DataFeedFormFields } from '../../../../../components/spree/data-feed-form'
 import {
   useDataFeed,
+  useDataFeedRun,
   useDataFeedTypes,
   useRegenerateDataFeed,
   useUpdateDataFeed,
@@ -70,9 +71,6 @@ import {
   dataFeedToFormValues,
 } from '../../../../../schemas/data-feed'
 
-// A large catalog takes minutes, and without a job worker a run never ends.
-const RUN_WATCH_LIMIT = 5 * 60 * 1000
-
 const detailSearchSchema = z.object({ edit: z.coerce.boolean().optional() })
 
 export const Route = createFileRoute('/_authenticated/$storeId/settings/product-feeds/$dataFeedId')(
@@ -85,16 +83,8 @@ export const Route = createFileRoute('/_authenticated/$storeId/settings/product-
 function ProductFeedPage() {
   const { t } = useTranslation()
   const { dataFeedId } = Route.useParams()
-  // The page opens on a feed that may have just been created, so it starts out
-  // waiting for files that were never written.
-  const [run, setRun] = useState<DataFeedRun | null>({ after: null })
+  const [run, setRun] = useDataFeedRun()
   const { data: feed, isLoading, error, refetch } = useDataFeed(dataFeedId, run)
-
-  useEffect(() => {
-    if (!run) return
-    const timer = setTimeout(() => setRun(null), RUN_WATCH_LIMIT)
-    return () => clearTimeout(timer)
-  }, [run])
 
   if (isLoading) {
     return <p className="text-muted-foreground">{t('admin.common.loading')}</p>

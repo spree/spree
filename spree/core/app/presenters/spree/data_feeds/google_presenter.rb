@@ -114,8 +114,8 @@ module Spree
       # A custom field holds one value for every market, but a file holds one
       # currency: Google rejects an item whose sale price is in another.
       def in_another_currency?(value)
-        # The last match: a shipping value may name a service such as "2 Day" first.
-        named_currency = value.to_s.scan(/\d\s*([a-z]{3})\b/i).flatten.last
+        # A shipping value may name a service such as "2 Day" before the amount.
+        named_currency = value.to_s.scan(/\d\s*([a-z]{3})\b/i).flatten.reverse.find { |code| ::Money::Currency.find(code) }
         named_currency.present? && !named_currency.casecmp?(currency)
       end
 

@@ -978,7 +978,11 @@
         "link": "店面设置",
         "text": "在您填写店面网址之前，此 Feed 没有地址。"
       },
-      "title": "商品 Feed"
+      "title": "商品 Feed",
+      "turn_off_confirm": {
+        "title": "关闭 {{name}}？",
+        "confirm": "关闭"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "新建配送方式",

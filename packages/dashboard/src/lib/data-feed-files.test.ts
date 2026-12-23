@@ -58,14 +58,22 @@ describe('dataFeedState', () => {
   const unwritten = { generated_at: null, error_code: null } as DataFeedFile
   const failed = { generated_at: null, error_code: 'generation_failed' } as DataFeedFile
 
+  const run = dataFeedRun([])
+
   it('names what needs attention first', () => {
-    expect(dataFeedState(feed([written, unwritten, failed]))).toBe('generation_failed')
-    expect(dataFeedState(feed([written, unwritten]))).toBe('generating')
-    expect(dataFeedState(feed([written]))).toBe('ready')
+    expect(dataFeedState(feed([written, unwritten, failed]), run)).toBe('generation_failed')
+    expect(dataFeedState(feed([written, unwritten]), run)).toBe('generating')
+    expect(dataFeedState(feed([written]), run)).toBe('ready')
+  })
+
+  it('stops saying a feed is generating once its run is given up on', () => {
+    expect(dataFeedState(feed([]), null)).toBe('pending')
+    expect(dataFeedState(feed([written, unwritten]), null)).toBe('pending')
+    expect(dataFeedState(feed([written]), null)).toBe('ready')
   })
 
   it('waits for the first files, unless the feed is off', () => {
-    expect(dataFeedState(feed([]))).toBe('generating')
-    expect(dataFeedState(feed([], false))).toBeNull()
+    expect(dataFeedState(feed([]), run)).toBe('generating')
+    expect(dataFeedState(feed([], false), run)).toBeNull()
   })
 })

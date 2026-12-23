@@ -980,7 +980,11 @@
         "link": "Paramètres de la boutique",
         "text": "Ce flux n'a pas d'adresse tant que vous n'avez pas saisi l'URL de votre boutique."
       },
-      "title": "Flux de produits"
+      "title": "Flux de produits",
+      "turn_off_confirm": {
+        "title": "Désactiver {{name}} ?",
+        "confirm": "Désactiver"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "Nouvelle méthode de livraison",

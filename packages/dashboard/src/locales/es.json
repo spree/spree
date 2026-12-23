@@ -45,7 +45,11 @@
         "link": "Configuración de la tienda",
         "text": "Este feed no tendrá direcciones hasta que introduzca la URL de su tienda."
       },
-      "title": "Feeds de productos"
+      "title": "Feeds de productos",
+      "turn_off_confirm": {
+        "title": "¿Desactivar {{name}}?",
+        "confirm": "Desactivar"
+      }
     },
     "maintenance_tasks": {
       "actions": {

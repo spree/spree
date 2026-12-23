@@ -980,7 +980,11 @@
         "link": "ストアフロントの設定",
         "text": "ストアフロントの URL を入力するまで、このフィードにアドレスはありません。"
       },
-      "title": "商品フィード"
+      "title": "商品フィード",
+      "turn_off_confirm": {
+        "title": "{{name}}をオフにしますか？",
+        "confirm": "オフにする"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "新しい配送方法",

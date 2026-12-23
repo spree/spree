@@ -980,7 +980,11 @@
         "link": "Storefront settings",
         "text": "This feed has no addresses until you enter your storefront URL."
       },
-      "title": "Product feeds"
+      "title": "Product feeds",
+      "turn_off_confirm": {
+        "title": "Turn off {{name}}?",
+        "confirm": "Turn off"
+      }
     },
     "delivery_methods": {
       "add_sheet_title": "New delivery method",

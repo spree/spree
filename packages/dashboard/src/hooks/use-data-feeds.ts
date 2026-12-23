@@ -7,9 +7,29 @@ import type {
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
+import { useEffect, useState } from 'react'
 import { type DataFeedRun, isRunPending } from '../lib/data-feed-files'
 
 const RUN_POLL_INTERVAL = 2000
+
+// A large catalog takes minutes, and without a job worker a run never ends.
+const RUN_WATCH_LIMIT = 5 * 60 * 1000
+
+/**
+ * The run a page is watching, given up on after a few minutes. It starts out
+ * waiting for files that were never written, as a feed may have just been created.
+ */
+export function useDataFeedRun() {
+  const [run, setRun] = useState<DataFeedRun | null>({ after: null })
+
+  useEffect(() => {
+    if (!run) return
+    const timer = setTimeout(() => setRun(null), RUN_WATCH_LIMIT)
+    return () => clearTimeout(timer)
+  }, [run])
+
+  return [run, setRun] as const
+}
 
 /** The feed types the server registers, extensions' included. Fixed per server boot. */
 export function useDataFeedTypes() {
@@ -20,8 +40,8 @@ export function useDataFeedTypes() {
   })
 }
 
-/** Every feed of the store with its files, refetched while one has files never written. */
-export function useDataFeeds() {
+/** Every feed of the store with its files, refetched while `run` has files left to write. */
+export function useDataFeeds(run: DataFeedRun | null) {
   return useQuery({
     queryKey: useResourceKey('data-feeds'),
     // A store has one feed of each type, so a page holds them all.
@@ -29,7 +49,7 @@ export function useDataFeeds() {
     // A run changes the files in the background, so a cached answer is never fresh.
     staleTime: 0,
     refetchInterval: ({ state }) =>
-      state.data?.data.some(({ active, files }) => active && isRunPending(files, { after: null }))
+      run && state.data?.data.some(({ active, files }) => active && isRunPending(files, run))
         ? RUN_POLL_INTERVAL
         : false,
   })
@@ -64,12 +84,14 @@ export function useEnableDataFeed() {
   })
 }
 
-export function useUpdateDataFeed(id: string) {
+/** `showValidationErrors` is for a caller with no form to show them in. */
+export function useUpdateDataFeed(id: string, { showValidationErrors = false } = {}) {
   return useResourceMutation<DataFeed, Error, DataFeedUpdateParams>({
     mutationFn: (params) => adminClient.dataFeeds.update(id, params),
     invalidate: [['data-feeds'], ['data-feeds', id]],
     successMessage: i18n.t('admin.data_feeds.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
+    showValidationErrors,
   })
 }
 
