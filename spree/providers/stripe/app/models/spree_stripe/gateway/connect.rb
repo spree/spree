@@ -135,6 +135,13 @@ module SpreeStripe
         seller.with_lock do
           current = payout_account_for(seller)
 
+          # Asked again under the lock: a transfer or payout may have been
+          # recorded while the new account was being opened. The account
+          # opened for nothing is never linked, so the seller cannot reach it.
+          if current == unreachable_id && holds_money_on_account?(seller)
+            raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money')
+          end
+
           if current == unreachable_id
             seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
             seller.update!(payouts_enabled_at: nil)

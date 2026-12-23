@@ -343,6 +343,20 @@ RSpec.describe SpreeStripe::Gateway::Connect do
           end.to raise_error(Spree::Core::GatewayError)
         end
 
+        # A transfer recorded while the new account was being opened.
+        it 'refuses when money is recorded while the new account is opened' do
+          allow(Stripe::Account).to receive(:create) do
+            create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+            Stripe::StripeObject.construct_from(id: 'acct_fresh')
+          end
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
+        end
+
         it 'replaces it when earnings are only waiting to be sent' do
           create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
 
