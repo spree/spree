@@ -95,4 +95,13 @@ describe('dataFeedState', () => {
     expect(isFeedPending(other, run)).toBe(false)
     expect(dataFeedState(other, run)).toBe('ready')
   })
+
+  it('shows a failure of the run at once, but not one the run has yet to replace', () => {
+    const old = file({ error_code: 'generation_failed' })
+    const fresh = file({ error_code: 'generation_failed', updated_at: '2026-12-22T10:05:00Z' })
+    const run = { ...dataFeedRun([old]), feedId: 'df_1' }
+
+    expect(dataFeedState(feed([old, old]), run)).toBe('generating')
+    expect(dataFeedState(feed([old, fresh]), run)).toBe('generation_failed')
+  })
 })

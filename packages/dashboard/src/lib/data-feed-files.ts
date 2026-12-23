@@ -48,18 +48,22 @@ export function isRunPending(files: DataFeedFile[] = [], run: DataFeedRun) {
   return files.length === 0 || files.some((file) => awaitsRun(file, run))
 }
 
+/** The run as it bears on one feed of several: any other feed waits only for files never written. */
+function runOf(feed: DataFeed, run: DataFeedRun): DataFeedRun {
+  return run.feedId === feed.id ? run : { after: null }
+}
+
 /** Whether a feed, one of several on the page, has files left to write in the run. */
-export function isFeedPending({ id, active, files }: DataFeed, run: DataFeedRun) {
-  return active && isRunPending(files, run.feedId === id ? run : { after: null })
+export function isFeedPending(feed: DataFeed, run: DataFeedRun) {
+  return feed.active && isRunPending(feed.files, runOf(feed, run))
 }
 
 /** The state of a feed as a whole: a failed file first, then one not written yet. Null while it is off. */
 export function dataFeedState(feed: DataFeed, run: DataFeedRun | null): DataFeedFileState | null {
-  const { active, files = [] } = feed
-  if (!active) return null
-  if (run?.feedId === feed.id && isFeedPending(feed, run)) return 'generating'
-  const failure = files.find((file) => file.error_code)?.error_code
+  if (!feed.active) return null
+  const states = (feed.files ?? []).map((file) => dataFeedFileState(file, run && runOf(feed, run)))
+  const failure = states.find((state) => DATA_FEED_FILE_STATUS[state] === 'failed')
   if (failure) return failure
-  if (!isRunPending(files, { after: null })) return 'ready'
+  if (states.length > 0 && states.every((state) => state === 'ready')) return 'ready'
   return run ? 'generating' : 'pending'
 }
