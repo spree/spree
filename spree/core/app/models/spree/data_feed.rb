@@ -21,6 +21,8 @@ module Spree
     scope :active, -> { where(active: true) }
 
     before_validation :generate_slug
+    # Before the files are destroyed, so a run lists none that would be left.
+    before_destroy :lock_row, prepend: true
 
     with_options presence: true do
       validates :store
@@ -126,6 +128,11 @@ module Spree
     # is still off: it may have been turned on again since.
     def remove_files
       with_lock { files.destroy_all unless active? }
+    end
+
+    def lock_row
+      self.class.lock.where(id: id).pick(:id)
+      files.reset
     end
 
     def just_activated?

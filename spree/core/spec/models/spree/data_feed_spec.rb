@@ -89,6 +89,22 @@ describe Spree::DataFeed, type: :model do
     end
   end
 
+  describe '#destroy' do
+    it 'locks the feed before it reads the files, so one a run has just listed goes too' do
+      data_feed = create(:google_data_feed, store: store)
+      data_feed.files.load
+      allow(data_feed.class).to receive(:lock).and_wrap_original do |original|
+        Spree::DataFeedFile.create!(data_feed_id: data_feed.id, market: store.default_market, locale: 'fr')
+        original.call
+      end
+
+      data_feed.destroy!
+
+      expect(data_feed.class).to have_received(:lock)
+      expect(Spree::DataFeedFile.where(data_feed_id: data_feed.id)).to be_empty
+    end
+  end
+
   describe 'slug' do
     it 'keeps its value when it is blanked, so registered addresses go on working' do
       data_feed = create(:google_data_feed, store: store, slug: 'google-shopping')
