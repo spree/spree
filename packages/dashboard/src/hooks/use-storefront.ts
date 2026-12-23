@@ -24,16 +24,16 @@ export function useStorefront() {
   })
 }
 
-/** The sync key this browser session was shown, and the endpoint it belongs to. */
+/** The sync key this browser session was shown, and its id. */
 interface StorefrontSessionKey {
-  endpointId: string | null
+  id: string | null
   value: string
 }
 
 /**
- * The sync key this browser session was shown for the storefront's current
- * endpoint. Spree answers with it only once, so it outlives the sheet or page
- * that asked for it.
+ * The sync key this browser session was shown, while it is still the
+ * storefront's. Spree answers with it only once, so it outlives the sheet or
+ * page that asked for it.
  */
 export function useStorefrontKey(storefront: Storefront | undefined) {
   const { data } = useQuery<StorefrontSessionKey | null>({
@@ -42,7 +42,7 @@ export function useStorefrontKey(storefront: Storefront | undefined) {
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   })
-  return data && data.endpointId === storefront?.webhook_endpoint_id ? data.value : null
+  return data && data.id === storefront?.key_id ? data.value : null
 }
 
 /** Whether the signed-in person may turn storefront sync on and check it. */
@@ -72,7 +72,7 @@ function useStorefrontRequest() {
     queryClient.setQueryData(queryKey, storefront)
     if (storefront.secret_key) {
       queryClient.setQueryData<StorefrontSessionKey>(keyKey, {
-        endpointId: storefront.webhook_endpoint_id,
+        id: storefront.key_id,
         value: storefront.secret_key,
       })
     }
@@ -126,9 +126,11 @@ export function useCheckStorefront() {
 /** Gives storefront sync a new key, for when the storefront never got the old one. */
 export function useRenewStorefrontKey() {
   const request = useStorefrontRequest()
-  return useResourceMutation<Storefront>({
-    mutationFn: () => request((options) => adminClient.storefront.renewKey(options)),
-    invalidate: [['webhook-endpoints']],
+  return useResourceMutation<Storefront, Error, string>({
+    mutationFn: (keyId) =>
+      request((options) => adminClient.storefront.renewKey({ key_id: keyId }, options)),
+    // Also after a refusal: someone else may have renewed the key.
+    invalidate: [['storefront'], ['webhook-endpoints']],
     successMessage: false,
     errorMessage: i18n.t('admin.pages.settings.storefront.sync.errors.new_key_failed'),
   })

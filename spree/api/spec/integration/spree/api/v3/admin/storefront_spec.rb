@@ -60,7 +60,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
         run_test! do
           expect(json).to eq('storefront_url' => 'https://shop.example.com', 'status' => 'sync_off', 'checked_at' => nil,
-                             'webhook_endpoint_id' => nil,
+                             'key_id' => nil,
                              'sync_error' => nil, 'secret_key' => nil)
         end
       end
@@ -177,6 +177,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
   path '/api/v3/admin/storefront/renew_key' do
     post 'Get a new storefront sync key' do
       tags 'Settings'
+      consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
@@ -192,8 +193,11 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      request_body_for
 
       before { storefront.turn_on_sync! }
+
+      let(:body) { { key_id: storefront.key_id } }
 
       response '200', 'key renewed' do
         let!(:old_key) { storefront.secret_key }
@@ -203,6 +207,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
         run_test! do
           expect(json['secret_key']).to be_present
           expect(json['secret_key']).not_to eq(old_key)
+          expect(json['key_id']).not_to eq(body[:key_id])
           expect(store.webhook_endpoints.sole.secret_key).to eq(json['secret_key'])
         end
       end
@@ -213,6 +218,17 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test! { expect(json.dig('error', 'details', 'required_permissions')).to include('read_products') }
+      end
+
+      response '422', 'the key has changed since' do
+        let(:body) { { key_id: storefront.key_id }.tap { storefront.renew_key! } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do
+          expect(json.dig('error', 'code')).to eq('storefront_key_changed')
+          expect(store.webhook_endpoints.sole.secret_key).to eq(storefront.secret_key)
+        end
       end
     end
   end

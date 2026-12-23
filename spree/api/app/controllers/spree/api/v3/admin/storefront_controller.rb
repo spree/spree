@@ -20,6 +20,13 @@ module Spree
                            description: 'The address customers shop at. Only its scheme, host and port are kept; `https` is assumed without a scheme.'
           end
 
+          request_params 'StorefrontRenewKeyParams', action: :renew_key do |body|
+            body.attribute :key_id, :string,
+                           required: true,
+                           example: '9f86d081884c7d65',
+                           description: 'The `key_id` of the key to replace, so a key renewed meanwhile is not replaced again.'
+          end
+
           # GET /api/v3/admin/storefront
           def show
             authorize! :show, current_store
@@ -67,6 +74,7 @@ module Spree
             storefront.endpoint.with_lock do
               require_sync_on!
               next if performed?
+              next render_key_changed unless storefront.key_id == params[:key_id]
 
               missing = missing_event_permissions(storefront.endpoint.subscriptions)
               missing.any? ? render_missing_event_permissions(missing) : storefront.renew_key!
@@ -127,6 +135,14 @@ module Spree
           def manages_webhooks?
             holds_permission?('write_webhooks') &&
               (storefront.endpoint ? can?(:update, storefront.endpoint) : can?(:create, Spree::WebhookEndpoint))
+          end
+
+          def render_key_changed
+            render_error(
+              code: ERROR_CODES[:storefront_key_changed],
+              message: 'The storefront sync key has changed. Read the storefront again before renewing it.',
+              status: :unprocessable_content
+            )
           end
 
           def require_sync_on!

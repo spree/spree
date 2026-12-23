@@ -95,6 +95,8 @@ RSpec.describe Spree::Api::Storefront do
   it 'renews the key, keeping what is queued and trusting no answer to the old key' do
     existing = endpoint
     in_flight = create(:webhook_delivery, webhook_endpoint: existing, delivered_at: nil)
+    create(:webhook_delivery, webhook_endpoint: existing, success: true, response_code: 200, delivered_at: 1.minute.ago)
+    expect(storefront.status).to eq('working')
     key = existing.secret_key
 
     storefront.renew_key!
@@ -103,7 +105,7 @@ RSpec.describe Spree::Api::Storefront do
     expect(storefront.secret_key).not_to eq(key)
     in_flight.complete!(response_code: 200, execution_time: 10)
     expect(storefront.status).to eq('unknown')
-    expect(existing.webhook_deliveries).to contain_exactly(in_flight)
+    expect(existing.webhook_deliveries).to include(in_flight)
   end
 
   it 'trusts no answer from the old address after a move' do

@@ -619,6 +619,7 @@ import type {
   StoreCreditApplyParams,
   StoreCreditListResponse,
   StoreDataSources,
+  StorefrontRenewKeyParams,
   StorefrontUpdateParams,
   StorePayoutProvider,
   StoreUpdateParams,
@@ -1561,16 +1562,17 @@ export class AdminClient {
       this.request<Storefront>('POST', '/storefront/check', options),
 
     /**
-     * Gives the storefront a new key. The current one stops working at once.
+     * Gives the storefront a new key. The current one, named by the `key_id` of
+     * {@link get}, stops working at once.
      *
      * @example
      * ```ts
-     * const { secret_key } = await client.storefront.renewKey()
+     * const { secret_key } = await client.storefront.renewKey({ key_id: '9f86d081884c7d65' })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/settings/get-a-new-storefront-sync-key | API reference}
      */
-    renewKey: (options?: RequestOptions): Promise<Storefront> =>
-      this.request<Storefront>('POST', '/storefront/renew_key', options),
+    renewKey: (params: StorefrontRenewKeyParams, options?: RequestOptions): Promise<Storefront> =>
+      this.request<Storefront>('POST', '/storefront/renew_key', { ...options, body: params }),
   }
 
   // ============================================
