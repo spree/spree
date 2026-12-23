@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Json } from '../../json'
 import { isObject } from '../../json'
+import { CART_TOOLS } from './cart'
 import { CATALOG_TOOLS } from './catalog'
 import { STOREFRONT_TOOLS } from './storefront'
 import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tool'
@@ -8,6 +9,7 @@ import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from '.
 /** Every tool the package offers, in the order an agent is shown them. */
 export const defaultStoreTools: readonly StoreTool[] = Object.freeze([
   ...CATALOG_TOOLS,
+  ...CART_TOOLS,
   ...STOREFRONT_TOOLS,
 ])
 

@@ -1,10 +1,10 @@
 ---
 title: "Store MCP Server"
 sidebarTitle: Store server
-description: "Let an AI assistant browse your catalog for a shopper through the Universal Commerce Protocol: search products, compare them and answer questions about your policies and delivery."
+description: "Let an AI assistant shop for a customer through the Universal Commerce Protocol: search products, compare them, fill a cart and hand the shopper a checkout link."
 ---
 
-Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany".
+Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany". It can then fill a cart and hand the shopper a link to pay on your storefront.
 
 It is the shopper's counterpart of the [back-office server](/developer/mcp/overview). Assistants reach it on your storefront's own domain:
 
@@ -13,7 +13,7 @@ https://your-store.com/mcp
 ```
 
 <Note>
-  The store server only reads, for now. It cannot add to a cart, check out, or see an order or an account. A shopper buys on your storefront.
+  The store server takes no payment yet. An assistant fills the cart, and the shopper enters their details, chooses delivery and pays on your storefront. It cannot see a customer's account.
 </Note>
 
 ## Connect an assistant
@@ -50,7 +50,7 @@ A chat app's custom connector, such as one in claude.ai, Claude Desktop or ChatG
 
 ## How a request reaches your store
 
-Your storefront runs the server itself, with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package. Each tool reads the [Store API](/api-reference/store-api/introduction) with the storefront's own server-side publishable key, the way the rest of your storefront does. An assistant never holds a Spree key and never calls your API's address, so that address can stay private or change without breaking an assistant, and your storefront's firewall and bot rules apply to every call.
+Your storefront runs the server itself, with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package. Each tool calls the [Store API](/api-reference/store-api/introduction) with the storefront's own server-side publishable key, the way the rest of your storefront does. An assistant never holds a Spree key and never calls your API's address, so that address can stay private or change without breaking an assistant, and your storefront's firewall and bot rules apply to every call.
 
 - An `Authorization` header is refused with `400` and a message that says to remove it, because shopper sign-in is not offered yet. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start).
 - When the Store API refuses the storefront's key, or reports that it is not server-side, every request is answered with `502` and the storefront's log says what to fix. The assistant cannot fix either, and a chat app reads a bare `401` as "sign in".
@@ -64,13 +64,16 @@ New publishable keys are server-side by default. A key created before Spree 6.1 
 
 ## What an assistant can do
 
-Thirteen tools, all read-only. The three product tools follow the [Universal Commerce Protocol](https://ucp.dev) (UCP), version `2026-08-25`, so an assistant built for UCP needs nothing specific to Spree:
+Twenty-two tools. The product, cart, checkout and order tools follow the [Universal Commerce Protocol](https://ucp.dev) (UCP), version `2026-08-25`, so an assistant built for UCP needs nothing specific to Spree:
 
 | Tool | What it does |
 | --- | --- |
 | `search_catalog` | Finds products by words, with filters for categories, a collection, price, options such as color and size, and stock, in the order asked for, a page at a time |
 | `lookup_catalog` | Reads up to 10 products at once, by product id, variant id or slug |
 | `get_product` | Reads one product in full, by product id, variant id or slug, with the shopper's chosen options first |
+| `create_cart`, `get_cart`, `update_cart`, `cancel_cart` | Keep a cart while the shopper is choosing |
+| `create_checkout`, `get_checkout`, `update_checkout`, `cancel_checkout` | Start a checkout from a cart or from products, and hand it to the shopper to pay |
+| `get_order` | Reads the order a checkout became, with its shipments and tracking |
 | `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
 | `list_categories` | Lists your categories |
 | `get_category` | Reads one category, by id or permalink |
@@ -82,7 +85,7 @@ Thirteen tools, all read-only. The three product tools follow the [Universal Com
 | `list_markets` | Lists the markets you sell in, with each one's countries, currency and languages |
 | `list_delivery_methods` | Lists how orders can be delivered |
 
-### The UCP tools
+### The product tools
 
 They take their parameters under `catalog`, as UCP nests them, and an optional `meta`:
 
@@ -127,6 +130,48 @@ The other tools keep Spree's names and return [Store API](/api-reference/store-a
 
 Leave it out for the Store API's default: relevance for a query, and your hand-set order for a collection. A sort that is not one of these is answered with a message naming the field, so the assistant can try again. A channel that hides prices from guests ignores a price sort. Sorting adds no Store API call.
 
+### Carts and checkouts
+
+An assistant sends the variants it wants under `cart` or `checkout`:
+
+```json
+{
+  "cart": {
+    "line_items": [{ "item": { "id": "variant_86Rf07xd4z" }, "quantity": 2 }],
+    "context": { "address_country": "DE", "language": "de" }
+  }
+}
+```
+
+- Only variant ids go in a cart. A product id is refused with a message that says to use one of its variants.
+- An update replaces the whole list. A line left out is removed, and an empty list empties the cart. A new `context.address_country` moves the cart to that country's market and prices.
+- `create_checkout` takes either `line_items` or the `cart_id` of a cart. A cart and its checkout are one [Spree cart](/developer/core-concepts/carts), so they share one id.
+- Totals are whole numbers of the currency's minor unit, one row per kind: subtotal, discount, fulfillment, tax, fee and total. A discount is negative. A `tax` row is tax added on top of your prices; tax the prices include is not listed.
+- When something changes, such as a line that sold out, the answer carries a warning that names it.
+- `cancel_checkout` needs a unique key in `meta["idempotency-key"]`, as UCP requires.
+- The shopper's email, address, delivery choice and discount codes are not taken from the assistant yet. When it sends them, the answer says that they were not saved.
+
+The id an assistant gets contains the cart's secret token, so whoever holds it can read and change the cart. A cart's prefixed id alone (`cart_…`) opens nothing.
+
+### Handing over to the shopper
+
+A checkout's `status` tells the assistant what to do next:
+
+| Status | Meaning |
+| --- | --- |
+| `incomplete` | The checkout has no items yet, or your store has no checkout page to send the shopper to |
+| `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url` |
+| `completed` | The shopper has paid. `get_order` reads the order |
+| `canceled` | The checkout was canceled |
+
+`continue_url` opens the cart on your storefront. It needs your [storefront URL](/user/settings/storefront) and, in a custom storefront, the [`checkoutPath` option](#a-custom-storefront). Once the shopper presses Continue there, the checkout is theirs: the assistant's id stops working, and it can read neither what they enter nor the order they place. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
+
+`get_order` therefore answers only for an order whose checkout the shopper did not take over from the link. It never includes the shopper's name, email or address.
+
+### Which assistant started an order
+
+The server records the assistant on every cart it creates: the name it gives in `User-Agent`, and the UCP profile address it sends in `meta["ucp-agent"].profile`, when that is an `https` address. The order page in the admin dashboard shows them, and the order list has a **Shopping agent** filter. An assistant names itself, and the server does not check signatures yet, so every assistant is shown as not verified.
+
 ## How an assistant finds the server
 
 An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The storefront builds it with `@spree/mcp` from your store's details.
@@ -137,7 +182,7 @@ The storefront's address is your [storefront URL](/user/settings/storefront), se
 
 ## What it sees
 
-Exactly what a guest on your storefront sees, because every tool reads the [Store API](/api-reference/store-api/introduction) with the storefront's key:
+Exactly what a guest on your storefront sees, because every tool calls the [Store API](/api-reference/store-api/introduction) with the storefront's key:
 
 - The [channel](/developer/core-concepts/channels) is chosen as for any Store API request from the storefront: the channel the key is bound to, else the one the storefront names in `X-Spree-Channel`, else your default channel. A product you publish there is offered to assistants at once.
 - Only active products, and only those published on that channel and available in the shopper's market.
@@ -201,7 +246,7 @@ export function GET() {
 | `getCallerAddress` | Returns the assistant's IP address, read the way the storefront reads a shopper's: only from a proxy you trust (the rightmost trusted hop), never from a header the assistant wrote. It is the assistant's rate limit key. A value that is not a single address is refused with `500` |
 | `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
-| `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link |
+| `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link, and a checkout says the shopper cannot finish it |
 | `tools` | Optional. The tools assistants are offered: `defaultStoreTools` unless given. See [store tools](/developer/mcp/custom-tools#store-tools) to add, leave out or replace one |
 | `context` | Optional. An object passed to every tool, such as a client for your own endpoints |
 

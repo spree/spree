@@ -37,7 +37,7 @@ describe('against the Store API', () => {
     expect(init.body.result.serverInfo.name).toBe('spree-store')
 
     const list = await rpc('tools/list')
-    expect(list.body.result.tools).toHaveLength(13)
+    expect(list.body.result.tools).toHaveLength(22)
   })
 
   it('searches the catalog and reads a product', async () => {
@@ -62,6 +62,60 @@ describe('against the Store API', () => {
     expect(lookup.structuredContent.messages).toEqual([
       { type: 'info', code: 'not_found', content: 'prod_missing' },
     ])
+  })
+
+  it('fills a cart, hands its checkout over and cancels it', async () => {
+    const search = await tool('search_catalog', {
+      catalog: { filters: { in_stock: true }, pagination: { limit: 5 } },
+    })
+    const [first, second] = search.structuredContent.products.map(
+      (product: { variants: Array<{ id: string }> }) => product.variants[0].id,
+    )
+
+    const created = (
+      await tool('create_cart', { cart: { line_items: [{ item: { id: first }, quantity: 2 }] } })
+    ).structuredContent
+    expect(created.ucp.status).toBe('success')
+    expect(created.id).toMatch(/^cart_[A-Za-z0-9]+\./)
+    expect(created.line_items).toMatchObject([{ item: { id: first }, quantity: 2 }])
+    const { id } = created
+
+    const checkout = (await tool('create_checkout', { checkout: { cart_id: id } }))
+      .structuredContent
+    expect(checkout).toMatchObject({ id, totals: created.totals })
+    expect(['requires_escalation', 'incomplete']).toContain(checkout.status)
+
+    const updated = (
+      await tool('update_checkout', {
+        id,
+        checkout: { line_items: [{ item: { id: second }, quantity: 1 }] },
+      })
+    ).structuredContent
+    expect(updated.line_items).toMatchObject([{ item: { id: second }, quantity: 1 }])
+    const rows = updated.totals as Array<{ type: string; amount: number }>
+    const total = rows.find((row) => row.type === 'total')?.amount
+    const parts = rows.filter((row) => row.type !== 'total')
+    expect(parts.reduce((sum, row) => sum + row.amount, 0)).toBe(total)
+
+    expect((await tool('get_order', { id })).structuredContent.messages[0].code).toBe('not_found')
+    const [cartId] = id.split('.')
+    const guessed = (await tool('get_cart', { id: `${cartId}.guessed` })).structuredContent
+    expect(guessed.messages[0].code).toBe('not_found')
+
+    const canceled = (
+      await tool('cancel_checkout', { meta: { 'idempotency-key': crypto.randomUUID() }, id })
+    ).structuredContent
+    expect(canceled.status).toBe('canceled')
+    expect((await tool('get_checkout', { id })).structuredContent.messages[0].code).toBe(
+      'not_found',
+    )
+  })
+
+  it('names a variant the store does not have', async () => {
+    const answer = await tool('create_cart', {
+      cart: { line_items: [{ item: { id: 'variant_missing' }, quantity: 1 }] },
+    })
+    expect(answer.structuredContent.messages[0].code).toBe('item_unavailable')
   })
 
   it('answers the Spree-named reads', async () => {

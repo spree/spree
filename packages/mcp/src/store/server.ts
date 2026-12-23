@@ -13,7 +13,7 @@ const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on
 const BUILT_IN_TOOLS: ReadonlySet<StoreTool> = new Set(defaultStoreTools)
 
 /** What the model is told about this server at discovery. No feedback tool is offered: anyone could flood it. */
-export const INSTRUCTIONS = `This server is one store's catalog, read on behalf of a shopper. It
+export const INSTRUCTIONS = `This server is one store, used on behalf of a shopper. It
 speaks the Universal Commerce Protocol (UCP).
 
 search_catalog finds products by the shopper's words, categories, a
@@ -34,8 +34,17 @@ list_delivery_methods answer questions about the store, its returns,
 where it sells and how orders arrive. Their prices are decimal
 strings, as the store's own API gives them.
 
-This server only reads. It cannot add to a cart, place an order or
-see anyone's account, so send the shopper to the product's url to buy.
+To buy, put variant ids from the catalog tools in create_checkout, or in
+create_cart while the shopper is still choosing. The id in the answer is
+the only key to that cart: keep it for every later call, and never show it
+to anyone but the shopper. A cart and its checkout share one id. An update
+replaces the whole list of lines, so send every line to keep.
+
+This server takes no payment. When a checkout's status is
+requires_escalation, give the shopper its continue_url: they enter their
+details, choose delivery and pay on the store's own checkout. Once they
+continue there the checkout is theirs, and its id answers not_found here.
+This server cannot see anyone's account.
 `
 
 /** What the model is told when the host changed the tool list, which INSTRUCTIONS would describe wrongly. */
@@ -63,9 +72,25 @@ const READ_ONLY = {
   openWorldHint: false,
 }
 
-/** A protocol server for one request, offering the store tools over the given operations. */
+/** The hints for a tool that changes something. Only cancelling destroys anything. */
+const EFFECTS = {
+  create: { ...READ_ONLY, readOnlyHint: false, idempotentHint: false },
+  update: { ...READ_ONLY, readOnlyHint: false },
+  delete: { ...READ_ONLY, readOnlyHint: false, destructiveHint: true },
+}
+
+function annotationsFor(tool: StoreTool<never>): Tool['annotations'] {
+  if (tool.effect) return EFFECTS[tool.effect]
+  // A custom tool that states no effect may still write, through the host's own endpoints.
+  return BUILT_IN_TOOLS.has(tool as StoreTool) ? READ_ONLY : undefined
+}
+
+/**
+ * A protocol server for one request. `storeFor` gives a tool call its Store
+ * API operations, for the `meta` that call carries.
+ */
 export function buildServer<Context>(
-  store: StoreOperations,
+  storeFor: (meta?: Json) => StoreOperations,
   storeName: string | undefined,
   tools: readonly StoreTool<Context>[],
   context: Context,
@@ -88,8 +113,7 @@ export function buildServer<Context>(
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema as Tool['inputSchema'],
-        // A custom tool may write, through the host's own endpoints.
-        ...(BUILT_IN_TOOLS.has(tool as StoreTool) ? { annotations: READ_ONLY } : {}),
+        annotations: annotationsFor(tool),
       }),
     ),
   }))
@@ -104,12 +128,10 @@ export function buildServer<Context>(
     const mismatch = argumentMismatch(tool.inputSchema, args)
     if (mismatch) return errorResult(mismatch)
 
+    const meta = isObject(args.meta) ? args.meta : undefined
     let answer: StoreToolResult
     try {
-      answer = await tool.call(
-        { store, meta: isObject(args.meta) ? args.meta : undefined, context, signal, checkoutUrl },
-        args,
-      )
+      answer = await tool.call({ store: storeFor(meta), meta, context, signal, checkoutUrl }, args)
     } catch (caught) {
       // Only a custom tool throws: the package's own turn every failure into an answer.
       if (isSpreeError(caught)) return errorResult(refusalFor(caught).message)

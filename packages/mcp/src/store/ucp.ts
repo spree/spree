@@ -1,6 +1,7 @@
-import { fromMinorUnits, toMinorUnits } from '@spree/core'
+import { fromMinorUnits, multiplyMoney, toMinorUnits } from '@spree/core'
 import type { Json } from '../json'
 import { compact, isObject } from '../json'
+import type { CartCredentials } from './checkout-link'
 
 // Store API records reshaped into Universal Commerce Protocol objects, here
 // and nowhere else. Every value comes from a Store API answer, so an agent
@@ -26,6 +27,13 @@ export const CAPABILITIES = {
     spec: 'shopping/catalog/lookup',
     schema: 'shopping/catalog_lookup.json',
   },
+  cart: { name: 'dev.ucp.shopping.cart', spec: 'shopping/cart', schema: 'shopping/cart.json' },
+  checkout: {
+    name: 'dev.ucp.shopping.checkout',
+    spec: 'shopping/checkout',
+    schema: 'shopping/checkout.json',
+  },
+  order: { name: 'dev.ucp.shopping.order', spec: 'shopping/order', schema: 'shopping/order.json' },
 } as const
 
 export type Capability = keyof typeof CAPABILITIES
@@ -50,7 +58,43 @@ export function envelope(capability: Capability, status: 'success' | 'error' = '
     version: UCP_VERSION,
     status,
     capabilities: { [CAPABILITIES[capability].name]: [{ version: UCP_VERSION }] },
+    // A checkout must say how it can be paid, and nothing is paid here yet.
+    ...(capability === 'checkout' ? { payment_handlers: {} } : {}),
   }
+}
+
+/**
+ * The agent's profile address from a request's `meta`, or undefined unless it
+ * is an https one. Written as the URL parser writes it, so it is safe in a
+ * header.
+ */
+export function agentProfile(meta: Json | undefined): string | undefined {
+  const agent = meta?.['ucp-agent']
+  const address = isObject(agent) ? agent.profile : undefined
+  if (typeof address !== 'string') return undefined
+  try {
+    const url = new URL(address)
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The id an agent holds for a cart, its checkout and its order: the cart's
+ * prefixed id and its secret token. Built only from a cart the agent just
+ * created or an id it already sent, never from a token a later answer
+ * carries, which after a handoff would be the buyer's.
+ */
+export function cartId({ id, token }: CartCredentials): string {
+  return `${id}.${token}`
+}
+
+/** The cart an agent's id names. Null for anything else, a prefixed id alone included. */
+export function parseCartId(value: unknown): CartCredentials | null {
+  const match =
+    typeof value === 'string' ? /^(cart_[A-Za-z0-9]{1,64})\.([\w-]{1,255})$/.exec(value) : null
+  return match ? { id: match[1], token: match[2] } : null
 }
 
 /**
@@ -214,6 +258,275 @@ function toVariant(json: Json, product: Json): UcpVariant {
     ),
     media: image(json.thumbnail_url),
   }) as UcpVariant
+}
+
+interface CartDetails {
+  id: string
+  /** Where the buyer goes on, when the store has such a page. */
+  continueUrl?: string | null
+  messages?: UcpMessage[]
+}
+
+/** @param json - a Store API cart */
+export function cart(json: Json, { id, continueUrl, messages = [] }: CartDetails) {
+  return compact({
+    ucp: envelope('cart'),
+    ...contents(json, id),
+    messages: presentList([...messages, ...warnings(json)]),
+    continue_url: continueUrl,
+  })
+}
+
+/**
+ * A Store API cart as its checkout. The buyer's details, delivery and payment
+ * are entered on the store's own checkout for now, so one with items in it is
+ * handed to the buyer.
+ */
+export function checkout(json: Json, { id, continueUrl, messages = [] }: CartDetails) {
+  const next = nextStep(json, continueUrl)
+  return checkoutObject(json, id, next.status, {
+    messages: presentList([next.message, ...messages, ...warnings(json)]),
+    continue_url: continueUrl,
+  })
+}
+
+/** The answer to a cancellation: the checkout as it was. Its link opens nothing any more. */
+export function canceledCheckout(json: Json, id: string) {
+  return checkoutObject(json, id, 'canceled', { messages: presentList(warnings(json)) })
+}
+
+/** @param json - what the cart became: a Store API order, or an order group */
+export function completedCheckout(json: Json, id: string) {
+  return checkoutObject(json, id, 'completed', {
+    order: compact({ id, label: present(json.number) }),
+  })
+}
+
+type CheckoutStatus = 'incomplete' | 'requires_escalation' | 'completed' | 'canceled'
+
+function checkoutObject(json: Json, id: string, status: CheckoutStatus, rest: Json) {
+  return compact({
+    ucp: envelope('checkout'),
+    ...contents(json, id),
+    status,
+    links: [],
+    ...rest,
+  })
+}
+
+function nextStep(
+  json: Json,
+  continueUrl: string | null | undefined,
+): { status: CheckoutStatus; message: UcpMessage } {
+  if (list(json.items).length === 0) {
+    return {
+      status: 'incomplete',
+      message: {
+        type: 'error',
+        code: 'empty_cart',
+        content: 'The checkout has no items. Add line_items with update_checkout.',
+        severity: 'recoverable',
+        path: '$.line_items',
+      },
+    }
+  }
+  // Escalating promises a page to send the buyer to, and this store has none.
+  if (!continueUrl) {
+    return {
+      status: 'incomplete',
+      message: {
+        type: 'error',
+        code: 'checkout_unavailable',
+        content:
+          'The buyer cannot finish here: this store takes no payment through agents and has no web checkout to send them to.',
+        severity: 'unrecoverable',
+      },
+    }
+  }
+  return {
+    status: 'requires_escalation',
+    message: {
+      type: 'error',
+      code: 'buyer_handoff',
+      content:
+        "The buyer enters their details, chooses delivery and pays on the store's own checkout. Give them continue_url; the items are kept as they are.",
+      severity: 'requires_buyer_input',
+    },
+  }
+}
+
+function contents(json: Json, id: string) {
+  return {
+    id,
+    line_items: purchases(json).flatMap((purchase) =>
+      list(purchase.items).map((line) => ({
+        id: line.id,
+        item: lineItem(line, json.currency),
+        quantity: line.quantity,
+        totals: lineTotals(line, json.currency),
+      })),
+    ),
+    currency: json.currency,
+    totals: totals(json),
+  }
+}
+
+/**
+ * What a completed checkout became, and how much of it has been sent. It says
+ * nothing about the buyer or where a parcel goes: they entered that on the
+ * store's checkout, not in the agent.
+ *
+ * @param json - a Store API order, or the group a checkout was divided into
+ */
+export function order(json: Json, id: string) {
+  return compact({
+    ucp: envelope('order'),
+    id,
+    label: present(json.number),
+    checkout_id: id,
+    line_items: purchases(json).flatMap(orderLines),
+    fulfillment: { events: purchases(json).flatMap(fulfillmentEvents) },
+    currency: json.currency,
+    totals: totals(json),
+  })
+}
+
+/** The orders of a group, one per seller, or the one cart or order itself. */
+function purchases(json: Json): Json[] {
+  return Array.isArray(json.orders) ? list(json.orders) : [json]
+}
+
+const SENT: readonly unknown[] = ['fulfilled', 'delivered']
+
+function orderLines(purchase: Json) {
+  const canceled = purchase.fulfillment_status === 'canceled'
+  const sent = new Map<unknown, number>()
+  for (const fulfillment of list(purchase.fulfillments)) {
+    if (!SENT.includes(fulfillment.status)) continue
+    for (const item of list(fulfillment.items)) {
+      sent.set(item.item_id, (sent.get(item.item_id) ?? 0) + wholeNumber(item.quantity))
+    }
+  }
+
+  return list(purchase.items).map((line) => {
+    const original = wholeNumber(line.quantity)
+    const total = canceled ? 0 : original
+    const fulfilled = Math.min(sent.get(line.id) ?? 0, total)
+    return {
+      id: line.id,
+      item: lineItem(line, purchase.currency),
+      quantity: { original, total, fulfilled },
+      totals: lineTotals(line, purchase.currency),
+      status: lineStatus(total, fulfilled),
+    }
+  })
+}
+
+/** Derived as the specification defines it. */
+function lineStatus(total: number, fulfilled: number) {
+  if (total === 0) return 'removed'
+  if (fulfilled === total) return 'fulfilled'
+  return fulfilled > 0 ? 'partial' : 'processing'
+}
+
+/** Spree records when a parcel left and when it arrived, not every scan between. */
+function fulfillmentEvents(purchase: Json) {
+  return list(purchase.fulfillments).flatMap((fulfillment) => {
+    const event = (id: string, type: string, time: unknown) => {
+      const occurredAt = timestamp(time)
+      if (!occurredAt) return []
+      return [
+        compact({
+          id,
+          type,
+          occurred_at: occurredAt,
+          line_items: list(fulfillment.items).map((item) => ({
+            id: item.item_id,
+            quantity: wholeNumber(item.quantity),
+          })),
+          tracking_number: present(fulfillment.tracking),
+          tracking_url: present(fulfillment.tracking_url),
+        }),
+      ]
+    }
+    // A download or a pickup is handed over, not shipped.
+    const left = fulfillment.fulfillment_type === 'shipping' ? 'shipped' : 'fulfilled'
+    return [
+      ...event(`${fulfillment.id}`, left, fulfillment.fulfilled_at),
+      ...event(`${fulfillment.id}-delivered`, 'delivered', fulfillment.delivered_at),
+    ]
+  })
+}
+
+function lineItem(line: Json, currency: unknown) {
+  return compact({
+    id: line.variant_id,
+    title: [line.name, present(line.options_text)].filter((part) => part != null).join(' — '),
+    price: minor(line.price, currency),
+    image_url: present(line.thumbnail_url),
+  })
+}
+
+function lineTotals(line: Json, currency: unknown) {
+  // Multiplied before rounding: a unit price may have more decimals than the currency.
+  const subtotal =
+    minor(line.price, currency) === undefined
+      ? undefined
+      : multiplyMoney(line.price as string, wholeNumber(line.quantity))
+  return totalRows([
+    ['subtotal', minor(subtotal, currency)],
+    ['total', minor(line.total, currency)],
+  ])
+}
+
+/** One subtotal and one total, and the rest when they apply. A discount is negative. */
+function totals(json: Json) {
+  const { currency } = json
+  // Discounts staff gave on a placed order, which discount_total leaves out.
+  const manual = purchases(json)
+    .flatMap((purchase) => list(purchase.manual_discounts))
+    .reduce((sum, discount) => sum + (minor(discount.amount, currency) ?? 0), 0)
+  const promotions = minor(json.discount_total, currency)
+
+  return totalRows([
+    ['subtotal', minor(json.item_total, currency)],
+    ['discount', promotions === undefined && manual === 0 ? undefined : (promotions ?? 0) + manual],
+    ['fulfillment', minor(json.delivery_total, currency)],
+    // Tax the prices already include is in the subtotal.
+    ['tax', minor(json.additional_tax_total, currency)],
+    ['fee', minor(json.fee_total, currency)],
+    ['total', minor(json.total, currency)],
+  ])
+}
+
+function totalRows(rows: Array<[type: string, amount: number | undefined]>) {
+  return rows.flatMap(([type, amount]) => {
+    if (amount === undefined) return []
+    if (amount === 0 && type !== 'subtotal' && type !== 'total') return []
+    return [{ type, amount }]
+  })
+}
+
+/** What the Store API says changed in a cart, such as a line that sold out, with the line it is about. */
+function warnings(json: Json): UcpMessage[] {
+  const lines = list(json.items)
+  return list(json.warnings).map((warning) => {
+    const index = lines.findIndex((line) =>
+      warning.line_item_id
+        ? line.id === warning.line_item_id
+        : warning.variant_id !== undefined && line.variant_id === warning.variant_id,
+    )
+    return compact({
+      type: 'warning',
+      code: warning.code,
+      content: warning.message,
+      path: index < 0 ? undefined : `$.line_items[${index}]`,
+    }) as unknown as UcpMessage
+  })
+}
+
+function wholeNumber(value: unknown): number {
+  return Number.isInteger(value) ? (value as number) : 0
 }
 
 /** A Store API decimal amount in minor units, or undefined when either part is missing. */

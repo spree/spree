@@ -1,5 +1,6 @@
 import type { Client, RequestOptions } from '@spree/sdk'
 import { SpreeError } from '@spree/sdk'
+import type { CartCredentials } from './checkout-link'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
 
 /** What a tool asks for in the shopper's language and market. */
@@ -14,6 +15,8 @@ type ProductFiltersParams = NonNullable<Parameters<Client['products']['filters']
 type CategoryListParams = NonNullable<Parameters<Client['categories']['list']>[0]>
 type CollectionListParams = NonNullable<Parameters<Client['collections']['list']>[0]>
 type DeliveryMethodListParams = NonNullable<Parameters<Client['deliveryMethods']['list']>[0]>
+type CreateCartParams = NonNullable<Parameters<Client['carts']['create']>[0]>
+type UpdateCartParams = Parameters<Client['carts']['update']>[1]
 type ReadParams = { expand?: string[] }
 type PageParams = { page?: number; limit?: number }
 
@@ -73,6 +76,36 @@ export interface StoreOperations {
       localization?: Localization,
     ): ReturnType<Client['deliveryMethods']['list']>
   }
+  /** A cart is reached only with its secret token, never by its id alone. */
+  carts: {
+    /** Records the agent behind the request on the cart. */
+    create(
+      params: CreateCartParams,
+      localization?: Localization,
+    ): ReturnType<Client['carts']['create']>
+    get(cart: CartCredentials, localization?: Localization): ReturnType<Client['carts']['get']>
+    update(
+      cart: CartCredentials,
+      params: UpdateCartParams,
+      localization?: Localization,
+    ): ReturnType<Client['carts']['update']>
+    delete(cart: CartCredentials): ReturnType<Client['carts']['delete']>
+  }
+  orders: {
+    /** The purchase a cart became: one order, or the group a cart of several sellers divided into. */
+    getByCart(
+      cart: CartCredentials,
+      localization?: Localization,
+    ): ReturnType<Client['orders']['get']>
+  }
+}
+
+/** Who created a cart, as the store records it. */
+export interface AgentFacts {
+  /** The agent's own User-Agent, as it arrived. */
+  userAgent?: string | null
+  /** The agent's UCP profile address, when it sent a usable one. */
+  profileUrl?: string
 }
 
 export interface BindOptions {
@@ -80,6 +113,8 @@ export interface BindOptions {
   buyerIp: string
   /** The storefront's guest channel, when it names one. */
   channel?: string
+  /** The agent behind the request, recorded on the carts it creates. */
+  agent?: AgentFacts
   /** How long one call may take before it is given up. */
   timeoutMs: number
   /** Ends every call still running when the agent's request is over its whole time limit. */
@@ -156,6 +191,56 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
       list: (params, localization) =>
         call(() => client.deliveryMethods.list(params, request(localization))),
     },
+    carts: {
+      create: (params, localization) =>
+        call(() =>
+          client.carts.create(params, {
+            ...request(localization),
+            headers: agentHeaders(options.agent),
+          }),
+        ),
+      get: (cart, localization) =>
+        call(() =>
+          client.carts.get(
+            segment(cart.id),
+            {},
+            { ...request(localization), spreeToken: cart.token },
+          ),
+        ),
+      update: (cart, params, localization) =>
+        call(() =>
+          client.carts.update(segment(cart.id), params, {
+            ...request(localization),
+            spreeToken: cart.token,
+          }),
+        ),
+      delete: (cart) =>
+        call(() => client.carts.delete(segment(cart.id), { ...request(), spreeToken: cart.token })),
+    },
+    orders: {
+      getByCart: (cart, localization) =>
+        call(() =>
+          client.orders.get(
+            segment(cart.id),
+            {},
+            { ...request(localization), spreeToken: cart.token },
+          ),
+        ),
+    },
+  }
+}
+
+/**
+ * The agent's facts, which the Store API reads on `POST carts` from a
+ * server-side key alone. An agent that names no user agent is still an
+ * agent, so its cart says `unknown`. Signatures are not checked yet, so no
+ * call is reported as verified.
+ */
+function agentHeaders(agent: AgentFacts = {}): Record<string, string> {
+  return {
+    'x-spree-agent-user-agent': agent.userAgent?.trim() || 'unknown',
+    'x-spree-agent-verified': 'false',
+    ...(agent.profileUrl ? { 'x-spree-agent-profile-url': agent.profileUrl } : {}),
   }
 }
 

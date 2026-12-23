@@ -333,8 +333,8 @@ describe('the tools option', () => {
   it('refuses a custom tool taking a UCP name the package has no tool for', () => {
     const { client } = stubApi()
     const checkout = defineStoreTool({
-      name: 'create_checkout',
-      description: 'Starts a checkout.',
+      name: 'complete_checkout',
+      description: 'Pays for a checkout.',
       input: z.object({}),
       handler: () => ({}),
     })

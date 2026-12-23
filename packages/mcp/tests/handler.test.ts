@@ -58,33 +58,45 @@ describe('createStoreMcpHandler', () => {
     expect(body.result.instructions).toContain('Universal Commerce Protocol')
   })
 
-  it('lists the thirteen read-only tools in order', async () => {
+  it('lists the tools in order, saying which of them change anything', async () => {
     const { client } = stubApi()
     const body = await (await handlerFor(client)(rpc('tools/list'))).json()
 
-    expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
-      'search_catalog',
-      'lookup_catalog',
-      'get_product',
-      'get_product_filters',
-      'list_categories',
-      'get_category',
-      'list_collections',
-      'get_collection',
-      'get_store',
-      'list_policies',
-      'get_policy',
-      'list_markets',
-      'list_delivery_methods',
-    ])
-    for (const tool of body.result.tools) {
-      expect(tool.annotations).toEqual({
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      })
-    }
+    const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    const create = { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
+    const update = { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
+    const cancel = { readOnlyHint: false, destructiveHint: true, idempotentHint: true }
+    expect(
+      body.result.tools.map((tool: { name: string; annotations: unknown }) => [
+        tool.name,
+        tool.annotations,
+      ]),
+    ).toEqual(
+      [
+        ['search_catalog', read],
+        ['lookup_catalog', read],
+        ['get_product', read],
+        ['create_cart', create],
+        ['get_cart', read],
+        ['update_cart', update],
+        ['cancel_cart', cancel],
+        ['create_checkout', create],
+        ['get_checkout', read],
+        ['update_checkout', update],
+        ['cancel_checkout', cancel],
+        ['get_order', read],
+        ['get_product_filters', read],
+        ['list_categories', read],
+        ['get_category', read],
+        ['list_collections', read],
+        ['get_collection', read],
+        ['get_store', read],
+        ['list_policies', read],
+        ['get_policy', read],
+        ['list_markets', read],
+        ['list_delivery_methods', read],
+      ].map(([name, hints]) => [name, { ...(hints as object), openWorldHint: false }]),
+    )
   })
 
   describe('request rules', () => {

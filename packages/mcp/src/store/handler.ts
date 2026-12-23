@@ -6,6 +6,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
+import type { Json } from '../json'
 import { type CartCredentials, type CheckoutPath, checkoutLink } from './checkout-link'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
@@ -13,6 +14,7 @@ import { bindStore } from './store'
 import { checkTools, defaultStoreTools } from './tools/define'
 import type { StoreTool } from './tools/tool'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
+import { agentProfile } from './ucp'
 
 export interface StoreMcpHandlerOptions<Context = undefined> {
   /**
@@ -171,28 +173,31 @@ export function createStoreMcpHandler<Context = undefined>(
 
     let rateLimited: SpreeError | undefined
     let keyRefused: SpreeError | undefined
-    const store = bindStore(client, {
-      buyerIp: callerAddress,
-      channel,
-      timeoutMs: STORE_API_TIMEOUT_MS,
-      deadline,
-      onRateLimited: (error) => {
-        rateLimited ??= error
-      },
-      onKeyRefused: (error) => {
-        // At once, not when the tool is done: other requests must stop
-        // trusting the key while this one is still running.
-        if (!keyRefused) {
-          checkKey.forget()
-          forgetProfile(client)
-        }
-        keyRefused ??= error
-      },
-    })
+    const storeFor = (meta?: Json) =>
+      bindStore(client, {
+        buyerIp: callerAddress,
+        channel,
+        agent: { userAgent: request.headers.get('user-agent'), profileUrl: agentProfile(meta) },
+        timeoutMs: STORE_API_TIMEOUT_MS,
+        deadline,
+        onRateLimited: (error) => {
+          rateLimited ??= error
+        },
+        onKeyRefused: (error) => {
+          // At once, not when the tool is done: other requests must stop
+          // trusting the key while this one is still running.
+          if (!keyRefused) {
+            checkKey.forget()
+            forgetProfile(client)
+          }
+          keyRefused ??= error
+        },
+      })
     const forwarded = protocolRequest(request, body)
     const checkoutUrl = (cart: CartCredentials) =>
       checkoutLink(key.store.storefront_url, checkoutPath, cart)
-    const server = () => buildServer(store, key.store.name, tools, context, deadline, checkoutUrl)
+    const server = () =>
+      buildServer(storeFor, key.store.name, tools, context, deadline, checkoutUrl)
     let response: Response
     try {
       // A custom tool may never settle, or ignore its signal.

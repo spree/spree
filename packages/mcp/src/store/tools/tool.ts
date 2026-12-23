@@ -42,6 +42,8 @@ export interface StoreTool<Context = unknown> {
   title?: string
   description: string
   inputSchema: JsonSchema
+  /** What the tool changes, for clients that ask before a change. Left out by one that only reads. */
+  effect?: 'create' | 'update' | 'delete'
   call(input: StoreToolContext<Context>, args: Json): Promise<StoreToolResult>
 }
 
