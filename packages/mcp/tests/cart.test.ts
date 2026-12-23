@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { agentProfile, cartId, parseCartId } from '../src/store/ucp'
 import { apiError, type Call, callTool, handlerFor, STORE_RECORD, stubApi } from './support'
 
@@ -451,6 +451,26 @@ describe('update_cart and update_checkout', () => {
     expect(Object.keys(asked()[3].body)).toEqual(['items', 'replace_items'])
   })
 
+  it('changes only the language when no country is sent, and only to one the store sells in', async () => {
+    const { call, asked } = setup({
+      'GET /markets': { data: [{ id: 'mkt_eu', supported_locales: ['de', 'fr'] }] },
+      'PATCH /carts/cart_abc': cartJson(),
+    })
+    const send = (language: string) =>
+      call('update_cart', { id: ID, cart: { line_items: LINES, context: { language } } })
+
+    await send('de')
+    expect(asked()).toHaveLength(2)
+    expect(asked()[1].body).toEqual({
+      items: [{ variant_id: 'variant_1', quantity: 2 }],
+      replace_items: true,
+      locale: 'de',
+    })
+
+    await send('pl')
+    expect(asked()[3].body).not.toHaveProperty('locale')
+  })
+
   it('refuses to change a completed checkout', async () => {
     const { call, asked } = setup({
       'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR', supported_locales: [] },
@@ -655,8 +675,8 @@ describe('get_order', () => {
       currency: 'USD',
     })
     expect(order.line_items.map((line: any) => [line.id, line.status, line.quantity])).toEqual([
-      ['li_1', 'partial', { original: 2, total: 2, fulfilled: 1 }],
-      ['li_2', 'processing', { original: 1, total: 1, fulfilled: 0 }],
+      ['li_1', 'partial', { total: 2, fulfilled: 1 }],
+      ['li_2', 'processing', { total: 1, fulfilled: 0 }],
     ])
     const parcel = {
       line_items: [{ id: 'li_1', quantity: 1 }],
@@ -681,7 +701,7 @@ describe('get_order', () => {
 
     expect(order.line_items[0]).toMatchObject({
       status: 'removed',
-      quantity: { original: 2, total: 0, fulfilled: 0 },
+      quantity: { total: 0, fulfilled: 0 },
     })
   })
 
@@ -719,6 +739,26 @@ describe('get_order', () => {
 
     expect(answer.messages[0]).toMatchObject({ code: 'not_found', severity: 'unrecoverable' })
   })
+})
+
+it.each([
+  ['create_cart', { cart: { line_items: LINES } }],
+  ['get_cart', { id: ID }],
+  ['update_cart', { id: ID, cart: { line_items: LINES } }],
+])('logs a checkoutPath that fails in %s, rather than blaming the store', async (name, args) => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { client } = stubApi({
+    'GET /store': STORE,
+    'POST /carts': cartJson(),
+    'GET /carts/cart_abc': cartJson(),
+    'PATCH /carts/cart_abc': cartJson(),
+  })
+  const handler = handlerFor(client, { checkoutPath: () => 'cart/resume' })
+  const response = await callTool(handler, name, args)
+
+  expect(response.result?.isError).toBe(true)
+  expect(log).toHaveBeenCalledWith(expect.stringContaining(name), expect.any(TypeError))
+  log.mockRestore()
 })
 
 it('sends a Store API 429 on a cart back as one', async () => {

@@ -409,13 +409,13 @@ function orderLines(purchase: Json) {
   }
 
   return list(purchase.items).map((line) => {
-    const original = wholeNumber(line.quantity)
-    const total = canceled ? 0 : original
+    // The Store API reports the quantity after staff edits, so `original` is left out.
+    const total = canceled ? 0 : wholeNumber(line.quantity)
     const fulfilled = Math.min(sent.get(line.id) ?? 0, total)
     return {
       id: line.id,
       item: lineItem(line, purchase.currency),
-      quantity: { original, total, fulfilled },
+      quantity: { total, fulfilled },
       totals: lineTotals(line, purchase.currency),
       status: lineStatus(total, fulfilled),
     }

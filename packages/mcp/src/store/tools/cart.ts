@@ -125,7 +125,7 @@ function updateTool(kind: Kind): StoreTool {
   return {
     name: `update_${kind}`,
     title: `Update a ${kind}`,
-    description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. A context.address_country moves it to that country's market and prices.`,
+    description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. A context.address_country moves it to that country's market and prices, and a context.language changes its language.`,
     effect: 'update',
     inputSchema: {
       type: 'object',
@@ -221,15 +221,16 @@ async function create(
   const contents = readContents(payload, kind)
   if (!contents.ok) return contents.answer
 
+  let created: Awaited<ReturnType<StoreOperations['carts']['create']>>
   try {
-    const json = await store.carts.create(
+    created = await store.carts.create(
       { items: contents.items },
       localization(contents.payload.context),
     )
-    return present(json as unknown as Json, json, kind, checkoutUrl, contents.messages)
   } catch (caught) {
     return failure(caught, kind)
   }
+  return present(created as unknown as Json, created, kind, checkoutUrl, contents.messages)
 }
 
 async function read(
@@ -241,13 +242,14 @@ async function read(
   const cart = ucp.parseCartId(id)
   if (!cart) return notFound(kind)
 
+  let json: Json
   try {
-    const json = (await store.carts.get(cart)) as unknown as Json
-    return present(json, cart, kind, checkoutUrl, messages)
+    json = (await store.carts.get(cart)) as unknown as Json
   } catch (caught) {
     if (!isMissing(caught)) return failure(caught, kind)
     return finished(store, cart, kind, caught, true)
   }
+  return present(json, cart, kind, checkoutUrl, messages)
 }
 
 async function update(
@@ -262,18 +264,19 @@ async function update(
   if (!contents.ok) return contents.answer
 
   const { context } = contents.payload
+  let json: Json
   try {
     const market = await marketFields(store, context)
-    const json = await store.carts.update(
+    json = (await store.carts.update(
       cart,
       { ...market, items: contents.items, replace_items: true },
       localization(context),
-    )
-    return present(json as unknown as Json, cart, kind, checkoutUrl, contents.messages)
+    )) as unknown as Json
   } catch (caught) {
     if (isMissing(caught)) return finished(store, cart, kind, caught)
     return failure(caught, kind)
   }
+  return present(json, cart, kind, checkoutUrl, contents.messages)
 }
 
 /** Answers with the cart as it was, which the specification asks for. The id is unknown from then on. */
@@ -299,6 +302,10 @@ async function cancel(
   }
 }
 
+/**
+ * Called outside the Store API calls' `try`: a `checkoutPath` that throws is the
+ * host's mistake, which belongs in its log and is not a store that did not answer.
+ */
 function present(
   json: Json,
   { id, token }: CartCredentials,
@@ -348,11 +355,17 @@ async function purchase(store: StoreOperations, cart: CartCredentials): Promise<
 /**
  * The market an update moves a cart to, with the currency it sells in and the
  * shopper's language when it offers that. A country no market sells in leaves
- * the cart where it is.
+ * the cart where it is. A language sent without a country changes only the
+ * language, when the store sells in it.
  */
 async function marketFields(store: StoreOperations, context: unknown) {
   const { country, locale } = localization(context)
-  if (!country) return {}
+  if (!country) {
+    if (!locale) return {}
+    const { data } = await store.markets.list()
+    const supported = data.flatMap((market) => market.supported_locales ?? [])
+    return compact({ locale: supported.find((candidate) => candidate === locale) })
+  }
 
   try {
     const market = await store.markets.resolve(country)

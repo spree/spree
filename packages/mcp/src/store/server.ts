@@ -133,7 +133,8 @@ export function buildServer<Context>(
     try {
       answer = await tool.call({ store: storeFor(meta), meta, context, signal, checkoutUrl }, args)
     } catch (caught) {
-      // Only a custom tool throws: the package's own turn every failure into an answer.
+      // Only the host's code throws, in a custom tool or checkoutPath: the
+      // package's own tools turn every failure into an answer.
       if (isSpreeError(caught)) return errorResult(refusalFor(caught).message)
       console.error(`@spree/mcp: the tool ${tool.name} failed`, caught)
       return errorResult(TOOL_FAILED)

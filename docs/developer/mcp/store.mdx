@@ -144,7 +144,7 @@ An assistant sends the variants it wants under `cart` or `checkout`:
 ```
 
 - Only variant ids go in a cart. A product id is refused with a message that says to use one of its variants.
-- An update replaces the whole list. A line left out is removed, and an empty list empties the cart. A new `context.address_country` moves the cart to that country's market and prices.
+- An update replaces the whole list. A line left out is removed, and an empty list empties the cart. A new `context.address_country` moves the cart to that country's market and prices, and a new `context.language` changes its language when your store sells in it.
 - `create_checkout` takes either `line_items` or the `cart_id` of a cart. A cart and its checkout are one [Spree cart](/developer/core-concepts/carts), so they share one id.
 - Totals are whole numbers of the currency's minor unit, one row per kind: subtotal, discount, fulfillment, tax, fee and total. A discount is negative. A `tax` row is tax added on top of your prices; tax the prices include is not listed.
 - When something changes, such as a line that sold out, the answer carries a warning that names it.
