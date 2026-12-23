@@ -2,8 +2,8 @@
 
 export type StorefrontUpdateParams = {
   /**
-   * The address customers shop at. Only its scheme, host and port are kept; `https` is assumed
-   * without a scheme.
+   * The address customers shop at. Leave it out to keep the saved one and only turn sync on. Only
+   * its scheme, host and port are kept; `https` is assumed without a scheme.
    */
-  storefront_url: string
+  storefront_url?: string
 }

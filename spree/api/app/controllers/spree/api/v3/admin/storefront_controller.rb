@@ -15,9 +15,9 @@ module Spree
 
           request_params 'StorefrontUpdateParams', action: :update do |body|
             body.attribute :storefront_url, :string,
-                           required: true,
                            example: 'https://shop.example.com',
-                           description: 'The address customers shop at. Only its scheme, host and port are kept; `https` is assumed without a scheme.'
+                           description: 'The address customers shop at. Leave it out to keep the saved one and only turn sync on. ' \
+                                        'Only its scheme, host and port are kept; `https` is assumed without a scheme.'
           end
 
           request_params 'StorefrontRenewKeyParams', action: :renew_key do |body|
@@ -41,19 +41,9 @@ module Spree
           def update
             authorize! :update, current_store
 
-            origin = Spree::AllowedOrigin.normalize_origin(params[:storefront_url])
-            if origin.nil?
-              return render_error(code: ERROR_CODES[:parameter_invalid], message: 'storefront_url must be an http or https address',
-                                  status: :unprocessable_content)
-            end
-
-            # A page on an allowed origin receives the session of any admin who
-            # opens it, so adding one takes the authority of an admin
-            # (see AllowedOriginsController).
-            unless storefront.connect!(origin, allow_new_origin: caller_holds_admin_role?)
-              return render_error(code: ERROR_CODES[:access_denied], message: 'Only a store admin can connect a storefront at a new address',
-                                  status: :forbidden)
-            end
+            # Without a URL, only sync is turned on, at the URL saved now.
+            connect_storefront if params.key?(:storefront_url) || storefront.storefront_url.nil?
+            return if performed?
 
             sync_error = turn_on_sync
             check_storefront if sync_error.nil?
@@ -85,6 +75,22 @@ module Spree
           end
 
           private
+
+          def connect_storefront
+            origin = Spree::AllowedOrigin.normalize_origin(params[:storefront_url])
+            if origin.nil?
+              return render_error(code: ERROR_CODES[:parameter_invalid], message: 'storefront_url must be an http or https address',
+                                  status: :unprocessable_content)
+            end
+
+            # A page on an allowed origin receives the session of any admin who
+            # opens it, so adding one takes the authority of an admin
+            # (see AllowedOriginsController).
+            return if storefront.connect!(origin, allow_new_origin: caller_holds_admin_role?)
+
+            render_error(code: ERROR_CODES[:access_denied], message: 'Only a store admin can connect a storefront at a new address',
+                         status: :forbidden)
+          end
 
           def storefront
             @storefront ||= Spree::Api::Storefront.new(current_store)

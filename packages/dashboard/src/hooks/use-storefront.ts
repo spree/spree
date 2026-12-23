@@ -82,15 +82,19 @@ function useStorefrontRequest() {
 
 /**
  * Saves the storefront URL, which also completes the `setup_storefront` task,
- * and turns storefront sync on. Saving the same URL again updates or resumes sync.
+ * and turns storefront sync on. Without a URL, turns on, updates or resumes sync
+ * at the saved one, which someone may have changed since this page read it.
  */
 export function useUpdateStorefront() {
   const request = useStorefrontRequest()
   const canSync = useCanSyncStorefront()
-  return useResourceMutation<Storefront, Error, string>({
+  return useResourceMutation<Storefront, Error, string | undefined>({
     mutationFn: (storefrontUrl) =>
       request((options) =>
-        adminClient.storefront.update({ storefront_url: storefrontUrl }, options),
+        adminClient.storefront.update(
+          storefrontUrl === undefined ? {} : { storefront_url: storefrontUrl },
+          options,
+        ),
       ),
     invalidate: [
       [STORE_QUERY_RESOURCE],
