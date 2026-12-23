@@ -1962,7 +1962,8 @@
                           "integrations/payments/stripe",
                           "integrations/payments/adyen",
                           "integrations/payments/paypal",
-                          "integrations/payments/razorpay"
+                          "integrations/payments/razorpay",
+                          "integrations/payments/paymos"
                         ]
                       },
                       {
@@ -2692,7 +2693,8 @@
                           "integrations/payments/stripe",
                           "integrations/payments/adyen",
                           "integrations/payments/paypal",
-                          "integrations/payments/razorpay"
+                          "integrations/payments/razorpay",
+                          "integrations/payments/paymos"
                         ]
                       },
                       {
@@ -3748,7 +3750,8 @@
               "integrations/payments/stripe",
               "integrations/payments/adyen",
               "integrations/payments/paypal",
-              "integrations/payments/razorpay"
+              "integrations/payments/razorpay",
+              "integrations/payments/paymos"
             ]
           },
           {
