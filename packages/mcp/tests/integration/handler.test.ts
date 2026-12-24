@@ -160,7 +160,11 @@ describe('against the Store API', () => {
       expect.objectContaining({ code: 'discount_code_invalid', path: '$.discounts.codes[0]' }),
     )
 
-    const [group] = method.groups
+    const moved = await save(
+      ship({ destinations: [{ ...destination, street_address: '20 W 34th Street' }] }),
+    )
+    expect(moved.buyer).toEqual(buyer)
+    const [group] = moved.fulfillment.methods[0].groups
     const option = group.options.at(-1)
     const chosen = await save(ship({ groups: [{ id: group.id, selected_option_id: option.id }] }))
     expect(chosen.ucp.status).toBe('success')
@@ -169,6 +173,7 @@ describe('against the Store API', () => {
       (candidate: { id: string }) => candidate.id === saved.selected_option_id,
     )
     expect(selected.title).toBe(option.title)
+    expect(chosen.buyer).toEqual(buyer)
     // The store has no checkout page here, so the only thing left to say is that.
     expect(chosen.messages.map((message: { code: string }) => message.code)).toEqual([
       'checkout_unavailable',

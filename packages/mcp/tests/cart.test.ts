@@ -505,7 +505,10 @@ describe('update_cart and update_checkout', () => {
       cart: { line_items: LINES, context: { address_country: 'DE' } },
     })
 
-    expect(answer.messages[0]).toMatchObject({ code: 'not_found' })
+    expect(answer.messages[0]).toMatchObject({
+      code: 'not_found',
+      content: expect.stringContaining('get_order'),
+    })
     expect(asked()).toHaveLength(3)
   })
 
@@ -1001,6 +1004,18 @@ describe('the delivery of a checkout', () => {
     expect(patch.body).not.toHaveProperty('market_id')
     expect(policies.path).toBe('/policies')
     expect(rest).toEqual([])
+  })
+
+  it('leaves the saved name and phone number alone when an address comes without them', async () => {
+    const { call, asked } = setup({ 'PATCH /carts/cart_abc': cartJson(READY) })
+    await call(
+      'update_checkout',
+      update(shipping({ destinations: [{ street_address: '2 Main Street' }] })),
+    )
+
+    const { shipping_address: sent } = asked()[0].body
+    expect(sent).toMatchObject({ address1: '2 Main Street', city: '' })
+    for (const field of ['first_name', 'last_name', 'phone']) expect(sent).not.toHaveProperty(field)
   })
 
   it('takes the selected destination, and changes nothing for one named by its id alone', async () => {

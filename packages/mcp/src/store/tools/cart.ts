@@ -144,7 +144,7 @@ function updateTool(kind: Kind): StoreTool {
     title: `Update a ${kind}`,
     description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. ${
       kind === 'checkout'
-        ? "Also saves the buyer's email, the shipping address, the chosen delivery options and discount codes; one of these left out stays as it is. The shipping address decides the market and its prices; context.address_country does not change them"
+        ? "Also saves the buyer's email, the shipping address, the chosen delivery options and discount codes; one of these left out stays as it is. A change of lines or address can change the delivery, so check selected_option_id in the answer. The shipping address decides the market and its prices; context.address_country does not change them"
         : "Also saves the buyer's email and discount codes; one left out stays as it is. A context.address_country moves it to that country's market and prices, unless it has a shipping address"
     }, and a context.language changes its language.`,
     effect: 'update',
@@ -404,7 +404,7 @@ async function update(
   } catch (caught) {
     // One that was there a moment ago was just taken over or completed. Reading
     // its order would be a fourth call.
-    if (isMissing(caught)) return found ? notFound(kind) : finished(store, cart, kind, caught)
+    if (isMissing(caught)) return found ? justLeft(kind) : finished(store, cart, kind, caught)
     return failure(caught, kind)
   }
   return present(ctx, json, cart, kind, {
@@ -689,6 +689,15 @@ function refusalMessage(caught: unknown): UcpMessage {
     severity: 'recoverable',
     path: fields.map(refusedPath).find((path) => path !== undefined),
   }) as unknown as UcpMessage
+}
+
+/** For a cart that was there earlier in the same call. */
+function justLeft(kind: Kind) {
+  return ucp.error(
+    'not_found',
+    `The buyer has just completed this ${kind} or continued it on the store's own checkout, so nothing was changed. Look for its order with get_order before starting a new one.`,
+    kind,
+  )
 }
 
 function notFound(kind: Kind) {

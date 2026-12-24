@@ -204,10 +204,11 @@ function readFulfillment(
 }
 
 /**
- * A UCP destination as a Store API address. Every field is sent, a missing
- * one as blank: the Store API edits the address a cart has, so one left out
- * would keep what the last address said. Undefined for a destination that
- * only names the address already saved.
+ * A UCP destination as a Store API address. Every field of the place is sent,
+ * a missing one as blank: the Store API edits the address a cart has, so one
+ * left out would keep what the last address said. That is what a missing name
+ * or phone number should do, since the buyer is still the same. Undefined for
+ * a destination that only names the address already saved.
  */
 function readAddress(
   destination: Json,
@@ -229,9 +230,11 @@ function readAddress(
   const isCode = /^[A-Za-z0-9]{1,3}$/.test(region)
   const country = contextValue(destination.address_country) ?? ''
   return {
-    first_name: field('first_name') ?? textAt(buyer?.first_name, '$.buyer.first_name') ?? '',
-    last_name: field('last_name') ?? textAt(buyer?.last_name, '$.buyer.last_name') ?? '',
-    phone: field('phone_number') ?? textAt(buyer?.phone_number, '$.buyer.phone_number') ?? '',
+    ...compact({
+      first_name: field('first_name') ?? textAt(buyer?.first_name, '$.buyer.first_name'),
+      last_name: field('last_name') ?? textAt(buyer?.last_name, '$.buyer.last_name'),
+      phone: field('phone_number') ?? textAt(buyer?.phone_number, '$.buyer.phone_number'),
+    }),
     address1: field('street_address') ?? '',
     address2: field('extended_address') ?? '',
     city: field('address_locality') ?? '',
