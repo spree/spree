@@ -64,6 +64,17 @@ module Spree
       raise NotImplementedError, "#{self.class} must implement #rank(order, locations)"
     end
 
+    # The rule a full ranking of +locations+ asks, possibly many times, each time
+    # with fewer of them left. Override it when #rank reads data that one query
+    # can load for every candidate: return a copy that remembers the candidates,
+    # never self, so nothing loaded outlives the ranking.
+    #
+    # @param _locations [Array<Spree::StockLocation>] every location to be ranked
+    # @return [Spree::OrderRoutingRule]
+    def for_candidates(_locations)
+      self
+    end
+
     registers_subclasses_via { Spree.order_routing.rules }
 
     private
