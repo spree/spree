@@ -447,6 +447,7 @@ it:
         instructions: Abbiamo ricevuto una richiesta di reimpostazione della password per il tuo account amministratore %{store_name}. Fai clic sul pulsante qui sotto per scegliere una nuova password.
         subject: Istruzioni per la reimpostazione della password
     agent_payments:
+      amount_exceeds_owed: Il pagamento supera l'importo ancora dovuto per questo carrello.
       purchase_not_payable: Gli agenti IA non possono pagare questo carrello. L'acquirente può pagare alla cassa del negozio.
     all: Tutto
     amount: Quantità

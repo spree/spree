@@ -436,6 +436,7 @@ vi:
         including_tax: "%{name}%{amount} (Đã bao gồm trong giá)"
     adjustments_deleted: Đã xóa điều chỉnh
     agent_payments:
+      amount_exceeds_owed: Khoản thanh toán lớn hơn số tiền còn phải trả của giỏ hàng này.
       purchase_not_payable: Tác nhân AI không thể thanh toán giỏ hàng này. Người mua có thể thanh toán tại trang thanh toán của cửa hàng.
     all: Tất cả
     amount: Giá trị

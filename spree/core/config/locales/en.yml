@@ -738,6 +738,7 @@ en:
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
     agent_payments:
+      amount_exceeds_owed: The payment is for more than this cart still owes.
       instrument_not_accepted: This payment method does not take payment from AI agents.
       provider_unavailable: The payment provider could not be reached. Try again later.
       purchase_not_payable: AI agents cannot pay for this cart. The buyer can pay on the store's checkout.

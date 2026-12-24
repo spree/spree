@@ -102,6 +102,7 @@ es-EC:
       tax_rates:
         including_tax: "%{name}%{amount} (incluido en el precio)"
     agent_payments:
+      amount_exceeds_owed: El pago supera el monto pendiente de este carrito.
       purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     api_key_mailer:
       secret_key_created:

@@ -148,6 +148,7 @@ de-CH:
       tax_rates:
         including_tax: "%{name}%{amount} (im Preis enthalten)"
     agent_payments:
+      amount_exceeds_owed: Die Zahlung ist höher als der noch offene Betrag dieses Warenkorbs.
       purchase_not_payable: KI-Agenten können diesen Warenkorb nicht bezahlen. Der Käufer kann an der Kasse des Shops bezahlen.
     api_key_mailer:
       secret_key_created:

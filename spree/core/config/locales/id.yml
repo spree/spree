@@ -411,6 +411,7 @@ id:
         including_tax: "%{name}%{amount} (Termasuk dalam Harga)"
     adjustments_deleted: Penyesuaian Dihapus
     agent_payments:
+      amount_exceeds_owed: Pembayaran melebihi jumlah yang masih harus dibayar untuk keranjang ini.
       purchase_not_payable: Agen AI tidak dapat membayar keranjang ini. Pembeli dapat membayar di halaman checkout toko.
     all: Semua
     amount: Jumlah

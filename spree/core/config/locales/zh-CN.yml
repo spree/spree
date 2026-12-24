@@ -432,6 +432,7 @@ zh-CN:
         instructions: 我们收到了重置您 %{store_name} 管理员账户密码的请求。请点击下方按钮设置新密码。
         subject: 密码重置说明
     agent_payments:
+      amount_exceeds_owed: 付款金额超过此购物车尚欠的金额。
       purchase_not_payable: AI 代理无法为此购物车付款。买家可以在商店的结账页面付款。
     all: 全部
     amount: 金额

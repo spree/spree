@@ -414,6 +414,7 @@ ku:
         including_tax: "%{name}%{amount} (Di Bihayê de Tê de Ye)"
     adjustments_deleted: Sererastkirin Hatin Jêbirin
     agent_payments:
+      amount_exceeds_owed: Dayîn ji mîqdara ku ji bo vê selikê maye zêdetir e.
       purchase_not_payable: Ajanên AI nikarin heqê vê selikê bidin. Kiryar dikare li ser rûpela dayîna dikanê bide.
     all: All
     amount: Amount

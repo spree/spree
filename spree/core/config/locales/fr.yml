@@ -448,6 +448,7 @@ fr:
         instructions: Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur %{store_name}. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
         subject: Instructions de réinitialisation du mot de passe
     agent_payments:
+      amount_exceeds_owed: Le paiement dépasse le montant restant dû pour ce panier.
       purchase_not_payable: Les agents IA ne peuvent pas payer ce panier. L'acheteur peut payer sur la page de paiement de la boutique.
     all: Tous
     amount: Montant

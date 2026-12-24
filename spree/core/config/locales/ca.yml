@@ -386,6 +386,7 @@ ca:
         including_tax: "%{name}%{amount} (Inclòs en el preu)"
     adjustments_deleted: Ajustaments eliminats
     agent_payments:
+      amount_exceeds_owed: El pagament supera l'import que queda per pagar d'aquesta cistella.
       purchase_not_payable: Els agents d'IA no poden pagar aquesta cistella. El comprador pot pagar a la pàgina de pagament de la botiga.
     all: Tots
     amount: Quantia

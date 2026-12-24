@@ -733,6 +733,7 @@ sv:
         instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt administratörskonto i %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
     agent_payments:
+      amount_exceeds_owed: Betalningen är på mer än vad som återstår att betala för den här varukorgen.
       purchase_not_payable: AI-agenter kan inte betala för den här varukorgen. Köparen kan betala i butikens kassa.
     all: Alla
     amount: Belopp

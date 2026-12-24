@@ -410,6 +410,7 @@ ro:
         including_tax: "%{name}%{amount} (Inclus în preț)"
     adjustments_deleted: Ajustări șterse
     agent_payments:
+      amount_exceeds_owed: Plata depășește suma rămasă de plată pentru acest coș.
       purchase_not_payable: Agenții AI nu pot plăti acest coș. Cumpărătorul poate plăti pe pagina de finalizare a comenzii din magazin.
     all: Toate
     amount: Suma

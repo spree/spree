@@ -429,6 +429,7 @@ da:
         including_tax: "%{name}%{amount} (inkluderet i prisen)"
     adjustments_deleted: Reguleringer slettet
     agent_payments:
+      amount_exceeds_owed: Betalingen er på mere, end der mangler at blive betalt for denne indkøbskurv.
       purchase_not_payable: AI-agenter kan ikke betale for denne indkøbskurv. Køberen kan betale i butikkens kasse.
     all: Alle
     amount: Beløb

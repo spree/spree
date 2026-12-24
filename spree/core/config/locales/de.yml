@@ -448,6 +448,7 @@ de:
         instructions: Wir haben eine Anfrage zum Zurücksetzen des Passworts für Ihr %{store_name}-Administratorkonto erhalten. Klicken Sie auf die Schaltfläche unten, um ein neues Passwort zu wählen.
         subject: Anweisungen zum Zurücksetzen des Passworts
     agent_payments:
+      amount_exceeds_owed: Die Zahlung ist höher als der noch offene Betrag dieses Warenkorbs.
       purchase_not_payable: KI-Agenten können diesen Warenkorb nicht bezahlen. Der Käufer kann an der Kasse des Shops bezahlen.
     all: Alles
     amount: Summe

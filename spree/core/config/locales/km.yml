@@ -413,6 +413,7 @@ km:
         including_tax: "%{name}%{amount} (រួមបញ្ចូលក្នុងតម្លៃ)"
     adjustments_deleted: ការកែតម្រូវត្រូវបានលុប
     agent_payments:
+      amount_exceeds_owed: ការបង់ប្រាក់លើសពីចំនួនដែលកន្ត្រកនេះនៅជំពាក់។
       purchase_not_payable: ភ្នាក់ងារ AI មិនអាចបង់ប្រាក់សម្រាប់កន្ត្រកនេះបានទេ។ អ្នកទិញអាចបង់ប្រាក់នៅទំព័រទូទាត់ប្រាក់របស់ហាង។
     all: ទាំងអស់
     amount: តម្លៃ

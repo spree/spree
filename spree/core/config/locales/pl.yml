@@ -448,6 +448,7 @@ pl:
         instructions: Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta administratora %{store_name}. Kliknij przycisk poniżej, aby wybrać nowe hasło.
         subject: Instrukcje resetowania hasła
     agent_payments:
+      amount_exceeds_owed: Płatność przekracza kwotę, która pozostała do zapłaty za ten koszyk.
       purchase_not_payable: Agenci AI nie mogą zapłacić za ten koszyk. Kupujący może zapłacić na stronie zamówienia w sklepie.
     all: Wszystko
     amount: Kwota
