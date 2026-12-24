@@ -75,10 +75,14 @@ module Spree
         # The agent may take a post whose answer never arrives, so until this one
         # is answered nothing is known to be the last it has.
         Rails.cache.delete(sent_key)
-        post_to_agent(webhook_url, body, digest)
-        # Past the claim, another delivery may have sent a newer order before
-        # this one arrived. Tried again, so the agent ends with the current one.
-        Rails.cache.delete(sent_key) if claim_expired?
+        begin
+          post_to_agent(webhook_url, body, digest)
+        ensure
+          # Past the claim, another delivery may have sent a newer order before
+          # this one arrived, answered or not. Tried again, so the agent ends
+          # with the current one.
+          Rails.cache.delete(sent_key) if claim_expired?
+        end
         ensure_claimed
         Rails.cache.write(sent_key, digest, expires_in: SENT_CACHE)
       end
@@ -86,14 +90,14 @@ module Spree
       # One action queues several deliveries. Side by side they would each miss
       # what the others sent, and an older order could arrive after a newer one.
       def one_at_a_time
-        token = SecureRandom.hex(16)
         @claimed_until = CLAIM_TTL.from_now
-        claimed = Rails.cache.write(claim_key, token, unless_exist: true, expires_in: CLAIM_TTL)
+        claimed = Rails.cache.write(claim_key, true, unless_exist: true, expires_in: CLAIM_TTL)
         raise Busy, 'Another delivery of this purchase is under way' unless claimed
 
         yield
       ensure
-        Rails.cache.delete(claim_key) if claimed && Rails.cache.read(claim_key) == token
+        # One that ran out may be another delivery's by now.
+        Rails.cache.delete(claim_key) if claimed && !claim_expired?
       end
 
       # A worker can stall for longer than its claim is kept.
