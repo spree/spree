@@ -29,17 +29,20 @@ module Spree
       # in case the run that wrote the earning stopped before this.
       #
       # @param order [Spree::Order]
+      # @return [Spree::ServiceModule::Result, nil] the first reversal that
+      #   failed, so the caller holds the earning back; nil when none did
       def self.reverse_money_already_given_back(order)
-        order.refunds.for_returned_items.includes(:payment).order(:id).each do |refund|
-          # The same refunds the reversal listener takes back, and no others.
-          next unless refund.completed? && !refund.payment.unapplied?
+        # The same refunds the reversal listener takes back, and no others.
+        refunds = order.refunds.for_returned_items.includes(:payment).order(:id).
+                  select { |refund| refund.completed? && !refund.payment.unapplied? }
+        causes = refunds.map { |refund| { amount: refund.amount, refund: refund } } +
+                 order.store_credit_refunds.order(:id).map { |credit| { amount: credit.amount, store_credit: credit } }
 
-          Spree.seller_transfer_reverse_workflow.call(order: order, amount: refund.amount, refund: refund)
+        causes.each do |cause|
+          result = Spree.seller_transfer_reverse_workflow.call(order: order, **cause)
+          return result if result.failure?
         end
-
-        order.store_credit_refunds.order(:id).each do |credit|
-          Spree.seller_transfer_reverse_workflow.call(order: order, amount: credit.amount, store_credit: credit)
-        end
+        nil
       end
 
       # @param order [Spree::Order] the seller's order, fully fulfilled
@@ -77,7 +80,9 @@ module Spree
         return unless existing
 
         # A run that stopped after the earning was written still owes these.
-        reverse_money_already_given_back
+        refused = reverse_money_already_given_back
+        return refused if refused
+
         halt!(existing)
       end
 

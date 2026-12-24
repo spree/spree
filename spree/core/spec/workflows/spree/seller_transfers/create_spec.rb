@@ -132,6 +132,14 @@ RSpec.describe Spree::SellerTransfers::Create do
 
     before { create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 30) }
 
+    it 'holds the earning back when the reversal is refused' do
+      allow(Spree).to receive(:seller_transfer_reverse_workflow).
+        and_return(double(call: Spree::ServiceModule::Result.new(false, nil, 'refused')))
+
+      expect(described_class.call(order: order)).to be_failure
+      expect(Spree::SellerTransfer.earnings.sole).to be_pending
+    end
+
     # 30 back on a 100 order that earns 88: the seller's share is 26.40.
     it 'takes the seller’s share of it off what they earned' do
       described_class.call(order: order)

@@ -149,15 +149,19 @@ module Spree
         [gross, earnings.sum]
       end
 
-      # What the same settlement has already been clawed back for. Only rows
-      # with a reversal count: a refund the provider has not answered yet, or
-      # one that failed, reserves none of the named lines. Read under the
-      # earning's lock, so however the rows arrive their parts add up to the
-      # lines once.
+      # What the same settlement has already been clawed back for, whether it
+      # went back to the card or as store credit. Only rows with a reversal
+      # count: a refund the provider has not answered yet, or one that failed,
+      # reserves none of the named lines. Read under the earning's lock, so
+      # however the rows arrive their parts add up to the lines once.
       def given_back_before
-        key = cause.is_a?(Spree::Refund) ? :refund_id : :store_credit_id
-        cause.class.where(originator: cause.originator).where.not(id: cause.id).
-          where(id: @earning.reversals.select(key)).sum(:amount).to_d
+        reversed = lambda do |scope, key, current|
+          scope.where(originator: cause.originator).where.not(id: current&.id).
+            where(id: @earning.reversals.select(key)).sum(:amount).to_d
+        end
+
+        reversed.call(Spree::Refund, :refund_id, refund) +
+          reversed.call(Spree::StoreCredit, :store_credit_id, store_credit)
       end
 
       # Read off whatever asked for the money back — a return or a claim names

@@ -45,12 +45,32 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
     transfer.order.update!(total: 40)
     credit = create_store_credit(store: store, customer: spree_customers(:jane), refunded_order: transfer.order,
                                  amount: 10)
+    provider = Spree::PayoutProvider::System.new
+    allow_any_instance_of(Spree::Store).to receive(:payout_provider_instance).and_return(provider)
+    allow(provider).to receive(:transfer!).and_wrap_original do |original, earning|
+      expect(seller.seller_transfers.reversals_only.where(store_credit: credit)).to exist
+      original.call(earning)
+    end
 
     described_class.perform_now(seller.id)
 
+    expect(provider).to have_received(:transfer!).with(transfer)
     expect(transfer.reload).to be_completed
     expect(seller.seller_transfers.reversals_only.sole).to have_attributes(store_credit: credit, amount: -10)
     expect(seller.balance('USD')).to eq(30)
+  end
+
+  # An extension can refuse a reversal; the earning then waits rather than go
+  # out in full, and the next run tries both again.
+  it 'holds the earning back when a reversal is refused' do
+    transfer = pending_earning
+    create_store_credit(store: store, customer: spree_customers(:jane), refunded_order: transfer.order, amount: 10)
+    allow(Spree).to receive(:seller_transfer_reverse_workflow).
+      and_return(double(call: Spree::ServiceModule::Result.new(false, nil, 'refused')))
+
+    described_class.perform_now(seller.id)
+
+    expect(transfer.reload).to be_pending
   end
 
   it 'leaves an earning a settlement has already claimed' do

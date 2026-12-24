@@ -209,6 +209,19 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         end
       end
 
+      # A settlement can be paid partly to the card and partly as credit; the
+      # two together use the named lines once.
+      it 'counts a card refund and store credit from one settlement together' do
+        card = sibling(2, 20)
+        credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 20,
+                                     originator: return_record)
+
+        described_class.call(order: order, amount: 20, refund: card)
+        described_class.call(order: order, amount: 20, store_credit: credit)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(16.2 + (22 * ratio).round(2)))
+      end
+
       # A sibling still waiting on the provider, or one that then failed,
       # gave nothing back, so it must not use up the named lines.
       it 'ignores a sibling refund that has not been clawed back' do
