@@ -119,6 +119,19 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     expect(totals).to eq(%w[110.00 5.00])
   end
 
+  it 'sends an order again when it returns to an earlier state after a post with no answer' do
+    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything).and_return(accepted, result(nil, error: :timeout), accepted)
+    report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
+
+    report.call
+    Spree::Order.where(id: order.id).update_all(total: 5)
+    expect(&report).to raise_error(described_class::Failed)
+    Spree::Order.where(id: order.id).update_all(total: 110)
+    report.call
+
+    expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).exactly(3).times
+  end
+
   it 'delivers nothing without a claim, even when the one it lost to has just ended' do
     allow(Rails.cache).to receive(:write).with(array_including('claim'), anything, anything).and_return(false)
 

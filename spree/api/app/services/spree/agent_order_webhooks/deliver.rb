@@ -67,7 +67,11 @@ module Spree
         webhook_url = agent_webhook_url
         return if webhook_url.nil?
 
-        post_to_agent(webhook_url, ucp_order(request), digest)
+        body = ucp_order(request)
+        # The agent may take a post whose answer never arrives, so until this one
+        # is answered nothing is known to be the last it has.
+        Rails.cache.delete(sent_key)
+        post_to_agent(webhook_url, body, digest)
         Rails.cache.write(sent_key, digest, expires_in: SENT_CACHE)
       end
 

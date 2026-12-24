@@ -25,6 +25,9 @@ module Spree
     # @param event_id [String] the event reported, the same on every attempt
     # @param occurred_at [Integer] when it happened, in seconds since the epoch
     def perform(purchase, event_id, occurred_at)
+      # Asked again here, so turning webhooks off stops what is already queued.
+      return unless Spree::Api::Config.webhooks_enabled
+
       Spree::Current.with_store(purchase.store) do
         Spree::AgentOrderWebhooks::Deliver.call(purchase: purchase, event_id: event_id, occurred_at: occurred_at)
       end
