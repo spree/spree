@@ -78,10 +78,10 @@ module Spree
         begin
           post_to_agent(webhook_url, body, digest)
         ensure
-          # Past the claim, another delivery may have sent a newer order before
+          # Another delivery may have taken over and sent a newer order before
           # this one arrived, answered or not. Tried again, so the agent ends
           # with the current one.
-          Rails.cache.delete(sent_key) if claim_expired?
+          Rails.cache.delete(sent_key)
         end
         ensure_claimed
         Rails.cache.write(sent_key, digest, expires_in: SENT_CACHE)
