@@ -34,6 +34,25 @@ describe Spree::PriceList, type: :model do
       expect(Spree::PriceList.new(name: 'Price List 11').adjustment_factor).to be_nil
     end
 
+    # At -100 every derived price is zero; below it the arithmetic goes
+    # negative. A markup has no ceiling.
+    it 'refuses a discount of 100% or deeper' do
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: @default_store)
+      owned = lambda { |pct|
+        Spree::PriceList.new(
+          name: "Price List #{SecureRandom.hex(3)}",
+          store: @default_store,
+          catalog: catalog,
+          price_adjustment_percentage: pct
+        )
+      }
+
+      expect(owned.call(-100)).not_to be_valid
+      expect(owned.call(-100.001)).not_to be_valid
+      expect(owned.call(-99.999)).to be_valid
+      expect(owned.call(500)).to be_valid
+    end
+
     # A percentage has no product scope of its own; the owning catalog's
     # assortment is what gives it one. Standalone, it would put the whole
     # store on sale while the list's own products changed nothing.

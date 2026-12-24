@@ -415,4 +415,13 @@ RSpec.describe Spree::OrderGroup, type: :model do
       expect(group).to be_includes_first_party
     end
   end
+
+  describe 'children' do
+    it 'refuses to be destroyed while it holds orders' do
+      spree_orders(:empty).tap { |order| order.update!(order_group: group) }
+
+      expect(group.reload.destroy).to be false
+      expect(group.errors[:base]).to be_present
+    end
+  end
 end

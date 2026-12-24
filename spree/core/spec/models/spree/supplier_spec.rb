@@ -67,8 +67,22 @@ module Spree
     end
 
     describe 'deleting' do
+      it 'refuses while purchase orders still point at it' do
+        supplier = Spree::Supplier.create!(
+          name: 'Supplier 10',
+          contact_name: 'Dana Okafor',
+          email: 'supplier10@example.com',
+          phone: '555-0100',
+          store: store
+        )
+        Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: spree_stock_locations(:shop))
+
+        expect(supplier.destroy).to be false
+        expect(supplier.errors[:base]).to be_present
+      end
+
       # What the dashboard reads to word its confirmation, so it has to agree
-      # with what `destroy` does: refuse while purchase orders point at it.
+      # with what `destroy` actually does above.
       it 'reports whether it can be deleted' do
         supplier = Spree::Supplier.create!(
           name: 'Supplier 11',

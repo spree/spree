@@ -13,6 +13,18 @@ describe Spree::ProductType, type: :model do
     end
   end
 
+  describe 'deletion' do
+    let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 2') }
+
+    it 'is restricted while products use the type' do
+      spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
+
+      expect(product_type.destroy).to be(false)
+      expect(product_type.errors[:base]).to be_present
+      expect(product_type.reload).to be_persisted
+    end
+  end
+
   describe '#custom_field_definitions=' do
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 3') }
     let(:existing) { create_custom_field_definition(label: 'Custom Field', key: 'wattage') }
