@@ -73,6 +73,9 @@ module Spree
           # product it was made against. Carried over, the duplicate would open
           # holding stock for someone else's order and read as negative.
           new_stock_level.allocated_count = 0
+          # Likewise checkout holds, and units on their way for the original.
+          new_stock_level.reserved_count = 0
+          new_stock_level.incoming_count = 0
           new_stock_level
         end
       end

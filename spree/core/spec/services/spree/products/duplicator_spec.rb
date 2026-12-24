@@ -96,16 +96,18 @@ RSpec.describe Spree::Products::Duplicator do
   describe 'stock level duplication' do
     # A promise belongs to the order that made it. Copied onto the duplicate,
     # it would open holding stock for somebody else's order.
-    it 'starts the copy with no stock and no promise' do
+    it 'starts the copy with no stock, promises, checkout holds or incoming units' do
       original = product.variants.first
       level = original.stock_levels.first
-      level.update_columns(count_on_hand: 7, allocated_count: 3)
+      level.update_columns(count_on_hand: 7, allocated_count: 3, reserved_count: 2, incoming_count: 5)
 
       new_product = subject.value
 
       new_product.variants.flat_map(&:stock_levels).each do |copy|
         expect(copy.count_on_hand).to eq(0)
         expect(copy.allocated_count).to eq(0)
+        expect(copy.reserved_count).to eq(0)
+        expect(copy.incoming_count).to eq(0)
       end
     end
 
