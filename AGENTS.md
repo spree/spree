@@ -6,6 +6,10 @@ Area rules live next to the code and load when you work there: `spree/AGENTS.md`
 
 Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — never anywhere else. Before a significant architectural change, check existing plans for conflicts, including their "Constraints on Current Work" sections, which apply even when you aren't implementing that plan. Use `/create-plan`, `/update-plan`, and `/implement-plan <plan>` to deliver one end to end.
 
+- **One plan, one Linear issue and one GitHub issue.** No sub-issues, and none per step, agent or subagent.
+- **Merging moves the Linear issue to QA; a person closes both issues after testing.** The last pull request says `Fixes V-1234`, any earlier one `Part of V-1234`, and all of them `Part of #1234` for the GitHub issue.
+- **The pull request that builds the work updates the plan**, including its status. Never open a follow-up pull request for that.
+
 ## Monorepo structure
 
 | Directory | Contents |

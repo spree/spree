@@ -57,6 +57,36 @@ Record both in the plan's `**Tracking:**` header line, as
 description of how the trackers are shaped; `/project:update-plan` and
 `/project:implement-plan` refer back to it.
 
+**One plan, one issue.** The plan is the feature end to end. Never open
+sub-issues, or a separate issue per step, phase, track, agent or subagent,
+even when several of them work at the same time. Steps and who owns them live
+in the plan's Migration Path. Work found along the way goes into the plan,
+not into a new issue.
+
+**Merging moves the Linear issue to QA. It closes nothing.** The feature's
+issues stay open until a person has tested it, then that person moves the
+Linear issue to Done and closes the GitHub issue. An agent does so only when asked.
+A sub-issue left from before this rule may be closed once its work has merged.
+
+- Default to one pull request per repository for the whole plan. It carries
+  `Fixes V-NNNN` on its own line: in this team's Linear settings that moves
+  the issue to QA on merge, not to Done.
+- When the plan needs a companion pull request in another repository, such as
+  `spree/storefront`, open both before merging either, both with
+  `Fixes V-NNNN`. Linear waits for every linked pull request to merge.
+- When the work has to merge in stages, every pull request but the last
+  carries `Part of V-NNNN` instead, and leaves the Linear id out of its title
+  and branch name, since an id there also links the issue and can send it to
+  QA early. A pull request that only adds the plan counts as an earlier stage.
+- Refer to the GitHub issue as `Part of spree/spree#NNNN` in every pull
+  request, never `Closes` or `Fixes`: GitHub would close it on merge.
+
+**The plan changes in the pull request that changes the code.** Status, what
+was built, and any design change made on the way are part of that diff. Never
+open a pull request to mark a plan implemented or to record what an earlier
+one did. A pull request with only plan changes is for a new plan, or for a
+redesign agreed before its code is written.
+
 **Milestones follow the plan's Target.** A target of `Spree X.Y` maps to the
 Linear milestone `X.Y` and the GitHub milestone `vX.Y`. If a milestone does
 not exist yet, create it rather than leaving the issue unassigned. A plan
@@ -78,7 +108,9 @@ final message so the author can open it by hand.
   at `https://github.com/spree/spree/blob/main/docs/plans/<file>`. Add the
   same link through `links` so it shows as an attachment.
 - Status follows the plan's status: `Draft` and `Design finalized` → Backlog,
-  `In Progress` → In Progress, `Implemented` → Done, `Superseded` → Canceled.
+  `In Progress` → In Progress, `Superseded` → Canceled. For `Implemented`
+  the merge moves it to QA, and a person moves it to Done after testing. Only
+  ever move an issue forward.
 - Leave priority, assignee and labels unset unless the author asks.
 
 ### GitHub
