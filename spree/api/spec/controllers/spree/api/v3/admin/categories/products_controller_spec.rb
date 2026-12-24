@@ -41,6 +41,19 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
       expect(ids).not_to include(other_category_product.prefixed_id)
     end
 
+    # This list turns DISTINCT off, so a filter that repeats products shows here.
+    it 'lists a product stocked in several locations once when filtered to in stock' do
+      Spree::StockLevel.update_all(count_on_hand: 0, backorderable: false)
+      %w[First Second].each do |name|
+        product_a.default_variant.stock_levels.create!(stock_location: create_stock_location(name: name, store: store), count_on_hand: 5)
+      end
+
+      get :index, params: { category_id: category.prefixed_id, q: { in_stock: '1' } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id])
+      expect(json_response['meta']['count']).to eq(1)
+    end
+
     it 'returns an empty list for a category with no products' do
       empty = Spree::Category.create!(name: 'Empty', store: store)
       get :index, params: { category_id: empty.prefixed_id }, as: :json

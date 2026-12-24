@@ -217,12 +217,33 @@ describe 'Product scopes', type: :model do
       it 'can be chained with other scopes without error' do
         expect { Spree::Product.in_stock.in_stock_or_backorderable.count }.not_to raise_error
       end
+    end
 
-      # Regression test: in_stock combined with price sorting scopes should not
-      # raise table alias conflicts (variants_spree_products)
-      it 'can be chained with price sorting scopes without error' do
-        expect { Spree::Product.in_stock.descend_by_price.to_a }.not_to raise_error
-        expect { Spree::Product.in_stock.ascend_by_price.to_a }.not_to raise_error
+    context 'with products stocked in several variants or locations' do
+      let(:two_variants) { spree_products(:mug) }
+      let(:two_locations) { in_stock_product }
+      let(:stocked_products) { Spree::Product.where(id: [two_variants.id, two_locations.id]) }
+
+      before do
+        two_locations.stock_levels.update_all(backorderable: true)
+        two_locations.default_variant.prices.update_all(amount: 10)
+        two_locations.default_variant.stock_levels.create!(
+          stock_location: create_stock_location(name: 'Second warehouse', store: store), count_on_hand: 5, backorderable: true
+        )
+      end
+
+      it 'returns and counts each product once', :aggregate_failures do
+        %i[in_stock in_stock_or_backorderable backorderable].each do |scope|
+          products = stocked_products.public_send(scope)
+
+          expect(products.to_a).to contain_exactly(two_variants, two_locations)
+          expect(products.count).to eq(2)
+        end
+      end
+
+      it 'combines with price sorting, distinct and pagination', :aggregate_failures do
+        expect(stocked_products.in_stock.ascend_by_price.limit(1).offset(1).to_a).to eq([two_variants])
+        expect(stocked_products.in_stock.descend_by_price.distinct.to_a).to eq([two_variants, two_locations])
       end
     end
 
