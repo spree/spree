@@ -42,6 +42,7 @@ require 'wannabe_bool'
 require 'geocoder'
 require 'ar_lazy_preload'
 require 'sqids'
+require 'ssrf_filter'
 
 module Spree
   mattr_accessor :base_class, :customer_class, :admin_user_class,
