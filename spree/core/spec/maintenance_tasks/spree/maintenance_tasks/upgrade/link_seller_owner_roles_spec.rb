@@ -10,13 +10,17 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
     result.value.reload
   end
 
+  def create_seller(name = 'Northwind')
+    Spree::Seller.create!(store: store, name: name)
+  end
+
   # An owner role as 6.1 created it: unlinked, holding every seller key of the day.
   def owner_role_from_6_1(seller, permissions = seller_keys_from_6_1)
     Spree::Role.create!(resource: seller, name: Spree::Role::ADMIN_ROLE, mutable: false, permissions: permissions)
   end
 
   it 'links owners of a store that already has sellers, keeping their stored permissions' do
-    role = owner_role_from_6_1(create(:seller, store: store))
+    role = owner_role_from_6_1(create_seller)
 
     run = run_task
 
@@ -27,7 +31,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
   end
 
   it 'leaves an owner role narrowed by hand unlinked, and counts it' do
-    role = owner_role_from_6_1(create(:seller, store: store), seller_keys_from_6_1 - %w[write_products])
+    role = owner_role_from_6_1(create_seller, seller_keys_from_6_1 - %w[write_products])
 
     run = run_task
 
@@ -39,7 +43,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
   # Even when no owner holds it: the task cannot tell a key opened later
   # from one taken from every owner, so it never gives one back.
   it 'leaves owners unlinked when every one of them lacks a key' do
-    roles = Array.new(2) { owner_role_from_6_1(create(:seller, store: store), seller_keys_from_6_1 - %w[write_products]) }
+    roles = %w[Northwind Lakeside].map { |name| owner_role_from_6_1(create_seller(name), seller_keys_from_6_1 - %w[write_products]) }
 
     run = run_task
 
@@ -48,7 +52,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
   end
 
   it 'adds rows a seller is missing for other definitions, and can run again' do
-    seller = create(:seller, store: store)
+    seller = create_seller
     owner_role_from_6_1(seller)
     definition = Spree::SellerRole.create!(store: store, name: 'Packer', permissions: %w[read_orders])
     seller.roles.where(seller_role: definition).delete_all
@@ -63,7 +67,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
   end
 
   it 'changes nothing in a dry run' do
-    role = owner_role_from_6_1(create(:seller, store: store))
+    role = owner_role_from_6_1(create_seller)
 
     run = run_task(dry_run: true)
 

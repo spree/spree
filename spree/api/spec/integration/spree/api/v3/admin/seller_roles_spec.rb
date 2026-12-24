@@ -148,7 +148,8 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
         let(:id) { Spree::SellerRole.owner_for(store).prefixed_id }
 
         before do
-          Spree::Role.create!(resource: create(:seller, store: store), name: 'admin', mutable: false, permissions: %w[read_orders])
+          seller = Spree::Seller.create!(store: store, name: 'Bright Sparks')
+          Spree::Role.create!(resource: seller, name: 'admin', mutable: false, permissions: %w[read_orders])
         end
 
         run_test! do |response|
@@ -181,8 +182,8 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
         let(:seller_role_id) { Spree::SellerRole.owner_for(store).prefixed_id }
 
         before do
-          Spree::Role.create!(resource: create(:seller, store: store), name: 'admin', mutable: false,
-                              permissions: %w[read_orders write_seller_profile])
+          seller = Spree::Seller.create!(store: store, name: 'Bright Sparks')
+          Spree::Role.create!(resource: seller, name: 'admin', mutable: false, permissions: %w[read_orders write_seller_profile])
         end
 
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('SellerRoleUnlinkedSeller'))
@@ -214,7 +215,7 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '200', 'roles found' do
-        let(:seller) { create(:seller, store: store) }
+        let(:seller) { Spree::Seller.create!(store: store, name: 'Bright Sparks') }
         let(:seller_id) { seller.prefixed_id }
 
         before do
@@ -252,13 +253,19 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
       parameter name: :Authorization, in: :header, type: :string, required: true
       request_body_for
 
-      let(:seller) { create(:seller, store: store) }
+      let(:seller) { Spree::Seller.create!(store: store, name: 'Bright Sparks') }
       let(:seller_id) { seller.prefixed_id }
-      let(:member) { create(:admin_user) }
+      let(:member) do
+        Spree.admin_user_class.create!(email: 'teammate@example.com', password: 'secret123', first_name: 'Tess', last_name: 'Mate')
+      end
       let(:id) { member.prefixed_id }
       let!(:catalog) { Spree::SellerRole.create!(store: store, name: 'Catalog', permissions: %w[write_products]) }
 
-      before { seller.add_user(member) }
+      # A second owner, so the member's owner role is not the seller's last.
+      before do
+        seller.add_user(Spree.admin_user_class.create!(email: 'owner@example.com', password: 'secret123'))
+        seller.add_user(member)
+      end
 
       response '200', 'roles changed' do
         let(:body) { { role_ids: [seller.roles.find_by!(seller_role: catalog).prefixed_id] } }

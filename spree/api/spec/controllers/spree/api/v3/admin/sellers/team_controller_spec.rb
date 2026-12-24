@@ -39,7 +39,10 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index, params: { seller_id: seller.prefixed_id }, as: :json }
 
-      let!(:others) { create_list(:admin_user, 2).each { |user| seller.add_user(user) } }
+      let!(:others) do
+        %w[packer shipper].map { |name| Spree.admin_user_class.create!(email: "#{name}@example.com", password: 'secret123') }.
+          each { |user| seller.add_user(user) }
+      end
     end
   end
 
@@ -60,9 +63,12 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     let(:packer_role) { seller.roles.find_by!(seller_role: packer) }
 
     it "replaces the member's roles and withdraws their other invitations here" do
-      seller.add_user(create(:admin_user))
+      seller.add_user(Spree.admin_user_class.create!(email: 'co-owner@example.com', password: 'secret123'))
       # Sent before they joined, so it skips the check that refuses members.
-      pending_invite = build(:invitation, resource: seller, role: seller.default_user_role, email: member.email, invitee: member)
+      pending_invite = Spree::Invitation.new(
+        resource: seller, role: seller.default_user_role, email: member.email, invitee: member,
+        inviter: spree_admin_users(:other_admin)
+      )
       pending_invite.save!(validate: false)
 
       patch :update, params: { seller_id: seller.prefixed_id, id: member.prefixed_id, role_ids: [packer_role.prefixed_id] }, as: :json
@@ -86,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     end
 
     it "answers 404 for another seller's role" do
-      other_role = Spree::Role.default_admin_role(create(:seller, store: store))
+      other_role = Spree::Role.default_admin_role(Spree::Seller.create!(store: store, name: 'Lakeside Supply'))
 
       patch :update, params: { seller_id: seller.prefixed_id, id: member.prefixed_id, role_ids: [other_role.prefixed_id] }, as: :json
 

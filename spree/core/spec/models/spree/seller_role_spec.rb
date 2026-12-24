@@ -1,16 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerRole, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
+  let(:user) { Spree.admin_user_class.create!(email: 'packer@example.com', password: 'secret123') }
 
   def linked_role(seller, definition)
     seller.roles.find_by!(seller_role: definition)
   end
 
+  def invite(seller, definition, email)
+    Spree::Invitation.create!(resource: seller, role: linked_role(seller, definition), email: email, inviter: spree_admin_users(:admin))
+  end
+
   describe 'creating a definition' do
     it 'gives every existing seller a linked row' do
-      sellers = create_list(:seller, 2, store: store)
+      sellers = %w[Northwind Lakeside].map { |name| Spree::Seller.create!(store: store, name: name) }
       definition = described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders])
 
       rows = sellers.map { |seller| linked_role(seller, definition) }
@@ -20,7 +26,7 @@ RSpec.describe Spree::SellerRole, type: :model do
     end
 
     it 'does not fan out the Owner definition' do
-      seller = create(:seller, store: store)
+      seller = Spree::Seller.create!(store: store, name: 'Northwind')
       Spree::Role.default_admin_role(seller)
 
       expect { described_class.owner_for(store) }.not_to(change { seller.roles.count })
@@ -32,7 +38,7 @@ RSpec.describe Spree::SellerRole, type: :model do
       owner = described_class.owner_for(store)
       definition = described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders])
 
-      seller = create(:seller, store: store)
+      seller = Spree::Seller.create!(store: store, name: 'Northwind')
 
       expect(seller.roles.pluck(:seller_role_id)).to eq([definition.id])
       expect(Spree::Role.default_admin_role(seller)).to have_attributes(seller_role: owner, name: 'Owner', owner?: true)
@@ -40,7 +46,7 @@ RSpec.describe Spree::SellerRole, type: :model do
   end
 
   describe 'reading through the link' do
-    let(:seller) { create(:seller, store: store) }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Northwind') }
     let!(:definition) { described_class.create!(store: store, name: 'Packer', description: 'Packs', permissions: %w[read_orders]) }
 
     it 'follows a rename and a permission change without touching the row' do
@@ -119,7 +125,7 @@ RSpec.describe Spree::SellerRole, type: :model do
   end
 
   describe '#destroy' do
-    let(:seller) { create(:seller, store: store, name: 'Northwind') }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Northwind') }
     let!(:definition) { described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders]) }
 
     # A seller being created inserts its row under the same lock, so the
@@ -133,7 +139,7 @@ RSpec.describe Spree::SellerRole, type: :model do
     end
 
     it 'removes its rows and the expired invitations to them' do
-      expired = create(:invitation, resource: seller, role: linked_role(seller, definition), email: 'late@example.com')
+      expired = invite(seller, definition, 'late@example.com')
       expired.update_columns(expires_at: 1.day.ago)
 
       expect(definition.destroy).to be_truthy
@@ -149,7 +155,7 @@ RSpec.describe Spree::SellerRole, type: :model do
     end
 
     it 'is refused while an invitation to it can still be accepted' do
-      create(:invitation, resource: seller, role: linked_role(seller, definition), email: 'new@example.com')
+      invite(seller, definition, 'new@example.com')
 
       expect(definition.destroy).to be(false)
     end
@@ -160,7 +166,7 @@ RSpec.describe Spree::SellerRole, type: :model do
   end
 
   describe 'unlinked owners' do
-    let(:seller) { create(:seller, store: store, name: 'Northwind') }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Northwind') }
     let!(:owner_role) do
       Spree::Role.create!(resource: seller, name: Spree::Role::ADMIN_ROLE, mutable: false, permissions: %w[read_orders write_seller_profile])
     end
@@ -188,7 +194,7 @@ RSpec.describe Spree::SellerRole, type: :model do
       definition = described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders])
       stale = described_class.find(definition.id)
       definition.destroy!
-      create(:seller, store: store)
+      Spree::Seller.create!(store: store, name: 'Northwind')
 
       expect { stale.link_sellers! }.to raise_error(ActiveRecord::RecordNotFound)
       expect(Spree::Role.where(seller_role_id: definition.id)).to be_empty
