@@ -535,6 +535,7 @@ fr:
     default_stock_location_name: Emplacement de la boutique
     default_wishlist_name: Liste de souhaits
     delivery: Livraison
+    delivery_rate_unavailable: Cette option de livraison n'est plus proposée. Relisez le panier et choisissez l'un de ses tarifs de livraison
     depth: Profondeur
     description: Description
     destination: Destination

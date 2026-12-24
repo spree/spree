@@ -548,6 +548,13 @@ module Spree
           expect(cart.customer_note).to be_blank
         end
 
+        it 'refuses an unknown rate even when a later choice for the same fulfillment is valid' do
+          choices = [choice_of(express).merge(selected_delivery_rate_id: 'dr_unknown'), choice_of(express)]
+
+          expect(described_class.call(cart: cart, params: { fulfillments: choices })).to be_failure
+          expect(chosen_methods).to eq([standard])
+        end
+
         it "refuses another cart's fulfillment" do
           other = create_cart(customer: nil, ship_address: create_address(address1: '8 Lovely Street'))
           other.recalculate_for_address_change!

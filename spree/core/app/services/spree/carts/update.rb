@@ -110,13 +110,14 @@ module Spree
         return unless choices.is_a?(Array) && choices.any?
 
         fulfillments = cart.fulfillments.includes(:delivery_rates).index_by(&:prefixed_id)
-        choices.to_h { |choice| choice.values_at(:id, :selected_delivery_rate_id) }.each do |id, rate_id|
-          fulfillment = fulfillments[id]
-          rate = fulfillment&.delivery_rates&.find { |candidate| candidate.prefixed_id == rate_id }
+        chosen_rates = choices.to_h do |choice|
+          fulfillment = fulfillments[choice[:id]]
+          rate = fulfillment&.delivery_rates&.find { |candidate| candidate.prefixed_id == choice[:selected_delivery_rate_id] }
           refuse_delivery_rate unless rate
 
-          fulfillment.selected_delivery_rate_id = rate.id unless rate.selected?
+          [fulfillment, rate]
         end
+        chosen_rates.each { |fulfillment, rate| fulfillment.selected_delivery_rate_id = rate.id unless rate.selected? }
         cart.fulfillments.reset
       end
 

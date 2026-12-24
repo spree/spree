@@ -456,6 +456,7 @@ ca:
     default_stock_location_name: Ubicació de la botiga
     default_wishlist_name: Llista de desitjos
     delivery: Enviament
+    delivery_rate_unavailable: Aquesta opció d'entrega ja no està disponible. Torneu a llegir el carret i trieu una de les seves tarifes d'entrega
     depth: Profunditat
     description: Descripció
     destroy: Eliminar

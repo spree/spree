@@ -492,6 +492,7 @@ ro:
     default_stock_location_name: Locația magazinului
     default_wishlist_name: Listă de dorințe
     delivery: Livrare
+    delivery_rate_unavailable: Această opțiune de livrare nu mai este oferită. Citiți din nou coșul și alegeți unul dintre tarifele sale de livrare
     depth: Adâncime
     description: Descriere
     destination: Destinație

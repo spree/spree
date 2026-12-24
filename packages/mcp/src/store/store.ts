@@ -120,9 +120,13 @@ export interface BindOptions {
   /** Ends every call still running when the agent's request is over its whole time limit. */
   deadline?: AbortSignal
   /**
-   * Told of a Store API 429, which goes back to the agent with its
-   * Retry-After. Not of one after a cart was saved, which the tool answers for.
+   * Ends the calls made after a cart was saved, before `deadline`: what they
+   * add is worth less than the answer that names the cart.
    */
+  followUpDeadline?: AbortSignal
+  /** Told once a cart was created or changed. */
+  onCartSaved?: () => void
+  /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
   onRateLimited: (error: SpreeError) => void
   /** Told when the Store API refuses the storefront's own key, which the agent cannot fix. */
   onKeyRefused: (error: SpreeError) => void
@@ -134,6 +138,7 @@ export interface BindOptions {
  * call: the options are built here alone.
  */
 export function bindStore(client: Client, options: BindOptions): StoreOperations {
+  let cartSaved = false
   const request = (localization?: Localization): RequestOptions => ({
     locale: localization?.locale,
     country: localization?.country,
@@ -142,17 +147,19 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
     currency: localization?.currency ?? '',
     channel: options.channel,
     buyerIp: options.buyerIp,
-    signal: options.deadline
-      ? AbortSignal.any([options.deadline, AbortSignal.timeout(options.timeoutMs)])
-      : AbortSignal.timeout(options.timeoutMs),
+    signal: AbortSignal.any(
+      [
+        AbortSignal.timeout(options.timeoutMs),
+        options.deadline,
+        cartSaved ? options.followUpDeadline : undefined,
+      ].filter((signal) => signal !== undefined),
+    ),
   })
 
-  // A 429 replaces the tool's whole answer. Once a cart is saved that answer
-  // has to arrive: it holds a new cart's only id, or the parcels' new ones.
-  let cartSaved = false
   const saving = async <T>(run: () => Promise<T>): Promise<T> => {
     const cart = await call(run)
     cartSaved = true
+    options.onCartSaved?.()
     return cart
   }
 
@@ -160,7 +167,7 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
     try {
       return await run()
     } catch (caught) {
-      if (isSpreeError(caught) && caught.status === 429 && !cartSaved) options.onRateLimited(caught)
+      if (isSpreeError(caught) && caught.status === 429) options.onRateLimited(caught)
       if (isKeyRefusal(caught)) options.onKeyRefused(caught)
       throw caught
     }

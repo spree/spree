@@ -535,6 +535,7 @@ pl:
     default_stock_location_name: Lokalizacja sklepu
     default_wishlist_name: Lista życzeń
     delivery: Dostawa
+    delivery_rate_unavailable: Ta opcja dostawy nie jest już oferowana. Odczytaj koszyk ponownie i wybierz jedną z jego stawek dostawy
     depth: Głębokość
     description: Opis
     destination: Przeznaczenie

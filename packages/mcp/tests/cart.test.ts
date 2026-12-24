@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ANSWER_RESERVE_MS, REQUEST_TIMEOUT_MS } from '../src/store/handler'
 import { agentProfile, cartId, parseCartId } from '../src/store/ucp'
 import { apiError, type Call, callTool, handlerFor, page, STORE_RECORD, stubApi } from './support'
 
@@ -491,6 +492,21 @@ describe('update_cart and update_checkout', () => {
 
     expect(asked()).toHaveLength(3)
     expect(asked()[2].body).toMatchObject({ market_id: 'mkt_eu', currency: 'EUR', locale: 'de' })
+  })
+
+  it('keeps to three calls for a cart completed while it is updated', async () => {
+    const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson(),
+      'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR', supported_locales: [] },
+      'PATCH /carts/cart_abc': missing(),
+    })
+    const answer = await call('update_cart', {
+      id: ID,
+      cart: { line_items: LINES, context: { address_country: 'DE' } },
+    })
+
+    expect(answer.messages[0]).toMatchObject({ code: 'not_found' })
+    expect(asked()).toHaveLength(3)
   })
 
   it('leaves out a language the market does not offer, and a country no market sells in', async () => {
@@ -1499,4 +1515,46 @@ it('answers with a cart it saved when a later call meets a 429', async () => {
   routes['PATCH /carts/cart_abc'] = cartJson()
   routes['GET /policies'] = limited
   expect(await call('update_checkout', update({}))).toMatchObject({ id: ID, links: [] })
+
+  // The policies are read before a checkout is created.
+  routes['POST /carts'] = cartJson()
+  expect(await call('create_checkout', { checkout: { line_items: LINES } })).toMatchObject({
+    id: ID,
+    links: [],
+  })
+})
+
+it('answers with a cart it saved when the key is refused right after', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { call } = setup({
+    'POST /carts': cartJson(),
+    'PATCH /carts/cart_abc': apiError(401, 'invalid_token', 'Valid API key required'),
+  })
+  const cart = await call('create_cart', {
+    cart: { line_items: LINES, discounts: { codes: ['SAVE10'] } },
+  })
+
+  expect(cart).toMatchObject({ id: ID, messages: [{ code: 'unavailable' }] })
+  expect(log).toHaveBeenCalledWith(expect.stringContaining('publishable key'))
+  log.mockRestore()
+})
+
+it('answers with a cart it saved before the time limit of the request ends', async () => {
+  const timeout = AbortSignal.timeout.bind(AbortSignal)
+  const spy = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockImplementation((ms) => timeout(ms === REQUEST_TIMEOUT_MS - ANSWER_RESERVE_MS ? 20 : ms))
+  const { call } = setup({
+    // Creating the cart uses up the time that is left for anything after it.
+    'POST /carts': () => new Promise((resolve) => setTimeout(() => resolve(cartJson()), 60)),
+    'PATCH /carts/cart_abc': cartJson(),
+  })
+  try {
+    const cart = await call('create_cart', {
+      cart: { line_items: LINES, discounts: { codes: ['SAVE10'] } },
+    })
+    expect(cart).toMatchObject({ id: ID, messages: [{ code: 'unavailable' }] })
+  } finally {
+    spy.mockRestore()
+  }
 })

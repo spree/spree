@@ -79,6 +79,8 @@ export const MAX_BODY_BYTES = 102_400
 export const STORE_API_TIMEOUT_MS = 15_000
 /** How long one agent request may take in all, however many Store API calls its tool makes. */
 export const REQUEST_TIMEOUT_MS = 30_000
+/** The part of it kept for the answer: a call made after a cart was saved ends this much sooner. */
+export const ANSWER_RESERVE_MS = 3_000
 /** How long the package trusts its last read of whether its key works. */
 const KEY_CHECK_TTL_MS = 30_000
 
@@ -128,6 +130,7 @@ export function createStoreMcpHandler<Context = undefined>(
       return new Response(null, { status: 405, headers: { Allow: 'POST' } })
 
     const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+    const followUpDeadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS - ANSWER_RESERVE_MS)
 
     // Signing in is not offered yet, so a token is a credential for another
     // surface. 400, not 401: a 401 tells a chat app to start a sign-in that
@@ -191,6 +194,9 @@ export function createStoreMcpHandler<Context = undefined>(
 
     let rateLimited: SpreeError | undefined
     let keyRefused: SpreeError | undefined
+    // Once a cart is saved the tool's own answer has to arrive: it holds a new
+    // cart's only id, or the parcels' new ones.
+    let cartSaved = false
     const storeFor = (meta?: Json) =>
       bindStore(client, {
         buyerIp: callerAddress,
@@ -198,6 +204,10 @@ export function createStoreMcpHandler<Context = undefined>(
         agent: { userAgent: request.headers.get('user-agent'), profileUrl: agentProfile(meta) },
         timeoutMs: STORE_API_TIMEOUT_MS,
         deadline,
+        followUpDeadline,
+        onCartSaved: () => {
+          cartSaved = true
+        },
         onRateLimited: (error) => {
           rateLimited ??= error
         },
@@ -244,9 +254,9 @@ export function createStoreMcpHandler<Context = undefined>(
     }
     if (keyRefused) {
       logKeyRefused(keyRefused)
-      return apiError(502, 'bad_gateway', KEY_REFUSED)
+      if (!cartSaved) return apiError(502, 'bad_gateway', KEY_REFUSED)
     }
-    return rateLimited ? rateLimitedResponse(rateLimited) : response
+    return rateLimited && !cartSaved ? rateLimitedResponse(rateLimited) : response
   }
 }
 

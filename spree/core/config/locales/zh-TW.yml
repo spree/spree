@@ -534,6 +534,7 @@ zh-TW:
     default_stock_location_name: 商店地點
     default_wishlist_name: 願望清單
     delivery: 寄送
+    delivery_rate_unavailable: 此配送選項已不再提供。請重新讀取購物車並選擇其中一種配送費率
     depth: 深度
     description: 敘述
     destination: 目的地

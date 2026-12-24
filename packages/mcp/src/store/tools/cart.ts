@@ -373,16 +373,18 @@ async function update(
   const { details, items } = contents
 
   let localized = shopper(contents)
+  let found = false
   let json: Json
   try {
     // Moving to the country the context guesses would drop a saved address. A
     // cart is read to see whether it has one. A checkout has no call to spare
     // for that, so only an address moves it.
     if (localized.country && !details.country) {
-      const country =
-        kind === 'cart'
-          ? ((await store.carts.get(cart)).shipping_address?.country_code ?? localized.country)
-          : undefined
+      let country: string | undefined
+      if (kind === 'cart') {
+        country = (await store.carts.get(cart)).shipping_address?.country_code ?? localized.country
+        found = true
+      }
       localized = { ...localized, country }
     }
     const market = await marketFields(store, localized)
@@ -400,7 +402,9 @@ async function update(
       localized,
     )) as unknown as Json
   } catch (caught) {
-    if (isMissing(caught)) return finished(store, cart, kind, caught)
+    // One that was there a moment ago was just taken over or completed. Reading
+    // its order would be a fourth call.
+    if (isMissing(caught)) return found ? notFound(kind) : finished(store, cart, kind, caught)
     return failure(caught, kind)
   }
   return present(ctx, json, cart, kind, {
