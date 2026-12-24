@@ -178,13 +178,27 @@ module Spree
             # does not answer on means the client was pointed at someone
             # else's server, which would receive the token and replay it here,
             # so the merchant is never asked to approve it.
+            #
+            # One asking for the store wants a customer's account, which is
+            # not a staff member's to hand over, and must not leave with
+            # access to the Admin API instead.
             def require_known_resource!
+              return render_customer_resource if requested_indicators.any? { |indicator| Spree::Api::Oauth.resource_matches?(:store, indicator) }
+
               known = requested_indicators.empty? || Spree::Api::Oauth.indicators_valid?(requested_indicators)
               return if known && requested_resource.present?
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
                 message: known ? UNCONFIGURED_ORIGIN : 'This application asked for access to an address this store does not serve.',
+                status: :unprocessable_content
+              )
+            end
+
+            def render_customer_resource
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
+                message: 'This application asked for access to a customer account, which only the customer can approve.',
                 status: :unprocessable_content
               )
             end

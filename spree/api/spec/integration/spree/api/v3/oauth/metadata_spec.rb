@@ -10,7 +10,7 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
 
   path '/api/v3/oauth/protected-resource/{resource_key}' do
     parameter name: :resource_key, in: :path, type: :string, required: true,
-              description: 'Which protected surface, e.g. `mcp`'
+              description: 'Which protected surface: `admin` for the Admin API, `store` for customer accounts'
 
     get 'Discover the authorization server' do
       tags 'OAuth'
@@ -23,6 +23,10 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
 
         Unauthenticated by design: a client has to read it before it holds
         anything.
+
+        The `store` document names the storefront's `/mcp` address and the
+        scopes a customer can grant. It is not found while the store has no
+        storefront URL set.
       DESC
 
       response '200', 'metadata' do
