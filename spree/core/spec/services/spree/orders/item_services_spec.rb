@@ -253,4 +253,46 @@ RSpec.describe 'draft order item services' do
       end.to change { order.reload.payment_status }.from('paid').to('partially_paid')
     end
   end
+
+  # A placed order is re-summed from its recorded tax rows, so a quantity edit
+  # through the line-item endpoint must move the line's tax with it.
+  describe 'changing the quantity of a taxed line on a placed order' do
+    let(:order) { create(:completed_order_with_totals, store: @default_store) }
+    let(:line_item) { order.line_items.first }
+
+    before do
+      line_item.update_columns(price: '44.99'.to_d, quantity: 2)
+      create(:tax_rate, store: order.store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
+      order.tax_provider.estimate(order, **order.tax_estimate_inputs)
+      order.recalculate_totals!
+    end
+
+    it 'scales the line tax and the order total' do
+      previous_total = order.reload.total
+
+      expect(Spree::Orders::UpdateItem.call(order: order, line_item: line_item.reload, quantity: 1)).to be_success
+
+      expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+      expect(previous_total - order.reload.total).to eq('49.49'.to_d)
+    end
+
+    it 'scales from the quantity a concurrent edit left' do
+      stale_line_item = line_item.reload
+      Spree::LineItem.find(line_item.id).update!(quantity: 3)
+
+      expect(Spree::Orders::UpdateItem.call(order: order, line_item: stale_line_item, quantity: 4)).to be_success
+
+      expect(line_item.reload.additional_tax_total).to eq('18.0'.to_d)
+    end
+
+    # Nothing to scale from, so the line is taxed afresh.
+    it 'taxes a line that held no units' do
+      line_item.update_columns(quantity: 0)
+
+      expect(Spree::Orders::UpdateItem.call(order: order, line_item: line_item.reload, quantity: 1)).to be_success
+
+      expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+      expect(line_item.tax_lines.sum(:amount)).to eq('4.50'.to_d)
+    end
+  end
 end

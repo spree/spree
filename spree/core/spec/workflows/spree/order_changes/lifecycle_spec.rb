@@ -456,6 +456,24 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(result.error.value).to eq(:order_change_in_progress)
     end
 
+    # A placed order is re-summed from its saved tax lines, so the preview has
+    # to re-tax the edited line to show the total Save will produce.
+    it 'taxes the edited quantity' do
+      line_item.update_columns(price: '44.99'.to_d, quantity: 2)
+      create(:tax_rate, store: store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
+      order.tax_provider.estimate(order, **order.tax_estimate_inputs)
+      order.recalculate_totals!
+      previous_tax = order.reload.additional_tax_total
+
+      result = Spree::OrderChanges::Preview.call(
+        order: order, actions: [{ kind: 'update_item', line_item: line_item, quantity: 1 }]
+      )
+
+      expect(result.value.balance_delta).to eq('-49.49'.to_d)
+      expect(result.value.additional_tax_total).to eq(previous_tax - '4.50'.to_d)
+      expect(line_item.reload.additional_tax_total).to eq('9.00'.to_d)
+    end
+
     it 'leaves the caller order instance untouched' do
       Spree::OrderChanges::Preview.call(order: order, actions: [{ kind: 'remove_item', line_item: line_item }])
 

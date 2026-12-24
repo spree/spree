@@ -83,6 +83,78 @@ module Spree
         end
       end
 
+      # A placed order's totals are re-summed from its saved tax lines, so the
+      # edited line must be re-taxed or it keeps the tax of its old quantity.
+      context 'changing the quantity of a taxed line on a placed order' do
+        let(:order) { create(:completed_order_with_totals, store: store) }
+        let(:line_item) { order.line_items.first }
+        let(:tax_inclusive) { false }
+
+        before do
+          order.update_column(:market_id, create(:market, store: store, tax_inclusive: tax_inclusive).id)
+          line_item.update_columns(price: '44.99'.to_d, quantity: 2)
+          create(:tax_rate, store: store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
+          order.reload.tax_provider.estimate(order, **order.tax_estimate_inputs)
+          order.recalculate_totals!
+        end
+
+        def apply(quantity)
+          result = described_class.call(order: order.reload, items: [{ variant_id: line_item.variant.prefixed_id, quantity: quantity }])
+          order.recalculate_totals!
+          result
+        end
+
+        it 'taxes the lowered quantity and lowers the total by the line and its tax' do
+          expect(line_item.reload.additional_tax_total).to eq('9.00'.to_d)
+          previous_total = order.reload.total
+
+          expect(apply(1)).to be_success
+
+          expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+          expect(line_item.tax_lines.sum(:amount)).to eq('4.50'.to_d)
+          expect(previous_total - order.reload.total).to eq('49.49'.to_d)
+        end
+
+        it 'taxes the raised quantity' do
+          previous_total = order.reload.total
+
+          expect(apply(3)).to be_success
+
+          expect(line_item.reload.additional_tax_total).to eq('13.50'.to_d)
+          expect(order.reload.total - previous_total).to eq('49.49'.to_d)
+        end
+
+        it 'keeps the rate the line was sold at' do
+          Spree::TaxRate.last.update!(amount: '0.2'.to_d)
+
+          expect(apply(1)).to be_success
+
+          expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+        end
+
+        it 'leaves no tax behind for a removed line' do
+          expect(apply(0)).to be_success
+
+          expect(Spree::TaxLine.where(line_item_id: line_item.id)).to be_empty
+          expect(order.reload.additional_tax_total).to eq(order.line_items.sum(&:additional_tax_total))
+        end
+
+        context 'when prices include tax' do
+          let(:tax_inclusive) { true }
+
+          it 'backs the tax out of the lowered quantity' do
+            expect(line_item.reload.included_tax_total).to eq('8.18'.to_d)
+            previous_total = order.reload.total
+
+            expect(apply(1)).to be_success
+
+            expect(line_item.reload.included_tax_total).to eq('4.09'.to_d)
+            expect(order.reload.included_tax_total).to eq(order.line_items.sum(&:included_tax_total))
+            expect(previous_total - order.total).to eq('44.99'.to_d)
+          end
+        end
+      end
+
       context 'mix of new and existing line items' do
         let!(:existing_line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
 
