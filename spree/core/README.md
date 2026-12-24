@@ -100,12 +100,25 @@ See the [configuration reference](https://spreecommerce.org/docs/developer/custo
 
 ## Testing
 
-Spree Core includes testing support utilities:
+Spree Core ships the shared records its own specs use, as fixtures:
 
 ```ruby
 # spec/rails_helper.rb
-require 'spree/testing_support/factories'
+require 'spree/testing_support/store'
+require 'spree/testing_support/record_fixtures'
 ```
+
+```ruby
+RSpec.describe MyApp::GiftWrapping do
+  use_record_fixtures
+
+  it 'wraps every item of an order' do
+    expect(described_class.new(spree_orders(:placed)).items_count).to eq(1)
+  end
+end
+```
+
+The factories in `spree/testing_support/factories` are deprecated and will be removed in Spree 7.0.
 
 To run the test suite:
 
