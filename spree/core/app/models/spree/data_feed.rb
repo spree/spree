@@ -35,17 +35,17 @@ module Spree
     # One feed of each type per store: the dashboard turns a type on or off.
     validates :type, uniqueness: { scope: :store_id }, allow_nil: true
     validate :market_belongs_to_store, if: :market
-    validates :market, absence: true, unless: -> { self.class.single_market? }
+    # Only when it changes, so a feed that already has one can still be turned off.
+    validates :market, absence: true, if: -> { !self.class.single_market? && will_save_change_to_market_id? }
 
     # Feeds with no regeneration queued.
     scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
 
-    after_commit :generate_later, on: %i[create update], if: -> { just_activated? || just_moved_to_another_market? }
+    after_commit :generate_later, on: %i[create update], if: :just_activated?
     # Nothing refreshes an inactive feed, so its files would be stale by the
     # time it is turned on again.
     after_commit :remove_files, on: :update, if: :just_deactivated?
-    # At once, so the old address never goes on serving the other market's prices.
-    after_commit :remove_files_of_other_markets, on: :update, if: :just_moved_to_another_market?
+    after_commit :move_files_to_market, on: :update, if: :just_moved_to_another_market?
 
     # Marks the store's active feeds stale and queues one regeneration for
     # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
@@ -138,8 +138,12 @@ module Spree
       with_lock { files.destroy_all unless active? }
     end
 
-    def remove_files_of_other_markets
+    # Removes the other market's file at once, so its address stops serving the
+    # old prices. One callback for both steps: the lock reloads the feed, after
+    # which no other callback can tell that the market changed.
+    def move_files_to_market
       with_lock { files.where.not(market_id: market_id).destroy_all }
+      generate_later
     end
 
     def lock_row
@@ -152,7 +156,7 @@ module Spree
     end
 
     def just_moved_to_another_market?
-      active? && saved_change_to_market_id?
+      active? && saved_change_to_market_id? && !just_activated?
     end
 
     def market_belongs_to_store

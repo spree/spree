@@ -24,6 +24,7 @@ module Spree
         @data_feed = Spree::DataFeed.find_by(id: data_feed_id)
         return unless @data_feed&.active?
 
+        previous_fallbacks = Mobility.store_based_fallbacks
         Spree::Current.store = @data_feed.store
         Spree::Locales::SetFallbackLocaleForStore.new.call(store: @data_feed.store)
 
@@ -31,6 +32,10 @@ module Spree
         return if @superseded
 
         step :generate
+      ensure
+        # Nothing clears them between two jobs of one worker thread, and a later
+        # job would write a category's translated permalink from them.
+        Mobility.store_based_fallbacks = previous_fallbacks if previous_fallbacks
       end
 
       private
@@ -57,13 +62,23 @@ module Spree
           # None once the feed is turned off, deleted or moved to another market.
           file&.generate
         end
-        return unless still_active?
+        delete_files_except(targets)
+      end
 
-        # Read again too: a language restored during the run keeps its file.
-        kept = (targets + @data_feed.reload.file_targets).map { |market, locale| [market.id, locale] }
-        @data_feed.files.each do |file|
-          file.destroy! unless kept.include?([file.market_id, file.locale])
+      # Under the feed's lock, so a file another run lists for a market chosen
+      # meanwhile is never taken for one left over.
+      def delete_files_except(targets)
+        @data_feed.with_lock do
+          next unless @data_feed.active?
+
+          # Read again too: a language restored during the run keeps its file.
+          kept = (targets + @data_feed.file_targets).map { |market, locale| [market.id, locale] }
+          @data_feed.files.each do |file|
+            file.destroy! unless kept.include?([file.market_id, file.locale])
+          end
         end
+      rescue ActiveRecord::RecordNotFound
+        nil # Deleted since the run started, and its files with it.
       end
 
       # Under the feed's lock, as the cleanup after a change is, so no file is
@@ -78,10 +93,6 @@ module Spree
         end
       rescue ActiveRecord::RecordNotFound
         [] # Deleted since the run started.
-      end
-
-      def still_active?
-        Spree::DataFeed.active.exists?(id: @data_feed.id)
       end
     end
   end

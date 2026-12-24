@@ -75,6 +75,36 @@ describe Spree::DataFeed::OpenAi, type: :model do
       expect(data_feed.files.reload.map(&:market)).not_to include(default_market)
     end
 
+    it 'drops the file being written for the market it leaves, without reporting an error' do
+      data_feed = create(:open_ai_data_feed, store: store)
+      moved = false
+      allow_any_instance_of(Spree::DataFeeds::OpenAiPresenter).to receive(:call).and_wrap_original do |original|
+        unless moved
+          moved = true
+          described_class.find(data_feed.id).update!(market: europe)
+        end
+        original.call
+      end
+      expect(Rails.error).not_to receive(:report)
+
+      Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
+
+      expect(moved).to be(true)
+      expect(data_feed.files.reload.map(&:market)).not_to include(default_market)
+    end
+
+    it "keeps the new market's file when an earlier run finishes after it" do
+      data_feed = create(:open_ai_data_feed, store: store)
+      allow_any_instance_of(Spree::DataFeedFile).to receive(:generate) do
+        described_class.find(data_feed.id).update!(market: europe)
+        create(:data_feed_file, :generated, data_feed: data_feed, market: europe, locale: 'de')
+      end
+
+      Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
+
+      expect(data_feed.files.reload.map(&:market)).to eq([europe])
+    end
+
     it 'does not generate a feed that is turned off when it changes' do
       data_feed = create(:open_ai_data_feed, store: store, active: false)
 

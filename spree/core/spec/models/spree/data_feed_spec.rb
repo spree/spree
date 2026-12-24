@@ -175,6 +175,14 @@ describe Spree::DataFeed, type: :model do
   end
 
   describe 'market' do
+    it 'does not stop a feed of a type that covers every market from being turned off' do
+      data_feed = create(:google_data_feed, store: store)
+      data_feed.update_columns(market_id: store.default_market.id)
+
+      expect(data_feed.reload.update(active: false)).to be(true)
+      expect(data_feed.update(market: create(:market, store: store))).to be(false)
+    end
+
     it "must be one of the feed's store's markets" do
       data_feed = Spree::DataFeed::Google.new(
         name: 'test',
