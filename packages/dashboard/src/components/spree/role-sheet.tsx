@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { Permission } from '@spree/admin-sdk'
 import { SpreeError } from '@spree/admin-sdk'
 import { mapSpreeErrorsToForm, Subject, usePermissions } from '@spree/dashboard-core'
 import {
@@ -18,23 +19,13 @@ import {
   Textarea,
   toastManager,
 } from '@spree/dashboard-ui'
-import i18n from 'i18next'
-import { useEffect, useMemo } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import type { TFunction } from 'i18next'
+import { type ReactNode, useEffect, useMemo } from 'react'
+import { Controller, type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod/v4'
 import { useCreateRole, usePermissionCatalog, useRole, useUpdateRole } from '../../hooks/use-roles'
+import { ROLE_DEFAULTS, type RoleFormValues, roleSchema } from '../../schemas/role'
 import { allReadKeys, allWriteKeys, PermissionGrid } from './permission-picker'
-
-const roleSchema = z.object({
-  name: z.string().min(1, { error: () => i18n.t('admin.roles.validation.name_required') }),
-  description: z.string(),
-  permissions: z.array(z.string()),
-})
-
-type RoleFormValues = z.infer<typeof roleSchema>
-
-const ROLE_DEFAULTS: RoleFormValues = { name: '', description: '', permissions: [] }
 
 /**
  * Quick-start permission sets offered when creating a role. Dashboard
@@ -163,12 +154,7 @@ export function RoleSheet({
       form.reset(ROLE_DEFAULTS)
       onOpenChange(false)
     } catch (err) {
-      if (mapSpreeErrorsToForm(err, form.setError)) return
-      if (err instanceof SpreeError) {
-        toastManager.add({ type: 'error', title: err.message })
-        return
-      }
-      toastManager.add({ type: 'error', title: t('admin.roles.errors.failed_to_save') })
+      showRoleSaveError(err, form, t)
     }
   }
 
@@ -233,84 +219,13 @@ export function RoleSheet({
                 </Field>
               )}
 
-              <Field>
-                <FieldLabel htmlFor="role-name">{t('admin.fields.role.name.label')}</FieldLabel>
-                <Input
-                  id="role-name"
-                  placeholder={t('admin.fields.role.name.placeholder')}
-                  disabled={readOnly}
-                  aria-invalid={!!form.formState.errors.name || undefined}
-                  {...form.register('name')}
-                />
-                <FieldError errors={[form.formState.errors.name]} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="role-description">
-                  {t('admin.fields.role.description.label')}
-                </FieldLabel>
-                <Textarea
-                  id="role-description"
-                  rows={2}
-                  placeholder={t('admin.fields.role.description.placeholder')}
-                  disabled={readOnly}
-                  {...form.register('description')}
-                />
-              </Field>
-
-              <Field>
-                <div className="flex items-center justify-between">
-                  <FieldLabel>{t('admin.roles.form.permissions_section')}</FieldLabel>
-                  {!readOnly && catalog && (
-                    <div className="flex gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => applyPreset(allReadKeys(catalog.data))}
-                      >
-                        {t('admin.roles.presets.read_only')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => applyPreset(allWriteKeys(catalog.data))}
-                      >
-                        {t('admin.roles.presets.full_access')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => applyPreset([])}
-                      >
-                        {t('admin.roles.presets.clear')}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                {catalog ? (
-                  <Controller
-                    name="permissions"
-                    control={form.control}
-                    render={({ field }) => (
-                      <PermissionGrid
-                        entries={catalog.data}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={readOnly}
-                        disabledKeys={blockedKeys}
-                      />
-                    )}
-                  />
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                  </div>
-                )}
-              </Field>
+              <RoleFields
+                form={form}
+                catalog={catalog?.data}
+                readOnly={readOnly}
+                disabledKeys={blockedKeys}
+                applyPreset={applyPreset}
+              />
             </div>
 
             <SheetFooter>
@@ -334,5 +249,122 @@ export function RoleSheet({
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** Shows why a role did not save: on its fields when the API names them. */
+export function showRoleSaveError(err: unknown, form: UseFormReturn<RoleFormValues>, t: TFunction) {
+  if (mapSpreeErrorsToForm(err, form.setError)) return
+  toastManager.add({
+    type: 'error',
+    title: err instanceof SpreeError ? err.message : t('admin.roles.errors.failed_to_save'),
+  })
+}
+
+/**
+ * A role's name, description and permission grid with its presets, shared by
+ * the staff and seller role editors. `children` render above the grid, and
+ * `hidePermissions` leaves the grid out when the role follows the catalog.
+ */
+export function RoleFields({
+  form,
+  catalog,
+  readOnly,
+  disabledKeys,
+  applyPreset,
+  hidePermissions,
+  children,
+}: {
+  form: UseFormReturn<RoleFormValues>
+  catalog?: Permission[]
+  readOnly: boolean
+  disabledKeys?: Set<string>
+  applyPreset: (keys: string[]) => void
+  hidePermissions?: boolean
+  children?: ReactNode
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor="role-name">{t('admin.fields.role.name.label')}</FieldLabel>
+        <Input
+          id="role-name"
+          placeholder={t('admin.fields.role.name.placeholder')}
+          disabled={readOnly}
+          aria-invalid={!!form.formState.errors.name || undefined}
+          {...form.register('name')}
+        />
+        <FieldError errors={[form.formState.errors.name]} />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="role-description">
+          {t('admin.fields.role.description.label')}
+        </FieldLabel>
+        <Textarea
+          id="role-description"
+          rows={2}
+          placeholder={t('admin.fields.role.description.placeholder')}
+          disabled={readOnly}
+          {...form.register('description')}
+        />
+      </Field>
+
+      {children}
+
+      {!hidePermissions && (
+        <Field>
+          <div className="flex items-center justify-between">
+            <FieldLabel>{t('admin.roles.form.permissions_section')}</FieldLabel>
+            {!readOnly && catalog && (
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => applyPreset(allReadKeys(catalog))}
+                >
+                  {t('admin.roles.presets.read_only')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => applyPreset(allWriteKeys(catalog))}
+                >
+                  {t('admin.roles.presets.full_access')}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => applyPreset([])}>
+                  {t('admin.roles.presets.clear')}
+                </Button>
+              </div>
+            )}
+          </div>
+          {catalog ? (
+            <Controller
+              name="permissions"
+              control={form.control}
+              render={({ field }) => (
+                <PermissionGrid
+                  entries={catalog}
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={readOnly}
+                  disabledKeys={disabledKeys}
+                />
+              )}
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          )}
+          <FieldError errors={[form.formState.errors.permissions]} />
+        </Field>
+      )}
+    </>
   )
 }

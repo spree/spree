@@ -156,7 +156,7 @@ module Spree
 
       @staff_roles =
         if @user.respond_to?(:spree_roles) && @resource.present?
-          @user.spree_roles.for_resource(@resource).to_a
+          @user.spree_roles.for_resource(@resource).includes(:seller_role).to_a
         else
           []
         end

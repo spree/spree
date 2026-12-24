@@ -16,13 +16,39 @@ module Spree
     attribute :permissions, default: []
 
     # Rows predating the column (or raw inserts) hold NULL — the array
-    # contract holds regardless.
+    # contract holds regardless. A role linked to a seller role definition
+    # reads its permissions through the link, so nothing is copied to drift.
     def permissions
+      return seller_role.effective_permissions if seller_role
+
       super || []
+    end
+
+    # A linked role takes its name from its definition. The stored name is
+    # what the unique index, `add_role` and `has_spree_role?` see: `admin`
+    # for an owner's row, the definition's id for any other.
+    def name
+      seller_role ? seller_role.name : super
+    end
+
+    def description
+      seller_role ? seller_role.description : super
+    end
+
+    # Validations check the stored columns, not what a link displays.
+    def read_attribute_for_validation(attribute)
+      %w[name description permissions].include?(attribute.to_s) ? self[attribute] : super
     end
 
     def permissions=(value)
       super(Array(value).map(&:to_s).reject(&:blank?).uniq)
+    end
+
+    # The expanded keys in the row's own column, ignoring any link.
+    #
+    # @return [Array<String>]
+    def stored_permission_keys
+      Spree.permissions.expand_keys(self[:permissions] || [])
     end
 
     #
@@ -33,6 +59,9 @@ module Spree
     # owner and its audience at once — a role on a Store is a staff role by
     # construction, so there is no parallel column to keep in step.
     belongs_to :resource, polymorphic: true
+    # The marketplace's definition this seller role reads through
+    # (docs/plans/6.2-seller-permissions.md). Linked rows are `mutable: false`.
+    belongs_to :seller_role, class_name: 'Spree::SellerRole', optional: true, inverse_of: :roles
 
     has_many :role_users, class_name: 'Spree::RoleUser', dependent: :destroy
     has_many :users, through: :role_users, source: :user, source_type: Spree.customer_class.to_s
@@ -66,7 +95,13 @@ module Spree
     # Scopes
     #
     scope :admin, -> { where(name: ADMIN_ROLE) }
+    # Each seller's owner row, linked to the Owner definition or not.
+    scope :seller_owner_rows, -> { admin.where(resource_type: Spree::Seller.to_s) }
     scope :for_resource, ->(resource) { where(resource: resource) }
+    # Matches the stored name or the linked definition's name.
+    scope :named, lambda { |role_name|
+      where(name: role_name).or(where(seller_role_id: Spree::SellerRole.where(name: role_name).select(:id)))
+    }
 
     #
     # Class Methods
@@ -83,13 +118,28 @@ module Spree
     #
     # @param resource [Spree::Store, Object] defaults to the current store
     # @return [Spree::Role]
+    #
+    # A seller's is found by its stored name, linked or not. One created here
+    # is linked to the store's Owner definition, which is created on first
+    # use too.
     def self.default_admin_role(resource = nil)
       resource ||= Spree::Current.store || Spree::Store.current
 
       for_resource(resource).find_or_create_by(name: ADMIN_ROLE) do |role|
         role.mutable = false
         role.permissions = default_admin_permissions_for(resource)
+        role.seller_role = Spree::SellerRole.owner_for(resource.store) if resource.is_a?(Spree::Seller)
       end
+    end
+
+    # A resource's role by name: the stored name first, then the name of the
+    # definition a linked role reads through.
+    #
+    # @param resource [Spree::Store, Spree::Seller]
+    # @param role_name [String]
+    # @return [Spree::Role, nil]
+    def self.find_named(resource, role_name)
+      for_resource(resource).find_by(name: role_name) || for_resource(resource).named(role_name).first
     end
 
     # @return [Array<String>] the keys a resource's own super-role is born with

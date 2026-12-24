@@ -439,6 +439,10 @@ export type SellerRequirementSubmissionFields = Filter.RangeFilters<'created_at'
   & Filter.IdFilters<'id'>
   & Filter.EnumFilters<'status', 'pending' | 'accepted' | 'rejected' | 'waived'>
 
+export type SellerRoleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name'>
+
 export type SellerTransferFields = Filter.RangeFilters<'amount' | 'created_at' | 'updated_at'>
   & Filter.IdFilters<'id' | 'order_id' | 'payout_id' | 'seller_id'>
   & Filter.TextFilters<'provider' | 'reference'>
@@ -2538,6 +2542,26 @@ export type SellerRequirementSubmissionFilters = SellerRequirementSubmissionFiel
   & SellerRequirementSubmissionFilterExtensions
 
 export type SellerRequirementSubmissionSort = Filter.SortKey<'created_at' | 'id' | 'reviewed_at' | 'status' | 'updated_at' | (keyof SellerRequirementSubmissionSortExtensions & string)>
+
+/**
+ * Filters your app adds to SellerRole lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface SellerRoleFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface SellerRoleFilterExtensions {}
+
+/** Sort fields your app adds to SellerRole lists, as keys: `{ erp_id: true }`. */
+export interface SellerRoleSortExtensions {}
+
+export type SellerRoleFilters = SellerRoleFields
+  & Filter.OrFilters
+  & SellerRoleFilterExtensions
+
+export type SellerRoleSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof SellerRoleSortExtensions & string)>
 
 /**
  * Filters your app adds to SellerTransfer lists. Generate them with `spree filters types`,

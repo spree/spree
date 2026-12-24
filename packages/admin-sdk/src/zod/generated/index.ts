@@ -170,6 +170,8 @@ export { SellerPayoutSchema, type SellerPayout } from './SellerPayout';
 export { SellerRequirementSchema, type SellerRequirement } from './SellerRequirement';
 export { SellerRequirementStatusSchema, type SellerRequirementStatus } from './SellerRequirementStatus';
 export { SellerRequirementSubmissionSchema, type SellerRequirementSubmission } from './SellerRequirementSubmission';
+export { SellerRoleSchema, type SellerRole } from './SellerRole';
+export { SellerRoleUnlinkedSellerSchema, type SellerRoleUnlinkedSeller } from './SellerRoleUnlinkedSeller';
 export { SellerTeamMemberSchema, type SellerTeamMember } from './SellerTeamMember';
 export { SellerTransferSchema, type SellerTransfer } from './SellerTransfer';
 export { SessionSchema, type Session } from './Session';

@@ -1867,7 +1867,7 @@ paths:
                     name: Entre Ríos
                   - abbr: P
                     name: Formosa
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Jujuy
                   - abbr: L
                     name: La Pampa
@@ -1875,7 +1875,7 @@ paths:
                     name: La Rioja
                   - abbr: M
                     name: Mendoza
-                  - abbr: N
+                  - abbr: "N"
                     name: Misiones
                   - abbr: Q
                     name: Neuquén
@@ -2635,7 +2635,7 @@ paths:
                     name: La Paz
                   - abbr: O
                     name: Oruro
-                  - abbr: N
+                  - abbr: "N"
                     name: Pando
                   - abbr: P
                     name: Potosí
@@ -4000,11 +4000,11 @@ paths:
                     name: Manabí
                   - abbr: S
                     name: Morona-Santiago
-                  - abbr: N
+                  - abbr: "N"
                     name: Napo
                   - abbr: D
                     name: Orellana
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Pastaza
                   - abbr: P
                     name: Pichincha
@@ -4529,7 +4529,7 @@ paths:
                     name: Naitasiri
                   - abbr: '10'
                     name: Namosi
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: '11'
                     name: Ra
@@ -5413,7 +5413,7 @@ paths:
                     name: Lower River
                   - abbr: M
                     name: MacCarthy Island
-                  - abbr: N
+                  - abbr: "N"
                     name: North Bank
                   - abbr: U
                     name: Upper River
@@ -5496,7 +5496,7 @@ paths:
                     name: Région de Labé
                   - abbr: M
                     name: Région de Mamou
-                  - abbr: N
+                  - abbr: "N"
                     name: Région de Nzérékoré
                   - abbr: SI
                     name: Siguiri
@@ -5642,7 +5642,7 @@ paths:
                     name: Gabú
                   - abbr: L
                     name: Leste
-                  - abbr: N
+                  - abbr: "N"
                     name: Norte
                   - abbr: OI
                     name: Oio
@@ -6951,13 +6951,13 @@ paths:
                     name: Chü
                   - abbr: J
                     name: Jalal-Abad
-                  - abbr: N
+                  - abbr: "N"
                     name: Naryn
                   - abbr: O
                     name: Osh
                   - abbr: T
                     name: Talas
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Ysyk-Köl
                   - abbr: GO
                     name: Ош
@@ -7045,7 +7045,7 @@ paths:
                   states:
                   - abbr: '01'
                     name: Christ Church Nichola Town
-                  - abbr: N
+                  - abbr: "N"
                     name: Nevis
                   - abbr: '02'
                     name: Saint Anne Sandy Point
@@ -8807,7 +8807,7 @@ paths:
                     name: Nkhata Bay
                   - abbr: NK
                     name: Nkhotakota
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: NS
                     name: Nsanje
@@ -8950,7 +8950,7 @@ paths:
                     name: Maputo
                   - abbr: MPM
                     name: Maputo City
-                  - abbr: N
+                  - abbr: "N"
                     name: Nampula
                   - abbr: A
                     name: Niassa
@@ -10489,7 +10489,7 @@ paths:
                     name: Gotlands län
                   - abbr: X
                     name: Gävleborgs län
-                  - abbr: N
+                  - abbr: "N"
                     name: Hallands län
                   - abbr: Z
                     name: Jämtlands län
@@ -10513,7 +10513,7 @@ paths:
                     name: Värmlands län
                   - abbr: AC
                     name: Västerbottens län
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Västernorrlands län
                   - abbr: U
                     name: Västmanlands län
@@ -11013,7 +11013,7 @@ paths:
                     name: Eastern
                   - abbr: NW
                     name: North Western
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: S
                     name: Southern
@@ -12264,7 +12264,7 @@ paths:
                     name: Nebbi
                   - abbr: '231'
                     name: Ngora
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: '424'
                     name: Ntoroko
@@ -12550,7 +12550,7 @@ paths:
                     name: Carabobo
                   - abbr: H
                     name: Cojedes
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Delta Amacuro
                   - abbr: W
                     name: Dependencias Federales
@@ -12564,7 +12564,7 @@ paths:
                     name: Lara
                   - abbr: M
                     name: Miranda
-                  - abbr: N
+                  - abbr: "N"
                     name: Monagas
                   - abbr: L
                     name: Mérida

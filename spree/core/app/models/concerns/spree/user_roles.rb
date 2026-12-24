@@ -19,7 +19,7 @@ module Spree
       # @return [Spree::RoleUser] The role user created
       def add_role(role_name, resource = nil)
         resource ||= Spree::Store.current
-        role = Spree::Role.find_by(name: role_name, resource: resource)
+        role = Spree::Role.find_named(resource, role_name)
         return if role.nil?
 
         role_users.find_or_create_by!(role: role)
@@ -31,10 +31,9 @@ module Spree
       # @param resource [Spree::Base] The resource to remove the role from
       def remove_role(role_name, resource = nil)
         resource ||= Spree::Store.current
-        role = Spree::Role.find_by(name: role_name, resource: resource)
-        return if role.nil?
 
-        role_users.where(role: role).destroy_all
+        # Every role `has_spree_role?` matches, so the check is false after.
+        role_users.where(role: Spree::Role.for_resource(resource).named(role_name)).destroy_all
       end
 
       # has_spree_role? simply needs to return true or false whether a user has a role or not.
@@ -45,7 +44,16 @@ module Spree
       def has_spree_role?(role_name, resource = nil)
         resource ||= Spree::Store.current
 
-        spree_roles.for_resource(resource).exists?(name: role_name)
+        spree_roles.for_resource(resource).named(role_name).exists?
+      end
+
+      # The user's roles on one resource, read from the loaded roles when they
+      # are preloaded, so a list of members costs no query per member.
+      #
+      # @param resource [Spree::Base] a store or seller
+      # @return [Array<Spree::Role>]
+      def spree_roles_on(resource)
+        spree_roles.select { |role| role.resource_type == resource.class.polymorphic_name && role.resource_id == resource.id }
       end
 
       # Returns true if the user has the admin role for a given resource

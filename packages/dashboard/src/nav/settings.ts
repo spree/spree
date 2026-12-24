@@ -409,7 +409,8 @@ settingsNav.add({
   icon: ShieldCheckIcon,
   group: 'team',
   position: 200,
-  subject: Subject.Role,
+  // Staff roles and seller roles share the page; either opens it.
+  subjects: [Subject.Role, Subject.SellerRole],
 })
 
 // --- Developer --------------------------------------------------------------

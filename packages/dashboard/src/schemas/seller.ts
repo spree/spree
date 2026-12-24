@@ -11,6 +11,8 @@ export {
 
 export const sellerInviteSchema = z.object({
   email: z.email({ error: requiredMessage('email') }),
+  // Adding to a team only: one of the seller's roles; left out, the Owner role.
+  role_id: z.string().optional(),
 })
 
 export type SellerInviteValues = z.infer<typeof sellerInviteSchema>

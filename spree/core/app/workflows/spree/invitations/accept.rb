@@ -19,7 +19,9 @@ module Spree
         run_hooks :validate
 
         ApplicationRecord.transaction do
+          step :lock_resource
           step :lock_invitation
+          step :ensure_not_a_member
           step :grant_role
           step :mark_accepted
           run_hooks :after_accept
@@ -49,6 +51,20 @@ module Spree
       # its token, so the link the caller presented no longer works.
       def still_acceptable?(current)
         current.present? && !current.accepted? && current.token == invitation.token
+      end
+
+      # Before the invitation, in the order removing a member takes them. A
+      # second acceptance for the same person waits here for the first one's
+      # member, so two invitations with different roles cannot both add theirs.
+      def lock_resource
+        invitation.resource.lock!
+      end
+
+      # A locking read: on MySQL a plain one reads the snapshot from before
+      # the resource lock, which misses a member added while this waited.
+      def ensure_not_a_member
+        member = invitation.resource.role_users.where(user: invitation.invitee).lock.exists?
+        failure(invitation, :invitation_invitee_already_member) if member
       end
 
       def grant_role

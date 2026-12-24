@@ -4827,7 +4827,11 @@
           "permissions": "Permissions",
           "role": "Role"
         },
-        "title": "Roles"
+        "title": "Roles",
+        "tabs": {
+          "sellers": "Sellers",
+          "staff": "Staff"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6236,6 +6240,41 @@
       },
       "title": "Seller requirements"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "All permissions",
+        "owner": "Owner"
+      },
+      "confirm": {
+        "delete_message": "Delete the role \"{{name}}\"? It is removed from every seller."
+      },
+      "form": {
+        "all_permissions": "All permissions, including ones added later",
+        "all_permissions_help": "Owners also get any permission an upgrade or an extension opens to sellers.",
+        "description": "Choose what this role lets a seller's teammate see and do. Every seller gets this role.",
+        "owner_hint": "Every seller's owner holds this role. Changes reach all of them at once."
+      },
+      "messages": {
+        "sellers_linked": "Owners linked"
+      },
+      "unlinked": {
+        "confirm_message": "Each listed owner gains the permissions shown. Some of them may have been taken away on purpose.",
+        "confirm_title_one": "Link {{count}} owner?",
+        "confirm_title_other": "Link {{count}} owners?",
+        "description": "Changes to this role do not reach them until they are linked.",
+        "gains_nothing": "gains nothing",
+        "link": "Link owners",
+        "title_one": "{{count}} owner is not linked to this role",
+        "title_other": "{{count}} owners are not linked to this role",
+        "would_gain": "gains {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Owners cannot hand these out: {{permissions}}.",
+        "held_by_other_roles_title": "Other roles hold permissions the Owner role lacks",
+        "needed_by_requirements": "An active onboarding requirement needs: {{permissions}}.",
+        "needed_by_requirements_title": "Onboarding needs permissions the Owner role lacks"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Approve",
@@ -6403,7 +6442,8 @@
         "messages": {
           "invitation_resent": "Invitation sent again",
           "invitation_revoked": "Invitation revoked",
-          "removed": "Team member removed"
+          "removed": "Team member removed",
+          "role_changed": "Role changed"
         },
         "pending": "Pending invitations",
         "remove_confirm": {
@@ -6416,7 +6456,10 @@
           "message": "The offer sent to {{email}} will stop working.",
           "title": "Revoke invitation?"
         },
-        "title": "Team"
+        "title": "Team",
+        "role": "Role",
+        "role_help": "What they can do on this seller. You can change it later.",
+        "change_role": "Change role for {{name}}"
       },
       "team_column": "Team",
       "holiday": {
