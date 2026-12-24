@@ -383,8 +383,8 @@ describe Spree::Seller do
   end
 
   describe '#replace_member_roles' do
-    let(:seller) { create(:seller) }
-    let(:member) { create(:admin_user) }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Bright Sparks') }
+    let(:member) { Spree.admin_user_class.create!(email: 'owner@example.com', password: 'secret123') }
     let(:packer) { Spree::SellerRole.create!(store: seller.store, name: 'Packer', permissions: %w[read_orders]) }
 
     before { seller.add_user(member) }
@@ -396,7 +396,7 @@ describe Spree::Seller do
 
     # Removed meanwhile: replacing their roles would let them back in.
     it 'refuses someone no longer on the team' do
-      seller.add_user(create(:admin_user))
+      seller.add_user(Spree.admin_user_class.create!(email: 'co-owner@example.com', password: 'secret123'))
       seller.remove_user(member)
 
       expect { seller.replace_member_roles(member, [seller.roles.find_by!(seller_role: packer)]) }.

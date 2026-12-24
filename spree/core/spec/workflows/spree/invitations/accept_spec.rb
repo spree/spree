@@ -87,7 +87,15 @@ RSpec.describe Spree::Invitations::Accept do
 
   # Each invitation can be for a different role; only the first one counts.
   context 'when the invitee joined through another invitation' do
-    before { create(:invitation, invitee: invitee, resource: invitation.resource).then { |other| described_class.call(invitation: other) } }
+    before do
+      other = Spree::Invitation.create!(
+        role: Spree::Role.create!(name: 'Role 2', resource: invitation.resource),
+        email: 'invitee1-again@example.com',
+        inviter: spree_admin_users(:admin),
+        invitee: invitee
+      )
+      described_class.call(invitation: other)
+    end
 
     it 'refuses and adds no role' do
       expect { subject }.not_to change(Spree::RoleUser.where(user: invitee), :count)
@@ -102,11 +110,14 @@ RSpec.describe Spree::Invitations::Accept do
     self.use_transactional_tests = false
 
     let(:seller) { Spree::Seller.create!(store: @default_store, name: 'Race acceptance') }
-    let(:invitee) { create(:admin_user, :without_admin_role) }
+    let(:invitee) { Spree.admin_user_class.create!(email: 'racer@example.com', password: 'secret123') }
     let!(:held) { Queue.new }
 
     def invite(name)
-      create(:invitation, invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name))
+      Spree::Invitation.create!(
+        invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name),
+        email: "#{name}@example.com", inviter: spree_admin_users(:admin)
+      )
     end
 
     # Runs `first` until it holds its locks, then `second`, each on its own
@@ -142,9 +153,7 @@ RSpec.describe Spree::Invitations::Accept do
       sleep 0.3
     end
 
-    # Everything here is committed, the inviters and the store admin role
-    # the invitation factory creates included, so delete exactly what this
-    # example added.
+    # Everything here is committed, so delete exactly what this example added.
     before do
       @existing = { roles: Spree::Role.ids, users: Spree.admin_user_class.ids, role_users: Spree::RoleUser.ids }
     end

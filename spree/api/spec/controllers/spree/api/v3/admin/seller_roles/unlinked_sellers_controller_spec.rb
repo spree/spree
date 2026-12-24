@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerRoles::UnlinkedSellersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -10,7 +12,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRoles::UnlinkedSellersController, ty
   before { request.headers.merge!(headers) }
 
   it 'names each unlinked seller and what its owner would gain' do
-    seller = create(:seller, store: store, name: 'Northwind')
+    seller = Spree::Seller.create!(store: store, name: 'Northwind')
     Spree::Role.create!(resource: seller, name: 'admin', mutable: false, permissions: %w[read_orders write_seller_profile])
 
     get :index, params: { seller_role_id: owner.prefixed_id }, as: :json
@@ -23,7 +25,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRoles::UnlinkedSellersController, ty
   end
 
   it 'answers 404 for another store’s role' do
-    other = Spree::SellerRole.owner_for(create(:store))
+    other = Spree::SellerRole.owner_for(spree_stores(:other))
 
     get :index, params: { seller_role_id: other.prefixed_id }, as: :json
 

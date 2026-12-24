@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Sellers::RolesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, store: store) }
+  let(:seller) { Spree::Seller.create!(store: store, name: 'Northwind') }
 
   before { request.headers.merge!(headers) }
 
@@ -36,7 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::RolesController, type: :controlle
   end
 
   it 'answers 404 for another store’s seller' do
-    get :index, params: { seller_id: create(:seller, store: create(:store)).prefixed_id }, as: :json
+    get :index, params: { seller_id: Spree::Seller.create!(store: spree_stores(:other), name: 'Elsewhere').prefixed_id }, as: :json
 
     expect(response).to have_http_status(:not_found)
   end

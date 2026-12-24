@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerRolesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -28,7 +30,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRolesController, type: :controller d
     end
 
     it 'does not list another store’s roles' do
-      Spree::SellerRole.create!(store: create(:store), name: 'Elsewhere')
+      Spree::SellerRole.create!(store: spree_stores(:other), name: 'Elsewhere')
 
       subject
 
@@ -40,7 +42,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRolesController, type: :controller d
 
   describe 'POST #create' do
     it 'creates a role and links it to every seller' do
-      seller = create(:seller, store: store)
+      seller = Spree::Seller.create!(store: store, name: 'Northwind')
 
       post :create, params: { name: 'Catalog', permissions: %w[write_products write_stock] }, as: :json
 
@@ -83,8 +85,9 @@ RSpec.describe Spree::Api::V3::Admin::SellerRolesController, type: :controller d
 
     it 'refuses a role someone holds, naming the seller' do
       definition = Spree::SellerRole.create!(store: store, name: 'Packer')
-      seller = create(:seller, store: store, name: 'Northwind')
-      seller.add_user(create(:admin_user), seller.roles.find_by!(seller_role: definition))
+      seller = Spree::Seller.create!(store: store, name: 'Northwind')
+      seller.add_user(Spree.admin_user_class.create!(email: 'packer@example.com', password: 'secret123'),
+                      seller.roles.find_by!(seller_role: definition))
 
       delete :destroy, params: { id: definition.prefixed_id }, as: :json
 
@@ -95,7 +98,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRolesController, type: :controller d
 
   describe 'POST #link_sellers' do
     it 'links owners not linked yet' do
-      seller = create(:seller, store: store)
+      seller = Spree::Seller.create!(store: store, name: 'Northwind')
       role = Spree::Role.create!(resource: seller, name: 'admin', mutable: false, permissions: %w[read_orders])
       owner = Spree::SellerRole.owner_for(store)
 
