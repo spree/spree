@@ -56,6 +56,7 @@ export async function guardedFetch(
   const signal = AbortSignal.timeout(timeoutMs)
   return new Promise((resolve) => {
     const fail = (error: unknown) => resolve({ ok: false, error: reason(error, signal) })
+    let answered = false
     const outgoing = request(
       url,
       {
@@ -68,6 +69,7 @@ export async function guardedFetch(
         signal,
       },
       async (response) => {
+        answered = true
         const settle = (result: FetchResult) => {
           resolve(result)
           outgoing.destroy()
@@ -93,6 +95,10 @@ export async function guardedFetch(
     )
     // Stays on after the promise settles: destroying the request may emit once more.
     outgoing.on('error', fail)
+    // A switch of protocols (101) closes the request with no response and no error.
+    outgoing.on('close', () => {
+      if (!answered) fail(undefined)
+    })
     outgoing.end()
   })
 }

@@ -39,7 +39,7 @@ describe('read', () => {
     expect(fetched).toHaveBeenCalledTimes(1)
     expect(fetched).toHaveBeenCalledWith(URL_1, { maxBytes: 131_072, timeoutMs: 5_000 })
 
-    vi.advanceTimersByTime(5 * 60_000)
+    vi.advanceTimersByTime(60_000)
     await profiles.read(URL_1, AGENT_IP)
     expect(fetched).toHaveBeenCalledTimes(2)
   })
@@ -101,8 +101,34 @@ describe('refresh', () => {
     const since = Date.now()
     await profiles.read(URL_1, AGENT_IP)
 
-    expect(await profiles.refresh(URL_1, AGENT_IP, since)).toBeNull()
+    expect(await profiles.refresh(URL_1, AGENT_IP, since)).toEqual({ keys: [] })
     expect(fetched).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives calls at the same moment the one profile fetched again', async () => {
+    const profiles = createAgentProfiles()
+    await profiles.read(URL_1, AGENT_IP)
+    vi.advanceTimersByTime(1)
+    fetched.mockResolvedValue(answer({ keys: ['new'] }))
+    const call = async () => {
+      const since = Date.now()
+      await profiles.read(URL_1, AGENT_IP)
+      return profiles.refresh(URL_1, AGENT_IP, since)
+    }
+
+    expect(await Promise.all([call(), call()])).toEqual([{ keys: ['new'] }, { keys: ['new'] }])
+    expect(fetched).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives a call that reads during a failing refresh the kept profile', async () => {
+    const profiles = createAgentProfiles()
+    await profiles.read(URL_1, AGENT_IP)
+    vi.advanceTimersByTime(1)
+    fetched.mockResolvedValue({ ok: false, error: 'timeout' })
+
+    const refresh = profiles.refresh(URL_1, AGENT_IP, Date.now())
+    expect(await profiles.read(URL_1, AGENT_IP)).toEqual({ keys: [] })
+    expect(await refresh).toBeNull()
   })
 
   it('leaves the kept profile in place when the fetch fails', async () => {

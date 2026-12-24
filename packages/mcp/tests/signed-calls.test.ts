@@ -173,6 +173,14 @@ describe('a signed call that creates a cart', () => {
     expect(created()?.get('x-spree-agent-verified')).toBe('true')
   })
 
+  it('uses the key it can check when another kind of key has the same id', async () => {
+    fetched.mockResolvedValue(profileWith(pair('p256', 'P-521').jwk, P256.jwk))
+    const { handler, created } = setup()
+    await handler(signed())
+
+    expect(created()?.get('x-spree-agent-verified')).toBe('true')
+  })
+
   it('verifies the shape shared with Web Bot Auth', async () => {
     const key = pair('unset', 'Ed25519')
     const { crv, kty, x } = key.jwk

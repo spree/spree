@@ -6,7 +6,11 @@ import { guardedFetch } from './guarded-fetch'
 /** The size the specification says a limit must not go below. */
 const MAX_PROFILE_BYTES = 128 * 1024
 const FETCH_TIMEOUT_MS = 5_000
-const PROFILE_TTL_MS = 5 * 60_000
+/**
+ * The shortest time the specification allows. Anyone can use up an origin's
+ * one refresh, so this is also how long they can hide a key an agent just added.
+ */
+const PROFILE_TTL_MS = 60_000
 /** A profile that could not be read is not asked for again at once. */
 const FAILURE_TTL_MS = 30_000
 const MAX_PROFILES = 100
@@ -23,9 +27,10 @@ export interface AgentProfiles {
   /** The profile at an address, or null when it cannot be fetched or this caller asked for too many. */
   read(address: string, callerAddress: string): Promise<Json | null>
   /**
-   * The profile fetched again, for a key the kept copy does not list. Null
-   * when it was fetched since `since`, when its origin was refreshed within
-   * the last minute, or when it cannot be fetched.
+   * The profile fetched again, for a key the kept copy does not list. One
+   * fetched since `since`, by this call or another, is answered as it is. Null
+   * when its origin was refreshed within the last minute, or when it cannot be
+   * fetched.
    */
   refresh(address: string, callerAddress: string, since: number): Promise<Json | null>
 }
@@ -47,18 +52,21 @@ export function createAgentProfiles(): AgentProfiles {
   const refreshedAt = new Map<string, number>()
   const mayFetch = callerLimit()
 
-  const fetchInto = (key: string): Entry => {
+  const fetchInto = (key: string, kept?: Entry): Promise<Json | null> => {
     const now = Date.now()
+    const fetched = fetchProfile(key)
     const entry: Entry = {
-      profile: fetchProfile(key),
+      // A failed refresh must not take away the copy that worked, not even
+      // from a call that waited for it.
+      profile: kept ? fetched.then((profile) => profile ?? kept.profile) : fetched,
       fetchedAt: now,
       expiresAt: now + PROFILE_TTL_MS,
     }
-    entry.profile.then((profile) => {
-      if (!profile) entry.expiresAt = Date.now() + FAILURE_TTL_MS
+    fetched.then((profile) => {
+      if (!profile) entry.expiresAt = kept?.expiresAt ?? Date.now() + FAILURE_TTL_MS
     })
     keep(entries, key, entry, MAX_PROFILES)
-    return entry
+    return fetched
   }
 
   return {
@@ -69,13 +77,13 @@ export function createAgentProfiles(): AgentProfiles {
         keep(entries, key, kept, MAX_PROFILES)
         return kept.profile
       }
-      return mayFetch(callerAddress, key) ? fetchInto(key).profile : null
+      return mayFetch(callerAddress, key) ? fetchInto(key) : null
     },
 
     async refresh(address, callerAddress, since) {
       const key = profileKey(address)
       const kept = entries.get(key)
-      if (kept && kept.fetchedAt >= since) return null
+      if (kept && kept.fetchedAt >= since) return kept.profile
 
       const { origin } = new URL(key)
       const last = refreshedAt.get(origin)
@@ -83,11 +91,7 @@ export function createAgentProfiles(): AgentProfiles {
       if (!mayFetch(callerAddress, key)) return null
 
       keep(refreshedAt, origin, Date.now(), MAX_REFRESHED_ORIGINS)
-      const entry = fetchInto(key)
-      const profile = await entry.profile
-      // A failed refresh must not take away the copy that worked.
-      if (!profile && kept && entries.get(key) === entry) entries.set(key, kept)
-      return profile
+      return fetchInto(key, kept)
     },
   }
 }

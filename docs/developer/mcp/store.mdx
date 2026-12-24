@@ -230,7 +230,7 @@ An assistant can prove who it is by signing its calls, as UCP describes in [mess
 | Signed, but the profile cannot be fetched | It is served as if it were not signed, so the assistant can still hand over the checkout link |
 | Signed, but it names no UCP profile | It is served as if it were not signed |
 
-Your storefront's server fetches the profile, so it takes only `https` addresses on the public internet. It follows no redirect, gives up after 5 seconds and refuses a profile over 128 KB. A profile is kept for 5 minutes. One caller can make each server process fetch up to 10 different profiles a minute. Beyond that, its calls are served as if they were not signed.
+Your storefront's server fetches the profile, so it takes only `https` addresses on the public internet. It follows no redirect, gives up after 5 seconds and refuses a profile over 128 KB. A profile is kept for a minute. One caller can make each server process fetch up to 10 different profiles a minute. Beyond that, its calls are served as if they were not signed.
 
 If your storefront sits behind a proxy, the proxy must pass the request's body and its `Signature`, `Signature-Input`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key` headers on unchanged.
 

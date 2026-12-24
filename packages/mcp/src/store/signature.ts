@@ -267,11 +267,13 @@ function componentValue(request: SignedRequest, name: string, params: Parameters
 
 function checkSignature(candidate: Candidate, keys: unknown): SignatureError | null {
   const { keyid, base, signature } = candidate
-  const key = Array.isArray(keys)
-    ? keys.find(
+  const named = Array.isArray(keys)
+    ? keys.filter(
         (entry): entry is Json => isObject(entry) && entry.kid === keyid && canVerify(entry),
       )
-    : undefined
+    : []
+  // Keys of different kinds may share an id, as alternatives (RFC 7517 §4.5).
+  const key = named.find(algorithmOf) ?? named[0]
   if (!key) {
     return {
       code: 'key_not_found',
@@ -280,10 +282,8 @@ function checkSignature(candidate: Candidate, keys: unknown): SignatureError | n
   }
 
   // The algorithm is the key's, never one the request chose.
-  const algorithm = Object.hasOwn(ALGORITHMS, `${key.kty}/${key.crv}`)
-    ? ALGORITHMS[`${key.kty}/${key.crv}`]
-    : undefined
-  if (!algorithm || (key.alg != null && key.alg !== algorithm.jwa)) {
+  const algorithm = algorithmOf(key)
+  if (!algorithm) {
     return {
       code: 'algorithm_unsupported',
       content: `This store cannot verify the algorithm of key kid=${keyid}.`,
@@ -307,6 +307,13 @@ function checkSignature(candidate: Candidate, keys: unknown): SignatureError | n
   } catch {
     return failed
   }
+}
+
+/** The algorithm a key is for, or undefined when this store cannot check it. */
+function algorithmOf(key: Json): Algorithm | undefined {
+  const kind = `${key.kty}/${key.crv}`
+  const algorithm = Object.hasOwn(ALGORITHMS, kind) ? ALGORITHMS[kind] : undefined
+  return key.alg == null || key.alg === algorithm?.jwa ? algorithm : undefined
 }
 
 function canVerify(key: Json): boolean {

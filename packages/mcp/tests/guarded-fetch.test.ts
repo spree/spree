@@ -260,6 +260,16 @@ describe('guardedFetch', () => {
     expect(await fetchIt(slow, { timeoutMs: 100 })).toEqual({ ok: false, error: 'timeout' })
   })
 
+  it('answers for a server that switches protocols, which ends the request with no error', async () => {
+    const address = await serve((request) => {
+      request.socket.write(
+        'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+      )
+    })
+
+    expect(await fetchIt(address)).toEqual({ ok: false, error: 'connection_failed' })
+  })
+
   it('refuses a certificate it cannot trust', async () => {
     const address = await serve((_request, response) => response.end('{}'))
     network.ca = undefined
