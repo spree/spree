@@ -266,46 +266,54 @@ function componentValue(request: SignedRequest, name: string, params: Parameters
 }
 
 function checkSignature(candidate: Candidate, keys: unknown): SignatureError | null {
-  const { keyid, base, signature } = candidate
+  const { keyid } = candidate
   const named = Array.isArray(keys)
     ? keys.filter(
         (entry): entry is Json => isObject(entry) && entry.kid === keyid && canVerify(entry),
       )
     : []
-  // Keys of different kinds may share an id, as alternatives (RFC 7517 §4.5).
-  const key = named.find(algorithmOf) ?? named[0]
-  if (!key) {
+  if (named.length === 0) {
     return {
       code: 'key_not_found',
       content: `The agent's profile lists no signing key with kid=${keyid}.`,
     }
   }
 
-  // The algorithm is the key's, never one the request chose.
-  const algorithm = algorithmOf(key)
-  if (!algorithm) {
+  // Keys of different kinds may share an id, as alternatives (RFC 7517 §4.5).
+  // One of each kind, so a profile full of keys cannot make this slow. The
+  // algorithm is the key's, never one the request chose.
+  const usable = new Map<Algorithm, Json>()
+  for (const key of named) {
+    const algorithm = algorithmOf(key)
+    if (algorithm && !usable.has(algorithm)) usable.set(algorithm, key)
+  }
+  if (usable.size === 0) {
     return {
       code: 'algorithm_unsupported',
       content: `This store cannot verify the algorithm of key kid=${keyid}.`,
     }
   }
-  const failed = invalid(`Signature verification failed for key kid=${keyid}.`)
+  return [...usable].some(([algorithm, key]) => verifies(candidate, algorithm, key))
+    ? null
+    : invalid(`Signature verification failed for key kid=${keyid}.`)
+}
+
+function verifies(candidate: Candidate, algorithm: Algorithm, key: Json): boolean {
   if (candidate.algorithm !== undefined && candidate.algorithm !== algorithm.registered)
-    return failed
+    return false
 
   const jwk = Object.fromEntries(algorithm.members.map((name) => [name, key[name]])) as JsonWebKey
-  if (candidate.tag === 'web-bot-auth' && keyid !== thumbprint(jwk)) return failed
+  if (candidate.tag === 'web-bot-auth' && candidate.keyid !== thumbprint(jwk)) return false
   try {
     const publicKey = createPublicKey({ key: jwk, format: 'jwk' })
-    const valid = verify(
+    return verify(
       algorithm.hash,
-      base,
+      candidate.base,
       { key: publicKey, dsaEncoding: 'ieee-p1363' },
-      signature,
+      candidate.signature,
     )
-    return valid ? null : failed
   } catch {
-    return failed
+    return false
   }
 }
 
