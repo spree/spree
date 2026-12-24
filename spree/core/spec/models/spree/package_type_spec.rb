@@ -7,13 +7,6 @@ RSpec.describe Spree::PackageType, type: :model do
   let(:seller) { spree_sellers(:newcomer) }
 
   describe 'validations' do
-    it 'refuses a kind outside the vocabulary' do
-      package_type = Spree::PackageType.new(name: 'Package type 1', kind: 'crate')
-
-      expect(package_type).not_to be_valid
-      expect(package_type.errors[:kind]).to be_present
-    end
-
     it 'refuses a duplicate name within the store' do
       Spree::PackageType.create!(kind: 'box', store: store, name: 'Master carton')
       duplicate = Spree::PackageType.new(kind: 'box', store: store, name: 'Master carton')

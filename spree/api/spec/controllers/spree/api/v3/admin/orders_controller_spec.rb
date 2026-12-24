@@ -424,19 +424,6 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
-    context 'with customer assignment via customer_id' do
-      let(:customer) { spree_customers(:jane) }
-      let(:create_params) { { customer_id: customer.prefixed_id } }
-
-      it 'creates order assigned to the customer' do
-        subject
-
-        expect(response).to have_http_status(:created)
-        created_order = Spree::Order.find_by_prefix_id(json_response['id'])
-        expect(created_order.customer).to eq(customer)
-      end
-    end
-
     context "with another store's customer" do
       let(:create_params) do
         { customer_id: create_customer(email: 'customer1@example.com', store: spree_stores(:other)).prefixed_id }

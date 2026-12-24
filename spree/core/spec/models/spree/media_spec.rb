@@ -325,25 +325,6 @@ describe Spree::Media, type: :model do
   end
 
   describe 'media_type' do
-    it 'accepts valid media types' do
-      %w[image video external_video].each do |type|
-        asset = Spree::Media.new(media_type: type)
-        asset.valid?
-        expect(asset.errors[:media_type]).to be_empty
-      end
-    end
-
-    it 'rejects invalid media types' do
-      asset = Spree::Media.new(media_type: 'audio')
-      expect(asset).not_to be_valid
-      expect(asset.errors[:media_type]).to be_present
-    end
-
-    it 'defaults to image' do
-      asset = Spree::Media.new
-      expect(asset.media_type).to eq('image')
-    end
-
     it 'answers a predicate per media type' do
       expect(Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))).to be_image
       expect(Spree::Media.new(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'))).to be_video

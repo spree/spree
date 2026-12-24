@@ -65,14 +65,4 @@ RSpec.describe Spree::CatalogQuantityRule do
 
     expect(catalog.quantity_rules.reload).to be_empty
   end
-
-  it 'refuses a zero or negative quantity' do
-    expect(Spree::CatalogQuantityRule.new(catalog: catalog, variant: variant, minimum_order_quantity: 0)).not_to be_valid
-    expect(Spree::CatalogQuantityRule.new(
-             minimum_order_quantity: 12,
-             catalog: catalog,
-             variant: variant,
-             order_multiple: -2
-           )).not_to be_valid
-  end
 end

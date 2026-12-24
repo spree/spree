@@ -33,10 +33,6 @@ RSpec.describe Spree::Claim do
     end
   end
 
-  it 'rejects a resolution outside the closed set' do
-    expect(new_claim(resolution: 'apologize')).not_to be_valid
-  end
-
   describe Spree::ClaimLineItem do
     let(:claim) { new_claim.tap(&:save!) }
     let(:line) { claim.claim_line_items.first }

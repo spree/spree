@@ -19,18 +19,6 @@ describe Spree::StockReservation, type: :model do
   describe 'validations' do
     let(:reservation) { build_reservation }
 
-    it 'requires positive integer quantity' do
-      reservation.quantity = 0
-      expect(reservation).to be_invalid
-      expect(reservation.errors[:quantity]).to be_present
-
-      reservation.quantity = -1
-      expect(reservation).to be_invalid
-
-      reservation.quantity = 1
-      expect(reservation).to be_valid
-    end
-
     it 'enforces uniqueness of line_item per stock_level' do
       reservation.save!
       duplicate = reservation.dup

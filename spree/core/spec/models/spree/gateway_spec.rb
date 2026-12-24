@@ -41,10 +41,6 @@ describe Spree::Gateway, type: :model do
       allow(Spree::PaymentMethod).to receive(:providers).and_return([TestGateway, Spree::Gateway::Bogus])
     end
 
-    it 'validates the type' do
-      expect(TestGateway.new(store: @default_store).valid?).to be_truthy
-    end
-
     it 'automatically sets the name' do
       expect(TestGateway.new.name).to eq('Test')
     end

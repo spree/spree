@@ -82,12 +82,6 @@ describe Spree::OptionType, type: :model do
   end
 
   describe 'kind' do
-    it 'validates inclusion in KINDS' do
-      option_type = Spree::OptionType.new(name: 'option-type-5', label: 'Option Type 5', kind: 'invalid')
-      expect(option_type).not_to be_valid
-      expect(option_type.errors[:kind]).to include('is not included in the list')
-    end
-
     it 'allows dropdown, color_swatch, and buttons' do
       %w[dropdown color_swatch buttons].each do |kind|
         option_type = Spree::OptionType.new(

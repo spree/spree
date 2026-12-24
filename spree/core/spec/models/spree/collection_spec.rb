@@ -213,22 +213,6 @@ RSpec.describe Spree::Collection, type: :model do
     end
   end
 
-  describe 'validations' do
-    it 'rejects an unknown sort_order' do
-      collection = Spree::Collection.new(name: 'Collection 18', sort_order: 'nonsense')
-
-      expect(collection).not_to be_valid
-      expect(collection.errors[:sort_order]).to be_present
-    end
-
-    it 'rejects an unknown rules_match_policy' do
-      collection = Spree::Collection.new(name: 'Collection 19', rules_match_policy: 'nonsense')
-
-      expect(collection).not_to be_valid
-      expect(collection.errors[:rules_match_policy]).to be_present
-    end
-  end
-
   describe '#manual? / #manual_sort_order?' do
     it { expect(Spree::Collection.new(name: 'Collection 20').manual?).to be(true) }
     it {

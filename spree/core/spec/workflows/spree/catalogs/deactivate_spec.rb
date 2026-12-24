@@ -6,7 +6,9 @@ RSpec.describe Spree::Catalogs::Deactivate do
   let(:store) { @default_store }
   let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
-  it 'takes the agreement out of effect' do
+  # An agreement that has to stop applying has to be able to stop, whatever
+  # state it is in — unlike activating, this is never refused.
+  it 'takes the agreement out of effect, even with nobody assigned to it' do
     expect(described_class.call(catalog: catalog)).to be_success
     expect(catalog.reload).not_to be_active
   end
@@ -24,13 +26,6 @@ RSpec.describe Spree::Catalogs::Deactivate do
 
     expect(catalog.reload.catalog_assignments).to include(assignment)
     expect(catalog.products).to include(product)
-  end
-
-  # An agreement that has to stop applying has to be able to stop, whatever
-  # state it is in — unlike activating, this is never refused.
-  it 'deactivates a catalog nobody is assigned to' do
-    expect(described_class.call(catalog: catalog)).to be_success
-    expect(catalog.reload).not_to be_active
   end
   # The list a catalog owns is reached only through that catalog, so
   # deactivating the agreement is what stops its prices — the list's own

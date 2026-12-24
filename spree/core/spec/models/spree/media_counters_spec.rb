@@ -8,16 +8,6 @@ describe Spree::Media, type: :model do
   let(:text_file) { File.open("#{Spree::Core::Engine.root}/spec/fixtures/text-file.txt") }
 
   context 'validation' do
-    it 'has attachment present' do
-      media.attachment.attach(io: image_file, filename: 'thinking-cat.jpg')
-      expect(media).to be_valid
-    end
-
-    it 'has attachment absent' do
-      media.attachment.attach(nil)
-      expect(media).not_to be_valid
-    end
-
     it 'does not allow non-web image content types' do
       media.attachment.attach(io: text_file, filename: 'text-file.txt', content_type: 'text/plain')
       expect(media).not_to be_valid

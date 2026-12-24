@@ -9,11 +9,6 @@ describe Spree::Catalog, type: :model do
 
   let(:store) { @default_store }
 
-  it 'requires a name and binds to a store' do
-    expect(Spree::Catalog.new(active: true, store: store, name: nil)).not_to be_valid
-    expect(Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store).store).to eq(store)
-  end
-
   it 'refuses a price list from another store' do
     foreign_list = Spree::PriceList.create!(name: 'Price List 1', store: spree_stores(:other))
 

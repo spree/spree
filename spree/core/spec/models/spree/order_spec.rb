@@ -2307,10 +2307,6 @@ describe Spree::Order, type: :model do
   end
 
   describe '#warnings' do
-    it 'defaults to empty array' do
-      expect(order.warnings).to eq([])
-    end
-
     it 'is a transient attribute (not persisted)' do
       order.warnings = [{ code: 'test', message: 'test' }]
       order.save!

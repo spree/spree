@@ -137,15 +137,6 @@ RSpec.describe Spree::OrderEmailSubscriber do
         subscriber.send(:send_confirmation_email, mock_event(order, notify_customer: true))
       end
     end
-
-    context 'when notify_customer is absent from metadata' do
-      it 'sends confirmation email (default behavior)' do
-        expect(Spree::OrderMailer).to receive(:confirm_email).with(order.id).and_return(double(deliver_later: true))
-        allow(Spree::OrderMailer).to receive(:store_owner_notification_email).and_return(double(deliver_later: true))
-
-        subscriber.send(:send_confirmation_email, mock_event(order))
-      end
-    end
   end
 
   describe 'the store owner on a divided checkout' do

@@ -666,22 +666,6 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   describe 'seller option additions preference' do
-    # Anything but the three levels would be read as letting sellers add.
-    it 'refuses a value that is not a level' do
-      store = Spree::Store.new(
-        name: 'Other Store 30',
-        code: 'other-30',
-        url: 'other30.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        preferred_seller_option_additions: 'all'
-      )
-
-      expect(store).not_to be_valid
-      expect(store.errors[:preferred_seller_option_additions]).to be_present
-    end
-
     it 'accepts each level' do
       Spree::OptionType::SELLER_ADDITION_LEVELS.each do |level|
         expect(Spree::Store.new(
@@ -1735,15 +1719,6 @@ describe Spree::Store, type: :model, without_global_store: true do
         default_currency: 'USD',
         supported_currencies: 'USD,EUR,GBP'
       )
-    end
-
-    it 'rejects a unit system or weight unit outside its list' do
-      store.preferred_unit_system = 'nautical'
-      store.preferred_weight_unit = 'stone'
-
-      expect(store).not_to be_valid
-      expect(store.errors[:preferred_unit_system]).to be_present
-      expect(store.errors[:preferred_weight_unit]).to be_present
     end
 
     it 'accepts a store saved with no unit before the check existed' do

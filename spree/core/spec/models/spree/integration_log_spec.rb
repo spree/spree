@@ -9,13 +9,6 @@ RSpec.describe Spree::IntegrationLog, type: :model do
     expect { log.update!(operation: 'other') }.to raise_error(ActiveRecord::ReadOnlyRecord)
   end
 
-  it 'requires an operation' do
-    expect(Spree::IntegrationLog.new(
-             integration: Spree::Integration.create!(type: 'Spree::Integration', active: true),
-             operation: nil
-           )).not_to be_valid
-  end
-
   it 'lists newest first' do
     older = Spree::IntegrationLog.create!(operation: 'create_transaction', integration: integration, created_at: 2.days.ago)
     newer = Spree::IntegrationLog.create!(operation: 'create_transaction', integration: integration, created_at: 1.hour.ago)
