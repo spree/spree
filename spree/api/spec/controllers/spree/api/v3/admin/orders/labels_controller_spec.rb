@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'ssrf_filter'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controller do
