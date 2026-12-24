@@ -149,13 +149,23 @@ describe Spree::DataFeed, type: :model do
   describe '.types_listing' do
     it 'describes each registered type' do
       expect(described_class.types_listing).to include(
-        type: 'google', label: 'Google Merchant Center', description: Spree::DataFeed::Google.description,
+        type: 'google', label: 'Google Merchant Center', description: Spree::DataFeed::Google.description, single_market: false,
         logo_url: a_string_starting_with('data:image/svg+xml')
       )
     end
   end
 
   describe 'market' do
+    it 'does not stop a feed of a type that covers every market from being turned off' do
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
+      data_feed.update_columns(market_id: store.default_market.id)
+
+      expect(data_feed.reload.update(active: false)).to be(true)
+
+      france = create_market(name: 'France', store: store, countries: [Spree::Country.by_iso('FR')])
+      expect(data_feed.update(market: france)).to be(false)
+    end
+
     it "must be one of the feed's store's markets" do
       data_feed = Spree::DataFeed::Google.new(
         name: 'test',

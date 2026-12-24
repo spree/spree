@@ -24,7 +24,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Returns the store's product feeds: its catalog as files a shopping service reads. Expand `files` for the
-        address, state and item count of each file. A `google` feed has one file per market and language.
+        address, state and item count of each file. A `google` feed has one file per market and language. An
+        `openai` feed, which ChatGPT reads, has one file, for the market in `market_id`.
       DESC
       admin_scope :read, :settings
       admin_sdk_example 'data-feeds/list'
@@ -106,7 +107,10 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('DataFeedType'))
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data']).to include(a_hash_including('type' => 'google', 'label' => 'Google Merchant Center'))
+          expect(JSON.parse(response.body)['data']).to include(
+            a_hash_including('type' => 'google', 'label' => 'Google Merchant Center', 'single_market' => false),
+            a_hash_including('type' => 'openai', 'label' => 'ChatGPT', 'single_market' => true)
+          )
         end
       end
     end
@@ -158,7 +162,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Setting `active` to false deletes the feed's files; setting it back to true generates them again.
-        Changing `slug` changes the address the shopping service must be given. The type cannot be changed.
+        Changing `slug`, or the `market_id` of an `openai` feed, changes the address the shopping service must be
+        given. The type cannot be changed.
       DESC
       admin_scope :write, :settings
       admin_sdk_example 'data-feeds/update'

@@ -418,7 +418,8 @@ module Spree
         ]
 
         Rails.application.config.spree.data_feed_types = [
-          Spree::DataFeed::Google
+          Spree::DataFeed::Google,
+          Spree::DataFeed::OpenAi
         ]
 
         Rails.application.config.spree.export_types = [

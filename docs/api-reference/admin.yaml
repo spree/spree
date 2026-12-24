@@ -45776,7 +45776,8 @@ paths:
         bearer_auth: []
       description: |-
         Returns the store's product feeds: its catalog as files a shopping service reads. Expand `files` for the
-        address, state and item count of each file. A `google` feed has one file per market and language.
+        address, state and item count of each file. A `google` feed has one file per market and language. An
+        `openai` feed, which ChatGPT reads, has one file, for the market in `market_id`.
 
 
         **Required scope:** `read_settings` (for API-key authentication).
@@ -45876,6 +45877,7 @@ paths:
               example:
                 data:
                 - id: df_UkLWZg9DAJ
+                  market_id:
                   type: google
                   name: Google Shopping
                   slug: google-shopping
@@ -45966,6 +45968,7 @@ paths:
             application/json:
               example:
                 id: df_gbHJdmfrXB
+                market_id:
                 type: google
                 name: Google free listings
                 slug: google-free
@@ -46041,6 +46044,12 @@ paths:
                   label: Google Merchant Center
                   description: Your products in Google Shopping ads and free listings.
                   logo_url: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMiAtMTIgNzIgNzIiPgogIDxwYXRoIGZpbGw9IiNFQTQzMzUiIGQ9Ik0yNCA5LjVjMy41NCAwIDYuNzEgMS4yMiA5LjIxIDMuNmw2Ljg1LTYuODVDMzUuOSAyLjM4IDMwLjQ3IDAgMjQgMCAxNC42MiAwIDYuNTEgNS4zOCAyLjU2IDEzLjIybDcuOTggNi4xOUMxMi40MyAxMy43MiAxNy43NCA5LjUgMjQgOS41eiIvPgogIDxwYXRoIGZpbGw9IiM0Mjg1RjQiIGQ9Ik00Ni45OCAyNC41NWMwLTEuNTctLjE1LTMuMDktLjM4LTQuNTVIMjR2OS4wMmgxMi45NGMtLjU4IDIuOTYtMi4yNiA1LjQ4LTQuNzggNy4xOGw3LjczIDZjNC41MS00LjE4IDcuMDktMTAuMzYgNy4wOS0xNy42NXoiLz4KICA8cGF0aCBmaWxsPSIjRkJCQzA1IiBkPSJNMTAuNTMgMjguNTljLS40OC0xLjQ1LS43Ni0yLjk5LS43Ni00LjU5cy4yNy0zLjE0Ljc2LTQuNTlsLTcuOTgtNi4xOUMuOTIgMTYuNDYgMCAyMC4xMiAwIDI0YzAgMy44OC45MiA3LjU0IDIuNTYgMTAuNzhsNy45Ny02LjE5eiIvPgogIDxwYXRoIGZpbGw9IiMzNEE4NTMiIGQ9Ik0yNCA0OGM2LjQ4IDAgMTEuOTMtMi4xMyAxNS44OS01LjgxbC03LjczLTZjLTIuMTUgMS40NS00LjkyIDIuMy04LjE2IDIuMy02LjI2IDAtMTEuNTctNC4yMi0xMy40Ny05LjkxbC03Ljk4IDYuMTlDNi41MSA0Mi42MiAxNC42MiA0OCAyNCA0OHoiLz4KPC9zdmc+Cg==
+                  single_market: false
+                - type: openai
+                  label: ChatGPT
+                  description: Your products in ChatGPT shopping results.
+                  logo_url: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii02IC02IDM2IDM2Ij4KICA8cGF0aCBkPSJNMjIuMjgxOSA5LjgyMTFhNS45ODQ3IDUuOTg0NyAwIDAgMC0uNTE1Ny00LjkxMDggNi4wNDYyIDYuMDQ2MiAwIDAgMC02LjUwOTgtMi45QTYuMDY1MSA2LjA2NTEgMCAwIDAgNC45ODA3IDQuMTgxOGE1Ljk4NDcgNS45ODQ3IDAgMCAwLTMuOTk3NyAyLjkgNi4wNDYyIDYuMDQ2MiAwIDAgMCAuNzQyNyA3LjA5NjYgNS45OCA1Ljk4IDAgMCAwIC41MTEgNC45MTA3IDYuMDUxIDYuMDUxIDAgMCAwIDYuNTE0NiAyLjkwMDFBNS45ODQ3IDUuOTg0NyAwIDAgMCAxMy4yNTk5IDI0YTYuMDU1NyA2LjA1NTcgMCAwIDAgNS43NzE4LTQuMjA1OCA1Ljk4OTQgNS45ODk0IDAgMCAwIDMuOTk3Ny0yLjkwMDEgNi4wNTU3IDYuMDU1NyAwIDAgMC0uNzQ3NS03LjA3Mjl6bS05LjAyMiAxMi42MDgxYTQuNDc1NSA0LjQ3NTUgMCAwIDEtMi44NzY0LTEuMDQwOGwuMTQxOS0uMDgwNCA0Ljc3ODMtMi43NTgyYS43OTQ4Ljc5NDggMCAwIDAgLjM5MjctLjY4MTN2LTYuNzM2OWwyLjAyIDEuMTY4NmEuMDcxLjA3MSAwIDAgMSAuMDM4LjA1MnY1LjU4MjZhNC41MDQgNC41MDQgMCAwIDEtNC40OTQ1IDQuNDk0NHptLTkuNjYwNy00LjEyNTRhNC40NzA4IDQuNDcwOCAwIDAgMS0uNTM0Ni0zLjAxMzdsLjE0Mi4wODUyIDQuNzgzIDIuNzU4MmEuNzcxMi43NzEyIDAgMCAwIC43ODA2IDBsNS44NDI4LTMuMzY4NXYyLjMzMjRhLjA4MDQuMDgwNCAwIDAgMS0uMDMzMi4wNjE1TDkuNzQgMTkuOTUwMmE0LjQ5OTIgNC40OTkyIDAgMCAxLTYuMTQwOC0xLjY0NjR6TTIuMzQwOCA3Ljg5NTZhNC40ODUgNC40ODUgMCAwIDEgMi4zNjU1LTEuOTcyOFYxMS42YS43NjY0Ljc2NjQgMCAwIDAgLjM4NzkuNjc2NWw1LjgxNDQgMy4zNTQzLTIuMDIwMSAxLjE2ODVhLjA3NTcuMDc1NyAwIDAgMS0uMDcxIDBsLTQuODMwMy0yLjc4NjVBNC41MDQgNC41MDQgMCAwIDEgMi4zNDA4IDcuODcyem0xNi41OTYzIDMuODU1OEwxMy4xMDM4IDguMzY0IDE1LjExOTIgNy4yYS4wNzU3LjA3NTcgMCAwIDEgLjA3MSAwbDQuODMwMyAyLjc5MTNhNC40OTQ0IDQuNDk0NCAwIDAgMS0uNjc2NSA4LjEwNDJ2LTUuNjc3MmEuNzkuNzkgMCAwIDAtLjQwNy0uNjY3em0yLjAxMDctMy4wMjMxbC0uMTQyLS4wODUyLTQuNzczNS0yLjc4MThhLjc3NTkuNzc1OSAwIDAgMC0uNzg1NCAwTDkuNDA5IDkuMjI5N1Y2Ljg5NzRhLjA2NjIuMDY2MiAwIDAgMSAuMDI4NC0uMDYxNWw0LjgzMDMtMi43ODY2YTQuNDk5MiA0LjQ5OTIgMCAwIDEgNi42ODAyIDQuNjZ6TTguMzA2NSAxMi44NjNsLTIuMDItMS4xNjM4YS4wODA0LjA4MDQgMCAwIDEtLjAzOC0uMDU2N1Y2LjA3NDJhNC40OTkyIDQuNDk5MiAwIDAgMSA3LjM3NTctMy40NTM3bC0uMTQyLjA4MDVMOC43MDQgNS40NTlhLjc5NDguNzk0OCAwIDAgMC0uMzkyNy42ODEzem0xLjA5NzYtMi4zNjU0bDIuNjAyLTEuNDk5OCAyLjYwNjkgMS40OTk4djIuOTk5NGwtMi41OTc0IDEuNDk5Ny0yLjYwNjctMS40OTk3eiIvPgo8L3N2Zz4K
+                  single_market: true
               schema:
                 type: object
                 properties:
@@ -46106,6 +46115,7 @@ paths:
             application/json:
               example:
                 id: df_UkLWZg9DAJ
+                market_id:
                 type: google
                 name: Google Shopping
                 slug: google-shopping
@@ -46144,7 +46154,8 @@ paths:
         bearer_auth: []
       description: |-
         Setting `active` to false deletes the feed's files; setting it back to true generates them again.
-        Changing `slug` changes the address the shopping service must be given. The type cannot be changed.
+        Changing `slug`, or the `market_id` of an `openai` feed, changes the address the shopping service must be
+        given. The type cannot be changed.
 
 
         **Required scope:** `write_settings` (for API-key authentication).
@@ -46184,6 +46195,7 @@ paths:
             application/json:
               example:
                 id: df_UkLWZg9DAJ
+                market_id:
                 type: google
                 name: Google Ads
                 slug: google-shopping
@@ -46310,6 +46322,7 @@ paths:
             application/json:
               example:
                 id: df_UkLWZg9DAJ
+                market_id:
                 type: google
                 name: Google Shopping
                 slug: google-shopping
@@ -78757,9 +78770,14 @@ components:
       properties:
         id:
           type: string
+        market_id:
+          type: string
+          nullable: true
+          description: The market an `openai` feed covers. Null for a `google` feed,
+            which covers every market.
         type:
           type: string
-          description: 'Feed type. Built-in: google.'
+          description: 'Feed type. Built-in: google, openai.'
         name:
           type: string
         slug:
@@ -78776,6 +78794,7 @@ components:
             "$ref": "#/components/schemas/DataFeedFile"
       required:
       - id
+      - market_id
       - type
       - name
       - slug
@@ -78799,11 +78818,16 @@ components:
           type: string
           nullable: true
           description: An absolute URL or a `data:` URI
+        single_market:
+          type: boolean
+          description: Whether a feed of this type covers one market, set with `market_id`,
+            instead of all of them
       required:
       - type
       - label
       - description
       - logo_url
+      - single_market
       x-typelizer: true
     DataRequest:
       type: object
@@ -100858,6 +100882,12 @@ components:
             without one gets a random one; an update without one keeps the current
             one. Changing it changes the address a shopping service must be given.
           example: google-shopping
+        market_id:
+          type: string
+          description: The market an `openai` feed covers. A new feed without one
+            takes the market that sells to the United States, or else the default
+            market. Changing it changes the feed's address. A `google` feed covers
+            every market and takes none.
         active:
           type: boolean
           description: A new feed is active unless this is false. Turning a feed off
@@ -100877,6 +100907,12 @@ components:
             without one gets a random one; an update without one keeps the current
             one. Changing it changes the address a shopping service must be given.
           example: google-shopping
+        market_id:
+          type: string
+          description: The market an `openai` feed covers. A new feed without one
+            takes the market that sells to the United States, or else the default
+            market. Changing it changes the feed's address. A `google` feed covers
+            every market and takes none.
         active:
           type: boolean
           description: A new feed is active unless this is false. Turning a feed off

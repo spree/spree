@@ -940,7 +940,7 @@
       }
     },
     "data_feeds": {
-      "description": "Danh mục của bạn dưới dạng tệp để các dịch vụ mua sắm như Google Merchant Center đọc, mỗi thị trường và ngôn ngữ một tệp.",
+      "description": "Danh mục của bạn dưới dạng các tệp mà những dịch vụ mua sắm như Google Merchant Center và ChatGPT đọc.",
       "details_title": "Chi tiết",
       "edit_title": "Chỉnh sửa nguồn cấp sản phẩm",
       "enable": "Bật",
@@ -949,6 +949,7 @@
         "empty": "Chưa có tệp",
         "empty_generating": "Đang tạo tệp. Quá trình này có thể mất vài phút.",
         "empty_inactive": "Nguồn cấp này đang tắt nên không có tệp nào.",
+        "empty_no_market": "Chọn một thị trường cho nguồn cấp này để có tệp.",
         "generated_at": "Lần tạo gần nhất",
         "items": "Mục",
         "market": "Thị trường và ngôn ngữ",
@@ -1865,6 +1866,10 @@
       "data_feed": {
         "active": {
           "help": "Tắt nguồn cấp sẽ xóa các tệp của nó."
+        },
+        "market_id": {
+          "help": "Nguồn cấp liệt kê sản phẩm và giá của thị trường này. Nếu bạn thay đổi, hãy đăng ký địa chỉ mới với dịch vụ mua sắm.",
+          "label": "Thị trường"
         },
         "slug": {
           "help": "Phần cuối trong địa chỉ của mỗi tệp. Nếu bạn thay đổi, hãy đăng ký các địa chỉ mới với dịch vụ mua sắm."

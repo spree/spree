@@ -25,6 +25,28 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)
   end
 
+  it 'leaves the translation fallbacks as they were' do
+    fallbacks = Mobility.store_based_fallbacks
+
+    described_class.perform_now(data_feed.id)
+
+    expect(Mobility.store_based_fallbacks).to equal(fallbacks)
+  end
+
+  it 'leaves the translation fallbacks as they were when the run fails' do
+    fallbacks = Mobility.store_based_fallbacks
+    during_run = nil
+    allow_any_instance_of(Spree::DataFeed::Google).to receive(:file_targets) do
+      during_run = Mobility.store_based_fallbacks
+      raise 'boom'
+    end
+
+    expect { described_class.new.perform(data_feed.id) }.to raise_error('boom')
+
+    expect(during_run).not_to equal(fallbacks)
+    expect(Mobility.store_based_fallbacks).to equal(fallbacks)
+  end
+
   it 'writes a file for every market and every language it supports' do
     described_class.perform_now(data_feed.id)
 

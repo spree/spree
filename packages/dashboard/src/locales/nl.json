@@ -941,7 +941,7 @@
       }
     },
     "data_feeds": {
-      "description": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center lezen, één per markt en taal.",
+      "description": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center en ChatGPT lezen.",
       "details_title": "Details",
       "edit_title": "Productfeed bewerken",
       "enable": "Inschakelen",
@@ -950,6 +950,7 @@
         "empty": "Nog geen bestanden",
         "empty_generating": "Bestanden worden gegenereerd. Dit kan een paar minuten duren.",
         "empty_inactive": "Deze feed staat uit en heeft daarom geen bestanden.",
+        "empty_no_market": "Kies een markt voor deze feed om het bestand te krijgen.",
         "generated_at": "Laatst gegenereerd",
         "items": "Artikelen",
         "market": "Markt en taal",
@@ -1865,6 +1866,10 @@
       "data_feed": {
         "active": {
           "help": "Als je een feed uitzet, worden de bestanden verwijderd."
+        },
+        "market_id": {
+          "help": "De feed bevat de producten en prijzen van deze markt. Als je de markt wijzigt, registreer dan het nieuwe adres bij de shoppingdienst.",
+          "label": "Markt"
         },
         "slug": {
           "help": "Het laatste deel van het adres van elk bestand. Als je dit wijzigt, registreer dan de nieuwe adressen bij de shoppingdienst."

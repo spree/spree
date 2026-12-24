@@ -938,7 +938,7 @@
       }
     },
     "data_feeds": {
-      "description": "供 Google Merchant Center 等购物服务读取的商品目录文件，每个市场和语言各一个。",
+      "description": "供 Google Merchant Center 和 ChatGPT 等购物服务读取的商品目录文件。",
       "details_title": "详情",
       "edit_title": "编辑商品 Feed",
       "enable": "启用",
@@ -947,6 +947,7 @@
         "empty": "还没有文件",
         "empty_generating": "正在生成文件，可能需要几分钟。",
         "empty_inactive": "此 Feed 已关闭，因此没有文件。",
+        "empty_no_market": "请为此 Feed 选择一个市场以生成文件。",
         "generated_at": "上次生成",
         "items": "条目数",
         "market": "市场和语言",
@@ -1860,6 +1861,10 @@
       "data_feed": {
         "active": {
           "help": "关闭 Feed 会删除其文件。"
+        },
+        "market_id": {
+          "help": "该 Feed 列出此市场的商品和价格。如果更改市场，请在购物服务中登记新地址。",
+          "label": "市场"
         },
         "slug": {
           "help": "每个文件地址的最后一部分。如果更改，请在购物服务中登记新地址。"

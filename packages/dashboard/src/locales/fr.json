@@ -940,7 +940,7 @@
       }
     },
     "data_feeds": {
-      "description": "Votre catalogue en fichiers lus par des services d'achat tels que Google Merchant Center, un par marché et par langue.",
+      "description": "Votre catalogue sous forme de fichiers lus par des services d'achat comme Google Merchant Center et ChatGPT.",
       "details_title": "Détails",
       "edit_title": "Modifier le flux de produits",
       "enable": "Activer",
@@ -949,6 +949,7 @@
         "empty": "Aucun fichier pour l'instant",
         "empty_generating": "Génération des fichiers. Cela peut prendre quelques minutes.",
         "empty_inactive": "Ce flux est désactivé, il n'a donc aucun fichier.",
+        "empty_no_market": "Choisissez un marché pour ce flux afin d'obtenir son fichier.",
         "generated_at": "Dernière génération",
         "items": "Articles",
         "market": "Marché et langue",
@@ -1865,6 +1866,10 @@
       "data_feed": {
         "active": {
           "help": "Désactiver un flux supprime ses fichiers."
+        },
+        "market_id": {
+          "help": "Le flux contient les produits et les prix de ce marché. Si vous le changez, enregistrez la nouvelle adresse auprès du service d'achat.",
+          "label": "Marché"
         },
         "slug": {
           "help": "La dernière partie de l'adresse de chaque fichier. Si vous la modifiez, enregistrez les nouvelles adresses auprès du service d'achat."
