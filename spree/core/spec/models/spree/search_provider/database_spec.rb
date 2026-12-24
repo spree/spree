@@ -67,6 +67,28 @@ module Spree
         end
       end
 
+      # PostgreSQL moves a row when it is written, so without a last sort key a
+      # product saved between two requests turns up on both pages.
+      context 'when a product is saved between two pages' do
+        def ids_across_pages(sort)
+          first = provider.search_and_filter(scope: scope, sort: sort, page: 1, limit: 2).products.map(&:id)
+          product_1.update_columns(updated_at: 1.minute.from_now)
+          first + provider.search_and_filter(scope: scope, sort: sort, page: 2, limit: 2).products.map(&:id)
+        end
+
+        let(:in_order) { [product_1, product_2, product_3].map(&:id).sort }
+
+        before { Spree::Price.where(variant_id: [product_1, product_2, product_3].map(&:default_variant_id)).update_all(amount: 10) }
+
+        it 'lists each product once with no sort' do
+          expect(ids_across_pages(nil)).to eq(in_order)
+        end
+
+        it 'lists each product once when they tie on the sort' do
+          expect(ids_across_pages('price')).to eq(in_order)
+        end
+      end
+
       context 'with sorting' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'name') }
 
