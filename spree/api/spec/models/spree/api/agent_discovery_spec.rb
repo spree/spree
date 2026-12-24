@@ -77,7 +77,7 @@ RSpec.describe Spree::Api::AgentDiscovery do
     it { is_expected.to eq('storefront_redirects') }
   end
 
-  ['https://login.example.com/sso?next=/.well-known/ucp', '/password', 'https://[bad', nil].each do |location|
+  ['https://login.example.com/sso?next=/.well-known/ucp', '/password', 'file:///.well-known/ucp', 'https://[bad', nil].each do |location|
     context "when the profile redirects to #{location.inspect}" do
       let(:profile) { answer(302, error: :redirect, location: location) }
 

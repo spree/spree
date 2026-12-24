@@ -66,7 +66,7 @@ module Spree
       def moved?(profile)
         requested = URI.join(@address, PROFILE_PATH)
         target = URI.join(requested, profile.location.to_s)
-        target.path == PROFILE_PATH && target.origin != requested.origin
+        target.is_a?(URI::HTTP) && target.path == PROFILE_PATH && target.origin != requested.origin
       rescue URI::Error
         false
       end
