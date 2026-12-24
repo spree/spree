@@ -1890,10 +1890,6 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     before { request.headers.merge!(headers) }
 
-    # The copy of a variant fails validation when its stock location also adds a
-    # level for every new variant by itself.
-    before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
-
     it 'clones the product' do
       expect { subject }.to change(Spree::Product, :count).by(1)
 

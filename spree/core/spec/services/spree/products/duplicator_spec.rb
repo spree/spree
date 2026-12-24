@@ -19,10 +19,6 @@ RSpec.describe Spree::Products::Duplicator do
     }
   end
 
-  # The copy of a variant fails validation when its stock location also adds a
-  # level for every new variant by itself.
-  before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
-
   before do
     file = File.open(filepath)
     new_image = Spree::Media.new(default_variant_image_params)
@@ -100,19 +96,21 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   describe 'stock level duplication' do
-    # A promise belongs to the order that made it. Copied onto the duplicate,
-    # it would open holding stock for somebody else's order.
-    it 'starts the copy with no stock and no promise' do
-      original = product.variants.first
-      level = original.stock_levels.first
-      level.update_columns(count_on_hand: 7, allocated_count: 3)
+    let(:shop) { spree_stock_locations(:shop) }
+    let(:warehouse) { spree_stock_locations(:warehouse) }
 
-      new_product = subject.value
-
-      new_product.variants.flat_map(&:stock_levels).each do |copy|
-        expect(copy.count_on_hand).to eq(0)
-        expect(copy.allocated_count).to eq(0)
+    # The warehouse stocks every new variant by itself, the shop does not. A
+    # promise belongs to the order that made it: copied onto the duplicate, it
+    # would open holding stock for somebody else's order.
+    it 'gives the copy one empty level per location, with no promise', :aggregate_failures do
+      [shop, warehouse].each do |location|
+        location.stock_level_or_create(product.default_variant).
+          update!(count_on_hand: 7, allocated_count: 3, backorderable: location == warehouse)
       end
+
+      expect(duplicate).to be_success
+      expect(duplicate.value.default_variant.stock_levels.reload.pluck(:stock_location_id, :count_on_hand, :allocated_count, :backorderable)).
+        to contain_exactly([shop.id, 0, 0, false], [warehouse.id, 0, 0, true])
     end
   end
 

@@ -249,8 +249,6 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '201', 'product cloned' do
-        before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
-
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { product.prefixed_id }
 
