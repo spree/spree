@@ -163,6 +163,12 @@ A product whose only stocked variant is discontinued was listed by the in-stock 
 
 Stores that use the Meilisearch provider: each search document records whether the product is in stock when it is indexed. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI), the same reindex the steps above ask for. Until then, a product indexed by 6.1 whose only stocked variant is discontinued still matches an in-stock search. Later, when a variant's discontinue date passes, its product counts as in stock in Meilisearch until it is next reindexed.
 
+### Product stock scopes return each product once
+
+`Spree::Product.in_stock`, `in_stock_or_backorderable` and `backorderable` returned a product once for every variant and stock location that matched. They now return it once, so `count` matches the products you get and you no longer need `distinct`. The same applies to the `in_stock` filter on the products of a category, collection or catalog in the Admin API.
+
+These scopes no longer join the variants and stock levels tables. If your code adds a condition on either table after one of them, join the table yourself first.
+
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
@@ -202,6 +208,7 @@ Everything below keeps working until the release named. Ruby methods print a dep
 | Deprecated | Use instead | Removed in |
 |---|---|---|
 | `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
+| `Spree::Product.in_stock_or_backorderable_condition` | `Spree::Product.in_stock_or_backorderable` | 6.5 |
 | `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |
 | A feed presenter that takes the feed alone | A presenter that also takes `channel:`, `market:`, `locale:` and `origin:` | 6.5 |
 | `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |

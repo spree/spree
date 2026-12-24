@@ -251,6 +251,57 @@ describe 'Product scopes', type: :model do
     end
   end
 
+  describe 'stock scopes with several matching stock levels' do
+    let(:stocked_products) { store.products.where(id: [two_variants.id, two_locations.id]) }
+
+    let!(:two_variants) do
+      create_product('Two variants', 20).tap do |record|
+        stock(record.default_variant, main_warehouse)
+        stock(record.variants.create!(sku: 'TWO-VARIANTS-2'), main_warehouse)
+      end
+    end
+
+    let!(:two_locations) do
+      create_product('Two locations', 10).tap do |record|
+        stock(record.default_variant, main_warehouse)
+        stock(record.default_variant, second_warehouse)
+      end
+    end
+
+    let(:main_warehouse) { store.stock_locations.create!(name: 'Main warehouse', propagate_all_variants: false) }
+    let(:second_warehouse) { store.stock_locations.create!(name: 'Second warehouse', propagate_all_variants: false) }
+
+    def create_product(name, amount)
+      store.products.create!(name: name, status: 'active').tap do |record|
+        record.default_variant.prices.create!(amount: amount, currency: 'USD')
+      end
+    end
+
+    def stock(variant, location)
+      variant.stock_levels.find_or_create_by!(stock_location: location).update!(count_on_hand: 5, backorderable: true)
+    end
+
+    %i[in_stock in_stock_or_backorderable backorderable].each do |scope|
+      describe ".#{scope}" do
+        it 'returns each product once and counts what it returns' do
+          products = stocked_products.public_send(scope)
+
+          expect(products.to_a).to contain_exactly(two_variants, two_locations)
+          expect(products.count).to eq(2)
+        end
+
+        it 'combines with price sorting, distinct and pagination' do
+          products = stocked_products.public_send(scope)
+
+          expect(products.ascend_by_price.to_a).to eq([two_locations, two_variants])
+          expect(products.descend_by_price.distinct.to_a).to eq([two_variants, two_locations])
+          expect(products.ascend_by_price.limit(1).offset(1).to_a).to eq([two_variants])
+          expect(stocked_products.ascend_by_price.public_send(scope).to_a).to eq([two_locations, two_variants])
+        end
+      end
+    end
+  end
+
   describe '.by_best_selling' do
     let!(:product_1) { create(:product, name: 'Product 1') }
     let!(:product_2) { create(:product, name: 'Product 2') }
