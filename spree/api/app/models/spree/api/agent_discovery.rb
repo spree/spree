@@ -39,15 +39,15 @@ module Spree
 
       def problem
         profile = fetch(PROFILE_PATH)
-        return 'storefront_redirects' if profile.error == :redirect
+        return moved?(profile) ? 'storefront_redirects' : 'storefront_unreachable' if profile.error == :redirect
         return 'storefront_unreachable' unless answered?(profile) && (profile.status == 404 || profile.status.between?(200, 299))
 
         mcp = fetch('/mcp')
         return 'storefront_unreachable' unless mcp.error == :redirect || answered?(mcp)
         return 'agent_routes_missing' unless mcp.status == 405
-        # The storefront serves both addresses, but gives its profile only
-        # when its key is server-side.
-        return 'storefront_key_not_server_side' if profile.status == 404
+        # The storefront answers an empty 404 when its key is not server-side.
+        # A 404 page means nothing serves the profile there.
+        return profile.body == '' ? 'storefront_key_not_server_side' : 'agent_routes_missing' if profile.status == 404
 
         endpoints = profile_endpoints(profile.body)
         return 'agent_routes_missing' if endpoints.empty?
@@ -58,6 +58,17 @@ module Spree
       # An admin set this address, so it may be one the installation allows internally.
       def fetch(path)
         Spree::GuardedFetch.get("#{@address.delete_suffix('/mcp')}#{path}", max_bytes: MAX_BYTES, allow_internal: true)
+      end
+
+      # Whether the storefront sends the profile to the same path on another
+      # address. Any other redirect, such as to a sign-in page, only keeps
+      # agents out.
+      def moved?(profile)
+        requested = URI.join(@address, PROFILE_PATH)
+        target = URI.join(requested, profile.location.to_s)
+        target.path == PROFILE_PATH && target.origin != requested.origin
+      rescue URI::Error
+        false
       end
 
       def answered?(result)

@@ -9,8 +9,8 @@ RSpec.describe Spree::Api::AgentDiscovery do
   let(:profile) { answer(200, profile_body) }
   let(:mcp) { answer(405) }
 
-  def answer(status = nil, body = '', error: nil)
-    Spree::GuardedFetch::Result.new(status: status, body: body, error: error)
+  def answer(status = nil, body = '', **attributes)
+    Spree::GuardedFetch::Result.new(status: status, body: body, **attributes)
   end
 
   before do
@@ -43,6 +43,12 @@ RSpec.describe Spree::Api::AgentDiscovery do
     let(:profile) { answer(404) }
 
     it { is_expected.to eq('storefront_key_not_server_side') }
+
+    context 'because nothing serves it' do
+      let(:profile) { answer(404, '<html>Not found</html>') }
+
+      it { is_expected.to eq('agent_routes_missing') }
+    end
   end
 
   context 'when the profile names another address' do
@@ -66,9 +72,17 @@ RSpec.describe Spree::Api::AgentDiscovery do
   end
 
   context 'when the storefront URL redirects' do
-    let(:profile) { answer(308, error: :redirect) }
+    let(:profile) { answer(308, error: :redirect, location: 'https://www.shop.example.com/.well-known/ucp') }
 
     it { is_expected.to eq('storefront_redirects') }
+  end
+
+  ['https://login.example.com/sso?next=/.well-known/ucp', '/password', 'https://[bad', nil].each do |location|
+    context "when the profile redirects to #{location.inspect}" do
+      let(:profile) { answer(302, error: :redirect, location: location) }
+
+      it { is_expected.to eq('storefront_unreachable') }
+    end
   end
 
   {

@@ -27,8 +27,9 @@ module Spree
     #   `:unresolved_host`, `:redirect`, `:too_large`, `:timeout` or
     #   `:connection_failed`. A server's error status is not an error here:
     #   read it from `status`.
-    Result = Data.define(:status, :body, :error) do
-      def initialize(status: nil, body: nil, error: nil)
+    # @!attribute location [String, nil] where a refused redirect points, as the server sent it
+    Result = Data.define(:status, :body, :error, :location) do
+      def initialize(status: nil, body: nil, error: nil, location: nil)
         super
       end
 
@@ -115,10 +116,14 @@ module Spree
         return Result.new(error: :scheme_not_allowed) unless uri.scheme == 'https' || (internal && Rails.env.development?)
 
         status = nil
+        location = nil
         buffer = +''
         reader = lambda do |response|
           status = response.code.to_i
-          raise RedirectRefused if status.between?(300, 399)
+          if status.between?(300, 399)
+            location = response['location']
+            raise RedirectRefused
+          end
 
           read_within(response, buffer, max_bytes, truncate: truncate)
         rescue SystemCallError, IOError => e
@@ -140,7 +145,7 @@ module Spree
       rescue EnoughRead
         Result.new(status: status, body: buffer)
       rescue RedirectRefused
-        Result.new(status: status, error: :redirect)
+        Result.new(status: status, error: :redirect, location: location)
       rescue TooLarge
         Result.new(status: status, error: :too_large)
       rescue SsrfFilter::PrivateIPAddress
