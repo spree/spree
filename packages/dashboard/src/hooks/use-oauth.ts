@@ -4,7 +4,12 @@ import type {
   OauthConsentRequest,
   OauthRedirect,
 } from '@spree/admin-sdk'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import {
+  adminClient,
+  listEveryPage,
+  useResourceKey,
+  useResourceMutation,
+} from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 
 /**
@@ -42,12 +47,14 @@ export function useDenyOauthAuthorization() {
 
 /**
  * Every client registered against this store, and every other assistant a
- * staff member is connected through.
+ * staff member is connected through, across all pages: an unregistered one can
+ * be revoked nowhere else.
  */
 export function useOauthApplications() {
   return useQuery({
     queryKey: useResourceKey('oauth-applications'),
-    queryFn: () => adminClient.oauth.applications.list(),
+    queryFn: () =>
+      listEveryPage((page) => adminClient.oauth.applications.list({ page, limit: 100 })),
   })
 }
 
@@ -58,7 +65,10 @@ export function useOauthApplications() {
 export function useOauthRegistrations() {
   return useQuery({
     queryKey: useResourceKey('oauth-applications', 'registered'),
-    queryFn: () => adminClient.oauth.applications.list({ registered: true }),
+    queryFn: () =>
+      listEveryPage((page) =>
+        adminClient.oauth.applications.list({ registered: true, page, limit: 100 }),
+      ),
     staleTime: 30 * 60 * 1000,
   })
 }
@@ -100,9 +110,13 @@ export function useOauthApplicationTokens(applicationId: string | undefined) {
   return useQuery({
     queryKey: useResourceKey('oauth-application-tokens', applicationId ?? ''),
     queryFn: () =>
-      adminClient.oauth.applications.tokens.list(applicationId as string, {
-        expand: ['owner'],
-      }),
+      listEveryPage((page) =>
+        adminClient.oauth.applications.tokens.list(applicationId as string, {
+          expand: ['owner'],
+          page,
+          limit: 100,
+        }),
+      ),
     enabled: Boolean(applicationId),
   })
 }

@@ -85,6 +85,29 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
     expect(Spree::OauthAccessGrant.where(application: client)).to be_empty
   end
 
+  # Anyone can publish a document, so answering its callback without asking
+  # the merchant first would make this address an open redirect.
+  it 'never sends an unapproved client back to its own callback, nor reads its document' do
+    expect_any_instance_of(Doorkeeper::HttpFetcher).not_to receive(:fetch)
+
+    get '/oauth/authorize', params: authorize_params(resource: 'https://attacker.example/api/v3/admin')
+
+    expect(response).to have_http_status(:found)
+    expect(response.location).not_to start_with(redirect_uri)
+    expect(client).to be_nil
+  end
+
+  # A write permission implies the matching read one, which the merchant sees
+  # and approves with it.
+  it 'connects a client whose document names a write permission only' do
+    document[:scope] = 'write_products'
+
+    post '/api/v3/admin/oauth/authorize', params: authorize_params(scope: 'write_products'), headers: headers
+
+    expect(response).to have_http_status(:ok)
+    expect(client.access_grants.last.scopes.to_a).to contain_exactly('read_products', 'write_products')
+  end
+
   describe 'the scopes a customer grants a shopping agent' do
     let(:ucp_scopes) { Spree::Api::Oauth::UCP_SCOPES }
 
@@ -111,7 +134,7 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
     end
   end
 
-  # Opening this address needs no sign-in, and can make the server fetch.
+  # Opening this address needs no sign-in.
   it 'limits how often one address may open the authorization endpoint' do
     allow(Rails.cache).to receive(:increment).and_return(Spree::Api::Config[:rate_limit_refresh] + 1)
 

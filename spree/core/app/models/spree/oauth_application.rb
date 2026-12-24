@@ -33,8 +33,8 @@ module Spree
 
     self.whitelisted_ransackable_scopes = %w[registered]
 
-    # Clients read from a metadata document that nobody ever approved. Anyone
-    # can cause such a row to be written without signing in.
+    # Clients read from a metadata document that nobody ever approved. Opening
+    # the consent screen is enough to write such a row.
     scope :never_approved, lambda {
       where.not(client_id_metadata_materialized_at: nil).
         where.not(id: Spree::OauthAccessGrant.select(:application_id)).
@@ -54,6 +54,15 @@ module Spree
              foreign_key: :application_id,
              inverse_of: :application,
              dependent: nil
+
+    # The scopes this client may ask for, blank when it is not limited. A
+    # write permission implies the matching read one, and consent grants both,
+    # so a client limited to `write_products` may be given `read_products` too.
+    #
+    # @return [Doorkeeper::OAuth::Scopes]
+    def scopes
+      super + Spree.permissions.expand_keys(super.to_a)
+    end
 
     # Whether any staff member's access through this client is still live.
     #

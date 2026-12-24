@@ -22,7 +22,7 @@ import {
 import { CircleAlertIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOauthApplications, useSaveOauthApplication } from '../../hooks/use-oauth'
+import { useOauthRegistrations, useSaveOauthApplication } from '../../hooks/use-oauth'
 import { ChoiceCardPicker } from './choice-card-picker'
 
 type McpConnectSheetProps = {
@@ -96,7 +96,7 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
   const [customName, setCustomName] = useState('')
   const [customUri, setCustomUri] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
-  const { data: existing } = useOauthApplications()
+  const { data: existing } = useOauthRegistrations()
 
   // Where this dashboard's own API calls go — either a configured origin or
   // the page's own, which is what a proxied or multi-hostname deployment

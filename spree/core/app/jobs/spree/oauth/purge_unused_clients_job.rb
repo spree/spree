@@ -1,9 +1,9 @@
 module Spree
   module Oauth
     # Deletes OAuth clients known only from their metadata document that nobody
-    # approved within a day. Opening the authorization page writes such a row
-    # without anyone signing in, so they would otherwise pile up. A client
-    # that comes back later is read from its document again.
+    # approved within a day. Opening the consent screen writes such a row, so
+    # they would otherwise pile up. A client that comes back later is read from
+    # its document again.
     #
     # Listed in `Spree::RecurringJobs`, so the upgrade schedules it daily in the host app.
     class PurgeUnusedClientsJob < Spree::BaseJob

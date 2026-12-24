@@ -94,7 +94,7 @@
   cron: "30 4 * * *"
   description: >-
     Delete AI assistants that asked to connect more than a day ago and that
-    nobody approved. Opening the sign-in page records the assistant, so
+    nobody approved. Opening the approval screen records the assistant, so
     without this they pile up.
 
 - key: sweep_due_seller_payouts

@@ -25,8 +25,7 @@ module Spree
           # to the Admin API under the merchant's own session.
           protect_from_forgery with: :exception
 
-          # Anyone can open this address, and a client id that is a metadata
-          # document makes the server fetch it.
+          # Anyone can open this address without signing in.
           rate_limit to: Spree::Api::Config[:rate_limit_refresh], within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache, name: 'oauth-authorize', with: -> { render_rate_limited }
 
@@ -57,10 +56,16 @@ module Spree
           # its redirect URI is verified as registered; otherwise the request
           # carries on to the dashboard, whose consent endpoint refuses it too.
           #
+          # So does one from a client known by its metadata document: anyone
+          # can publish a document, so its redirect URI is trusted only once a
+          # merchant approves it. Redirecting there would let any site use
+          # this address as an open redirect (RFC 9700 §4.11.2).
+          #
           # @return [Doorkeeper::OAuth::ErrorResponse, nil]
           def invalid_target_response
             indicators = Array(params[:resource]).flat_map { |value| value.to_s.split }
             return if indicators.empty? || Spree::Api::Oauth.indicators_valid?(indicators)
+            return if ::Doorkeeper::OAuth::ClientIdMetadataDocument.url?(params[:client_id])
 
             client = params.permit(:client_id, :redirect_uri, :state).to_h.symbolize_keys
             pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(::Doorkeeper.config, client)
