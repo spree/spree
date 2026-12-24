@@ -187,7 +187,7 @@ describe Spree::PaymentMethod, type: :model do
           payment_method.create_payment_session(order: cart, amount: amount, external_data: { agent_instrument: { handler_id: handler.id } })
         end
 
-        expect { open_session.call((cart.total + 0.01).to_s) }.
+        expect { open_session.call((cart.total + BigDecimal('0.01')).to_s) }.
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.amount_exceeds_owed'))
         expect { open_session.call(cart.total.to_s) }.to change(cart.payment_sessions, :count).by(1)
 
