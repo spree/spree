@@ -21,8 +21,17 @@ module Spree
 
       def purge(step)
         Spree::OauthApplication.never_approved.where(created_at: ...RETENTION.ago).in_batches do |batch|
-          batch.delete_all
+          delete_unused(batch)
           step.checkpoint!
+        end
+      end
+
+      # An approval locks the client while it writes the grant, so once the
+      # lock is ours, checking again sees any approval that got there first.
+      def delete_unused(batch)
+        Spree::OauthApplication.transaction do
+          ids = batch.lock.ids
+          Spree::OauthApplication.never_approved.where(id: ids).delete_all
         end
       end
     end

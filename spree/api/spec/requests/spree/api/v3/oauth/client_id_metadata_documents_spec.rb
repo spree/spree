@@ -78,6 +78,17 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
     expect(client).to be_nil
   end
 
+  it 'grants nothing to a client the daily cleanup deleted during the approval' do
+    allow_any_instance_of(Doorkeeper::OAuth::PreAuthorization).to receive(:authorizable?).and_wrap_original do |original|
+      original.call.tap { Spree::OauthApplication.where(uid: client_id).delete_all }
+    end
+
+    post '/api/v3/admin/oauth/authorize', params: authorize_params, headers: headers
+
+    expect(response).to have_http_status(:not_found)
+    expect(Spree::OauthAccessGrant.count).to eq(0)
+  end
+
   it 'refuses a callback the document does not list' do
     post '/api/v3/admin/oauth/authorize', params: authorize_params(redirect_uri: 'https://attacker.example/cb'), headers: headers
 

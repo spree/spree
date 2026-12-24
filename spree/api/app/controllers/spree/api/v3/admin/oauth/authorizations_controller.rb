@@ -77,10 +77,14 @@ module Spree
             # lock while it revokes the person's grants and tokens, so a
             # consent from a credential that change ended waits for it, and is
             # then refused rather than leaving a grant the revocation never saw.
+            #
+            # The client's row is locked too, so that the daily cleanup of
+            # clients nobody approved cannot delete it under the new grant.
             def create
               current_actor.with_lock do
                 next render_credential_ended unless credential_still_live?
 
+                @pre_auth.client.application.lock!
                 render_redirect(granted_code_request.authorize.redirect_uri)
               end
             end

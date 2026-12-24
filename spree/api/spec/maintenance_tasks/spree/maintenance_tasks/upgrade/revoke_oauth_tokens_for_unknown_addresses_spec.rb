@@ -32,8 +32,8 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::RevokeOauthTokensForUnknownAddr
     expect(foreign.reload).not_to be_revoked
   end
 
-  it 'changes nothing while no public address is set' do
-    allow(Spree::Api::Oauth).to receive(:application_origins).and_return([])
+  it 'changes nothing while the main address is not set, even with others listed' do
+    allow(Spree::Api::Oauth).to receive_messages(application_origin: '', additional_origins: ['https://admin.example.com'])
     run_task
 
     expect(foreign.reload).not_to be_revoked
