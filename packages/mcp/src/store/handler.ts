@@ -6,13 +6,20 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
-import { type CartCredentials, type CheckoutPath, checkoutLink } from './checkout-link'
+import type { Json } from '../json'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { bindStore } from './store'
+import {
+  type CartCredentials,
+  type CheckoutPath,
+  type OrderPath,
+  storefrontLink,
+} from './storefront-link'
 import { checkTools, defaultStoreTools } from './tools/define'
-import type { StoreTool } from './tools/tool'
+import type { StorefrontLinks, StoreTool } from './tools/tool'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
+import { agentProfile } from './ucp'
 
 export interface StoreMcpHandlerOptions<Context = undefined> {
   /**
@@ -54,6 +61,15 @@ export interface StoreMcpHandlerOptions<Context = undefined> {
    * whole link from `ctx.checkoutUrl`; without this option they get none.
    */
   checkoutPath?: CheckoutPath
+  /**
+   * The path of the storefront page that shows an order, from the id and token
+   * of the cart it came from, such as
+   * ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``.
+   * The Store API reads the order with the same two values. Agents get the
+   * link as the order's `permalink_url`, which UCP requires, and tools read it
+   * from `ctx.orderUrl`; without this option there is none.
+   */
+  orderPath?: OrderPath
 }
 
 /** The Store API's own request size limit, by default. */
@@ -89,10 +105,13 @@ export function createStoreMcpHandler<Context = undefined>(
     tools = defaultStoreTools as readonly StoreTool<Context>[],
     context = undefined as Context,
     checkoutPath,
+    orderPath,
   } = options
   assertNoRetries(client)
-  if (checkoutPath !== undefined && typeof checkoutPath !== 'function') {
-    throw new TypeError('@spree/mcp: checkoutPath must be a function of the cart.')
+  for (const [name, path] of Object.entries({ checkoutPath, orderPath })) {
+    if (path !== undefined && typeof path !== 'function') {
+      throw new TypeError(`@spree/mcp: ${name} must be a function of the cart.`)
+    }
   }
   checkTools(tools)
   if (!Number.isInteger(maxBodyBytes) || maxBodyBytes <= 0 || maxBodyBytes > MAX_BODY_BYTES) {
@@ -171,28 +190,43 @@ export function createStoreMcpHandler<Context = undefined>(
 
     let rateLimited: SpreeError | undefined
     let keyRefused: SpreeError | undefined
-    const store = bindStore(client, {
-      buyerIp: callerAddress,
-      channel,
-      timeoutMs: STORE_API_TIMEOUT_MS,
-      deadline,
-      onRateLimited: (error) => {
-        rateLimited ??= error
-      },
-      onKeyRefused: (error) => {
-        // At once, not when the tool is done: other requests must stop
-        // trusting the key while this one is still running.
-        if (!keyRefused) {
-          checkKey.forget()
-          forgetProfile(client)
-        }
-        keyRefused ??= error
-      },
-    })
+    const storeFor = (meta?: Json) =>
+      bindStore(client, {
+        buyerIp: callerAddress,
+        channel,
+        agent: { userAgent: request.headers.get('user-agent'), profileUrl: agentProfile(meta) },
+        timeoutMs: STORE_API_TIMEOUT_MS,
+        deadline,
+        onRateLimited: (error) => {
+          rateLimited ??= error
+        },
+        onKeyRefused: (error) => {
+          // At once, not when the tool is done: other requests must stop
+          // trusting the key while this one is still running.
+          if (!keyRefused) {
+            checkKey.forget()
+            forgetProfile(client)
+          }
+          keyRefused ??= error
+        },
+      })
     const forwarded = protocolRequest(request, body)
-    const checkoutUrl = (cart: CartCredentials) =>
-      checkoutLink(key.store.storefront_url, checkoutPath, cart)
-    const server = () => buildServer(store, key.store.name, tools, context, deadline, checkoutUrl)
+    const { name, storefront_url: storefrontUrl } = key.store
+    const link = (option: 'checkoutPath' | 'orderPath', cart: CartCredentials) => {
+      try {
+        return storefrontLink(storefrontUrl, option, options[option], cart)
+      } catch (error) {
+        // The host's mistake, for its log. The agent still gets its answer: a
+        // cart just created is lost to it without the id.
+        console.error(`@spree/mcp: ${option} failed, so agents get no link from it`, error)
+        return null
+      }
+    }
+    const links: StorefrontLinks = {
+      checkoutUrl: (cart) => link('checkoutPath', cart),
+      orderUrl: (cart) => link('orderPath', cart),
+    }
+    const server = () => buildServer(storeFor, name, tools, context, deadline, links)
     let response: Response
     try {
       // A custom tool may never settle, or ignore its signal.

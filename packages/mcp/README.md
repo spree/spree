@@ -1,6 +1,6 @@
 # @spree/mcp
 
-Spree's MCP servers. `@spree/mcp/store` is the store server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog tools and Spree's own read tools, all over the Spree Store API.
+Spree's MCP servers. `@spree/mcp/store` is the store server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog, cart, checkout and order tools and Spree's own read tools, all over the Spree Store API.
 
 It runs inside your storefront's server on Node.js 20.3 or later. Run that server in the same region as your Spree API: each tool makes up to three Store API calls, each a round trip, over connections kept open between calls. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
 
@@ -46,6 +46,7 @@ export const DELETE = handler
 | `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 | `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it. Tools read the link from `ctx.checkoutUrl`; without this option there is none |
+| `orderPath` | Optional. Returns the path of your page that shows an order, from the id and token of the cart it came from, such as ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``. The page reads the order with `orders.get(id, {}, { spreeToken: token })`. Agents get the link as the order's `permalink_url`, which UCP requires, and tools read it from `ctx.orderUrl`; without this option there is none |
 | `tools` | Optional. The tools agents are offered: `defaultStoreTools` unless given |
 | `context` | Optional. An object passed to every tool as `ctx.context` |
 
@@ -72,13 +73,16 @@ The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storef
 
 ## Tools
 
-Every tool only reads.
+An agent can fill a cart and start a checkout, but not pay. A checkout with items in it answers `requires_escalation` with a `continue_url`, and the shopper enters their details, chooses delivery and pays on your storefront. That link needs the `checkoutPath` option and the storefront URL setting: without both, a checkout says the shopper cannot finish it.
 
 | Tool | What it does |
 | --- | --- |
 | `search_catalog` | UCP catalog search: words, categories, a collection, price, option values and stock, sorted newest, best selling, by price or by name |
 | `lookup_catalog` | UCP catalog lookup: up to ten products by product id, variant id or handle |
 | `get_product` | One product in full, with every variant that can be bought |
+| `create_cart`, `get_cart`, `update_cart`, `cancel_cart` | A UCP cart of variants. An update replaces the whole list of lines |
+| `create_checkout`, `get_checkout`, `update_checkout`, `cancel_checkout` | A UCP checkout, started from a cart or from a list of variants. A cart and its checkout share one id |
+| `get_order` | The order a checkout became, with its shipments and tracking. It leaves out the shopper's details and address |
 | `get_product_filters` | What a search can be narrowed by, with counts |
 | `list_categories`, `get_category` | How the catalog is organized |
 | `list_collections`, `get_collection` | The collections the store curates |
@@ -89,9 +93,13 @@ Every tool only reads.
 
 UCP tools answer amounts as integers in the currency's minor units. The other tools answer with the Store API's own records.
 
+The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. The `checkoutPath` page must replace that token with `carts.rotateToken()` when the shopper continues, before it treats the cart as theirs: until then the agent can still read, change and cancel the cart. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent's signature is not checked yet, so the store shows every agent as not verified.
+
+The `orderPath` page opens for whoever holds the link, and the agent holds it too. Do not show the shopper's name, email or address there without another check, such as asking for the order's email: `get_order` leaves them out for the same reason.
+
 ## Your own tools
 
-`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl, orderUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
 
 ```ts
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'
@@ -114,7 +122,7 @@ const handler = createStoreMcpHandler({
 })
 ```
 
-The handler throws when it is created for two tools with one name, and for a custom tool with a name the Universal Commerce Protocol defines, such as `create_checkout`, unless it replaces the built-in tool of that name.
+The handler throws when it is created for two tools with one name, and for a custom tool with a name the Universal Commerce Protocol defines, such as `complete_checkout`, unless it replaces the built-in tool of that name.
 
 ## What the handler refuses
 
@@ -131,7 +139,7 @@ The handler never sends on an `X-Spree-*` header, a cookie or a credential from 
 
 ## Testing
 
-In the Spree monorepo, `pnpm test` runs the unit tests. The integration tests answer common shopper questions (the newest products, best sellers, something under a price, a color in stock, what is on sale, the returns policy, a category's products) through the handler against a real Store API, with the tool calls an agent would make and no model. Each tool call must make at most three Store API calls.
+In the Spree monorepo, `pnpm test` runs the unit tests. The integration tests answer common shopper questions (the newest products, best sellers, something under a price, a color in stock, what is on sale, the returns policy, a category's products) and fill a cart and hand its checkout over, through the handler against a real Store API, with the tool calls an agent would make and no model. Each tool call must make at most three Store API calls.
 
 They run against a worktree's Rails server and its sample data:
 

@@ -40,6 +40,27 @@ describe('buildUcpProfile', () => {
               schema: 'https://ucp.dev/2026-08-25/schemas/shopping/catalog_lookup.json',
             },
           ],
+          'dev.ucp.shopping.cart': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/cart',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/cart.json',
+            },
+          ],
+          'dev.ucp.shopping.checkout': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/checkout',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/checkout.json',
+            },
+          ],
+          'dev.ucp.shopping.order': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/order',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/order.json',
+            },
+          ],
         },
         payment_handlers: {},
       },

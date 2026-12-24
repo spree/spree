@@ -176,7 +176,7 @@ export const checkGiftWrap = defineStoreTool({
 
 - `name` is `snake_case`. An assistant chooses a tool by its `description`, so say what it does and when to use it.
 - `input` is a Zod object schema. The assistant is shown its JSON Schema, and `handler` receives the arguments once the schema has parsed them. Arguments that do not fit are refused, and the assistant is told which ones.
-- `handler` receives the same `{ store, meta, context, signal }` as the built-in tools. `store` holds the Store API methods. Its calls carry the assistant's address, so they count against the same [rate limit](/api-reference/store-api/rate-limitting), and a `429` goes back to the assistant. `context` is the object you pass to `createStoreMcpHandler`, such as a client for your own endpoints. `signal` aborts when the assistant's request is cancelled or runs out of time: pass it to any other service the tool calls.
+- `handler` receives the same `{ store, meta, context, signal, checkoutUrl, orderUrl }` as the built-in tools. `store` holds the Store API methods. Its calls carry the assistant's address, so they count against the same [rate limit](/api-reference/store-api/rate-limitting), and a `429` goes back to the assistant. `context` is the object you pass to `createStoreMcpHandler`, such as a client for your own endpoints. `signal` aborts when the assistant's request is cancelled or runs out of time: pass it to any other service the tool calls. `checkoutUrl` takes a cart and returns the link that hands it to the shopper, or `null` without the [`checkoutPath` option](/developer/mcp/store#a-custom-storefront). `orderUrl` does the same for the page that shows the order the cart became, with the `orderPath` option.
 - Return an object. One with an `error` string is a refusal: the assistant reads the message and corrects itself. A Store API error the handler throws is answered the same way. Any other error is logged and answered with a general message, so its text never reaches the assistant.
 
 `defaultStoreTools` is a plain array of the built-in tools, so you add a tool, leave one out, or replace one by name:
@@ -203,7 +203,7 @@ const handler = createStoreMcpHandler({
 The handler checks the list when it is created, and throws for:
 
 - two tools with one name
-- a custom tool with a name the [Universal Commerce Protocol](https://ucp.dev) defines, such as `create_checkout`, unless it replaces the built-in tool of that name. An assistant built for UCP calls those tools by name, so a replacement must keep the specification's arguments and answers.
+- a custom tool with a name the [Universal Commerce Protocol](https://ucp.dev) defines, such as `complete_checkout`, unless it replaces the built-in tool of that name. An assistant built for UCP calls those tools by name, so a replacement must keep the specification's arguments and answers.
 
 Each built-in tool makes at most three Store API calls. Your own tools should keep to the same: each call is a round trip from your storefront to the API. A custom tool is not marked read-only to the assistant, since it may write through your own endpoints.
 

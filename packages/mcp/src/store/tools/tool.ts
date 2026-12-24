@@ -1,16 +1,32 @@
 import type { SpreeError } from '@spree/sdk'
 import type { Json } from '../../json'
-import type { CartCredentials } from '../checkout-link'
 import type { StoreOperations } from '../store'
+import type { CartCredentials } from '../storefront-link'
 
 /** A JSON Schema, as a tool's input is described to the agent. */
 export type JsonSchema = Json
+
+/** The links to the storefront's pages for a cart. */
+export interface StorefrontLinks {
+  /**
+   * The link that opens a cart in the storefront's checkout, for a UCP
+   * `continue_url`. Null when the store has no storefront URL setting, the
+   * setting is plain http outside local development, or the host's
+   * `checkoutPath` is missing or failed.
+   */
+  checkoutUrl(cart: CartCredentials): string | null
+  /**
+   * The link to the order a cart became, for a UCP `permalink_url`. Null as
+   * for `checkoutUrl`, with the host's `orderPath`.
+   */
+  orderUrl(cart: CartCredentials): string | null
+}
 
 /**
  * What a tool runs with. Nothing here depends on MCP: UCP's REST binding will
  * call the same tools, reading `meta` from its own headers.
  */
-export interface StoreToolContext<Context = unknown> {
+export interface StoreToolContext<Context = unknown> extends StorefrontLinks {
   /** The Store API operations, and nothing else. */
   store: StoreOperations
   /** UCP request metadata, such as the agent's profile address. */
@@ -22,13 +38,6 @@ export interface StoreToolContext<Context = unknown> {
    * it to any other service a tool calls; `store` calls already carry it.
    */
   signal: AbortSignal
-  /**
-   * The link that opens a cart in the storefront's checkout, for a UCP
-   * `continue_url`. Null when the store has no storefront URL setting, the
-   * setting is plain http outside local development, or the host passed no
-   * `checkoutPath`.
-   */
-  checkoutUrl(cart: CartCredentials): string | null
 }
 
 /**
@@ -42,6 +51,8 @@ export interface StoreTool<Context = unknown> {
   title?: string
   description: string
   inputSchema: JsonSchema
+  /** What the tool changes, for clients that ask before a change. Left out by one that only reads. */
+  effect?: 'create' | 'update' | 'delete'
   call(input: StoreToolContext<Context>, args: Json): Promise<StoreToolResult>
 }
 

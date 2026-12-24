@@ -1,5 +1,6 @@
 import type { Client } from '@spree/sdk'
 import { createClient } from '@spree/sdk'
+import type { StoreMcpHandlerOptions } from '../src/store'
 import { createStoreMcpHandler } from '../src/store'
 
 export const AGENT_IP = '203.0.113.7'
@@ -10,6 +11,7 @@ export interface Call {
   path: string
   query: URLSearchParams
   headers: Headers
+  body?: any
 }
 
 type Reply = unknown | Response | ((call: Call) => unknown | Response)
@@ -33,6 +35,7 @@ export function stubApi(routes: Record<string, Reply> = {}) {
       path,
       query: url.searchParams,
       headers: new Headers(init?.headers),
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
     }
     calls.push(call)
     if (init?.signal?.aborted) throw init.signal.reason
@@ -64,7 +67,10 @@ export function page(data: unknown[], meta: Record<string, unknown> = {}) {
   return { data, meta: { page: 1, limit: 25, count: data.length, pages: 1, next: null, ...meta } }
 }
 
-export function handlerFor(client: Client, options: { channel?: string } = {}) {
+export function handlerFor(
+  client: Client,
+  options: Partial<Omit<StoreMcpHandlerOptions, 'client'>> = {},
+) {
   return createStoreMcpHandler({ client, getCallerAddress: () => AGENT_IP, ...options })
 }
 
@@ -87,8 +93,9 @@ export async function callTool(
   handler: (request: Request) => Promise<Response>,
   name: string,
   args: Record<string, unknown> = {},
+  headers: HeadersInit = {},
 ) {
-  const response = await handler(rpc('tools/call', { name, arguments: args }))
+  const response = await handler(rpc('tools/call', { name, arguments: args }, headers))
   const body = (await response.json()) as {
     result?: {
       content: Array<{ type: string; text: string }>
