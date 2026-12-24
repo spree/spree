@@ -56,7 +56,7 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
       expect(headers).to include(
         'Content-Type' => 'application/json',
         'UCP-Agent' => 'profile="https://shop.example/.well-known/ucp"',
-        'Webhook-Id' => 'evt-1', 'Idempotency-Key' => 'evt-1', 'Webhook-Timestamp' => '1766000000',
+        'Webhook-Id' => a_string_starting_with('evt-1-'), 'Idempotency-Key' => headers['Webhook-Id'], 'Webhook-Timestamp' => '1766000000',
         'Content-Digest' => Spree::HttpSignatures.content_digest(ucp_order)
       )
       expect(headers['Signature-Input']).to include(
@@ -81,6 +81,56 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1)
 
     expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).twice
+  end
+
+  it 'keeps the id of a post that is tried again, unless the order changed meanwhile' do
+    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything).and_return(result(500))
+    report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
+
+    2.times { expect(&report).to raise_error(described_class::Failed) }
+    Spree::Order.where(id: order.id).update_all(total: 5)
+    expect(&report).to raise_error(described_class::Failed)
+
+    ids = []
+    expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).exactly(3).times do |_url, options|
+      ids << options[:headers]['Webhook-Id']
+    end
+    expect(ids[0]).to eq(ids[1])
+    expect(ids[2]).not_to eq(ids[0])
+  end
+
+  it 'sends one delivery of a purchase at a time, with the order as it stands when its turn comes', :aggregate_failures do
+    second = -> { described_class.call(purchase: order, event_id: 'evt-2', occurred_at: 2) }
+    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything) do
+      expect(&second).to raise_error(described_class::Busy)
+      accepted
+    end
+    deliver
+
+    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything).and_return(accepted)
+    # Written past the instance the job holds.
+    Spree::Order.where(id: order.id).update_all(total: 5)
+    second.call
+
+    totals = []
+    expect(Spree::GuardedFetch).to have_received(:post).with('https://shop.example/mcp/orders', anything).twice do |_url, options|
+      totals << JSON.parse(options[:body])['order']['total']
+    end
+    expect(totals).to eq(%w[110.00 5.00])
+  end
+
+  context 'when the profile lists several versions of the capability' do
+    let(:profile) do
+      older = { version: '2026-01-23', config: { webhook_url: 'https://agent.example/older' } }
+      ours = { version: described_class::UCP_VERSION, config: { webhook_url: webhook_url } }
+      { ucp: { capabilities: { 'dev.ucp.shopping.order' => [older, ours] } } }
+    end
+
+    it 'posts to the address of the version it sends' do
+      deliver
+
+      expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything)
+    end
   end
 
   shared_examples 'a purchase the agent is not told about' do

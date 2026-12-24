@@ -219,15 +219,15 @@ The server records the assistant on every cart it creates: the name it gives in 
 
 Your store tells the assistant when an order that began in it is placed, edited, shipped, delivered or canceled, or gets a tracking number. It posts the order to the address the assistant's own UCP profile gives, `config.webhook_url` under `dev.ucp.shopping.order`. An assistant whose profile gives none is sent nothing.
 
-- **What is sent.** The order as `get_order` answers it: items, totals, shipments and tracking. It never has the shopper's name, email, phone or address. When the shopper took the checkout over from the link, it also leaves out the order number, and its `id` is the cart's prefixed id (`cart_…`), which opens nothing.
+- **What is sent.** The order as `get_order` answers it: items, totals, shipments and tracking. It never has the shopper's name, email, phone or address, and has no prices when the order's channel hides them from guests. When the shopper took the checkout over from the link, it also leaves out the order number, and its `id` is the cart's prefixed id (`cart_…`), which opens nothing.
 - **One purchase, one order.** A checkout divided between sellers is sent as one order, after every seller's order is placed.
-- **Signed.** Each post is signed with your store's own key ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)) and names your store's profile in `UCP-Agent`. `Webhook-Id` stays the same when a post is tried again.
+- **Signed.** Each post is signed with your store's own key ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)) and names your store's profile in `UCP-Agent`. `Webhook-Id` stays the same when a post is tried again, unless the order changed in the meantime.
 - **Retried.** A post that fails is tried five times, with a longer wait each time.
 - **Separate from your webhooks.** Your own [webhook endpoints](/developer/core-concepts/webhooks) are not affected when an assistant's address fails. `SPREE_WEBHOOKS_ENABLED` turns off both.
 
 Your store needs a [storefront URL](/user/settings/storefront), and the storefront must serve [`/mcp/orders`](#a-custom-storefront). The signing key needs [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) to be configured. Without any of these, no order updates are sent.
 
-Removing an item from a placed order through the Admin API's order items endpoint is reported with the order's next change. An edit made in the dashboard is reported at once.
+A fee added to, changed on or removed from a placed order is reported with the order's next change. So is an item removed through the Admin API's order items endpoint. Any other edit made in the dashboard is reported at once.
 
 ## How an assistant finds the server
 

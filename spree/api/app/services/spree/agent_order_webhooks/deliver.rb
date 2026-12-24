@@ -13,14 +13,20 @@ module Spree
       class Failed < StandardError; end
       # The agent's address is one Spree never calls. Not tried again.
       class Refused < StandardError; end
+      # Another delivery of the same purchase is under way. Tried again shortly.
+      class Busy < StandardError; end
 
       ORDER_CAPABILITY = 'dev.ucp.shopping.order'
+      # `UCP_VERSION` in packages/mcp/src/store/ucp.ts, the version of the order sent.
+      UCP_VERSION = '2026-08-25'
       REFUSALS = %i[invalid_url scheme_not_allowed private_address].freeze
 
       PROFILE_MAX_BYTES = 128.kilobytes
       PROFILE_CACHE = 5.minutes
       ORDER_MAX_BYTES = 2.megabytes
       SENT_CACHE = 1.week
+      # Longer than the three requests of a delivery can take.
+      CLAIM_TTL = 2.minutes
 
       # (see #initialize)
       def self.call(...)
@@ -28,22 +34,31 @@ module Spree
       end
 
       # @param purchase [Spree::Order, Spree::OrderGroup]
-      # @param event_id [String] names the event, the same on every attempt
+      # @param event_id [String] the event reported, the same on every attempt
       # @param occurred_at [Integer] when it happened, in seconds since the epoch
       def initialize(purchase:, event_id:, occurred_at:)
         @purchase = purchase
         @store = purchase.store
         @event_id = event_id
         @occurred_at = occurred_at
-        @snapshot = Snapshot.new(purchase)
       end
 
       # @return [void]
-      # @raise [Failed, Refused]
+      # @raise [Failed, Refused, Busy]
       def call
         # An agent checks the signature against the store's profile, which a
         # store with no storefront URL does not have.
-        return if storefront_url.blank? || !@snapshot.reportable?
+        return if storefront_url.blank?
+
+        one_at_a_time { deliver }
+      end
+
+      private
+
+      def deliver
+        # Read after the claim, so it holds whatever the delivery before it missed.
+        @snapshot = Snapshot.new(current_purchase)
+        return unless @snapshot.reportable?
 
         request = { id: @snapshot.id, permalink_url: storefront_url, order: @snapshot.order }.to_json
         digest = Digest::SHA256.hexdigest(request)
@@ -52,11 +67,27 @@ module Spree
         webhook_url = agent_webhook_url
         return if webhook_url.nil?
 
-        post_to_agent(webhook_url, ucp_order(request))
+        post_to_agent(webhook_url, ucp_order(request), digest)
         Rails.cache.write(sent_key, digest, expires_in: SENT_CACHE)
       end
 
-      private
+      # One action queues several deliveries. Side by side they would each miss
+      # what the others sent, and an older order could arrive after a newer one.
+      def one_at_a_time
+        token = SecureRandom.hex(16)
+        claimed = Rails.cache.write(claim_key, token, unless_exist: true, expires_in: CLAIM_TTL)
+        # A cache that cannot take the claim at all does not stop the delivery.
+        raise Busy, 'Another delivery of this purchase is under way' if !claimed && Rails.cache.read(claim_key).present?
+
+        yield
+      ensure
+        Rails.cache.delete(claim_key) if claimed && Rails.cache.read(claim_key) == token
+      end
+
+      def current_purchase
+        purchase_class = @purchase.class
+        purchase_class.uncached { purchase_class.where(id: @purchase.id).preload_associations_lazily.take! }
+      end
 
       # @return [String, nil] nil when the agent takes no order updates
       def agent_webhook_url
@@ -65,7 +96,9 @@ module Spree
 
         profile = parse(result.body, "The agent's profile")
         declared = ['ucp', 'capabilities', ORDER_CAPABILITY].reduce(profile) { |value, key| value[key] if value.is_a?(Hash) }
-        configs = Array.wrap(declared).grep(Hash).pluck('config')
+        # An agent may give each version of the capability its own address.
+        ours, others = Array.wrap(declared).grep(Hash).partition { |capability| capability['version'] == UCP_VERSION }
+        configs = (ours + others).pluck('config')
         url = configs.grep(Hash).filter_map { |config| config['webhook_url'].presence }.first
         url && https_url(url)
       end
@@ -84,12 +117,15 @@ module Spree
         result.body
       end
 
-      def post_to_agent(url, body)
+      def post_to_agent(url, body, digest)
+        # A retry can carry a newer order, which an agent would take for one it
+        # already has under the same id. The same order keeps its id.
+        message_id = "#{@event_id}-#{digest.first(16)}"
         headers = {
           'Content-Type' => 'application/json',
           'UCP-Agent' => %(profile="#{storefront_url}/.well-known/ucp"),
-          'Idempotency-Key' => @event_id,
-          'Webhook-Id' => @event_id,
+          'Idempotency-Key' => message_id,
+          'Webhook-Id' => message_id,
           'Webhook-Timestamp' => @occurred_at.to_s
         }
         signed = @store.sign_request(method: 'POST', url: url, headers: headers, body: body)
@@ -127,6 +163,10 @@ module Spree
 
       def sent_key
         ['spree/agent_order_webhooks', @purchase.to_gid.to_s]
+      end
+
+      def claim_key
+        [*sent_key, 'claim']
       end
     end
   end

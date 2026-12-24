@@ -12,6 +12,11 @@ module Spree
       Rails.error.report(error, handled: true, severity: :warning, source: ERROR_SOURCE)
     end
 
+    # Waits its turn for longer than a claim left by a dead worker is kept.
+    retry_on Spree::AgentOrderWebhooks::Deliver::Busy, wait: 10.seconds, attempts: 20 do |_job, error|
+      Rails.error.report(error, handled: true, severity: :warning, source: ERROR_SOURCE)
+    end
+
     discard_on Spree::AgentOrderWebhooks::Deliver::Refused, ActiveRecord::Encryption::Errors::Configuration do |_job, error|
       Rails.error.report(error, handled: true, severity: :warning, source: ERROR_SOURCE)
     end

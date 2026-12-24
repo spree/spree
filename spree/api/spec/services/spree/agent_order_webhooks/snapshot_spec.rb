@@ -33,8 +33,8 @@ RSpec.describe Spree::AgentOrderWebhooks::Snapshot do
 
   describe '#order' do
     it 'holds only the listed fields, so a field added to the order is left out' do
-      allow(order).to receive(:event_payload).and_wrap_original do |original|
-        payload = original.call
+      allow(order).to receive(:event_payload_for).and_wrap_original do |original, *args, **params|
+        payload = original.call(*args, **params)
         payload['brand_new_field'] = 'secret'
         payload['items'].first['brand_new_field'] = 'secret'
         payload['fulfillments'].first['brand_new_field'] = 'secret'
@@ -57,6 +57,28 @@ RSpec.describe Spree::AgentOrderWebhooks::Snapshot do
 
     it 'holds amounts as decimal strings' do
       expect(snapshot.order).to include('total' => '110.00', 'delivery_total' => '100.00', 'currency' => 'USD')
+    end
+
+    it 'holds no amounts when the channel hides prices from guests' do
+      order.discounts.create!(line_item: order.line_items.first, label: 'Goodwill', amount: -1, kind: 'manual', value: 1, value_type: 'flat')
+      allow(order.channel).to receive(:storefront_prices_hidden?).and_return(true)
+
+      sent = snapshot.order
+
+      amounts = sent.values_at('item_total', 'discount_total', 'delivery_total', 'additional_tax_total', 'fee_total', 'total')
+      expect(amounts + sent['items'].flat_map { |item| item.values_at('price', 'total') }).to all(be_nil)
+      expect(sent['manual_discounts']).to eq([{ 'amount' => nil }])
+      expect(sent['items'].first).to include('name', 'quantity')
+    end
+
+    it "names products in the order's language, whatever language the change was made in" do
+      name = order.line_items.first.name
+      expect(name).to be_present
+
+      sent = I18n.with_locale(:de) { snapshot.order }
+
+      expect(sent['items'].first['name']).to eq(name)
+      expect(sent).to eq(described_class.new(order).order)
     end
 
     context 'after a handoff' do
@@ -125,6 +147,13 @@ RSpec.describe Spree::AgentOrderWebhooks::Snapshot do
       expect(snapshot.order).to include('number' => 'R900100', 'total' => '220.00')
       expect(snapshot.order['orders'].size).to eq(2)
       expect(snapshot.order['orders'].flat_map(&:keys).uniq).not_to include('number', 'email')
+    end
+
+    it 'holds no amounts when the channel hides prices from guests' do
+      order.channel.update!(preferred_storefront_access: 'prices_hidden')
+
+      expect(snapshot.order['total']).to be_nil
+      expect(snapshot.order['orders'].pluck('total')).to all(be_nil)
     end
 
     it 'is not reported until every order is placed' do
