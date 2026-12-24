@@ -103,19 +103,15 @@ describe 'Product scopes', type: :model do
     let!(:second_product) { create_product(sku: 'PRODUCT-2', name: 'Second product') }
     let!(:third_product) { create_product(sku: 'PRODUCT-3', name: 'Other second product') }
 
-    it 'shows product whose name contains phrase' do
+    it 'finds products whose name contains the phrase, whatever its case', :aggregate_failures do
       result = Spree::Product.search_by_name('First').to_a
       expect(result).to include(first_product)
       expect(result.count).to eq(1)
-    end
 
-    it 'shows multiple products whose names contain phrase' do
       result = Spree::Product.search_by_name('product').to_a
       expect(result).to include(product, first_product, second_product, third_product)
       expect(result.count).to eq(4)
-    end
 
-    it 'is case insensitive for search phrases' do
       result = Spree::Product.search_by_name('Second').to_a
       expect(result).to include(second_product, third_product)
       expect(result.count).to eq(2)
@@ -296,14 +292,11 @@ describe 'Product scopes', type: :model do
         refresh_all_metrics!
       end
 
-      it 'orders products by units_sold_count in descending order by default' do
-        products = store.products.where(id: test_product_ids).by_best_selling
-        expect(products.map(&:name)).to eq(['Product 2', 'Product 1', 'Product 3', 'Product 4'])
-      end
+      it 'orders products by units sold, best sellers first unless asked otherwise', :aggregate_failures do
+        products = store.products.where(id: test_product_ids)
 
-      it 'orders products by units_sold_count in ascending order when specified' do
-        products = store.products.where(id: test_product_ids).by_best_selling(:asc)
-        expect(products.map(&:name)).to eq(['Product 4', 'Product 3', 'Product 1', 'Product 2'])
+        expect(products.by_best_selling.map(&:name)).to eq(['Product 2', 'Product 1', 'Product 3', 'Product 4'])
+        expect(products.by_best_selling(:asc).map(&:name)).to eq(['Product 4', 'Product 3', 'Product 1', 'Product 2'])
       end
     end
 
@@ -426,28 +419,16 @@ describe 'Product scopes', type: :model do
     describe '.with_option_value' do
       subject(:with_option) { Spree::Product.method(:with_option_value) }
 
-      it "finds by an option type's name" do
+      it 'finds products by the option type, its name or its id', :aggregate_failures do
         expect(with_option.call(option_type.name, option_value.name).count).to eq({ product.id => 1 })
-      end
-
-      it "doesn't find any option types with an unknown name" do
-        expect(with_option.call('fake', 'fake').count).to eq({})
-      end
-
-      it 'finds by an option type' do
         expect(with_option.call(option_type, option_value.name).count).to eq({ product.id => 1 })
-      end
-
-      it 'finds by an id' do
         expect(with_option.call(option_type.id, option_value.name).count).to eq({ product.id => 1 })
-      end
-
-      it 'cannot find an option type with an unknown id' do
-        expect(with_option.call(0, 'fake').count).to eq({})
-      end
-
-      it 'can return product ids' do
         expect(with_option.call(option_type, option_value.name).ids).to match_array([product.id])
+      end
+
+      it 'finds nothing by an unknown option type', :aggregate_failures do
+        expect(with_option.call('fake', 'fake').count).to eq({})
+        expect(with_option.call(0, 'fake').count).to eq({})
       end
     end
   end

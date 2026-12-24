@@ -15,14 +15,11 @@ RSpec.describe Spree::ExportMailer, type: :mailer do
   describe '#export_done' do
     subject(:mail) { described_class.export_done(export) }
 
-    it 'renders the subject' do
+    it 'tells the user who asked for the export that it is ready', :aggregate_failures do
+      expect(mail.to).to eq([user.email])
       expect(mail.subject).to eq(
         I18n.t('spree.export_mailer.export_done.subject', export_number: export.number)
       )
-    end
-
-    it 'sends to the correct recipient' do
-      expect(mail.to).to eq([user.email])
     end
 
     context 'when the creating surface provided a results_url' do
@@ -30,12 +27,11 @@ RSpec.describe Spree::ExportMailer, type: :mailer do
         export.update!(results_url: "http://test.com/admin/exports/#{export.id}")
       end
 
-      it 'includes export attachment filename' do
-        expect(email_body(mail)).to include(export.attachment.filename.to_s)
-      end
+      it 'links to the file by name', :aggregate_failures do
+        body = email_body(mail)
 
-      it 'includes the download link in the body' do
-        expect(email_body(mail)).to include("/admin/exports/#{export.id}")
+        expect(body).to include(export.attachment.filename.to_s)
+        expect(body).to include("/admin/exports/#{export.id}")
       end
     end
 

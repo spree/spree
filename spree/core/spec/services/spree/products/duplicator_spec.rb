@@ -133,27 +133,15 @@ RSpec.describe Spree::Products::Duplicator do
   describe 'product attributes' do
     let!(:new_product) { duplicate.value }
 
-    it 'always sets the product as draft' do
+    it 'opens the copy as a draft with a name and SKU of its own', :aggregate_failures do
       expect(new_product).to be_draft
-    end
-
-    it 'sets an unique name' do
       expect(new_product.name).to eql "COPY OF #{product.name}"
-    end
-
-    it 'sets an unique sku' do
       expect(new_product.sku).to include 'COPY OF SHIRT'
     end
 
-    it 'copies tags' do
+    it 'copies the tags, barcode and backorder setting, but no stock', :aggregate_failures do
       expect(new_product.tag_list).to match_array(['tag1', 'tag2'])
-    end
-
-    it 'clones barcode' do
       expect(new_product.barcode).to eq('1234567890')
-    end
-
-    it 'clones backorderable and sets stock to 0' do
       expect(new_product.default_variant).to be_backorderable
       expect(new_product.default_variant.total_on_hand).to eq(0)
     end
@@ -205,20 +193,14 @@ RSpec.describe Spree::Products::Duplicator do
       variant2.set_stock(200, false, spree_stock_locations(:warehouse))
     end
 
-    it 'duplicates the variants' do
+    it 'duplicates the variants but not their option values' do
       # will change the count by 3, since there will be a default variant as well
-      expect { duplicate }.to change { Spree::Variant.count }.by(3)
+      expect { duplicate }.to change { Spree::Variant.count }.by(3).and change { Spree::OptionValue.count }.by(0)
     end
 
-    it 'doesn\'t duplicate the option values' do
-      expect { duplicate }.to change { Spree::OptionValue.count }.by(0)
-    end
-
-    it 'clones barcodes' do
+    it 'copies the barcode and backorder setting of each variant, but no stock', :aggregate_failures do
       expect(new_product.variants.pluck(:barcode)).to contain_exactly('1234567890', 'v1-123', 'v2-456')
-    end
 
-    it 'clones backorderable and sets stock to 0' do
       variant1_copy = new_product.variants.find_by!(barcode: 'v1-123')
       expect(variant1_copy).to be_backorderable
       expect(variant1_copy.total_on_hand).to eq(0)

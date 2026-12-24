@@ -87,60 +87,35 @@ RSpec.describe Spree::Payments::HandleWebhook do
         )
       end
 
-      it 'creates a payment record' do
+      it 'completes the session, its payment and the paid order', :aggregate_failures do
+        result = nil
+
         expect {
-          subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
+          result = subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
         }.to change { order.payments.count }.by(1)
-      end
-
-      it 'completes the payment session' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        expect(payment_session.reload.status).to eq('completed')
-      end
-
-      it 'completes the payment' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        expect(order.reload.payments.first.status).to eq('completed')
-      end
-
-      it 'completes the order with payment_state=paid' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        order.reload
-        expect(order.completed_at).to be_present
-        expect(order.payment_state).to eq('paid')
-      end
-
-      it 'returns success' do
-        result = subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
 
         expect(result).to be_success
+        expect(payment_session.reload.status).to eq('completed')
+
+        order.reload
+        expect(order.payments.first.status).to eq('completed')
+        expect(order.completed_at).to be_present
+        expect(order.payment_state).to eq('paid')
       end
     end
 
     context 'with :authorized action and a manual-capture payment method' do
       let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', capture_method: 'manual') }
 
-      it 'creates a payment record in pending state' do
+      it 'completes the session and the order with the funds on hold, not captured', :aggregate_failures do
         result = subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
 
         expect(result).to be_success
-        expect(order.reload.payments.count).to eq(1)
-        expect(order.payments.first.status).to eq('pending')
-      end
-
-      it 'completes the payment session' do
-        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
-
         expect(payment_session.reload.status).to eq('completed')
-      end
-
-      it 'completes the order but leaves payment_state as balance_due (funds on hold, not captured)' do
-        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
 
         order.reload
+        expect(order.payments.count).to eq(1)
+        expect(order.payments.first.status).to eq('pending')
         expect(order.completed_at).to be_present
         # 6.0 payment_status domain: an uncaptured hold reports 'authorized'
         expect(order.payment_state).to eq('authorized')
@@ -327,15 +302,10 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
       end
 
-      it 'records the failure kind the provider gave, or a decline' do
+      it 'records the failure kind the provider gave' do
         refused['failure_kind'] = 'source_invalid'
         refuse
         expect(order.payments.reload.last.failure_kind).to eq('source_invalid')
-      end
-
-      it 'records a decline when the provider gave no failure kind' do
-        refuse
-        expect(order.payments.reload.last.failure_kind).to eq('declined')
       end
 
       it "records the provider's reason on the payment" do
@@ -346,10 +316,13 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.payments.reload.last.gateway_processing_error_messages).to eq(['FRAUD'])
       end
 
-      it 'fails the payment, so the order no longer counts it, and leaves the session as it was' do
+      it 'fails the payment as declined, so the order no longer counts it, and leaves the session as it was', :aggregate_failures do
         expect(refuse).to be_success
         expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, refused)
+
+        # The provider gave no failure kind.
         expect(order.payments.reload.last).to be_failed
+        expect(order.payments.last.failure_kind).to eq('declined')
         expect(order.reload.payment_state).to eq('none')
         expect(payment_session.reload).to be_completed
       end

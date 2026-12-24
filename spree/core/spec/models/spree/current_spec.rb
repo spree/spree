@@ -157,27 +157,20 @@ RSpec.describe Spree::Current do
       described_class.market = market
     end
 
-    it 'uses the current store' do
-      expect(described_class.global_pricing_context.store).to eq(store)
-    end
+    it 'prices for the current store, currency and market, in the market country unless one was set', :aggregate_failures do
+      context = described_class.global_pricing_context
 
-    it 'uses the current currency' do
-      expect(described_class.global_pricing_context.currency).to eq('USD')
+      expect(context.store).to eq(store)
+      expect(context.currency).to eq('USD')
+      expect(context.market).to eq(market)
+      expect(context.country).to eq(market.default_country)
+      expect(context.country).to be_present
     end
 
     it 'uses the country whose tax applies' do
       described_class.tax_country = Spree::Country.by_iso('PT')
 
       expect(described_class.global_pricing_context.country.iso).to eq('PT')
-    end
-
-    it 'falls back to the market country when none was set' do
-      expect(described_class.global_pricing_context.country).to eq(market.default_country)
-      expect(described_class.global_pricing_context.country).to be_present
-    end
-
-    it 'uses the current market' do
-      expect(described_class.global_pricing_context.market).to eq(market)
     end
 
     it 'memoizes the context' do
@@ -208,17 +201,14 @@ RSpec.describe Spree::Current do
       described_class.store = store
     end
 
-    it 'returns price lists for the current store' do
-      expect(described_class.price_lists).to include(active_price_list)
-      expect(described_class.price_lists).not_to include(other_store_price_list)
-    end
+    it 'returns the live price lists of the current store by position', :aggregate_failures do
+      price_lists = described_class.price_lists
 
-    it 'includes scheduled price lists within date range' do
-      expect(described_class.price_lists).to include(scheduled_price_list)
-    end
-
-    it 'excludes inactive price lists' do
-      expect(described_class.price_lists).not_to include(inactive_price_list)
+      expect(price_lists).to include(active_price_list)
+      expect(price_lists).not_to include(other_store_price_list)
+      expect(price_lists).to include(scheduled_price_list)
+      expect(price_lists).not_to include(inactive_price_list)
+      expect(price_lists.to_a).to eq([active_price_list, scheduled_price_list])
     end
 
     it 'excludes catalog-owned price lists — pricing reaches them through the catalog walk' do
@@ -230,10 +220,6 @@ RSpec.describe Spree::Current do
       )
 
       expect(described_class.price_lists).not_to include(owned)
-    end
-
-    it 'returns price lists ordered by position' do
-      expect(described_class.price_lists.to_a).to eq([active_price_list, scheduled_price_list])
     end
 
     it 'memoizes the price lists' do
