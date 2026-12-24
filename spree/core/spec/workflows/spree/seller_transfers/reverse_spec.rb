@@ -194,6 +194,21 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(16.2 + (22 * ratio).round(2)))
       end
 
+      # Each row is charged the change in the rounded running total, so cents
+      # rounded row by row cannot add up to more than one refund would take.
+      (1..9).each do |cents|
+        it "takes the same to the cent when the first row carries #{cents} cents past the lines" do
+          whole = 16.2 + (22 * ratio).round(2)
+          first = sibling(2, 18 + (cents.to_d / 100))
+          second = sibling(3, 22 - (cents.to_d / 100))
+
+          described_class.call(order: order, amount: first.amount, refund: first)
+          described_class.call(order: order, amount: second.amount, refund: second)
+
+          expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-whole)
+        end
+      end
+
       # A sibling still waiting on the provider, or one that then failed,
       # gave nothing back, so it must not use up the named lines.
       it 'ignores a sibling refund that has not been clawed back' do

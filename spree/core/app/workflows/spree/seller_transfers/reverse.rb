@@ -103,9 +103,16 @@ module Spree
         named = named_lines
         return blended_share(refunded) if named.nil?
 
-        gross, earned = named
-        within = (gross - given_back_before).clamp(0, refunded)
-        quantize(earned * within / gross) + blended_share(refunded - within)
+        before = given_back_before
+        settled_share(before + refunded, *named) - settled_share(before, *named)
+      end
+
+      # What a settlement of this size takes from the seller in total. Each row
+      # is charged the change in it, so rows rounded one by one add up to the
+      # same cent as one refund would.
+      def settled_share(settled, gross, earned)
+        within = settled.clamp(0, gross)
+        quantize(earned * within / gross) + blended_share(settled - within)
       end
 
       # What the named lines are worth and what they earned the seller, or nil
