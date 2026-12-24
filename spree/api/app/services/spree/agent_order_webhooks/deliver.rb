@@ -90,14 +90,15 @@ module Spree
       # One action queues several deliveries. Side by side they would each miss
       # what the others sent, and an older order could arrive after a newer one.
       def one_at_a_time
+        token = SecureRandom.hex(16)
         @claimed_until = CLAIM_TTL.from_now
-        claimed = Rails.cache.write(claim_key, true, unless_exist: true, expires_in: CLAIM_TTL)
+        claimed = Rails.cache.write(claim_key, token, unless_exist: true, expires_in: CLAIM_TTL)
         raise Busy, 'Another delivery of this purchase is under way' unless claimed
 
         yield
       ensure
-        # One that ran out may be another delivery's by now.
-        Rails.cache.delete(claim_key) if claimed && !claim_expired?
+        # One that ran out, or that the cache dropped early, may be another delivery's by now.
+        Rails.cache.delete(claim_key) if claimed && !claim_expired? && Rails.cache.read(claim_key) == token
       end
 
       # A worker can stall for longer than its claim is kept.
