@@ -20,6 +20,20 @@ module Spree
         expect(value).to eq expected_line_item
         expect(cart.reload.item_total).to eq 20
       end
+
+      it 'estimates the whole cart once, not the new line' do
+        Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US')
+        estimates = []
+        allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |original, owner, items = nil, **inputs|
+          estimates << items
+          original.call(owner, items, **inputs)
+        end
+
+        expect(execute).to be_success
+        # A nil item list is a full estimate. A line quote passes that line.
+        expect(estimates).to eq([nil])
+        expect(cart.reload.line_items.first.additional_tax_total).to be_positive
+      end
     end
 
     context 'when completion has claimed the cart' do
@@ -375,13 +389,13 @@ module Spree
         let(:calculator) { Spree::Calculator::PercentOnLineItem.new(preferred_percent: 50) }
         let!(:action) { Spree::Promotion::Actions::CreateItemAdjustments.create(promotion: promotion, calculator: calculator) }
 
-        it 'updates included_tax_total' do
+        it 'adds included tax for the discounted amount' do
           expect(cart.included_tax_total.to_f).to eq(0.00)
           subject.call(cart: cart, variant: variant, quantity: 1)
           expect(cart.reload.included_tax_total.to_f).to eq(100)
         end
 
-        it 'updates included_tax_total after adding two line items' do
+        it 'adds included tax after two adds' do
           subject.call(cart: cart, variant: variant, quantity: 1)
           expect(cart.reload.included_tax_total.to_f).to eq(100)
           subject.call(cart: cart, variant: variant, quantity: 1)

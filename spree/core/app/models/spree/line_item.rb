@@ -89,12 +89,14 @@ module Spree
     after_save :update_inventory
     after_save :update_adjustments
 
-    # Set on copies whose tax is already known — the completion copy carries the
-    # cart's tax rows over verbatim, so re-estimating would discard the answer
-    # and, with an external engine, spend a remote call per line item.
+    # Set when a new line must not quote itself: a cart or draft quotes the
+    # whole cart afterwards, and completion copies already hold the cart's tax.
     attr_accessor :skip_tax_estimation
 
-    after_create :update_tax_charge, unless: :skip_tax_estimation
+    # After update_inventory, so a provider that splits the line by its
+    # shipments sees its units. Only new lines: re-quoting a placed line would
+    # replace the sale rows that credits point at.
+    after_save :update_tax_charge, if: -> { previously_new_record? && !skip_tax_estimation }
 
     delegate :sku, :should_track_inventory?, :product, :options_text, :slug, :product_id, :dimensions_unit, :weight_unit, :option_values, to: :variant
     delegate :name, :description, to: :product
@@ -643,6 +645,8 @@ module Spree
     def update_tax_charge
       return unless owner
 
+      # update_inventory adds the units through the shipment, not this collection.
+      fulfillment_items.reset
       owner.tax_provider.estimate(owner, [self], **owner.tax_estimate_inputs)
     end
 

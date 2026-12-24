@@ -46,6 +46,28 @@ module Spree
           ]
         end
 
+        it 'does not estimate tax while a draft order saves its lines' do
+          calls = 0
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |original, *args, **inputs|
+            calls += 1
+            original.call(*args, **inputs)
+          end
+
+          expect(subject).to be_success
+          expect(calls).to eq(0)
+          expect(order.line_items.map(&:additional_tax_total)).to all(eq(0))
+        end
+
+        it 'taxes those lines when the draft order is recalculated' do
+          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US', store: store)
+          variant2.product.update!(tax_category: variant.tax_category)
+
+          expect(subject).to be_success
+          order.recalculate_totals!
+
+          expect(order.reload.line_items.map(&:additional_tax_total)).to all(be_positive)
+        end
+
         it 'creates line items with correct quantities' do
           expect(subject).to be_success
           order.reload
@@ -67,6 +89,37 @@ module Spree
         end
       end
 
+      context 'adding a line to a placed order' do
+        let(:order) { create(:completed_order_with_totals, store: store) }
+        let(:items) { [{ variant_id: variant.prefixed_id, quantity: 1 }] }
+
+        it 'taxes the new line, because a placed order does not estimate again' do
+          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US', store: store)
+          previous_tax = order.reload.additional_tax_total
+
+          expect(subject).to be_success
+
+          line = order.line_items.find_by(variant: variant)
+          expect(line.tax_lines).to be_present
+          # A placed order's totals pass re-sums tax rows. It does not estimate.
+          order.recalculate_totals!
+          expect(line.reload.additional_tax_total).to be_positive
+          expect(order.reload.additional_tax_total).to eq(previous_tax + line.additional_tax_total)
+        end
+
+        it 'quotes the new line with its units' do
+          order.reload
+          units = []
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |original, owner, lines, **inputs|
+            units << lines.sum { |line| line.fulfillment_items.sum(&:quantity) }
+            original.call(owner, lines, **inputs)
+          end
+
+          expect(subject).to be_success
+          expect(units).to eq([1])
+        end
+      end
+
       # The resolver may now answer differently from the price the line was
       # sold at; after placement only the quantity moves.
       context 'raising the quantity of a line on a placed order' do
@@ -80,6 +133,19 @@ module Spree
           expect(subject).to be_success
           expect(line_item.reload.quantity).to eq(3)
           expect(line_item.price).to eq(4.5)
+        end
+
+        # Credits point at the sale rows, and the rate may have changed since the sale.
+        it 'keeps the sale tax rows the line was sold with' do
+          rate = Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: line_item.variant.tax_category, country_code: 'US', store: store)
+          order.tax_provider.estimate(order, [line_item], **order.tax_estimate_inputs)
+          sale_rows = line_item.tax_lines.reload.map { |row| [row.id, row.amount] }
+          rate.update!(amount: 0.2)
+
+          expect(subject).to be_success
+
+          expect(line_item.reload.quantity).to eq(3)
+          expect(line_item.tax_lines.map { |row| [row.id, row.amount] }).to eq(sale_rows)
         end
       end
 
