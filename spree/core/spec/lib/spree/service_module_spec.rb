@@ -73,7 +73,7 @@ describe Spree::ServiceModule do
   end
 
   context 'non wrapped value in last method' do
-    class ServiceObjectWithNonWrappedReturn
+    class ServiceObjectWithNonWrappedLastReturn
       prepend ::Spree::ServiceModule::Base
 
       def call
@@ -88,7 +88,7 @@ describe Spree::ServiceModule do
     end
 
     it 'raises WrongDataPassed' do
-      expect { ServiceObjectWithNonWrappedReturn.new.call }.to raise_error(Spree::ServiceModule::WrongDataPassed)
+      expect { ServiceObjectWithNonWrappedLastReturn.new.call }.to raise_error(Spree::ServiceModule::WrongDataPassed)
     end
   end
 
