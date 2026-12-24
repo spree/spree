@@ -87,21 +87,6 @@ test.beforeAll(() => {
     .join(', ')
   const output = runRailsBootstrap(
     `
-    require 'factory_bot'
-    require 'spree/testing_support/factories'
-    include FactoryBot::Syntax::Methods
-    # Other spec files run factories against this database, and every runner
-    # restarts the sequences, so the names that must be unique get this run's.
-    FactoryBot.modify do
-      factory :base_delivery_method do
-        sequence(:name) { |n| "E2E Limited roles ${stamp} #{n}" }
-        sequence(:code) { |n| "E2E_LIMITED_ROLES_${stamp}_#{n}" }
-      end
-      factory :credit_card_payment_method do
-        sequence(:name) { |n| "E2E Limited roles card ${stamp} #{n}" }
-      end
-    end
-
     seller = Spree::Seller.find_by!(name: '${FIXTURE_PANEL_SELLER}')
     [${rows}].each do |name, email, permissions|
       role = seller.roles.create!(name: name, permissions: permissions)
@@ -112,11 +97,46 @@ test.beforeAll(() => {
 
     store = seller.store
     Spree::Current.store = store
+    currency = store.default_currency
+    location = seller.stock_locations.first ||
+               seller.stock_locations.create!(store: store, name: 'Limited roles ${stamp}', active: true,
+                                              address1: '1 Main Street', city: 'New York', zipcode: '10118',
+                                              country_code: 'US', state_code: 'NY')
+    delivery_method = Spree::DeliveryMethod.create!(
+      store: store, name: 'Limited roles ${stamp}', code: 'E2E_LIMITED_ROLES_${stamp}',
+      fulfillment_provider: 'Spree::FulfillmentProvider::Manual',
+      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+    )
+    payment_method = Spree::Gateway::Bogus.create!(store: store, name: 'Limited roles card ${stamp}', active: true)
+    address = { first_name: 'John', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
+                country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199' }
+
+    # A placed order, paid in full, with one parcel on the shelf and not shipped.
     orders = [${products}].to_h do |key, name|
-      product = create(:product, store: store, seller: seller, name: name, sku: name.parameterize.upcase)
-      product.default_variant.stock_levels.first.set_count_on_hand(10)
-      create(:media, viewable: product) if key == 'read'
-      order = create(:order_ready_to_ship, store: store, seller: seller, variants: [product.default_variant])
+      product = Spree::Product.create!(store: store, seller: seller, channels: [store.default_channel], name: name,
+                                       sku: name.parameterize.upcase, status: 'active',
+                                       prices: [{ currency: currency, amount: 10 }])
+      variant = product.default_variant
+      location.stock_levels.where(variant: variant).first_or_create!.update!(count_on_hand: 10)
+      if key == 'read'
+        Spree::Media.create!(viewable: product, attachment: {
+          io: Spree::Core::Engine.root.join('spec', 'fixtures', 'thinking-cat.jpg').open, filename: 'thinking-cat.jpg'
+        })
+      end
+
+      order = Spree::Order.create!(store: store, seller: seller, currency: currency, email: "buyer-#{key}-${stamp}@example.com",
+                                   bill_address: Spree::Address.new(address), ship_address: Spree::Address.new(address))
+      line_item = order.line_items.create!(variant: variant, quantity: 1, price: 10, currency: currency, seller: seller)
+      fulfillment = order.fulfillments.create!(stock_location: location, cost: 10)
+      fulfillment.delivery_rates.create!(delivery_method: delivery_method, cost: 10, selected: true)
+      fulfillment.fulfillment_items.create!(order: order, line_item: line_item, variant: variant, quantity: 1,
+                                            status: 'on_hand')
+      order.recalculate_totals!
+      card = Spree::CreditCard.create!(payment_method: payment_method, name: 'Spree Commerce', number: '4111111111111111',
+                                       cc_type: 'visa', month: 12, year: 1.year.from_now.year, verification_value: 123)
+      order.payments.create!(payment_method: payment_method, source: card, amount: order.total, status: 'completed')
+      order.update_columns(status: 'placed', completed_at: Time.current, payment_total: order.total,
+                           payment_status: 'paid', fulfillment_status: 'unfulfilled')
       [key, order.prefixed_id]
     end
     puts({ orders: orders }.to_json)
