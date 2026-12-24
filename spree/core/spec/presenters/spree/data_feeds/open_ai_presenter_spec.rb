@@ -10,8 +10,8 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
   let(:option_type) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
   let(:small) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: option_type) }
   let(:large) { Spree::OptionValue.create!(name: 'large', label: 'Large', option_type: option_type) }
-  let!(:variant) { create_variant_with_image(option_values: [small], price: 79.99) }
-  let!(:other_variant) { create_variant_with_image(option_values: [large], price: 89.99) }
+  let!(:variant) { create_variant_with_image(option_values: [small], price: BigDecimal('79.99')) }
+  let!(:other_variant) { create_variant_with_image(option_values: [large], price: BigDecimal('89.99')) }
   let!(:delivery_method) { spree_delivery_methods(:ups) }
   let(:presenter) do
     described_class.new(data_feed, channel: store.default_channel, market: market, locale: market.default_locale, origin: 'https://shop.example.com')
@@ -97,7 +97,7 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
     let(:price) { variant.prices.find_by!(currency: market.currency) }
 
     it 'sends a reduced price as the sale price, beside the regular one' do
-      price.update!(amount: 59.99, compare_at_amount: 79.99)
+      price.update!(amount: BigDecimal('59.99'), compare_at_amount: BigDecimal('79.99'))
 
       expect(item).to include('price' => "79.99 #{market.currency}", 'sale_price' => "59.99 #{market.currency}")
     end

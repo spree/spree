@@ -88,6 +88,7 @@ describe Spree::DataFeed::OpenAi, type: :model do
 
       Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
 
+      expect(moved).to be(true)
       expect(data_feed.files.reload.map(&:market)).not_to include(default_market)
     end
 
@@ -135,13 +136,12 @@ describe Spree::DataFeed::OpenAi, type: :model do
       expect(data_feed.file_targets).to eq([[europe, 'de']])
     end
 
-    it 'is empty once the market is deleted, so its file is removed' do
+    it 'is empty once the market is deleted, and its file goes with it' do
       data_feed.files.create!(market: europe, locale: 'de')
       europe.destroy!
 
-      expect(data_feed.reload.file_targets).to eq([])
-      Spree::DataFeeds::GenerateJob.perform_now(data_feed.id)
       expect(data_feed.files.reload).to be_empty
+      expect(data_feed.reload.file_targets).to eq([])
     end
   end
 

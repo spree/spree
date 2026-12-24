@@ -95,7 +95,7 @@ The Store API answers with one of these. The route above passes on `200`, `304`,
 
 Expand `files` to get each file's address and state. Creating a feed generates its files in the background. A store has one feed of each type, so creating a second one of the same type answers `422`. The types are `google` and `openai`.
 
-An `openai` feed covers one market, which you set with `market_id`. Without it, the feed takes the market that sells to the United States, or else the default market. Changing the market changes the file's address.
+An `openai` feed covers one market, which you set with `market_id`. Without it, the feed takes the market that sells to the United States, or else the default market. Changing the market, or the market's default language, changes the file's address.
 
 <Tabs>
   <Tab title="Admin SDK">
