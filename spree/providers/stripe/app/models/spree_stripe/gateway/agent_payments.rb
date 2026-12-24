@@ -31,8 +31,8 @@ module SpreeStripe
       COUNTRIES_URL = 'https://docs.stripe.com/agentic-commerce/concepts/shared-payment-tokens'.freeze
       APPLE_PAY_URL = 'https://dashboard.stripe.com/settings/ios_certificates'.freeze
 
-      # Marks the intents this module creates, so completing a session can
-      # tell them from a storefront's.
+      # Marks the intents this module creates with their payment method's id, to
+      # tell them from a storefront's and from another store's on the account.
       AGENT_PAYMENT_METADATA_KEY = 'spree_agent_payment'.freeze
 
       # One dollar, which Stripe takes on every account's test mode.
@@ -141,7 +141,7 @@ module SpreeStripe
 
       def create_agent_payment_intent(stripe_amount, order, idempotency_key)
         payload = payment_intent_payload(stripe_amount, order)
-        payload[:metadata] = payload[:metadata].merge(AGENT_PAYMENT_METADATA_KEY => 'true')
+        payload[:metadata] = payload[:metadata].merge(AGENT_PAYMENT_METADATA_KEY => prefixed_id)
         # Nobody is here to follow a redirect.
         payload[:automatic_payment_methods] = { enabled: true, allow_redirects: 'never' }
 
@@ -223,16 +223,20 @@ module SpreeStripe
       # The same until the cart has recorded a new session, so a decline can be
       # tried again with the same card.
       def agent_charge_idempotency_key(order, instrument)
-        parts = [prefixed_id, order.prefixed_id, order.payment_sessions.count, instrument[:credential].to_json]
+        credential = instrument[:credential]
+        parts = [prefixed_id, order.prefixed_id, order.payment_sessions.count]
+        parts += credential.values_at(:type, :token) if credential.is_a?(Hash)
         "spree-agent-#{Digest::SHA256.hexdigest(parts.join('|'))}"
       end
 
       # Whether an agent's payment is still open: with the buyer, or at Stripe.
       def agent_payment_open?(payment_intent)
-        return false unless payment_intent.status.in?(%w[requires_action processing])
+        payment_intent.status.in?(%w[requires_action processing]) && agent_payment?(payment_intent)
+      end
 
+      def agent_payment?(payment_intent)
         metadata = payment_intent.try(:metadata)
-        metadata.present? && metadata[AGENT_PAYMENT_METADATA_KEY] == 'true'
+        metadata.present? && metadata[AGENT_PAYMENT_METADATA_KEY] == prefixed_id
       end
 
       # @return [ActiveSupport::HashWithIndifferentAccess, nil]

@@ -424,6 +424,8 @@ tr:
         ignore_notice: Parola sıfırlama talebinde bulunmadıysanız bu e-postayı güvenle yok sayabilirsiniz. Parolanız değiştirilmeyecektir.
         instructions: "%{store_name} yönetici hesabınızın parolasını sıfırlamak için bir talep aldık. Yeni bir parola seçmek için aşağıdaki düğmeye tıklayın."
         subject: Parola Sıfırlama Talimatları
+    agent_payments:
+      purchase_not_payable: Yapay zeka aracıları bu sepetin ödemesini yapamaz. Alıcı, mağazanın ödeme sayfasında ödeme yapabilir.
     all: Tümü
     amount: Miktar
     api_key_mailer:

@@ -12,9 +12,9 @@ module Spree
 
           # GET /api/v3/store/agent_payment_methods
           def index
-            payment_methods = current_store.payment_methods.active.storefront_visible.select do |payment_method|
-              payment_method.offered_agent_payment_handlers.any?
-            end
+            scope = current_store.payment_methods.active.storefront_visible
+            scope = scope.includes(:storefront_custom_fields) if expand_list.include?('custom_fields')
+            payment_methods = scope.select { |payment_method| payment_method.offered_agent_payment_handlers.any? }
 
             render json: {
               data: payment_methods.map { |payment_method| Spree.api.payment_method_serializer.new(payment_method, params: serializer_params).to_h }

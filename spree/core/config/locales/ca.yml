@@ -385,6 +385,8 @@ ca:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inclòs en el preu)"
     adjustments_deleted: Ajustaments eliminats
+    agent_payments:
+      purchase_not_payable: Els agents d'IA no poden pagar aquesta cistella. El comprador pot pagar a la pàgina de pagament de la botiga.
     all: Tots
     amount: Quantia
     api_key_mailer:

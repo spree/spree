@@ -392,6 +392,8 @@ lv:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Iekļauts cenā)"
     adjustments_deleted: Korekcijas dzēstas
+    agent_payments:
+      purchase_not_payable: MI aģenti nevar apmaksāt šo grozu. Pircējs var samaksāt veikala norēķinu lapā.
     all: Visi
     amount: Summa
     api_key_mailer:

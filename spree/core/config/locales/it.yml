@@ -446,6 +446,8 @@ it:
         ignore_notice: Se non hai richiesto la reimpostazione della password, puoi ignorare questa email in tutta sicurezza. La tua password non verrà modificata.
         instructions: Abbiamo ricevuto una richiesta di reimpostazione della password per il tuo account amministratore %{store_name}. Fai clic sul pulsante qui sotto per scegliere una nuova password.
         subject: Istruzioni per la reimpostazione della password
+    agent_payments:
+      purchase_not_payable: Gli agenti IA non possono pagare questo carrello. L'acquirente può pagare alla cassa del negozio.
     all: Tutto
     amount: Quantità
     api_key_mailer:

@@ -186,8 +186,9 @@ describe Spree::PaymentMethod, type: :model do
         before do
           payment_method.update!(agent_payments_enabled: true)
           allow_any_instance_of(Spree::Gateway::Bogus).to receive(:agent_payment_handlers).and_return([handler])
-          Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10).
-            update_columns(seller_id: spree_sellers(:northwind).id)
+          Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+          # The seller took the product over after it was added to the cart.
+          spree_variants(:shirt).product.update_columns(seller_id: spree_sellers(:northwind).id)
           cart.reload
         end
 

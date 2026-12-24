@@ -45,11 +45,13 @@ module Spree
       end
 
       # Whether a shopper's AI agent may pay for this purchase. One that would
-      # be divided between sellers is paid on the store's own checkout.
+      # be divided between sellers is paid on the store's own checkout. Read
+      # from the variants, as completing the purchase does, because a seller
+      # can change after the item was added.
       #
       # @return [Boolean]
       def agent_payable?
-        line_items.map(&:seller_id).uniq.size <= 1
+        line_items.includes(variant: :product).map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
       end
 
       # Free checkouts have no money to collect.

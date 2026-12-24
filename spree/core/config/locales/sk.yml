@@ -397,6 +397,8 @@ sk:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (zahrnuté v cene)"
     adjustments_deleted: Úpravy odstránené
+    agent_payments:
+      purchase_not_payable: Agenti AI nemôžu tento košík zaplatiť. Kupujúci môže zaplatiť v pokladni obchodu.
     all: Všetky
     amount: Suma
     api_key_mailer:

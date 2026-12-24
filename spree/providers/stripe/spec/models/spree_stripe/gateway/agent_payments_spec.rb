@@ -7,8 +7,10 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
   let(:store) { @default_store }
   let(:secret_key) { ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') }
+  # A fixed id, because the recorded intents carry it.
   let(:gateway) do
-    SpreeStripe::Gateway.create!(name: 'Stripe', store: store, preferences: { publishable_key: 'pk_test_1234567890', secret_key: secret_key })
+    SpreeStripe::Gateway.create!(id: 935_000_001, name: 'Stripe', store: store,
+                                 preferences: { publishable_key: 'pk_test_1234567890', secret_key: secret_key })
   end
   let(:cart) { spree_carts(:filled) }
 
@@ -176,7 +178,7 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     end
 
     it 'leaves a payment Stripe has not settled processing' do
-      intent = Stripe::PaymentIntent.construct_from(id: 'pi_1', status: 'processing', metadata: { spree_agent_payment: 'true' })
+      intent = Stripe::PaymentIntent.construct_from(id: 'pi_1', status: 'processing', metadata: { spree_agent_payment: gateway.prefixed_id })
       allow(Stripe::PaymentIntent).to receive_messages(create: intent, confirm: intent, retrieve: intent)
 
       session = pay('spt_123')
@@ -198,6 +200,17 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
         expect(session).to be_persisted.and be_pending
         expect(session.external_id).to eq('pi_1')
+      end
+
+      it 'is a provider failure, not a decline, when the charge never reached Stripe' do
+        allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
+          Stripe::PaymentIntent.construct_from(id: 'pi_1', status: 'requires_payment_method', capture_method: 'manual',
+                                               metadata: { spree_agent_payment: gateway.prefixed_id })
+        )
+        session = complete(pay('spt_123'))
+
+        expect(session).to be_failed
+        expect(cart.payments.last.failure_kind).to eq('provider_error')
       end
 
       it 'never charges the buyer again while that charge stands' do
@@ -315,6 +328,24 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
         expect(session).not_to be_persisted
         expect(session.errors[:base]).to eq(['Your card has expired.'])
       end
+    end
+  end
+
+  describe 'a webhook for a session that is not saved yet' do
+    def event_for(metadata)
+      allow(gateway).to receive(:verify_webhook_signature).and_return(
+        Stripe::StripeObject.construct_from(type: 'payment_intent.succeeded', data: { object: { id: 'pi_unknown', metadata: metadata } })
+      )
+      gateway.parse_webhook_event('{}', {})
+    end
+
+    it 'asks Stripe to send it again for a payment an agent made with this method' do
+      expect { event_for(spree_agent_payment: gateway.prefixed_id) }.to raise_error(Spree::PaymentMethod::WebhookSessionPendingError)
+    end
+
+    it 'ignores any other payment on the account' do
+      expect(event_for(spree_agent_payment: 'pm_other')).to be_nil
+      expect(event_for({})).to be_nil
     end
   end
 

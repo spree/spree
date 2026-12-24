@@ -410,6 +410,8 @@ ja:
         ignore_notice: パスワードの再設定をリクエストしていない場合は、このメールを無視して問題ありません。パスワードは変更されません。
         instructions: "%{store_name} の管理者アカウントのパスワード再設定リクエストを受け付けました。下のボタンをクリックして新しいパスワードを設定してください。"
         subject: パスワード再設定の手順
+    agent_payments:
+      purchase_not_payable: AIエージェントはこのカートの支払いを行えません。購入者はストアのチェックアウトで支払えます。
     all: 全て
     amount: 金額
     api_key_mailer:

@@ -428,6 +428,8 @@ da:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (inkluderet i prisen)"
     adjustments_deleted: Reguleringer slettet
+    agent_payments:
+      purchase_not_payable: AI-agenter kan ikke betale for denne indkøbskurv. Køberen kan betale i butikkens kasse.
     all: Alle
     amount: Beløb
     api_key_mailer:

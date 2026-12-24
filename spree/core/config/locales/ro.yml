@@ -409,6 +409,8 @@ ro:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inclus în preț)"
     adjustments_deleted: Ajustări șterse
+    agent_payments:
+      purchase_not_payable: Agenții AI nu pot plăti acest coș. Cumpărătorul poate plăti pe pagina de finalizare a comenzii din magazin.
     all: Toate
     amount: Suma
     api_key_mailer:

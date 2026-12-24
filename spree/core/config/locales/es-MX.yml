@@ -179,6 +179,8 @@ es-MX:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (Incluido en el precio)"
+    agent_payments:
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     amount: Cantidad
     api_key_mailer:
       secret_key_created:

@@ -439,6 +439,8 @@ ne:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (मूल्यमा समावेश)"
     adjustments_deleted: समायोजनहरू मेटाइयो
+    agent_payments:
+      purchase_not_payable: AI एजेन्टहरूले यो कार्टको भुक्तानी गर्न सक्दैनन्। खरिदकर्ताले स्टोरको चेकआउटमा भुक्तानी गर्न सक्नुहुन्छ।
     all: सबै
     amount: रकम
     api_key_mailer:

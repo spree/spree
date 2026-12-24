@@ -446,6 +446,8 @@ zh-TW:
         ignore_notice: 如果您沒有請求重設密碼，可以放心忽略此郵件。您的密碼不會被變更。
         instructions: 我們收到了重設您 %{store_name} 管理員帳戶密碼的請求。請點擊下方按鈕設定新密碼。
         subject: 密碼重設說明
+    agent_payments:
+      purchase_not_payable: AI 代理無法為此購物車付款。買家可以在商店的結帳頁面付款。
     all: 所有
     amount: 金額
     api_key_mailer:

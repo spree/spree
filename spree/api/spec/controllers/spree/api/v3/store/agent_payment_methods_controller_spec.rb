@@ -37,6 +37,14 @@ RSpec.describe Spree::Api::V3::Store::AgentPaymentMethodsController, type: :cont
     )
   end
 
+  describe 'the list' do
+    subject { get :index, as: :json }
+
+    it_behaves_like 'a list without N+1 queries' do
+      let!(:other_payment_method) { bogus_method('Other card', agent_payments_enabled: true) }
+    end
+  end
+
   it 'stays open to guests where shoppers must sign in, without custom fields' do
     store.default_channel.update!(preferred_storefront_access: 'login_required')
     get :index, params: { expand: 'custom_fields' }, as: :json

@@ -377,6 +377,7 @@ module Spree
     #   metadata crosses a background job, so it must be JSON-safe with
     #   string keys; a failure's reason goes under 'reason'.
     # @raise [Spree::PaymentMethod::WebhookSignatureError] if signature is invalid
+    # @raise [Spree::PaymentMethod::WebhookSessionPendingError] if the provider should send the event again
     def parse_webhook_event(raw_body, headers)
       raise ::NotImplementedError, 'You must implement parse_webhook_event method for this gateway.'
     end
@@ -426,6 +427,10 @@ module Spree
     end
 
     class WebhookSignatureError < StandardError; end
+
+    # The event is about a payment this method opened whose session cannot be
+    # read yet. The provider is asked to send it again.
+    class WebhookSessionPendingError < StandardError; end
 
     # Whether this payment method supports setup sessions (saving payment methods for future use).
     # Override in gateway subclasses that support tokenization without a payment.

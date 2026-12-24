@@ -412,6 +412,8 @@ km:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (រួមបញ្ចូលក្នុងតម្លៃ)"
     adjustments_deleted: ការកែតម្រូវត្រូវបានលុប
+    agent_payments:
+      purchase_not_payable: ភ្នាក់ងារ AI មិនអាចបង់ប្រាក់សម្រាប់កន្ត្រកនេះបានទេ។ អ្នកទិញអាចបង់ប្រាក់នៅទំព័រទូទាត់ប្រាក់របស់ហាង។
     all: ទាំងអស់
     amount: តម្លៃ
     api_key_mailer:

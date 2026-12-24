@@ -413,6 +413,8 @@ ku:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Di Bihayê de Tê de Ye)"
     adjustments_deleted: Sererastkirin Hatin Jêbirin
+    agent_payments:
+      purchase_not_payable: Ajanên AI nikarin heqê vê selikê bidin. Kiryar dikare li ser rûpela dayîna dikanê bide.
     all: All
     amount: Amount
     api_key_mailer:

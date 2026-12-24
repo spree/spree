@@ -147,6 +147,8 @@ de-CH:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (im Preis enthalten)"
+    agent_payments:
+      purchase_not_payable: KI-Agenten können diesen Warenkorb nicht bezahlen. Der Käufer kann an der Kasse des Shops bezahlen.
     api_key_mailer:
       secret_key_created:
         action: API-Schlüssel prüfen

@@ -554,6 +554,8 @@ module SpreeStripe
     # authenticating, or the reason its last attempt was refused.
     def intent_failure_kind(payment_intent)
       return :action_required if payment_intent.status == 'requires_action'
+      # Nothing was refused: the charge never reached Stripe.
+      return :provider_error if payment_intent.try(:last_payment_error).blank? && agent_payment?(payment_intent)
 
       failure_kind_for(payment_intent.try(:last_payment_error))
     end

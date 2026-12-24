@@ -302,6 +302,8 @@ sl-SI:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (vključeno v ceno)"
     adjustments_deleted: Prilagoditve izbrisane
+    agent_payments:
+      purchase_not_payable: Agenti UI ne morejo plačati te košarice. Kupec lahko plača na blagajni trgovine.
     all: Vse
     amount: Znesek
     api_key_mailer:

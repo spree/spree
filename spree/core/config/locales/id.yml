@@ -410,6 +410,8 @@ id:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Termasuk dalam Harga)"
     adjustments_deleted: Penyesuaian Dihapus
+    agent_payments:
+      purchase_not_payable: Agen AI tidak dapat membayar keranjang ini. Pembeli dapat membayar di halaman checkout toko.
     all: Semua
     amount: Jumlah
     api_key_mailer:

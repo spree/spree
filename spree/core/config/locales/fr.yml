@@ -447,6 +447,8 @@ fr:
         ignore_notice: Si vous n'avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail en toute sécurité. Votre mot de passe ne sera pas modifié.
         instructions: Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur %{store_name}. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
         subject: Instructions de réinitialisation du mot de passe
+    agent_payments:
+      purchase_not_payable: Les agents IA ne peuvent pas payer ce panier. L'acheteur peut payer sur la page de paiement de la boutique.
     all: Tous
     amount: Montant
     api_key_mailer:

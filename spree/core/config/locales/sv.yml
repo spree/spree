@@ -732,6 +732,8 @@ sv:
         ignore_notice: Om du inte begärde en återställning av lösenordet kan du ignorera det här e-postmeddelandet. Ditt lösenord ändras inte.
         instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt administratörskonto i %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
+    agent_payments:
+      purchase_not_payable: AI-agenter kan inte betala för den här varukorgen. Köparen kan betala i butikens kassa.
     all: Alla
     amount: Belopp
     any: Valfri

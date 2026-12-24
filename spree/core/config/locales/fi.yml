@@ -410,6 +410,8 @@ fi:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (sisältyy hintaan)"
     adjustments_deleted: Mukautukset poistettu
+    agent_payments:
+      purchase_not_payable: Tekoälyagentit eivät voi maksaa tätä ostoskoria. Ostaja voi maksaa kaupan kassalla.
     all: Kaikki
     amount: Määrä
     api_key_mailer:
