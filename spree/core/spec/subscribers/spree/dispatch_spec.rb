@@ -8,6 +8,8 @@ require 'spec_helper'
 #
 # This publishes each declared event for real and asserts the handler ran.
 RSpec.describe 'subscriber dispatch', events: true do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
   # @param klass [Class] the subscriber
@@ -33,7 +35,7 @@ RSpec.describe 'subscriber dispatch', events: true do
   let(:store) { @default_store }
 
   describe 'order.placed' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     it 'reaches the synchronous completion subscriber' do
       expect(reaches_handler?(Spree::OrderPlacedSubscriber, :handle, 'order.placed') do
@@ -49,13 +51,20 @@ RSpec.describe 'subscriber dispatch', events: true do
   end
 
   describe 'payment events' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     # Regression guard for the four-recomputations-per-capture duplication:
     # this subscriber is the only writer of payment_status now, so its
     # dispatch has to survive refactors of the payment lifecycle.
     it 'reaches the order status subscriber when a payment settles' do
-      payment = create(:payment, order: order, amount: order.total, status: 'checkout')
+      payment = Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        order: order,
+        amount: order.total,
+        status: 'checkout'
+      )
 
       expect(reaches_handler?(Spree::OrderStatusSubscriber, :handle, 'payment.completed') do
         payment.complete!
@@ -67,17 +76,23 @@ RSpec.describe 'subscriber dispatch', events: true do
   # a subscriber reached for order.paid? on a payment whose order is nil,
   # and nothing caught it because the handler never ran in test.
   describe 'a payment that settles on a cart' do
-    let(:cart) { create(:cart, store: store) }
+    let(:cart) { spree_carts(:empty) }
 
     before do
-      create(:line_item, order: cart, price: 10, quantity: 1)
+      Spree::LineItem.create!(order: cart, price: 10, quantity: 1, variant: spree_variants(:shirt))
       cart.recalculate_totals!
     end
 
     it 'settles without reaching for the order it does not have' do
-      payment = create(:payment, order: nil, cart: cart, amount: 10,
-                                 payment_method: create(:check_payment_method, store: store),
-                                 status: 'checkout')
+      payment = Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        order: nil,
+        cart: cart,
+        amount: 10,
+        payment_method: Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store),
+        status: 'checkout'
+      )
 
       # The subscriber has to actually run: without asserting delivery this
       # would still pass if it were never registered, and the money assertion
@@ -92,10 +107,15 @@ RSpec.describe 'subscriber dispatch', events: true do
 
   describe 'invitation events' do
     it 'reaches the invitation email subscriber on create' do
-      inviter = create(:admin_user)
+      inviter = spree_admin_users(:admin)
 
       expect(reaches_handler?(Spree::InvitationEmailSubscriber, :send_invitation_email, 'invitation.created') do
-        create(:invitation, inviter: inviter, resource: store)
+        Spree::Invitation.create!(
+          role: Spree::Role.create!(name: "Role #{SecureRandom.hex(3)}", resource: @default_store),
+          email: "invitee#{SecureRandom.hex(3)}@example.com",
+          inviter: inviter,
+          resource: store
+        )
       end).to be(true)
     end
   end

@@ -13,8 +13,27 @@ describe 'spree:upgrade:backfill_product_tag_tenants' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
-  let!(:product) { create(:product, store: store, tag_list: ['eco']) }
+  let!(:store) do
+    Spree::Store.default || Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
+  let!(:product) do
+    Spree::Product.create!(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      store: store,
+      tag_list: ['eco']
+    )
+  end
 
   def tagging_for(taggable)
     ActsAsTaggableOn::Tagging.find_by(taggable: taggable, context: 'tags')

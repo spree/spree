@@ -1,18 +1,35 @@
 require 'spec_helper'
 
 describe Spree::LineItem, type: :model do
+  use_record_fixtures
+
   let!(:store) { @default_store }
-  let(:order) { create :order_with_line_items, line_items_count: 1, store: store }
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
 
-  it_behaves_like 'metadata'
-  it_behaves_like 'lifecycle events'
+  def pack(line_item)
+    Spree::FulfillmentItem.create!(
+      quantity: 1,
+      status: 'on_hand',
+      line_item: line_item,
+      order: line_item.order,
+      variant: line_item.variant,
+      fulfillment: spree_fulfillments(:empty_parcel)
+    )
+  end
+
+  describe 'shared behaviour' do
+    let(:new_record) { Spree::LineItem.new(order: spree_orders(:empty), variant: spree_variants(:shirt), quantity: 1, price: 10) }
+
+    it_behaves_like 'metadata'
+    it_behaves_like 'lifecycle events'
+  end
 
   describe '#owner (cart/order split)' do
-    let(:cart) { create(:cart) }
+    let(:cart) { spree_carts(:empty) }
 
     it 'requires exactly one of cart or order' do
-      li = build(:line_item)
+      li = Spree::LineItem.new(order: spree_orders(:empty), variant: spree_variants(:shirt), quantity: 1, price: 10)
       expect(li).to be_valid
 
       li.cart = cart
@@ -28,7 +45,7 @@ describe Spree::LineItem, type: :model do
     end
 
     it 'copies the currency from a cart owner' do
-      li = create(:line_item, order: nil, cart: cart, currency: nil)
+      li = Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: nil, cart: cart, currency: nil)
 
       expect(li.currency).to eq(cart.currency)
       expect(li.owner).to eq(cart)
@@ -93,16 +110,22 @@ describe Spree::LineItem, type: :model do
   # should_track_inventory?, never by the order being all-digital.
   describe 'inventory verification on a digital order' do
     let(:digital_profile) do
-      Spree::DeliveryProfiles::Digital.find_by(store: store) || create(:digital_delivery_profile, store: store)
+      Spree::DeliveryProfiles::Digital.find_by(store: store) || Spree::DeliveryProfiles::Digital.create!(
+        name: 'Digital 1',
+        store: store
+      )
     end
-    let(:licence_product) { create(:product, delivery_profile: digital_profile, store: store) }
+    let(:licence_product) { spree_products(:shirt).tap { |product| product.update!(delivery_profile: digital_profile) } }
     let(:licence_variant) do
       licence_product.default_variant.tap do |variant|
         variant.update!(track_inventory: true)
-        variant.digital_assets << create(:digital_asset, variant: variant)
+        variant.digital_assets << Spree::DigitalAsset.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          variant: variant
+        )
       end
     end
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
 
     # The order must ALREADY be all-digital when the item saves — that is the
     # state in which an order-level digitality gate suppresses verification
@@ -110,15 +133,15 @@ describe Spree::LineItem, type: :model do
     # so `digital?` is false and any such gate passes by accident).
     before do
       order.line_items.destroy_all
-      create(:line_item, order: order, variant: licence_variant, quantity: 1)
+      Spree::LineItem.create!(price: 10, order: order, variant: licence_variant, quantity: 1)
       order.reload
     end
 
     it 'builds fulfillment items for a stock-limited digital variant' do
-      second_licence = create(:product, delivery_profile: digital_profile, store: store).default_variant
+      second_licence = spree_products(:cap).tap { |product| product.update!(delivery_profile: digital_profile) }.default_variant
       second_licence.update!(track_inventory: true)
 
-      line_item = create(:line_item, order: order, variant: second_licence, quantity: 2)
+      line_item = Spree::LineItem.create!(price: 10, order: order, variant: second_licence, quantity: 2)
 
       expect(line_item.reload.inventory_units.sum(&:quantity)).to eq(2)
     end
@@ -126,13 +149,13 @@ describe Spree::LineItem, type: :model do
     # Adding to a placed order promises stock rather than moving it; the
     # shelf empties when the parcel does.
     it 'allocates stock for a tracked digital variant' do
-      second_licence = create(:product, delivery_profile: digital_profile, store: store).default_variant
+      second_licence = spree_products(:cap).tap { |product| product.update!(delivery_profile: digital_profile) }.default_variant
       second_licence.update!(track_inventory: true)
-      stock_level = second_licence.stock_levels.first
+      stock_level = second_licence.stock_levels.find_by!(stock_location: spree_stock_locations(:warehouse))
       stock_level.set_count_on_hand(5)
 
       expect {
-        create(:line_item, order: order, variant: second_licence, quantity: 2)
+        Spree::LineItem.create!(price: 10, order: order, variant: second_licence, quantity: 2)
       }.to change { stock_level.reload.allocated_count }.from(0).to(2)
 
       expect(stock_level.reload.count_on_hand).to eq(5)
@@ -157,11 +180,11 @@ describe Spree::LineItem, type: :model do
     # cascade had nothing to iterate and the new IU survived. The fix passes
     # `removing: true` so verify only ever removes when called from before_destroy.
     context 'on a completed order whose inventory units were already cleared' do
-      let(:order) { create(:completed_order_with_totals) }
+      let(:order) { spree_orders(:placed) }
       let(:line_item) { order.line_items.first }
       let(:shipment) { order.fulfillments.first }
       let(:other_line_item) do
-        create(:line_item, order: order, variant: create(:variant), quantity: 1).tap do |li|
+        Spree::LineItem.create!(price: 10, order: order, variant: spree_variants(:cap), quantity: 1).tap do |li|
           shipment.set_up_inventory('on_hand', li.variant, order, li, 1)
         end
       end
@@ -225,10 +248,10 @@ describe Spree::LineItem, type: :model do
   end
 
   context '#create' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     before do
-      create(:tax_rate, country_code: rate_country&.iso, tax_category: variant.tax_category)
+      Spree::TaxRate.create!(name: 'Tax Rate 1', amount: 0.1, country_code: rate_country&.iso, tax_category: variant.tax_category)
     end
 
     context 'when a rate covers the order destination' do
@@ -242,7 +265,7 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'when the only rate belongs to another country' do
-      let(:rate_country) { create(:country, iso: 'FR', name: 'France') }
+      let(:rate_country) { Spree::Country.by_iso('FR') }
 
       it 'does not create a tax adjustment' do
         Spree::Orders::AddItem.call(order: order, variant: variant)
@@ -316,10 +339,10 @@ describe Spree::LineItem, type: :model do
   # test for copying prices when the vat changes
   describe '#update_price' do
     let(:currency)  { 'EUR' }
-    let(:order)     { create(:order, currency: currency) }
-    let(:product)   { create(:product_in_stock) }
-    let!(:line_item) { create(:line_item, order_id: order.id, currency: currency, product: product, variant: product.default_variant) }
-    let!(:price)     { create(:price, currency: currency, variant: product.default_variant, amount: 12) }
+    let(:order)     { spree_orders(:empty).tap { |order| order.update_columns(currency: currency) } }
+    let(:product)   { spree_products(:lamp) }
+    let!(:line_item) { Spree::LineItem.create!(order: order, currency: currency, variant: product.default_variant, quantity: 1, price: 10) }
+    let!(:price)     { Spree::Price.create!(currency: currency, variant: product.default_variant, amount: 12) }
 
     it 'copies over a variants differing price for another vat zone' do
       line_item.price = 10
@@ -370,7 +393,13 @@ describe Spree::LineItem, type: :model do
 
   describe '#currency' do
     it "defaults to the order's currency" do
-      line_item = build(:line_item, order: build(:order, currency: 'EUR'), currency: nil)
+      line_item = Spree::LineItem.new(
+        variant: spree_variants(:shirt),
+        quantity: 1,
+        price: 10,
+        order: Spree::Order.new(customer: spree_customers(:jane), currency: 'EUR'),
+        currency: nil
+      )
       line_item.valid?
 
       expect(line_item.currency).to eq('EUR')
@@ -407,7 +436,7 @@ describe Spree::LineItem, type: :model do
 
   context 'has inventory (completed order so items were already unstocked)' do
     let(:order) { Spree::Order.create(email: 'spree@example.com') }
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     context 'nothing left on stock' do
       before do
@@ -504,7 +533,7 @@ describe Spree::LineItem, type: :model do
   end
 
   describe 'precision of pre_tax_amount' do
-    let(:line_item) { create :line_item, pre_tax_amount: 4.2051 }
+    let(:line_item) { spree_line_items(:unpacked).tap { |item| item.update!(pre_tax_amount: 4.2051) } }
 
     it 'keeps four digits of precision even when reloading' do
       # prevent it from updating pre_tax_amount
@@ -515,7 +544,7 @@ describe Spree::LineItem, type: :model do
 
   describe '#update_price_from_modifier' do
     context 'with specified currency' do
-      let(:line_item) { create :line_item }
+      let(:line_item) { spree_line_items(:unpacked) }
 
       it 'sets currency' do
         expect do
@@ -544,7 +573,14 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'without currency' do
-      let(:line_item) { create :line_item, variant: create(:variant, price: 10) }
+      let(:line_item) do
+        Spree::LineItem.create!(
+          quantity: 1,
+          price: 10,
+          order: spree_orders(:empty),
+          variant: spree_variants(:large_poster)
+        )
+      end
 
       before do
         line_item.order.currency = nil
@@ -560,9 +596,9 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#shipments' do
-    let(:line_item) { create(:line_item) }
-    let(:inventory_unit) { create(:fulfillment_item, line_item: line_item) }
-    let!(:shipment) { create(:fulfillment, inventory_units: [inventory_unit]) }
+    let(:line_item) { spree_line_items(:unpacked) }
+    let(:inventory_unit) { pack(line_item) }
+    let!(:shipment) { inventory_unit.fulfillment }
 
     it 'returns the shipments for the line item' do
       expect(line_item.shipments).to eq([shipment])
@@ -570,9 +606,9 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#delivery_cost' do
-    let(:line_item) { create(:line_item) }
-    let(:inventory_unit) { create(:fulfillment_item, line_item: line_item) }
-    let(:shipment) { create(:fulfillment, inventory_units: [inventory_unit], cost: 10) }
+    let(:line_item) { spree_line_items(:unpacked) }
+    let(:inventory_unit) { pack(line_item) }
+    let(:shipment) { inventory_unit.fulfillment.tap { |fulfillment| fulfillment.update_columns(cost: 10) } }
 
     it 'returns the shipping cost for the line item' do
       shipment
@@ -600,10 +636,10 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'when one fulfillment holds several of this line item units' do
-      let(:line_item) { create(:line_item, quantity: 2) }
+      let(:line_item) { spree_line_items(:unpacked).tap { |item| item.update!(quantity: 2) } }
 
       it 'counts that fulfillment once, not once per unit' do
-        second_unit = create(:fulfillment_item, line_item: line_item, variant: inventory_unit.variant)
+        second_unit = pack(line_item)
         shipment.fulfillment_items << second_unit
 
         expect(line_item.reload.delivery_cost).to eq(10)
@@ -611,15 +647,15 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'when a canceled fulfillment precedes an active one' do
-      let(:line_item) { create(:line_item, quantity: 2) }
+      let(:line_item) { spree_line_items(:unpacked).tap { |item| item.update!(quantity: 2) } }
 
       # The canceled one must be visited first, otherwise a premature `return`
       # would reach the active cost anyway and the guard would look correct.
       it 'still charges the active fulfillment' do
         shipment.update_columns(cost: 10, status: 'canceled')
 
-        active = create(:fulfillment, cost: 10, order: shipment.order, stock_location: shipment.stock_location)
-        active.fulfillment_items << create(:fulfillment_item, line_item: line_item, variant: inventory_unit.variant)
+        active = Spree::Fulfillment.create!(cost: 10, order: shipment.order, stock_location: shipment.stock_location)
+        active.fulfillment_items << pack(line_item)
 
         line_item.reload
         expect(line_item.fulfillments.first).to eq(shipment)
@@ -630,8 +666,8 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#amount' do
-    let(:variant) { create(:variant, price: 10) }
-    let(:line_item) { build(:line_item, variant: variant, quantity: 2) }
+    let(:variant) { spree_variants(:large_poster) }
+    let(:line_item) { Spree::LineItem.new(order: spree_orders(:empty), price: 10, variant: variant, quantity: 2) }
 
     it 'returns the amount for the line item' do
       expect(line_item.amount).to eq(20)
@@ -639,8 +675,8 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#display_amount' do
-    let(:variant) { create(:variant, price: 10) }
-    let(:line_item) { build(:line_item, variant: variant, quantity: 2) }
+    let(:variant) { spree_variants(:large_poster) }
+    let(:line_item) { Spree::LineItem.new(order: spree_orders(:empty), price: 10, variant: variant, quantity: 2) }
 
     it 'returns the amount for the line item' do
       expect(line_item.display_amount.to_s).to eq('$20.00')
@@ -648,8 +684,8 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#compare_at_amount' do
-    let(:variant) { create(:variant) }
-    let(:line_item) { build(:line_item, variant: variant, quantity: 2) }
+    let(:variant) { spree_variants(:large_mug) }
+    let(:line_item) { Spree::LineItem.new(order: spree_orders(:empty), price: 10, variant: variant, quantity: 2, currency: 'USD') }
 
     context 'when compare_at_price is set' do
       before { variant.set_price('USD', 19.99, 15) }
@@ -677,8 +713,8 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#display_compare_at_amount' do
-    let(:variant) { create(:variant) }
-    let(:line_item) { build(:line_item, variant: variant, quantity: 2) }
+    let(:variant) { spree_variants(:large_mug) }
+    let(:line_item) { Spree::LineItem.new(order: spree_orders(:empty), price: 10, variant: variant, quantity: 2, currency: 'USD') }
 
     before { variant.set_price('USD', 19.99, 15) }
 
@@ -688,8 +724,8 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#item_weight' do
-    let(:variant) { create(:variant, weight: 10) }
-    let(:line_item) { build(:line_item, variant: variant, quantity: 2) }
+    let(:variant) { spree_variants(:large_mug) }
+    let(:line_item) { Spree::LineItem.new(order: spree_orders(:empty), price: 10, variant: variant, quantity: 2) }
 
     it 'returns the weight for the line item' do
       expect(line_item.item_weight).to eq(20)
@@ -697,14 +733,14 @@ describe Spree::LineItem, type: :model do
   end
 
   describe '#recalculate_price' do
-    let(:variant) { create(:variant, price: 10) }
-    let(:order) { create(:order, store: store) }
-    let(:line_item) { create(:line_item, order: order, variant: variant, quantity: 5) }
+    let(:variant) { spree_variants(:large_poster) }
+    let(:order) { spree_orders(:empty) }
+    let(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
 
     context 'with volume-based pricing' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:volume_rule) { create(:volume_price_rule, price_list: price_list, min_quantity: 100) }
-      let!(:volume_price) { create(:price, variant: variant, currency: 'USD', amount: 7.00, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store) }
+      let!(:volume_rule) { Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 100) }
+      let!(:volume_price) { Spree::Price.create!(variant: variant, currency: 'USD', amount: 7.00, price_list: price_list) }
 
       it 'updates price when quantity increases to meet volume threshold' do
         expect(line_item.price).to eq(10.00)
@@ -768,9 +804,9 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'when creating line item with quantity meeting volume threshold' do
-      let!(:price_list) { create(:price_list, :active, store: store) }
-      let!(:volume_rule) { create(:volume_price_rule, price_list: price_list, min_quantity: 10) }
-      let!(:volume_price) { create(:price, variant: variant, currency: 'USD', amount: 7.00, price_list: price_list) }
+      let!(:price_list) { Spree::PriceList.create!(name: 'Price List 2', status: 'active', store: store) }
+      let!(:volume_rule) { Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10) }
+      let!(:volume_price) { Spree::Price.create!(variant: variant, currency: 'USD', amount: 7.00, price_list: price_list) }
 
       it 'applies volume price on initial creation' do
         result = Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 15)
@@ -795,7 +831,14 @@ describe Spree::LineItem, type: :model do
   describe '#discounted_price' do
     subject(:discounted_price) { line_item.discounted_price }
 
-    let(:line_item) { create(:line_item, price: 10, quantity: quantity) }
+    let(:line_item) do
+      Spree::LineItem.create!(
+        order: spree_orders(:empty),
+        variant: spree_variants(:shirt),
+        price: 10,
+        quantity: quantity
+      )
+    end
     let(:quantity) { 4 }
     let(:promo_total) { -5 }
 
@@ -826,13 +869,13 @@ describe Spree::LineItem, type: :model do
 
   describe 'seller' do
     let(:store) { @default_store }
-    let(:seller) { create(:seller, store: store, name: 'Sparks Audio') }
-    let(:cart) { create(:cart, store: store) }
+    let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio') }
+    let(:cart) { spree_carts(:empty) }
 
     it "snapshots the seller from the line's product" do
-      product = create(:product, store: store, seller: seller)
+      product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
-      line_item = create(:line_item, cart: cart, variant: product.default_variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, cart: cart, variant: product.default_variant, quantity: 1)
 
       expect(line_item.reload.seller).to eq(seller)
     end
@@ -840,16 +883,16 @@ describe Spree::LineItem, type: :model do
     # Nil is the operator's own catalog, which is every line on a store that
     # sells nothing but its own.
     it 'leaves a first-party line without a seller' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
-      line_item = create(:line_item, cart: cart, variant: product.default_variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, cart: cart, variant: product.default_variant, quantity: 1)
 
       expect(line_item.reload.seller_id).to be_nil
     end
 
     it 'follows the product while the line is still in a cart' do
-      product = create(:product, store: store)
-      line_item = create(:line_item, cart: cart, variant: product.default_variant, quantity: 1)
+      product = spree_products(:shirt)
+      line_item = Spree::LineItem.create!(price: 10, cart: cart, variant: product.default_variant, quantity: 1)
 
       product.update!(seller: seller)
       line_item.reload.update!(quantity: 2)
@@ -860,9 +903,9 @@ describe Spree::LineItem, type: :model do
     # An admin draft is persisted but not placed, so its lines keep following
     # the catalog right up until the order is placed.
     it 'follows the product on an unplaced draft order' do
-      draft = create(:order, store: store)
-      product = create(:product, store: store)
-      line_item = create(:line_item, order: draft, variant: product.default_variant, quantity: 1)
+      draft = spree_orders(:empty)
+      product = spree_products(:shirt)
+      line_item = Spree::LineItem.create!(price: 10, order: draft, variant: product.default_variant, quantity: 1)
 
       product.update!(seller: seller)
       line_item.reload.update!(quantity: 2)
@@ -873,12 +916,12 @@ describe Spree::LineItem, type: :model do
     # A placed order records who sold each line. The catalog changing hands
     # afterwards must not rewrite that.
     context 'once the order is placed' do
-      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:order) { spree_orders(:placed) }
 
       it 'keeps the seller it was bought from' do
         line_item = order.line_items.first
         line_item.update_columns(seller_id: seller.id)
-        line_item.variant.product.update!(seller: create(:seller, store: store))
+        line_item.variant.product.update!(seller: spree_sellers(:newcomer))
 
         line_item.reload.update!(quantity: 3)
 
@@ -897,11 +940,23 @@ describe Spree::LineItem, type: :model do
   end
 
   describe 'fields customers fill in' do
-    let(:cart) { create(:cart, store: store) }
-    let(:product_type) { create(:product_type, store: store) }
-    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
-    let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
-    let(:cart_line) { create(:line_item, cart: cart, variant: product.default_variant) }
+    let(:cart) { spree_carts(:empty) }
+    let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(product_type: product_type, name: 'Signet ring') } }
+    let!(:engraving) do
+      Spree::CustomFieldDefinition.create!(
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store,
+        namespace: 'custom',
+        validations: { max: 12 }
+      )
+    end
+    let(:cart_line) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: product.default_variant) }
 
     before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, required: true) }
 
@@ -916,7 +971,7 @@ describe Spree::LineItem, type: :model do
       expect(cart_line.save).to be(false)
       expect(cart_line.errors.full_messages).to include('Engraving is too long (maximum is 12 characters)')
 
-      other_line = create(:line_item, cart: cart)
+      other_line = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, price: 10, cart: cart)
       other_line.storefront_custom_field_values = [{ key: 'custom.engraving', value: 'Anna' }]
       expect(other_line.save).to be(false)
       expect(other_line.errors.details[:'custom_fields.custom.engraving']).to include(a_hash_including(error: :not_taken_by_product))
@@ -947,7 +1002,7 @@ describe Spree::LineItem, type: :model do
 
     it 'copies the values of each line onto its copy in one insert' do
       cart_line.set_custom_field(engraving, 'Anna')
-      order_line = create(:line_item, variant: product.default_variant)
+      order_line = Spree::LineItem.create!(order: spree_orders(:empty), quantity: 1, price: 10, variant: product.default_variant)
 
       expect { described_class.copy_custom_fields!(described_class, { cart_line.id => order_line.id }) }.to change(Spree::CustomField, :count).by(1)
       expect(order_line.reload.get_custom_field('custom.engraving').value).to eq('Anna')
@@ -955,7 +1010,7 @@ describe Spree::LineItem, type: :model do
 
     it "checks stock over the cart's lines of the variant" do
       cart_line.update!(quantity: 2)
-      sibling = create(:line_item, cart: cart, variant: product.default_variant, quantity: 3)
+      sibling = Spree::LineItem.create!(price: 10, cart: cart, variant: product.default_variant, quantity: 3)
 
       expect(sibling.reload.sibling_variant_quantity).to eq(2)
       expect(order.line_items.first.sibling_variant_quantity).to eq(0)
@@ -963,8 +1018,12 @@ describe Spree::LineItem, type: :model do
   end
 
   describe 'external references' do
-    let(:other_store) { create(:store) }
-    let(:record) { create(:order_with_line_items, line_items_count: 1, store: other_store).line_items.first }
+    let(:other_store) { spree_stores(:other) }
+    let(:record) do
+      order = Spree::Order.create!(store: other_store, email: 'buyer@example.com', currency: 'USD')
+      variant = spree_variants(:elsewhere).tap { |variant| variant.update!(track_inventory: false) }
+      order.line_items.create!(variant: variant, quantity: 1, price: 10)
+    end
 
     it_behaves_like 'files external references under its store'
   end

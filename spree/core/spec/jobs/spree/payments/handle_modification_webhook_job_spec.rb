@@ -1,11 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
-  let(:payment_method) { create(:credit_card_payment_method, preferred_requested_mode: true) }
-  let(:payment) { create(:payment, payment_method: payment_method, status: 'requested', response_code: 'BGS-PAY') }
+  use_record_fixtures
+
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', preferred_requested_mode: true) }
+  let(:payment) do
+    Spree::Payment.create!(
+      order: spree_orders(:placed),
+      source: spree_credit_cards(:ready_to_ship),
+      amount: 45.75,
+      payment_method: payment_method,
+      status: 'requested',
+      response_code: 'BGS-PAY'
+    )
+  end
   let(:refund) do
-    create(:refund, :requested, amount: 10, transaction_id: 'BGS-refund-1',
-                                payment: create(:payment, payment_method: payment_method, status: 'completed'))
+    Spree::Refund.create!(
+      reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+      status: 'requested',
+      amount: 10,
+      transaction_id: 'BGS-refund-1',
+      payment: Spree::Payment.create!(order: spree_orders(:other_placed), source: spree_credit_cards(:ready_to_ship), amount: 45.75,
+                                      response_code: 'BGS-2', payment_method: payment_method, status: 'completed')
+    )
   end
 
   def perform(received_at: Time.current, **overrides)
@@ -68,14 +85,30 @@ RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
     end
 
     it "never reads another method's records" do
-      create(:payment, status: 'requested', response_code: 'BGS-OTHER')
+      Spree::Payment.create!(
+        order: spree_orders(:third_placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        amount: 45.75,
+        status: 'requested',
+        response_code: 'BGS-OTHER'
+      )
 
       expect(perform(reference: 'BGS-OTHER')).to have_received(:retry_job)
     end
   end
 
   describe 'a capture whose answer never reached Spree' do
-    let(:payment) { create(:payment, payment_method: payment_method, status: 'processing', response_code: 'BGS-PAY', amount: 50) }
+    let(:payment) do
+      Spree::Payment.create!(
+        order: spree_orders(:third_placed),
+        source: spree_credit_cards(:ready_to_ship),
+        payment_method: payment_method,
+        status: 'processing',
+        response_code: 'BGS-PAY',
+        amount: 50
+      )
+    end
 
     def capture_outcome(received_at:, action: 'capture_succeeded')
       perform(action: action, reference: 'BGS-capture-9', payment_id: payment.id,

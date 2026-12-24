@@ -1,16 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Policy, type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:policy) { create(:policy, owner: store) }
+  let(:policy) { Spree::Policy.create!(name: 'My Policy', owner: store) }
 
   describe 'Validations' do
     context 'slug uniqueness' do
       before { policy }
 
       it 'allows same slug for different stores' do
-        other_store = create(:store)
-        other_policy = create(:policy, owner: other_store, slug: policy.slug)
+        other_store = spree_stores(:other)
+        other_policy = Spree::Policy.create!(name: 'My Policy', owner: other_store, slug: policy.slug)
         expect(other_policy.slug).to eq(policy.slug)
       end
     end
@@ -18,12 +20,12 @@ RSpec.describe Spree::Policy, type: :model do
 
   describe 'friendly_id' do
     it 'generates friendly URLs from slug' do
-      policy = create(:policy, slug: 'my-policy')
+      policy = Spree::Policy.create!(owner: @default_store, name: 'My Policy', slug: 'my-policy')
       expect(policy.to_param).to eq('my-policy')
     end
 
     it 'maintains slug history' do
-      policy = create(:policy)
+      policy = Spree::Policy.create!(owner: @default_store, name: 'My Policy 4')
       old_slug = policy.slug
       policy.update(slug: 'new-slug')
 
@@ -32,7 +34,7 @@ RSpec.describe Spree::Policy, type: :model do
     end
 
     it 'finds an old slug from any locale, since the slug is not translated' do
-      policy = create(:policy, name: 'Return Policy')
+      policy = Spree::Policy.create!(owner: @default_store, name: 'Return Policy')
       Mobility.with_locale(:fr) { policy.update!(name: 'Retours', slug: 'returns') }
       policy.update!(slug: 'refunds')
 
@@ -41,7 +43,7 @@ RSpec.describe Spree::Policy, type: :model do
 
     context 'when the policy is destroyed' do
       it 'fully destroys the slug' do
-        policy = create(:policy, name: 'Test policy 123', slug: 'test-policy-123')
+        policy = Spree::Policy.create!(owner: @default_store, name: 'Test policy 123', slug: 'test-policy-123')
         expect(policy.slugs.count).to eq(1)
 
         policy.destroy
@@ -53,7 +55,7 @@ RSpec.describe Spree::Policy, type: :model do
 
   describe 'Translations' do
     it 'supports translations for name' do
-      policy = create(:policy, name: 'Privacy Policy')
+      policy = Spree::Policy.create!(owner: @default_store, name: 'Privacy Policy')
 
       I18n.with_locale(:es) do
         policy.name = 'Política de Privacidad'
@@ -80,7 +82,7 @@ RSpec.describe Spree::Policy, type: :model do
 
       it 'allows creating policies with translations' do
         I18n.with_locale(:es) do
-          policy = create(:policy, owner: store, name: 'Política de Privacidad')
+          policy = Spree::Policy.create!(owner: store, name: 'Política de Privacidad')
 
           expect(policy).to be_persisted
           expect(policy.name).to eq('Política de Privacidad')
@@ -93,9 +95,9 @@ RSpec.describe Spree::Policy, type: :model do
     # These read the body column directly since 6.0 — they used to join the
     # Action Text association, so the rewrite needs its own coverage.
     describe '.with_body / .without_body' do
-      let!(:with_body) { create(:policy, owner: store, body: '<p>Terms</p>') }
-      let!(:blank_body) { create(:policy, owner: store, body: '') }
-      let!(:nil_body) { create(:policy, owner: store, body: nil) }
+      let!(:with_body) { Spree::Policy.create!(name: 'My Policy 9', owner: store, body: '<p>Terms</p>') }
+      let!(:blank_body) { Spree::Policy.create!(name: 'My Policy 10', owner: store, body: '') }
+      let!(:nil_body) { Spree::Policy.create!(name: 'My Policy 11', owner: store, body: nil) }
 
       # Scoped to these ids — the seeded store ships policies of its own.
       let(:ids) { [with_body.id, blank_body.id, nil_body.id] }
@@ -107,9 +109,9 @@ RSpec.describe Spree::Policy, type: :model do
     end
 
     describe '.for_store' do
-      let(:other_store) { create(:store) }
-      let!(:store1_policy) { create(:policy, owner: store) }
-      let!(:store2_policy) { create(:policy, owner: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:store1_policy) { Spree::Policy.create!(name: 'My Policy 12', owner: store) }
+      let!(:store2_policy) { Spree::Policy.create!(name: 'My Policy 13', owner: other_store) }
 
       it 'returns policies for specific store' do
         result = described_class.for_store(store)
@@ -121,15 +123,15 @@ RSpec.describe Spree::Policy, type: :model do
       # cross-tenant leak: a seller's policy would otherwise surface on every
       # store's public policies endpoint.
       it 'excludes policies owned by anything other than the store' do
-        seller_policy = create(:policy, owner: create(:seller, store: store))
+        seller_policy = Spree::Policy.create!(name: 'My Policy 14', owner: spree_sellers(:newcomer))
 
         expect(described_class.for_store(store)).not_to include(seller_policy)
       end
     end
 
     describe '.with_matching_name' do
-      let!(:privacy_policy) { create(:policy, name: 'Privacy Policy', owner: store) }
-      let!(:terms_policy) { create(:policy, name: 'Terms of Service', owner: store) }
+      let!(:privacy_policy) { Spree::Policy.create!(name: 'Privacy Policy', owner: store) }
+      let!(:terms_policy) { Spree::Policy.create!(name: 'Terms of Service', owner: store) }
 
       it 'finds policy by exact name match (case insensitive)' do
         expect(described_class.with_matching_name('Privacy Policy')).to include(privacy_policy)

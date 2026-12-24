@@ -1,23 +1,54 @@
 require 'spec_helper'
 
 describe Spree::Fulfillment, type: :model do
+  use_record_fixtures
+
+  let(:new_record) { Spree::Fulfillment.new(order: spree_orders(:empty), stock_location: spree_stock_locations(:warehouse)) }
+
   it_behaves_like 'lifecycle events'
 
-  let(:inventory_units) { create_list(:fulfillment_item, 2) }
+  let(:inventory_units) { [spree_fulfillment_items(:draft), spree_fulfillment_items(:placed)] }
   let(:variant) { line_item.variant }
-  let!(:line_item) { create(:line_item) }
+  let!(:line_item) { spree_line_items(:unpacked) }
   let(:shipment) do
-    create(:fulfillment, number: 'H21265865494', cost: 1, state: 'unfulfilled', stock_location: create(:stock_location)).tap do |shipment|
+    spree_fulfillments(:empty_parcel).tap do |shipment|
+      shipment.update_columns(number: 'H21265865494', cost: 1)
       allow(shipment).to receive_messages order: order
       allow(shipment).to receive_messages(delivery_method: shipping_method, shipping_method: shipping_method)
     end
   end
-  let(:shipping_method) { create(:delivery_method, name: 'UPS') }
-  let!(:order) { create(:order, number: 'S12345', store: store) }
+  let(:shipping_method) { spree_delivery_methods(:ups) }
+  let!(:order) { spree_orders(:empty) }
   let(:store) { @default_store }
 
   before do
     allow(order).to receive_messages(backordered?: false, canceled?: false, can_ship?: true, paid?: false, touch_later: false)
+  end
+
+  let(:digital_delivery_method) do
+    Spree::DeliveryMethod.create!(
+      name: 'Download',
+      fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+      delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store, name: 'Digital'),
+      calculator: Spree::Calculator::Shipping::DigitalDelivery.new(preferred_amount: 0)
+    )
+  end
+
+  let(:free_shipping_promotion) do
+    Spree::Promotion.create!(name: 'Free Shipping', code: 'freeship', kind: :coupon_code, starts_at: 1.hour.ago).tap do |promotion|
+      Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion)
+    end
+  end
+
+  # A fulfillment with everything in the order.
+  def fulfill(order)
+    Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse)).tap do |fulfillment|
+      order.line_items.reload.each do |line_item|
+        fulfillment.fulfillment_items.create!(
+          order: order, line_item: line_item, variant: line_item.variant, quantity: line_item.quantity
+        )
+      end
+    end
   end
 
   it_behaves_like 'metadata'
@@ -42,36 +73,56 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#fulfillment_type' do
-    let(:fulfillment) { create(:fulfillment) }
+    let(:fulfillment) { spree_fulfillments(:empty_parcel) }
 
-    def choose(method_factory)
+    def choose(delivery_method)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(method_factory), true)
+      fulfillment.add_delivery_method(delivery_method, true)
       fulfillment.reload
     end
 
     it 'reads the kind from the selected delivery method' do
-      { pickup_delivery_method: 'pickup', pickup_point_delivery_method: 'pickup_point',
-        digital_delivery_method: 'digital', delivery_method: 'shipping' }.each do |method_factory, kind|
-        expect(choose(method_factory).fulfillment_type).to eq(kind), method_factory.to_s
+      { Spree::DeliveryMethod.create!(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ) => 'pickup', Spree::DeliveryMethod.create!(
+        name: 'Parcel locker 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::PickupPoint',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ) => 'pickup_point',
+        digital_delivery_method => 'digital', spree_delivery_methods(:ups) => 'shipping' }.each do |delivery_method, kind|
+        expect(choose(delivery_method).fulfillment_type).to eq(kind), delivery_method.name
       end
     end
 
     it 'follows a change of rate over the stored kind' do
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
-      expect(choose(:pickup_delivery_method).fulfillment_type).to eq('pickup')
+      expect(choose(Spree::DeliveryMethod.create!(
+                      name: 'Store pickup 2',
+                      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                    )).fulfillment_type).to eq('pickup')
     end
 
     it 'ignores a rate that was not selected' do
-      choose(:delivery_method)
-      fulfillment.add_delivery_method(create(:pickup_delivery_method))
+      choose(spree_delivery_methods(:ups))
+      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                        name: 'Store pickup 3',
+                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                      ))
 
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
     end
 
     it 'keeps the stored kind over an offered rate when none is selected' do
-      choose(:pickup_delivery_method)
+      choose(Spree::DeliveryMethod.create!(
+               name: 'Store pickup 4',
+               fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+             ))
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
@@ -79,12 +130,16 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'falls back to digital or shipping when none is selected and no kind is stored' do
-      choose(:digital_delivery_method)
+      choose(digital_delivery_method)
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('digital')
 
-      choose(:pickup_delivery_method)
+      choose(Spree::DeliveryMethod.create!(
+               name: 'Store pickup 5',
+               fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+             ))
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
@@ -100,13 +155,28 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#pickup_location' do
-    let(:order) { create(:order_ready_to_ship) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
-    let(:counter) { create(:stock_location, pickup_enabled: true, pickup_stock_policy: 'any') }
+    let(:counter) do
+      Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        pickup_enabled: true,
+        pickup_stock_policy: 'any'
+      )
+    end
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                        name: 'Store pickup 6',
+                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                      ), true)
       fulfillment.stock_location.update!(pickup_enabled: false)
     end
 
@@ -129,23 +199,37 @@ describe Spree::Fulfillment, type: :model do
     it 'is nil for a delivery that is not a pickup' do
       order.update_columns(preferred_stock_location_id: counter.id)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:delivery_method), true)
+      fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
 
       expect(fulfillment.reload.pickup_location).to be_nil
     end
   end
 
   describe '#pickup_address' do
-    let(:order) { create(:order_ready_to_ship) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:counter) do
-      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
-                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+      Spree::StockLocation.create!(
+        name: 'Location 2',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        pickup_enabled: true,
+        address1: '400 Broad St',
+        city: 'Seattle',
+        state_code: 'WA',
+        zipcode: '98109',
+        country_code: 'US'
+      )
     end
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                        name: 'Store pickup 7',
+                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
     end
 
@@ -163,7 +247,7 @@ describe Spree::Fulfillment, type: :model do
 
     it 'is nil for a delivery that is not a pickup' do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:delivery_method), true)
+      fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
 
       expect(fulfillment.reload.pickup_address).to be_nil
     end
@@ -178,10 +262,10 @@ describe Spree::Fulfillment, type: :model do
   describe '#partial?' do
     subject { shipment.partial? }
 
-    let(:shipment) { create(:fulfillment, order: order) }
+    let(:shipment) { fulfill(order) }
 
-    let!(:line_item) { create(:line_item, quantity: 5, order: order) }
-    let(:order) { create(:order) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, quantity: 5, order: order, variant: spree_variants(:shirt)) }
+    let(:order) { spree_orders(:empty) }
 
     context 'when all products are included in the shipment' do
       it { is_expected.to be(false) }
@@ -269,8 +353,13 @@ describe Spree::Fulfillment, type: :model do
   describe 'tracking summary' do
     it 'reads the primary delivery' do
       shipment.deliveries.destroy_all
-      first = create(:delivery, owner: shipment, tracking_number: 'FIRST-1', tracking_url: 'https://t.example/1', created_at: 1.day.ago)
-      create(:delivery, owner: shipment, tracking_number: 'SECOND-2')
+      first = Spree::Delivery.create!(
+        owner: shipment,
+        tracking_number: 'FIRST-1',
+        tracking_url: 'https://t.example/1',
+        created_at: 1.day.ago
+      )
+      Spree::Delivery.create!(owner: shipment, tracking_number: 'SECOND-2')
 
       expect(shipment.reload.primary_delivery).to eq(first)
       expect(shipment.tracking).to eq('FIRST-1')
@@ -318,9 +407,10 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'equals shipment line items amount with tax' do
-      order = create(:order_with_line_item_quantity, line_items_quantity: 2)
+      order = spree_orders(:unpacked)
+      order.line_items.first.update_columns(quantity: 2)
 
-      stock_location = create(:stock_location)
+      stock_location = spree_stock_locations(:warehouse)
 
       create_shipment(order, stock_location)
       create_shipment(order, stock_location)
@@ -333,8 +423,9 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'equals line items final amount with tax' do
-      shipment = create(:fulfillment, order: create(:order_with_line_item_quantity, line_items_quantity: 2))
-      shipment.order.line_items.first.update_columns(adjustment_total: 2.0, additional_tax_total: 2.0)
+      shipment = spree_fulfillments(:draft)
+      shipment.fulfillment_items.first.update_columns(quantity: 2)
+      shipment.order.line_items.first.update_columns(quantity: 2, adjustment_total: 2.0, additional_tax_total: 2.0)
       # update_columns writes behind the loaded associations, so the manifest
       # has to re-read the line items to see the tax.
       expect(shipment.reload.item_cost).to eq(22.0)
@@ -343,39 +434,39 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#item_quantity' do
     it 'returns the sum of all manifest quantities with multiple quantities per line_item' do
-      order = create(:order)
-      variant1 = create(:variant)
-      variant2 = create(:variant)
-      create(:line_item, order: order, variant: variant1, quantity: 3)
-      create(:line_item, order: order, variant: variant2, quantity: 2)
-      shipment = create(:fulfillment, order: order)
+      order = spree_orders(:empty)
+      variant1 = spree_variants(:shirt)
+      variant2 = spree_variants(:cap)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant1, quantity: 3)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant2, quantity: 2)
+      shipment = fulfill(order)
       expect(shipment.item_quantity).to eq(5)
     end
 
     it 'returns the sum of all manifest quantities with single quantity per line_item' do
-      order = create(:order)
-      variant1 = create(:variant)
-      variant2 = create(:variant)
-      create(:line_item, order: order, variant: variant1, quantity: 1)
-      create(:line_item, order: order, variant: variant2, quantity: 1)
-      shipment = create(:fulfillment, order: order)
+      order = spree_orders(:empty)
+      variant1 = spree_variants(:shirt)
+      variant2 = spree_variants(:cap)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant1, quantity: 1)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant2, quantity: 1)
+      shipment = fulfill(order)
       expect(shipment.item_quantity).to eq(2)
     end
 
     it 'returns only the sum of items in the specific shipment, not in other shipments' do
-      order = create(:order)
-      variant1 = create(:variant)
-      variant2 = create(:variant)
-      line_item1 = create(:line_item, order: order, variant: variant1, quantity: 2)
-      line_item2 = create(:line_item, order: order, variant: variant2, quantity: 4)
+      order = spree_orders(:empty)
+      variant1 = spree_variants(:shirt)
+      variant2 = spree_variants(:cap)
+      line_item1 = Spree::LineItem.create!(price: 10, order: order, variant: variant1, quantity: 2)
+      line_item2 = Spree::LineItem.create!(price: 10, order: order, variant: variant2, quantity: 4)
 
       # First shipment for line_item1
-      shipment1 = create(:fulfillment, order: order)
+      shipment1 = fulfill(order)
       shipment1.inventory_units.delete_all
       shipment1.set_up_inventory('on_hand', variant1, order, line_item1, 2)
 
       # Second shipment for line_item2
-      shipment2 = create(:fulfillment, order: order)
+      shipment2 = fulfill(order)
       shipment2.inventory_units.delete_all
       shipment2.set_up_inventory('on_hand', variant2, order, line_item2, 4)
 
@@ -384,40 +475,41 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'returns 0 if there are no items in the shipment' do
-      shipment = create(:fulfillment)
+      shipment = spree_fulfillments(:empty_parcel)
       expect(shipment.item_quantity).to eq(0)
     end
   end
 
   describe '#item_weight' do
     it 'equals line items weight' do
-      order = create(:order)
-      variant = create(:variant, weight: 10)
-      line_item = create(:line_item, order: order, variant: variant, quantity: 2)
-      shipment = create(:fulfillment, order: order)
+      order = spree_orders(:empty)
+      variant = spree_variants(:large_mug)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2)
+      shipment = fulfill(order)
       expect(shipment.item_weight).to eq(20.0)
     end
   end
 
   describe '#weight_unit' do
     it 'equals line items weight unit' do
-      order = create(:order)
-      variant = create(:variant, weight: 10, weight_unit: 'kg')
-      line_item = create(:line_item, order: order, variant: variant, quantity: 2)
-      shipment = create(:fulfillment, order: order)
+      order = spree_orders(:empty)
+      variant = spree_variants(:large_mug)
+      variant.update_columns(weight_unit: 'kg')
+      Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2)
+      shipment = fulfill(order)
       expect(shipment.weight_unit).to eq('kg')
     end
   end
 
   it '#discounted_cost' do
-    shipment = create(:fulfillment)
+    shipment = spree_fulfillments(:empty_parcel)
     shipment.cost = 10
     shipment.promo_total = -1
     expect(shipment.discounted_cost).to eq(9)
   end
 
   describe '#taxable_basis' do
-    let(:shipment) { create(:fulfillment).tap { |s| s.cost = 10 } }
+    let(:shipment) { spree_fulfillments(:empty_parcel).tap { |s| s.cost = 10 } }
 
     it 'is the discounted cost' do
       shipment.promo_total = -1
@@ -453,9 +545,8 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#free?' do
-    let!(:order) { create(:order) }
-    let!(:shipment) { create(:fulfillment, cost: 10, order: order) }
-    let(:free_shipping_promotion) { create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code) }
+    let!(:order) { shipment.order }
+    let!(:shipment) { spree_fulfillments(:empty_parcel).tap { |s| s.update_columns(cost: 10) } }
 
     it 'returns true if final_price is equal to 0' do
       shipment.adjustment_total = -10
@@ -471,9 +562,8 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#with_free_shipping_promotion?' do
-    let!(:order) { create(:order) }
-    let!(:shipment) { create(:fulfillment, cost: 10, order: order) }
-    let(:free_shipping_promotion) { create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code) }
+    let!(:order) { shipment.order }
+    let!(:shipment) { spree_fulfillments(:empty_parcel).tap { |s| s.update_columns(cost: 10) } }
 
     it 'returns true when Free Shipping promotion is applied' do
       order.coupon_code = free_shipping_promotion.code
@@ -489,8 +579,8 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#store' do
     let(:store) { @default_store }
-    let!(:order) { create(:order, store: store) }
-    let!(:shipment) { create(:fulfillment, cost: 10, order: order) }
+    let!(:order) { spree_orders(:empty_parcel) }
+    let!(:shipment) { spree_fulfillments(:empty_parcel) }
 
     it 'return order store' do
       expect(shipment.store).to eq(store)
@@ -498,8 +588,8 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#currency' do
-    let!(:order) { create(:order, currency: 'EUR') }
-    let!(:shipment) { create(:fulfillment, cost: 10, order: order) }
+    let!(:order) { shipment.order.tap { |o| o.update_columns(currency: 'EUR') } }
+    let!(:shipment) { spree_fulfillments(:empty_parcel) }
 
     it 'return order currency' do
       expect(shipment.currency).to eq('EUR')
@@ -508,7 +598,7 @@ describe Spree::Fulfillment, type: :model do
 
   context 'manifest' do
     let(:order) { Spree::Order.create }
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
     let!(:line_item) { Spree::Orders::AddItem.call(order: order, variant: variant).value }
     let!(:shipment) { order.rebuild_fulfillments!.first }
 
@@ -525,7 +615,7 @@ describe Spree::Fulfillment, type: :model do
     end
 
     context 'when an inventory unit has no associated line item' do
-      let(:other_variant) { create(:variant) }
+      let(:other_variant) { spree_variants(:cap) }
 
       before do
         # Simulate an orphaned inventory unit (e.g. line item deleted directly
@@ -554,9 +644,24 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#can_get_rates?' do
-    let(:digital_shipping_method) { create(:digital_delivery_method) }
-    let(:digital_product) { create(:digital_product) }
-    let(:digital_line_item) { create(:line_item, variant: create(:variant, product: digital_product)) }
+    let(:digital_product) do
+      Spree::Product.create!(
+        name: 'Ebook 1',
+        sku: 'EBOOK-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        track_inventory: false,
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
+      )
+    end
+    let(:digital_line_item) do
+      Spree::LineItem.create!(
+        order: spree_orders(:empty),
+        quantity: 1,
+        price: 10,
+        variant: Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: digital_product)
+      )
+    end
 
     it 'returns true if order is digital and it does not have a ship address' do
       order.ship_address = nil
@@ -568,7 +673,7 @@ describe Spree::Fulfillment, type: :model do
 
     it 'returns false if order has physical items and no ship address' do
       order.ship_address = nil
-      create(:line_item, order: order)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt))
       order.line_items.reload
 
       expect(order.digital?).to eq(false)
@@ -576,8 +681,18 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'returns false when order\'s ship address is not valid' do
-      order.ship_address = build(:address, address1: nil)
-      create(:line_item, order: order)
+      order.ship_address = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        address1: nil
+      )
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt))
       order.line_items.reload
 
       expect(order.digital?).to eq(false)
@@ -585,8 +700,18 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'returns true when order\'s ship address is valid' do
-      order.ship_address = build(:address)
-      create(:line_item, order: order)
+      order.ship_address = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199'
+      )
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt))
       order.line_items.reload
 
       expect(order.digital?).to eq(false)
@@ -595,9 +720,9 @@ describe Spree::Fulfillment, type: :model do
   end
 
   context 'shipping_rates' do
-    let(:shipment) { create(:fulfillment) }
-    let(:shipping_method1) { create(:delivery_method) }
-    let(:shipping_method2) { create(:delivery_method) }
+    let(:shipment) { spree_fulfillments(:empty_parcel) }
+    let(:shipping_method1) { spree_delivery_methods(:ups) }
+    let(:shipping_method2) { spree_delivery_methods(:fedex) }
     let(:shipping_rates) do
       [
         Spree::DeliveryRate.new(shipping_method: shipping_method1, cost: 10.00, selected: true),
@@ -612,7 +737,7 @@ describe Spree::Fulfillment, type: :model do
     end
 
     context 'carry_over_selection' do
-      let(:digital_method) { create(:delivery_method) }
+      let(:digital_method) { spree_delivery_methods(:dhl) }
 
       def proposal(*rates)
         Spree::Fulfillment.new(delivery_rates: rates.map { |method, cost, selected| Spree::DeliveryRate.new(delivery_method: method, cost: cost, selected: selected) })
@@ -669,7 +794,7 @@ describe Spree::Fulfillment, type: :model do
       # change, eligibility rule, zone edit). The fulfillment must fall back to
       # the estimator's own pick rather than end up with nothing selected.
       it 'falls back to the estimator default when the original method is no longer quoted' do
-        dropped_method = create(:delivery_method)
+        dropped_method = spree_delivery_methods(:dhl)
         expect(Spree::Stock::Estimator).to receive(:new).with(shipment.order).and_return(mock_estimator)
         allow(shipment).to receive_messages(delivery_method: dropped_method)
 
@@ -717,8 +842,23 @@ describe Spree::Fulfillment, type: :model do
 
       context 'to_package' do
         let(:inventory_units) do
-          [build(:fulfillment_item, line_item: line_item, variant: variant, state: 'on_hand'),
-           build(:fulfillment_item, line_item: line_item, variant: variant, state: 'backordered')]
+          [Spree::FulfillmentItem.new(
+            order: spree_orders(:empty),
+            fulfillment: spree_fulfillments(:empty_parcel),
+            quantity: 1,
+            status: 'on_hand',
+            line_item: line_item,
+            variant: variant,
+            state: 'on_hand'
+          ),
+           Spree::FulfillmentItem.new(
+             order: spree_orders(:empty),
+             fulfillment: spree_fulfillments(:empty_parcel),
+             quantity: 1,
+             line_item: line_item,
+             variant: variant,
+             state: 'backordered'
+           )]
         end
 
         before do
@@ -745,7 +885,6 @@ describe Spree::Fulfillment, type: :model do
   end
 
   context 'when order is completed' do
-
     before do
       allow(order).to receive_messages completed?: true
       allow(order).to receive_messages canceled?: false
@@ -755,7 +894,7 @@ describe Spree::Fulfillment, type: :model do
       before { stub_store_preferences(track_inventory_levels: true) }
 
       it 'validates with inventory' do
-        shipment.inventory_units = [create(:fulfillment_item)]
+        shipment.inventory_units = [spree_fulfillment_items(:draft)]
         expect(shipment.valid?).to be true
       end
     end
@@ -770,7 +909,7 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#cancel' do
-    let(:inventory_unit) { create(:fulfillment_item, state: 'on_hand', line_item: line_item, variant: variant, quantity: 1) }
+    let(:inventory_unit) { spree_fulfillment_items(:draft).tap { |item| item.update!(line_item: line_item, variant: variant) } }
 
     # Withdrawing the promise belongs to Spree::Fulfillments::Cancel now; the
     # deprecated shell is all that survives on the model. Covered by
@@ -780,7 +919,7 @@ describe Spree::Fulfillment, type: :model do
       allow(shipment).to receive(:provider).and_return(instance_double(Spree::FulfillmentProvider::Manual, cancel_fulfillment: true))
       # Only a promise the fulfillment actually holds can be withdrawn.
       allow(shipment).to receive(:allocated_quantities).and_return(variant.id => 1)
-      shipment.stock_location = create(:stock_location)
+      shipment.stock_location = spree_stock_locations(:shop)
       expect(shipment.stock_location).to receive(:release).with(variant, 1, shipment)
       expect(Spree::Deprecation).to receive(:warn).with(/after_cancel is deprecated/)
       shipment.after_cancel
@@ -789,15 +928,15 @@ describe Spree::Fulfillment, type: :model do
     it 'withdraws nothing through the shell when it holds no promise' do
       allow(shipment).to receive(:fulfillment_items).and_return([inventory_unit])
       allow(shipment).to receive(:provider).and_return(instance_double(Spree::FulfillmentProvider::Manual, cancel_fulfillment: true))
-      shipment.stock_location = create(:stock_location)
+      shipment.stock_location = spree_stock_locations(:shop)
       expect(shipment.stock_location).not_to receive(:release)
       Spree::Deprecation.silence { shipment.after_cancel }
     end
 
     context 'with backordered inventory units' do
-      let(:order) { create(:order) }
-      let(:variant) { create(:variant) }
-      let(:other_order) { create(:order) }
+      let(:order) { spree_orders(:empty) }
+      let(:variant) { spree_variants(:large_mug) }
+      let(:other_order) { spree_orders(:other_empty) }
 
       before do
         Spree::Orders::AddItem.call(order: order, variant: variant)
@@ -825,12 +964,12 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#ship' do
     context 'from unfulfilled' do
-      let(:paid_order) { create(:order_ready_to_ship) }
+      let(:paid_order) { spree_orders(:ready_to_ship) }
       let(:fulfillment) { paid_order.fulfillments.first }
 
       before do
         # A placed order's goods were on the shelf when it was placed; the
-        # factory never puts them there, and a dispatch the shelf cannot
+        # fixture never puts them there, and a dispatch the shelf cannot
         # cover is refused unless it is forced.
         fulfillment.manifest.each do |item|
           fulfillment.stock_location.stock_level_or_create(item.variant).update_column(:count_on_hand, 10)
@@ -845,9 +984,8 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-
   context 'updates cost when selected shipping rate is present' do
-    let(:shipment) { create(:fulfillment) }
+    let(:shipment) { spree_fulfillments(:empty_parcel) }
 
     before { allow(shipment).to receive_message_chain :selected_delivery_rate, cost: 5 }
 
@@ -857,7 +995,7 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'leaves typed adjustment columns to the order recalculation' do
-      create(:fee, order: shipment.order, fulfillment: shipment, label: 'Additional', amount: 5)
+      Spree::Fee.create!(kind: 'handling', order: shipment.order, fulfillment: shipment, label: 'Additional', amount: 5)
       shipment.order.recalculate_totals!
       expect(shipment.reload.adjustment_total).to eq(5)
     end
@@ -870,11 +1008,11 @@ describe Spree::Fulfillment, type: :model do
       )
     end
 
-    let(:shipment) { Spree::Fulfillment.create order_id: order.id, stock_location: create(:stock_location) }
+    let(:shipment) { Spree::Fulfillment.create order_id: order.id, stock_location: spree_stock_locations(:warehouse) }
 
     let(:shipping_rate) do
       Spree::DeliveryRate.create shipment_id: shipment.id, cost: 10,
-                                 delivery_method: create(:delivery_method)
+                                 delivery_method: spree_delivery_methods(:ups)
     end
 
     before do
@@ -893,15 +1031,15 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#selected_shipping_rate_id=' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1) }
+    let(:order) { spree_orders(:draft) }
     let(:shipment) { order.fulfillments.first }
-    let(:shipping_method_1) { create(:delivery_method) }
-    let(:shipping_method_2) { create(:delivery_method) }
+    let(:shipping_method_1) { spree_delivery_methods(:ups) }
+    let(:shipping_method_2) { spree_delivery_methods(:fedex) }
 
     before do
       shipment.shipping_rates.delete_all
-      create(:delivery_rate, shipment: shipment, shipping_method: shipping_method_1, cost: 10, selected: true)
-      create(:delivery_rate, shipment: shipment, shipping_method: shipping_method_2, cost: 20, selected: false)
+      Spree::DeliveryRate.create!(fulfillment: shipment, delivery_method: shipping_method_1, cost: 10, selected: true)
+      Spree::DeliveryRate.create!(fulfillment: shipment, delivery_method: shipping_method_2, cost: 20, selected: false)
       shipment.reload
       order.set_fulfillments_cost
     end
@@ -927,18 +1065,18 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#cost=' do
     it 'parses well-formed decimal strings' do
-      shipment = build(:fulfillment, order: nil, stock_location: nil, cost: '7.42')
+      shipment = Spree::Fulfillment.new(cost: '7.42')
 
       expect(shipment.cost).to eq(BigDecimal('7.42'))
     end
 
     it 'raises on malformed strings instead of truncating them' do
-      expect { build(:fulfillment, order: nil, stock_location: nil, cost: '12 boxes') }.
+      expect { Spree::Fulfillment.new(cost: '12 boxes') }.
         to raise_error(ArgumentError)
     end
 
     it 'casts blank strings to the zero default' do
-      shipment = build(:fulfillment, order: nil, stock_location: nil, cost: '')
+      shipment = Spree::Fulfillment.new(cost: '')
       shipment.valid?
 
       expect(shipment.cost).to eq(0)
@@ -946,14 +1084,14 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#tax_category' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1) }
+    let(:order) { spree_orders(:draft) }
     let(:fulfillment) { order.fulfillments.first }
-    let(:reduced_rate_category) { create(:tax_category, name: "Reduced #{Time.current.to_f}") }
-    let(:delivery_method) { create(:delivery_method, tax_category: reduced_rate_category) }
+    let(:reduced_rate_category) { Spree::TaxCategory.create!(name: 'Reduced') }
+    let(:delivery_method) { spree_delivery_methods(:ups).tap { |method| method.update!(tax_category: reduced_rate_category) } }
 
     def select_rate(method)
       fulfillment.delivery_rates.destroy_all
-      create(:delivery_rate, fulfillment: fulfillment, delivery_method: method, selected: true)
+      Spree::DeliveryRate.create!(cost: BigDecimal(10), fulfillment: fulfillment, delivery_method: method, selected: true)
       fulfillment.reload
     end
 
@@ -976,7 +1114,7 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'is nil when the delivery method carries no classification' do
-      select_rate(create(:delivery_method, tax_category: nil))
+      select_rate(spree_delivery_methods(:ups))
 
       expect(fulfillment.tax_category).to be_nil
       expect(fulfillment.tax_category_id).to be_nil
@@ -984,9 +1122,17 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '#selected_delivery_rate_id / #selected_delivery_rate_id=' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1) }
+    let(:order) { spree_orders(:draft) }
     let(:shipment) { order.fulfillments.first }
-    let(:rate) { create(:delivery_rate, shipment: shipment, cost: 20, selected: false) }
+    let(:rate) do
+      Spree::DeliveryRate.create!(
+        fulfillment: spree_fulfillments(:empty_parcel),
+        shipment: shipment,
+        delivery_method: spree_delivery_methods(:fedex),
+        cost: 20,
+        selected: false
+      )
+    end
 
     it 'selects a rate by its prefixed ID and reads back the prefixed ID' do
       shipment.selected_delivery_rate_id = rate.prefixed_id
@@ -1002,7 +1148,7 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it "raises for a rate that doesn't belong to the shipment" do
-      foreign_rate = create(:delivery_rate)
+      foreign_rate = spree_delivery_rates(:placed)
 
       expect { shipment.selected_delivery_rate_id = foreign_rate.prefixed_id }.
         to raise_error(ActiveRecord::RecordNotFound)
@@ -1062,8 +1208,17 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#transfer_to_location' do
     # Order with 2 line items in order to be able to split one shipment into 2
-    let(:order) { create(:completed_order_with_totals, line_items_count: 2, store: store) }
-    let!(:stock_location) { create(:stock_location, propagate_all_variants: true, backorderable_default: true) }
+    let(:order) { spree_orders(:placed_pair) }
+    let!(:stock_location) do
+      Spree::StockLocation.create!(
+        name: 'Location 3',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        propagate_all_variants: true,
+        backorderable_default: true
+      )
+    end
     let(:variant) { order.line_items.first.variant }
 
     before do
@@ -1126,7 +1281,7 @@ describe Spree::Fulfillment, type: :model do
     # order, whose ship address then stood in for the customer's at rating,
     # and whose backorder queue could swallow the cart's units.
     it 'leaves order_id nil when the owner is a cart' do
-      cart = create(:cart, store: @default_store)
+      cart = spree_carts(:empty)
 
       expect(inventory_units).to receive(:create).with(params.merge(order_id: nil))
       shipment.set_up_inventory('on_hand', variant, cart, line_item)
@@ -1136,8 +1291,10 @@ describe Spree::Fulfillment, type: :model do
   describe '.unfulfilled' do
     subject { described_class.unfulfilled }
 
-    let!(:unfulfilled_shipments) { create_list(:fulfillment, 2, status: 'unfulfilled') }
-    let!(:fulfilled_shipments) { create_list(:fulfillment, 2, status: 'fulfilled') }
+    let!(:unfulfilled_shipments) { [spree_fulfillments(:draft), spree_fulfillments(:placed)] }
+    let!(:fulfilled_shipments) do
+      [spree_fulfillments(:empty_parcel), spree_fulfillments(:ready_to_ship)].each { |f| f.update_columns(status: 'fulfilled') }
+    end
 
     it 'returns shipments nobody has handed over yet' do
       expect(subject).to include(*unfulfilled_shipments)
@@ -1152,7 +1309,7 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe 'events', events: true do
-    let(:order) { create(:order_ready_to_ship) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:shipment) { order.fulfillments.first }
 
     describe 'shipped state transition' do
@@ -1185,9 +1342,9 @@ describe Spree::Fulfillment, type: :model do
 
     it 'accepts a number another parcel already carries' do
       shipment.deliveries.destroy_all
-      create(:delivery, owner: shipment, tracking_number: 'TAKEN-1')
-      second = create(:fulfillment, order: shipment.order, tracking: nil)
-      create(:delivery, owner: second, tracking_number: 'OTHER-1')
+      Spree::Delivery.create!(owner: shipment, tracking_number: 'TAKEN-1')
+      second = spree_fulfillments(:draft).tap { |f| f.deliveries.destroy_all }
+      Spree::Delivery.create!(owner: second, tracking_number: 'OTHER-1')
 
       expect { shipment.update!(tracking: 'OTHER-1') }.not_to raise_error
       expect(shipment.reload.tracking).to eq('OTHER-1')
@@ -1195,8 +1352,8 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe 'external references' do
-    let(:other_store) { create(:store) }
-    let(:record) { create(:order_ready_to_ship, store: other_store).fulfillments.first }
+    let(:other_store) { spree_stores(:other) }
+    let(:record) { spree_orders(:ready_to_ship).tap { |order| order.update_columns(store_id: other_store.id) }.fulfillments.first }
 
     it_behaves_like 'files external references under its store'
   end

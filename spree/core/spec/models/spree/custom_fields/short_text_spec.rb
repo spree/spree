@@ -1,8 +1,20 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::ShortText, type: :model do
-  let(:product) { create(:product) }
-  let(:custom_field_definition) { create(:custom_field_definition, :short_text_field, validations: { min: 2, max: 4 }) }
+  use_record_fixtures :catalog
+
+  let(:product) { spree_products(:shirt) }
+  let(:custom_field_definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::ShortText',
+      key: 'title',
+      label: 'Title',
+      validations: { min: 2, max: 4 }
+    )
+  end
 
   def custom_field(value)
     described_class.new(custom_field_definition: custom_field_definition, value: value, resource: product)
@@ -17,7 +29,17 @@ describe Spree::CustomFields::ShortText, type: :model do
   end
 
   describe 'regex rule' do
-    let(:custom_field_definition) { create(:custom_field_definition, :short_text_field, validations: { regex: '[A-Z]{3}-\\d{4}' }) }
+    let(:custom_field_definition) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        key: 'title',
+        label: 'Title',
+        validations: { regex: '[A-Z]{3}-\\d{4}' }
+      )
+    end
 
     it 'requires the whole value to match' do
       mismatch = I18n.t('spree.errors.messages.custom_field_regex_mismatch')

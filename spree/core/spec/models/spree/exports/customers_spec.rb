@@ -35,10 +35,14 @@ RSpec.describe Spree::Exports::Customers, type: :model do
 
     context 'when custom_fields exist' do
       let!(:custom_field_definition) do
-        create(:custom_field_definition,
-               resource_type: export.model_class.to_s,
-               namespace: 'custom',
-               key: 'loyalty_points')
+        Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: export.model_class.to_s,
+          namespace: 'custom',
+          key: 'loyalty_points'
+        )
       end
 
       it 'includes custom_field headers' do

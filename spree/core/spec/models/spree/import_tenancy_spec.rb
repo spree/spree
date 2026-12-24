@@ -4,21 +4,23 @@ require 'spec_helper'
 # belongs to, and — when a seller ran it — whose it is. A null seller means the
 # operator's own, which is what lets one store-scoped list carry both.
 RSpec.describe 'import and export tenancy' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:other_store) { create(:store) }
-  let(:seller) { create(:seller, store: store) }
-  let(:user) { create(:admin_user) }
+  let(:other_store) { spree_stores(:other) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:user) { spree_admin_users(:admin) }
 
   describe Spree::Import do
     it 'carries both axes for a seller import' do
-      import = create(:product_import, store: store, seller: seller, user: user)
+      import = Spree::Imports::Products.create!(store: store, seller: seller, user: user)
 
       expect(import.store).to eq(store)
       expect(import.seller).to eq(seller)
     end
 
     it 'leaves the seller blank for the operator\'s own' do
-      import = create(:product_import, store: store, user: user)
+      import = Spree::Imports::Products.create!(store: store, user: user)
 
       expect(import.seller).to be_nil
       expect(Spree::Import.for_store(store).first_party).to include(import)
@@ -28,15 +30,15 @@ RSpec.describe 'import and export tenancy' do
     # imports their sellers ran, so a failed seller upload is debuggable
     # without impersonating them.
     it 'puts a seller\'s import in the operator\'s list' do
-      mine = create(:product_import, store: store, user: user)
-      theirs = create(:product_import, store: store, seller: seller, user: user)
+      mine = Spree::Imports::Products.create!(store: store, user: user)
+      theirs = Spree::Imports::Products.create!(store: store, seller: seller, user: user)
 
       expect(Spree::Import.for_store(store)).to include(mine, theirs)
       expect(Spree::Import.for_store(store).for_seller(seller)).to contain_exactly(theirs)
     end
 
     it 'refuses a seller from another marketplace' do
-      import = build(:product_import, store: other_store, seller: seller, user: user)
+      import = Spree::Imports::Products.new(store: other_store, seller: seller, user: user)
 
       expect(import).not_to be_valid
       expect(import.errors[:seller]).to be_present
@@ -46,8 +48,8 @@ RSpec.describe 'import and export tenancy' do
     # whitelisted, Ransack drops the predicate silently and the filter appears
     # to work while returning everything.
     it 'filters by the seller name' do
-      theirs = create(:product_import, store: store, seller: seller, user: user)
-      mine = create(:product_import, store: store, user: user)
+      theirs = Spree::Imports::Products.create!(store: store, seller: seller, user: user)
+      mine = Spree::Imports::Products.create!(store: store, user: user)
 
       matched = Spree::Import.ransack(seller_name_cont: seller.name).result
 
@@ -58,17 +60,17 @@ RSpec.describe 'import and export tenancy' do
     # `owner` shipped in 5.6 and the v3 serializer still emits it.
     describe 'the deprecated owner bridge' do
       it 'answers the seller when one ran it' do
-        import = create(:product_import, store: store, seller: seller, user: user)
+        import = Spree::Imports::Products.create!(store: store, seller: seller, user: user)
 
         expect(import.owner).to eq(seller)
       end
 
       it 'answers the store otherwise' do
-        expect(create(:product_import, store: store, user: user).owner).to eq(store)
+        expect(Spree::Imports::Products.create!(store: store, user: user).owner).to eq(store)
       end
 
       it 'still accepts a seller on write' do
-        import = build(:product_import, user: user)
+        import = Spree::Imports::Products.new(store: store, user: user)
         expect(Spree::Deprecation).to receive(:warn).with(/Import#owner= is deprecated/)
         import.owner = seller
 
@@ -86,8 +88,8 @@ RSpec.describe 'import and export tenancy' do
     end
 
     it 'filters by the seller name' do
-      theirs = create(:export, store: store, seller: seller, user: user)
-      mine = create(:export, store: store, user: user)
+      theirs = Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', store: store, seller: seller, user: user)
+      mine = Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', store: store, user: user)
 
       matched = Spree::Export.ransack(seller_name_cont: seller.name).result
 
@@ -96,22 +98,22 @@ RSpec.describe 'import and export tenancy' do
     end
 
     it 'refuses a seller from another marketplace' do
-      export = build(:export, store: other_store, seller: seller, user: user)
+      export = Spree::Export.new(type: 'Spree::Exports::Products', format: 'csv', store: other_store, seller: seller, user: user)
 
       expect(export).not_to be_valid
       expect(export.errors[:seller]).to be_present
     end
 
     it 'puts a seller\'s export in the operator\'s list' do
-      theirs = create(:export, store: store, seller: seller, user: user)
+      theirs = Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', store: store, seller: seller, user: user)
 
       expect(Spree::Export.for_store(store)).to include(theirs)
     end
 
     it 'narrows an export to the seller where the model supports it' do
-      mine = create(:product, store: store, seller: seller)
-      theirs = create(:product, store: store)
-      export = build(:product_export, store: store, seller: seller, user: nil)
+      mine = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
+      theirs = spree_products(:cap)
+      export = Spree::Exports::Products.new(format: 'csv', store: store, seller: seller, user: nil)
 
       expect(export.records_to_export).to include(mine)
       expect(export.records_to_export).not_to include(theirs)

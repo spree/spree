@@ -15,7 +15,7 @@ describe 'spree:upgrade:populate_publications' do
 
   # Simulate the pre-5.5 catalog state: a row in +spree_products_stores+ for
   # the product/store pair, +Product#store_id+ nil, and no +ProductPublication+
-  # for the store's default channel. The product factory auto-attaches both,
+  # for the store's default channel. The product is given both on creation,
   # so we strip them and rebuild the legacy join row directly.
   def downgrade!(product, store)
     product.product_publications.destroy_all
@@ -23,11 +23,35 @@ describe 'spree:upgrade:populate_publications' do
     Spree::StoreProduct.create!(product: product, store: store)
   end
 
-  let!(:default_store) { Spree::Store.default || create(:store, default: true) }
+  let!(:default_store) do
+    Spree::Store.default || Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
 
   context 'single store' do
-    let!(:channel) { default_store.default_channel || create(:channel, store: default_store) }
-    let!(:product) { create(:product, store: default_store) }
+    let!(:channel) do
+      default_store.default_channel || Spree::Channel.create!(
+        name: 'Channel 1',
+        code: 'channel-1',
+        store: default_store
+      )
+    end
+    let!(:product) do
+      Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: default_store
+      )
+    end
 
     before { downgrade!(product, default_store) }
 
@@ -49,10 +73,40 @@ describe 'spree:upgrade:populate_publications' do
   end
 
   context 'multi-store catalog (single-store backfill mode)' do
-    let!(:other_store) { create(:store, default: false) }
-    let!(:default_channel) { default_store.default_channel || create(:channel, store: default_store) }
-    let!(:other_channel) { other_store.default_channel || create(:channel, store: other_store) }
-    let!(:product) { create(:product, store: default_store) }
+    let!(:other_store) do
+      Spree::Store.create!(
+        name: 'Other Store 2',
+        code: 'other-2',
+        url: 'other2.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        default: false
+      )
+    end
+    let!(:default_channel) do
+      default_store.default_channel || Spree::Channel.create!(
+        name: 'Channel 2',
+        code: 'channel-2',
+        store: default_store
+      )
+    end
+    let!(:other_channel) do
+      other_store.default_channel || Spree::Channel.create!(
+        name: 'Channel 3',
+        code: 'channel-3',
+        store: other_store
+      )
+    end
+    let!(:product) do
+      Spree::Product.create!(
+        name: 'Product 2',
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: default_store
+      )
+    end
 
     before do
       downgrade!(product, default_store)
@@ -74,8 +128,26 @@ describe 'spree:upgrade:populate_publications' do
   end
 
   context 'store without a default channel' do
-    let!(:other_store) { create(:store, default: false) }
-    let!(:product) { create(:product, store: default_store) }
+    let!(:other_store) do
+      Spree::Store.create!(
+        name: 'Other Store 3',
+        code: 'other-3',
+        url: 'other3.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        default: false
+      )
+    end
+    let!(:product) do
+      Spree::Product.create!(
+        name: 'Product 3',
+        sku: 'PRODUCT-3',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: default_store
+      )
+    end
 
     before do
       downgrade!(product, default_store)

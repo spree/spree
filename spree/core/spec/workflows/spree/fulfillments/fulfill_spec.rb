@@ -1,17 +1,20 @@
 require 'spec_helper'
+require 'ssrf_filter'
 require 'spree/testing_support/label_provider'
 
 module Spree
   describe Fulfillments::Fulfill do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 2) }
+    let(:order) { spree_orders(:ready_to_ship_pair) }
     let(:fulfillment) { order.fulfillments.first }
     let(:line_items) { order.line_items.sort_by(&:id) }
 
     # A placed order's goods were on the shelf when it was placed; the
-    # order_ready_to_ship factory never puts them there.
+    # ready_to_ship fixture never puts them there.
     def stock_the_shelf(fulfillment, count: 10)
       fulfillment.manifest.each do |item|
         fulfillment.stock_location.stock_level_or_create(item.variant).update_column(:count_on_hand, count)
@@ -38,7 +41,7 @@ module Spree
       # Two units of each line item, so shipping one unit leaves a remainder
       # both within that line item and across the order.
       let(:partial_order) do
-        create(:order_ready_to_ship, store: store, line_items_count: 2).tap do |order|
+        spree_orders(:ready_to_ship_pair).tap do |order|
           order.line_items.each { |line_item| line_item.update_columns(quantity: 2) }
           order.fulfillments.first.fulfillment_items.update_all(quantity: 2)
           order.reload
@@ -114,7 +117,11 @@ module Spree
       # under the order lock, as the API runs it, so the refused split has an
       # open transaction to be committed by.
       it 'refuses a partial dispatch of replacements the shelf cannot cover' do
-        replacement_variant = create(:variant, product: first_item.product)
+        replacement_variant = Spree::Variant.create!(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: first_item.product
+        )
         source.fulfillment_items.where(line_item: first_item).update_all(variant_id: replacement_variant.id, replacement: true)
         source.stock_location.stock_level_or_create(replacement_variant).update_column(:count_on_hand, 0)
         source.stock_location.allocate(replacement_variant, 2, source)
@@ -296,7 +303,7 @@ module Spree
       end
 
       it 'puts tracking on the split fulfillment, not the remainder' do
-        partial = create(:order_ready_to_ship, store: store, line_items_count: 1).tap do |order|
+        partial = spree_orders(:ready_to_ship).tap do |order|
           order.line_items.each { |line_item| line_item.update_columns(quantity: 2) }
           order.fulfillments.first.fulfillment_items.update_all(quantity: 2)
           order.reload
@@ -448,14 +455,36 @@ module Spree
     # once, against the group — so its own payment_total is zero and the guard
     # refused to dispatch anything a marketplace ever sold.
     describe 'an order sharing its payment with siblings' do
-      let(:group) { create(:order_group, store: store) }
-      let(:payment) { create(:payment, amount: order.total * 2, status: 'completed') }
+      let(:group) do
+        Spree::OrderGroup.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          email: 'buyer@example.com',
+          store: store
+        )
+      end
+      let(:payment) do
+        Spree::Payment.create!(
+          order: spree_orders(:empty).tap { |other| other.update!(total: order.total * 2) },
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-1',
+          amount: order.total * 2,
+          status: 'completed'
+        )
+      end
 
       before do
         order.payments.delete_all
         order.update_columns(order_group_id: group.id, payment_total: 0)
-        create(:payment_split, payment: payment, order: order,
-                               authorized_amount: order.total, captured_amount: order.total)
+        Spree::PaymentSplit.create!(
+          currency: 'USD',
+          refunded_amount: 0,
+          payment: payment,
+          order: order,
+          authorized_amount: order.total,
+          captured_amount: order.total
+        )
       end
 
       it 'hands over when its share of the payment covers what it owed' do
@@ -481,7 +510,7 @@ module Spree
     end
 
     describe 'capturing payment on dispatch' do
-      # The factory captures at checkout; undo that so the payment is merely
+      # The fixture's payment is captured at checkout; undo that so the payment is merely
       # authorized, which is the state this setting exists to resolve.
       before do
         payment = order.payments.first
@@ -535,8 +564,15 @@ module Spree
       # been collected at checkout.
       it 'refuses to hand over a mixed-tender order with an uncaptured checkout payment' do
         set_capture_method('manual')
-        checkout_method = create(:credit_card_payment_method, store: store, capture_method: 'checkout')
-        create(:payment, order: order, payment_method: checkout_method, amount: 10, status: 'pending')
+        checkout_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store, capture_method: 'checkout')
+        Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-2',
+          order: order,
+          payment_method: checkout_method,
+          amount: 10,
+          status: 'pending'
+        )
 
         result = subject.call(fulfillment: fulfillment)
 

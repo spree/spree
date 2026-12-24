@@ -2,17 +2,25 @@ require 'spec_helper'
 
 RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
   let(:store) { @default_store }
-  let(:user) { create(:user, first_name: 'John', last_name: 'Doe', email: 'john@example.com') }
+  let(:user) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: 'john@example.com'
+    )
+  end
   let(:gift_card) do
-    create(:gift_card,
-           code: 'ABC123',
-           amount: 50.00,
-           amount_used: 10.00,
-           currency: 'USD',
-           status: 'active',
-           expires_at: Date.new(Time.current.year, 12, 31),
-           customer: user,
-           store: store)
+    Spree::GiftCard.create!(
+      code: 'ABC123',
+      amount: 50.00,
+      amount_used: 10.00,
+      currency: 'USD',
+      status: 'active',
+      expires_at: Date.new(Time.current.year, 12, 31),
+      customer: user,
+      store: store
+    )
   end
   let(:presenter) { described_class.new(gift_card, store) }
 
@@ -31,7 +39,7 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
     end
 
     context 'when gift card has no user' do
-      let(:gift_card) { create(:gift_card, customer: nil, store: store) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 10, customer: nil, store: store) }
 
       it 'returns nil for customer fields' do
         expect(subject[7]).to be_nil  # Customer Email
@@ -41,7 +49,7 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
     end
 
     context 'when gift card has no expiration date' do
-      let(:gift_card) { create(:gift_card, expires_at: nil, store: store) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 10, expires_at: nil, store: store) }
 
       it 'returns nil for expires at' do
         expect(subject[6]).to be_nil  # Expires At
@@ -71,14 +79,22 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
 
   describe 'custom_fields' do
     let!(:custom_field_definition) do
-      create(:custom_field_definition,
-             resource_type: 'Spree::GiftCard',
-             namespace: 'custom',
-             key: 'purchase_location')
+      Spree::CustomFieldDefinition.create!(
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::GiftCard',
+        namespace: 'custom',
+        key: 'purchase_location'
+      )
     end
     let!(:custom_field) do
-      create(:custom_field, resource: gift_card, custom_field_definition: custom_field_definition,
-             value: 'Online Store')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: gift_card,
+        custom_field_definition: custom_field_definition,
+        value: 'Online Store'
+      )
     end
 
     it 'includes custom_field values at the end of the array' do
@@ -87,7 +103,7 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
     end
 
     context 'when gift card has no custom_field value' do
-      let(:gift_card_without_custom_field) { create(:gift_card, store: store) }
+      let(:gift_card_without_custom_field) { Spree::GiftCard.create!(amount: 10, store: store) }
       let(:presenter) { described_class.new(gift_card_without_custom_field, store) }
 
       it 'returns nil for custom_field' do

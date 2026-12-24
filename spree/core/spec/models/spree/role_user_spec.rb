@@ -6,8 +6,10 @@ class AdminUser < Spree.base_class
 end
 
 describe Spree::RoleUser do
-  let(:role) { create(:role, name: 'test_role') }
-  let(:spree_user) { create(:user) }
+  use_record_fixtures
+
+  let(:role) { Spree::Role.create!(resource: @default_store, name: 'test_role') }
+  let(:spree_user) { spree_customers(:jane) }
 
   describe 'with different user types' do
     let(:admin_user) { AdminUser.new(id: 99) }
@@ -27,8 +29,8 @@ describe Spree::RoleUser do
   # An assignment carries no copy of where it applies — the role says.
   describe '#resource' do
     it 'comes from the role' do
-      other_store = create(:store)
-      role_user = described_class.new(role: create(:role, resource: other_store), user: spree_user)
+      other_store = spree_stores(:other)
+      role_user = described_class.new(role: Spree::Role.create!(name: 'Role 2', resource: other_store), user: spree_user)
 
       expect(role_user.resource).to eq(other_store)
     end
@@ -36,8 +38,8 @@ describe Spree::RoleUser do
 
   describe 'uniqueness' do
     it 'allows a user to hold a role once, but the same-named role of another resource too' do
-      create(:role_user, role: role, user: spree_user)
-      other_role = create(:role, name: 'test_role', resource: create(:store))
+      Spree::RoleUser.create!(role: role, user: spree_user)
+      other_role = Spree::Role.create!(name: 'test_role', resource: spree_stores(:other))
 
       expect(described_class.new(role: role, user: spree_user)).not_to be_valid
       expect(described_class.new(role: other_role, user: spree_user)).to be_valid

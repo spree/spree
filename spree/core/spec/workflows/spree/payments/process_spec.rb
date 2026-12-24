@@ -1,17 +1,35 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::Process do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store, total: 45.75) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 45.75) } }
   let(:gateway) do
     gateway = store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true)
     allow(gateway).to receive_messages(source_required: true)
     gateway
   end
-  let(:card) { create(:credit_card) }
+  let(:card) do
+    Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa'
+    )
+  end
   let(:payment) do
-    create(:payment, order: order, payment_method: gateway, source: card,
-                     status: 'checkout', amount: 45.75, response_code: nil)
+    Spree::Payment.create!(
+      order: order,
+      payment_method: gateway,
+      source: card,
+      status: 'checkout',
+      amount: 45.75,
+      response_code: nil
+    )
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '123')
@@ -169,15 +187,30 @@ RSpec.describe Spree::Payments::Process do
   end
 
   describe 'an order carrying other live payments' do
-    let(:order) { create(:order, store: store, total: BigDecimal('49.99')) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(total: BigDecimal('49.99')) } }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'checkout', amount: 40, response_code: nil)
+      Spree::Payment.create!(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'checkout',
+        amount: 40,
+        response_code: nil
+      )
     end
 
     before { allow(gateway).to receive(:capture_at_checkout?).and_return(false) }
 
     it 'charges only what the others leave owing' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-2',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
 
       result = described_class.call(payment: payment)
 
@@ -187,7 +220,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'leaves a completed payment\'s amount alone' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-3',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
       payment.update_columns(status: 'completed')
 
       described_class.call(payment: payment)
@@ -196,8 +237,23 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'resizes a store-credit payment with a fresh eligibility event for the new amount' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
-      store_credit_payment = create(:store_credit_payment, order: order, amount: 40, status: 'checkout')
+      Spree::Payment.create!(
+        response_code: 'BGS-4',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
+      store_credit_payment = Spree::Payment.create!(
+        order: order,
+        payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, store: store),
+        source: Spree::StoreCredit.create!(store: store, customer: order.customer, created_by: spree_admin_users(:admin), amount: 150,
+                                           currency: 'USD'),
+        amount: 40,
+        status: 'checkout'
+      )
 
       described_class.call(payment: store_credit_payment)
 
@@ -207,7 +263,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'leaves the amount of a payment that completed after it was read' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-5',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
       payment # read while still checkout
       Spree::Payment.find(payment.id).update_columns(status: 'completed')
       expect(gateway).not_to receive(:authorize)
@@ -219,7 +283,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'limits to what is owed once another payment claimed after the first check' do
-      sibling = create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'checkout', amount: 40)
+      sibling = Spree::Payment.create!(
+        response_code: 'BGS-6',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'checkout',
+        amount: 40
+      )
       # The validate hook runs between the early limit and the claim — the
       # window another request's claim can land in.
       Spree.hooks.register('payments.process.validate') { |_flow| sibling.update_columns(status: 'processing') }
@@ -232,7 +304,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'leaves the amount of a payment another run has already claimed' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-7',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
       payment # read while still checkout
       Spree::Payment.find(payment.id).update_columns(status: 'processing')
       expect(gateway).not_to receive(:authorize)
@@ -279,7 +359,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'still fails a payment a hook voided before the claim' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-8',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
       Spree.hooks.register('payments.process.validate') { |_flow| Spree::Payment.find(payment.id).update_columns(status: 'void') }
       expect(gateway).not_to receive(:authorize)
 
@@ -298,7 +386,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'limits an unsaved payment and saves it with its claim' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40)
+      Spree::Payment.create!(
+        response_code: 'BGS-9',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'pending',
+        amount: 40
+      )
       unsaved = Spree::Payment.new(order: order, payment_method: gateway, source: card, status: 'checkout', amount: 40)
       allow(gateway).to receive(:authorize).and_return(success_response)
 
@@ -310,7 +406,15 @@ RSpec.describe Spree::Payments::Process do
     end
 
     it 'refuses a payment the others already cover' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: BigDecimal('49.99'))
+      Spree::Payment.create!(
+        response_code: 'BGS-10',
+        order: order,
+        payment_method: gateway,
+        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
+                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        status: 'completed',
+        amount: BigDecimal('49.99')
+      )
       expect(gateway).not_to receive(:authorize)
 
       result = described_class.call(payment: payment)
@@ -322,15 +426,34 @@ RSpec.describe Spree::Payments::Process do
   end
 
   describe 'an order batch where a captured payment was partly refunded' do
-    let(:check_method) { create(:check_payment_method, store: store) }
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:check_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
+    let(:order) { spree_orders(:draft) }
 
     it 'still charges a payment for what the refund left owing' do
       order.update_columns(status: 'draft', completed_at: nil)
-      captured = create(:payment, order: order, payment_method: check_method, amount: order.total, status: 'completed', response_code: nil)
-      create(:refund, payment: captured, amount: 10)
+      captured = Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        order: order,
+        payment_method: check_method,
+        amount: order.total,
+        status: 'completed',
+        response_code: nil
+      )
+      Spree::Refund.create!(
+        transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+        status: 'completed',
+        payment: captured,
+        amount: 10
+      )
       order.update_columns(payment_total: order.total - 10)
-      top_up = create(:payment, order: order, payment_method: check_method, amount: 10, response_code: nil)
+      top_up = Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        order: order,
+        payment_method: check_method,
+        amount: 10,
+        response_code: nil
+      )
 
       order.process_payments!
 

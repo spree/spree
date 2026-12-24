@@ -22,6 +22,8 @@ class CustomViewsProbeMailer < Spree::BaseMailer
 end
 
 describe Spree::BaseMailer, type: :mailer do
+  use_record_fixtures
+
   let!(:store) { @default_store }
 
   describe 'a mailer rendering its own ERB views' do
@@ -39,7 +41,16 @@ describe Spree::BaseMailer, type: :mailer do
 
     before { allow(mailer).to receive(:current_store).and_return(store) }
 
-    let(:store) { create(:store, mail_from_address: 'no-reply@example.com') }
+    let(:store) do
+      Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        mail_from_address: 'no-reply@example.com'
+      )
+    end
 
     it 'returns the store mail from address' do
       expect(mailer.from_address).to eq('no-reply@example.com')
@@ -52,7 +63,17 @@ describe Spree::BaseMailer, type: :mailer do
     before { allow(mailer).to receive(:current_store).and_return(store) }
 
     context 'when the store has a customer support email' do
-      let(:store) { create(:store, customer_support_email: 'support@example.com', mail_from_address: 'no-reply@example.com') }
+      let(:store) do
+        Spree::Store.create!(
+          name: 'Other Store 2',
+          code: 'other-2',
+          url: 'other2.example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          customer_support_email: 'support@example.com',
+          mail_from_address: 'no-reply@example.com'
+        )
+      end
 
       it 'returns the customer support email' do
         expect(mailer.reply_to_address).to eq('support@example.com')
@@ -60,7 +81,17 @@ describe Spree::BaseMailer, type: :mailer do
     end
 
     context 'when the customer support email is blank' do
-      let(:store) { create(:store, customer_support_email: '', mail_from_address: 'no-reply@example.com') }
+      let(:store) do
+        Spree::Store.create!(
+          name: 'Other Store 3',
+          code: 'other-3',
+          url: 'other3.example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          customer_support_email: '',
+          mail_from_address: 'no-reply@example.com'
+        )
+      end
 
       it 'falls back to the mail from address' do
         expect(mailer.reply_to_address).to eq('no-reply@example.com')
@@ -110,10 +141,16 @@ describe Spree::BaseMailer, type: :mailer do
     # The base columns hold the locale of the store's default market, whatever
     # the application's own default locale is.
     it "reads the base columns as the default market's locale" do
-      german_store = create(:store)
+      german_store = spree_stores(:other)
       german_store.default_market.update!(default_locale: 'de', supported_locales: 'de,en')
       german_store.reload
-      product = create(:product, name: 'Fahrrad', store: german_store)
+      product = Spree::Product.create!(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: 'Fahrrad',
+        store: german_store
+      )
       product.translations.create!(locale: 'en', name: 'Bicycle')
 
       names = %w[de en].index_with do |locale|
@@ -197,8 +234,8 @@ describe Spree::BaseMailer, type: :mailer do
   end
 
   describe 'publishing the event that says an email was sent', events: true do
-    let(:order) { create(:completed_order_with_totals, store: store) }
-    let(:admin) { create(:admin_user) }
+    let(:order) { spree_orders(:placed) }
+    let(:admin) { spree_admin_users(:admin) }
 
     before do
       stub_const('SentEventProbeMailer', Class.new(described_class) do

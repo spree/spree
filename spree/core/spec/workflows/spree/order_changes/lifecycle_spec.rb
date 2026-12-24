@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::OrderChanges workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let(:order) { spree_orders(:placed_pair) }
   let(:line_item) { order.line_items.first }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
 
   # Only this spec's own keys: clearing every hook would also drop the
   # handlers the engine registers at boot.
@@ -14,6 +16,17 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     example.run
   ensure
     order_change_hooks.call
+  end
+
+  def approved_claim(order)
+    line_item = order.line_items.first
+    Spree::Claim.create!(
+      store: store,
+      order: order,
+      status: 'approved',
+      approved_at: Time.current,
+      claim_line_items: [Spree::ClaimLineItem.new(line_item: line_item, quantity: 1, refund_amount: line_item.price)]
+    )
   end
 
   def begin_change(target = order)
@@ -37,7 +50,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses an order that is not placed' do
-      result = Spree::OrderChanges::Begin.call(order: create(:order, store: store))
+      result = Spree::OrderChanges::Begin.call(order: spree_orders(:empty))
 
       expect(result).to be_failure
       expect(result.error.value).to eq(:order_change_order_not_placed)
@@ -53,7 +66,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a return, exchange or claim from another order' do
-      claim = create(:approved_claim, store: store, order: create(:completed_order_with_totals, store: store))
+      claim = approved_claim(spree_orders(:placed))
 
       expect { Spree::OrderChanges::Begin.call(order: order, post_sale_record: claim) }.
         to raise_error(ArgumentError, /another order/)
@@ -79,7 +92,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a restock on a claim, which keeps the goods it is about' do
-      claim = create(:approved_claim, store: store, order: order)
+      claim = approved_claim(order)
       change = Spree::OrderChanges::Begin.call(order: order, post_sale_record: claim).value
 
       result = Spree::OrderChanges::AddAction.call(order_change: change, kind: 'receive_item',
@@ -89,7 +102,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a line item from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       result = Spree::OrderChanges::AddAction.call(order_change: order_change, kind: 'remove_item',
                                                    line_item: other.line_items.first)
@@ -110,7 +123,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       end
 
       result = Spree::OrderChanges::AddAction.call(order_change: order_change, kind: 'add_item',
-                                                   variant: create(:variant), quantity: 1)
+                                                   variant: spree_variants(:large_mug), quantity: 1)
 
       expect(result).to be_failure
       expect(result.error.to_s).to include('locked')
@@ -149,7 +162,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
   describe Spree::OrderChanges::Confirm do
     it 'applies a quantity change and leaves the difference due' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
       line_item = order.line_items.first
       change = Spree::OrderChanges::Apply.call(
         order: order, confirm: false, actions: [{ kind: 'update_item', line_item: line_item, quantity: 2 }]
@@ -186,7 +199,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'records the line each addition landed on' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       change = requested_change({ kind: 'add_item', variant: variant, quantity: 1 },
                                 { kind: 'add_item', variant: line_item.variant, quantity: 1 })
 
@@ -209,7 +222,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     # Stock is not held while a set waits, so confirm is where a sold-out
     # addition is caught.
     it 'fails without applying anything when an addition is out of stock' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       change = requested_change({ kind: 'remove_item', line_item: line_item },
                                 { kind: 'add_item', variant: variant, quantity: 1 })
@@ -258,7 +271,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     # The API confirms inside its own order lock; a half-applied edit must not
     # be left behind for that transaction to commit.
     it 'leaves nothing applied when it fails inside a caller transaction' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       change = requested_change({ kind: 'update_item', line_item: line_item, quantity: 4 },
                                 { kind: 'add_item', variant: variant, quantity: 1 })
@@ -324,7 +337,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
     # Applied after the item edits, so the new line takes its share.
     it 'spreads an order-level discount over the lines as the change leaves them' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
 
       apply({ kind: 'add_item', variant: variant, quantity: 1 },
             { kind: 'add_discount', label: 'Ten off', value: 10, value_type: 'percent' })
@@ -364,7 +377,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a discount from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
       foreign = other.discounts.create!(line_item: other.line_items.first, label: 'Theirs', amount: -1, kind: 'manual')
 
       expect(apply({ kind: 'remove_discount', discount: foreign })).to be_failure

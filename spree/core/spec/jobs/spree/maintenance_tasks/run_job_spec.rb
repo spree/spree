@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'active_job/continuation/test_helper'
 
 RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
 
   # A task with no dependencies on the rest of the catalog, so the runner's
@@ -61,6 +63,10 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
 
   after { Spree.maintenance_tasks.delete('SpecMaintenanceTask') }
 
+  def create_products(count)
+    Array.new(count) { |i| Spree::Product.create!(name: "Product #{i}", store: store) }
+  end
+
   def start_run(**overrides)
     Spree::MaintenanceTasks::Start.call(
       task_name: 'SpecMaintenanceTask',
@@ -71,7 +77,9 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'a successful run' do
-    let!(:products) { create_list(:product, 3, store: store) }
+    without_record_fixtures
+
+    let!(:products) { create_products(3) }
 
     it 'processes every record and succeeds' do
       run = start_run
@@ -107,7 +115,9 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'dry run' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    without_record_fixtures
+
+    let!(:products) { create_products(2) }
 
     it 'reports what it would do without doing it' do
       run = start_run(dry_run: true)
@@ -120,7 +130,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'failure' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     before { SpecMaintenanceTask.raise_on = Spree::Product.order(:id).first.id }
 
@@ -140,7 +150,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   # the service does, from inside the task, so the request lands mid-walk
   # exactly as an operator's would.
   describe 'operator cancel' do
-    let!(:products) { create_list(:product, 4, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt), spree_products(:scarf)] }
 
     before { SpecMaintenanceTask.request_after = 2 }
 
@@ -160,11 +170,16 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   # the queue. An operator who clicks Cancel in that gap writes the request,
   # and the re-queued job is the only thing left to answer it.
   describe 'a request written while the job waited in the queue' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     it 'settles cancelling as cancelled without doing more work' do
-      run = create(:maintenance_task_run, task_name: 'SpecMaintenanceTask', arguments: { 'label' => 'x' },
-                                          status: 'cancelling', started_at: 1.minute.ago)
+      run = Spree::MaintenanceTaskRun.create!(
+        initiated_via: 'api',
+        task_name: 'SpecMaintenanceTask',
+        arguments: { 'label' => 'x' },
+        status: 'cancelling',
+        started_at: 1.minute.ago
+      )
 
       described_class.perform_now(run.id)
 
@@ -177,8 +192,12 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   # where an operator sees it rather than stay queued and block the task.
   describe 'arguments the task no longer accepts' do
     it 'fails the run instead of leaving it queued' do
-      run = create(:maintenance_task_run, task_name: 'SpecMaintenanceTask',
-                                          arguments: { 'label' => 'x', 'removed' => '1' })
+      run = Spree::MaintenanceTaskRun.create!(
+        status: 'enqueued',
+        initiated_via: 'api',
+        task_name: 'SpecMaintenanceTask',
+        arguments: { 'label' => 'x', 'removed' => '1' }
+      )
 
       expect { described_class.perform_now(run.id) }.not_to raise_error
 
@@ -191,11 +210,23 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   # Two requests can both pass Start's one-run-per-task check before either
   # row is saved.
   describe 'two runs of one task created together' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    without_record_fixtures
+
+    let!(:products) { create_products(2) }
 
     it 'cancels the newer one before it does any work' do
-      older = create(:maintenance_task_run, task_name: 'SpecMaintenanceTask', arguments: { 'label' => 'x' })
-      newer = create(:maintenance_task_run, task_name: 'SpecMaintenanceTask', arguments: { 'label' => 'x' })
+      older = Spree::MaintenanceTaskRun.create!(
+        status: 'enqueued',
+        initiated_via: 'api',
+        task_name: 'SpecMaintenanceTask',
+        arguments: { 'label' => 'x' }
+      )
+      newer = Spree::MaintenanceTaskRun.create!(
+        status: 'enqueued',
+        initiated_via: 'api',
+        task_name: 'SpecMaintenanceTask',
+        arguments: { 'label' => 'x' }
+      )
 
       described_class.perform_now(newer.id)
       described_class.perform_now(older.id)
@@ -210,7 +241,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   # Ctrl-C or a deploy stopping a command-line upgrade: no job was queued,
   # so a run left `running` would block every later run of its task.
   describe 'an inline run stopped by a signal' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     it 'is recorded as failed before the signal carries on' do
       run = start_run
@@ -236,7 +267,9 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'running time' do
-    let!(:products) { create_list(:product, 6, store: store) }
+    without_record_fixtures
+
+    let!(:products) { Array.new(6) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], store: store) } }
 
     it 'adds each batch once rather than compounding the total' do
       freeze_time
@@ -250,7 +283,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'batch fetching' do
-    let!(:products) { create_list(:product, 3, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
 
     it 'never loads the whole collection to see whether it is empty' do
       unbounded = []
@@ -267,7 +300,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'a callback that fails' do
-    let!(:products) { create_list(:product, 2, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     %i[after_complete].each do |callback|
       it "records a failing #{callback} as an error instead of retrying" do
@@ -283,7 +316,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'a run marked cancelled while it works' do
-    let!(:products) { create_list(:product, 4, store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt), spree_products(:scarf)] }
 
     it 'stops instead of carrying on and overwriting the cancellation' do
       SpecMaintenanceTask.request_after = 2
@@ -311,7 +344,9 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'an inline run' do
-    let!(:products) { create_list(:product, 4, store: store) }
+    without_record_fixtures
+
+    let!(:products) { create_products(4) }
 
     it 'finishes in one go instead of handing the rest to a worker' do
       stub_const('Spree::MaintenanceTask::MAX_RUN_TIME', 0.seconds)
@@ -323,9 +358,11 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   end
 
   describe 'interruption and resume' do
+    without_record_fixtures
+
     include ActiveJob::Continuation::TestHelper
 
-    let!(:products) { create_list(:product, 4, store: store) }
+    let!(:products) { create_products(4) }
 
     around do |example|
       original = ActiveJob::Base.queue_adapter

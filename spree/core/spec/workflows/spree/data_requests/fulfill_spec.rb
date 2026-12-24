@@ -2,10 +2,17 @@ require 'spec_helper'
 
 RSpec.describe Spree::DataRequests::Fulfill do
   let(:store) { @default_store }
-  let(:customer) { create(:customer, email: 'buyer@example.com') }
+  let(:customer) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'buyer@example.com'
+    )
+  end
 
   describe 'an access request' do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     subject(:result) { described_class.call(data_request: data_request) }
 
@@ -96,7 +103,9 @@ RSpec.describe Spree::DataRequests::Fulfill do
   end
 
   describe 'an erasure request' do
-    let(:data_request) { create(:data_request, :erasure, store: store, customer: customer) }
+    let(:data_request) do
+      Spree::DataRequest.create!(kind: Spree::DataRequest::ERASURE, store: store, customer: customer, email: customer.email)
+    end
 
     it 'anonymizes the customer' do
       described_class.call(data_request: data_request)

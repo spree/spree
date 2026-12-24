@@ -1,0 +1,13 @@
+<% (Spree::TestingSupport::RecordFixtures::PRODUCTS + Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS + Spree::TestingSupport::RecordFixtures::GOODS).each do |product| %>
+<%= product %>:
+  product: <%= product %>
+  channel_id: <%= Spree::Store.default.default_channel.id %>
+  announced: true
+<% end %>
+
+<% %w[elsewhere other_elsewhere].each do |product| %>
+<%= product %>:
+  product: <%= product %>
+  channel: other_online
+  announced: true
+<% end %>

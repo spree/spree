@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CSV::OrderLineItemPresenter do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
   let(:index) { 0 }
   let(:custom_fields) { [] }
@@ -66,7 +68,7 @@ RSpec.describe Spree::CSV::OrderLineItemPresenter do
   end
 
   describe '#taxon_dict' do
-    let(:category) { build(:category, pretty_name: 'Category -> Subcategory -> Product') }
+    let(:category) { Spree::Category.new(name: 'Category 1', pretty_name: 'Category -> Subcategory -> Product') }
 
     it 'splits category pretty name into array' do
       expect(presenter.send(:taxon_dict, category)).to eq(['Category', 'Subcategory', 'Product'])

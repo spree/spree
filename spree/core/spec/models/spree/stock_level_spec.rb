@@ -1,9 +1,16 @@
 require 'spec_helper'
 
 describe Spree::StockLevel, type: :model do
-  subject { stock_location.stock_levels.order(:id).first }
+  use_record_fixtures
 
-  let(:stock_location) { create(:stock_location_with_items) }
+  subject { spree_stock_levels(:lamp) }
+
+  let(:stock_location) { spree_stock_locations(:shop) }
+
+  let(:new_record) do
+    warehouse = Spree::StockLocation.create!(name: 'Depot', propagate_all_variants: false)
+    Spree::StockLevel.new(stock_location: warehouse, variant: spree_variants(:shirt), count_on_hand: 10)
+  end
 
   it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
@@ -11,7 +18,7 @@ describe Spree::StockLevel, type: :model do
   # The rename would otherwise silently unsubscribe every webhook endpoint a
   # merchant had pointed at stock_item.*. Both names ship for one release.
   describe 'legacy stock_item events', events: true do
-    let!(:stock_level) { create(:stock_level) }
+    let!(:stock_level) { spree_stock_levels(:shirt) }
 
     before do
       Spree::Events.reset!
@@ -37,7 +44,7 @@ describe Spree::StockLevel, type: :model do
     # Creating a level propagates more of them across the store's locations,
     # so what matters is that the two names come out in step.
     it 'publishes created under both names' do
-      names = names_published { create(:stock_level) }
+      names = names_published { stock_location.stock_levels.create!(variant: spree_variants(:shirt)) }
 
       expect(names).to include('stock_level.created', 'stock_item.created')
       expect(names.count('stock_item.created')).to eq(names.count('stock_level.created'))
@@ -62,7 +69,7 @@ describe Spree::StockLevel, type: :model do
       end
       Spree::Events.activate!
 
-      create(:stock_level)
+      stock_location.stock_levels.create!(variant: spree_variants(:shirt))
 
       expect(payloads['stock_item.created']).to eq(payloads['stock_level.created'])
     end
@@ -306,7 +313,16 @@ describe Spree::StockLevel, type: :model do
     context 'when a new stock location is added' do
       it 'touches its variant' do
         expect do
-          perform_enqueued_jobs { create(:stock_location, propagate_all_variants: true) }
+          perform_enqueued_jobs do
+            Spree::StockLocation.create!(
+              name: 'Location 1',
+              country_code: 'US',
+              state_code: 'NY',
+              active: true,
+              backorderable_default: true,
+              propagate_all_variants: true
+            )
+          end
         end.to change { subject.variant.reload.updated_at }
       end
     end
@@ -419,7 +435,7 @@ describe Spree::StockLevel, type: :model do
     # instead of what was filled leaves budget over — and the next unit is then
     # filled from stock that has already been spoken for.
     it 'fills only as many units as arrived, across several backordered units' do
-      order = create(:order_ready_to_ship, line_items_count: 1)
+      order = spree_orders(:ready_to_ship)
       fulfillment = order.fulfillments.first
       variant = fulfillment.manifest.first.variant
       line_item = fulfillment.fulfillment_items.first.line_item
@@ -441,7 +457,7 @@ describe Spree::StockLevel, type: :model do
   end
 
   describe 'allocation counters' do
-    subject { create(:stock_level, adjust_count_on_hand: false) }
+    subject { spree_stock_levels(:shirt) }
 
     describe '#adjust_allocated_count' do
       it 'moves the promise in both directions' do
@@ -481,9 +497,9 @@ describe Spree::StockLevel, type: :model do
 
         # Everything this context creates is COMMITTED, so whatever the after
         # hook misses stays in the worker database for every later example in
-        # the run. The factory chain quietly commits side rows (a tax
+        # the run. Creating records quietly commits side rows (a tax
         # category, a delivery profile), and a leftover tax category is
-        # poison: the product factory takes TaxCategory.first, so every later
+        # poison: whatever takes TaxCategory.first in a later
         # tax example binds its rate to one category and its product to the
         # other — included_tax_total 0, in whatever file happens to run next.
         # Snapshot the side tables and delete exactly what this example added.
@@ -495,7 +511,11 @@ describe Spree::StockLevel, type: :model do
           }
         end
 
-        let!(:concurrent_level) { create(:stock_level, adjust_count_on_hand: false) }
+        let!(:concurrent_level) do
+          product = Spree::Product.create!(name: 'Concurrent', store: @default_store, prices: [{ currency: 'USD', amount: 19.99 }])
+          location = Spree::StockLocation.create!(name: 'Concurrent', store: @default_store, propagate_all_variants: false)
+          location.stock_level_or_create(product.default_variant)
+        end
 
         after do
           location = concurrent_level.stock_location
@@ -579,13 +599,13 @@ describe Spree::StockLevel, type: :model do
 
     describe '.low_stock' do
       let!(:running_low) do
-        create(:stock_level, adjust_count_on_hand: false).tap { |l| l.update_columns(count_on_hand: 3) }
+        spree_stock_levels(:shirt).tap { |l| l.update_columns(count_on_hand: 3) }
       end
       let!(:plenty) do
-        create(:stock_level, adjust_count_on_hand: false).tap { |l| l.update_columns(count_on_hand: 50) }
+        spree_stock_levels(:cap).tap { |l| l.update_columns(count_on_hand: 50) }
       end
       let!(:gone) do
-        create(:stock_level, adjust_count_on_hand: false).tap { |l| l.update_columns(count_on_hand: 0) }
+        spree_stock_levels(:mug).tap { |l| l.update_columns(count_on_hand: 0) }
       end
 
       it 'matches what is nearly gone, and excludes what is already gone' do
@@ -612,9 +632,27 @@ describe Spree::StockLevel, type: :model do
     end
 
     describe '.out_of_stock_overall and .low_stock_overall' do
-      let(:variant) { create(:variant) }
-      let(:warehouse) { create(:stock_location, propagate_all_variants: false) }
-      let(:shop) { create(:stock_location, propagate_all_variants: false) }
+      let(:variant) { spree_variants(:lamp) }
+      let(:warehouse) do
+        Spree::StockLocation.create!(
+          name: 'Location 2',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
+      let(:shop) do
+        Spree::StockLocation.create!(
+          name: 'Location 3',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
       let!(:stocked) { warehouse.stock_level_or_create(variant).tap { |l| l.update_columns(count_on_hand: 40) } }
       let!(:empty_shelf) { shop.stock_level_or_create(variant).tap { |l| l.update_columns(count_on_hand: 0) } }
 
@@ -664,10 +702,10 @@ describe Spree::StockLevel, type: :model do
     # combined into an impossible AND.
     describe '.with_stock_status' do
       let!(:sellable) do
-        create(:stock_level, adjust_count_on_hand: false).tap { |l| l.update_columns(count_on_hand: 5) }
+        spree_stock_levels(:shirt).tap { |l| l.update_columns(count_on_hand: 5) }
       end
       let!(:awaited) do
-        create(:stock_level, adjust_count_on_hand: false).tap { |l| l.update_columns(count_on_hand: 0, incoming_count: 9) }
+        spree_stock_levels(:cap).tap { |l| l.update_columns(count_on_hand: 0, incoming_count: 9) }
       end
 
       it 'matches any of the states named' do
@@ -737,15 +775,15 @@ describe Spree::StockLevel, type: :model do
 
     describe '.for_store' do
       let(:store) { @default_store }
-      let(:other_store) { create(:store) }
-      let(:product_in_store) { create(:product, store: store) }
-      let(:product_in_other_store) { create(:product, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:product_in_store) { spree_products(:shirt) }
+      let(:product_in_other_store) { spree_products(:elsewhere) }
 
       let!(:in_store_item) do
-        create(:stock_level, variant: product_in_store.default_variant, stock_location: stock_location)
+        stock_location.stock_levels.create!(variant: product_in_store.default_variant)
       end
       let!(:other_store_item) do
-        create(:stock_level, variant: product_in_other_store.default_variant, stock_location: stock_location)
+        stock_location.stock_levels.create!(variant: product_in_other_store.default_variant)
       end
 
       it 'returns stock items for variants of products owned by the store' do

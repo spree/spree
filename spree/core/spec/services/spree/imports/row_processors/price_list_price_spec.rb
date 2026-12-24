@@ -1,16 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
+  use_record_fixtures
+
   subject { described_class.new(row) }
 
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:import) { create(:price_list_prices_import, store: store, price_list: price_list) }
-  let(:row) { create(:import_row, import: import, data: row_data.to_json) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:import) { Spree::Imports::PriceListPrices.create!(store: store, price_list: price_list, user: spree_admin_users(:admin), attachment: attachable_fixture('files/price_list_prices_import.csv')) }
+  let(:row) { Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json) }
   let(:csv_row_headers) { Spree::ImportSchemas::PriceListPrices.new.headers }
 
-  let(:product) { create(:product, store: store) }
-  let!(:variant) { create(:variant, product: product, sku: 'DENIM-M') }
+  let(:product) { spree_products(:shirt) }
+  let!(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
 
   before do
     Spree.import_start_mapping_workflow.call(import: import)
@@ -60,7 +62,7 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
   context 'with a blank price' do
     let(:row_data) { csv_row_hash('sku' => 'DENIM-M', 'currency' => 'USD', 'min_quantity' => '24', 'price' => '') }
 
-    before { create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 16.5) }
+    before { Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 16.5) }
 
     it 'removes that rung' do
       expect(subject.process!).to eq(variant)
@@ -72,7 +74,14 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
     let(:row_data) { csv_row_hash('sku' => 'DENIM-M', 'currency' => 'USD', 'price' => '17') }
 
     before do
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: 1, amount: 18, compare_at_amount: 20)
+      Spree::Price.create!(
+        variant: variant,
+        price_list: price_list,
+        currency: 'USD',
+        min_quantity: 1,
+        amount: 18,
+        compare_at_amount: 20
+      )
       import.mappings.find_by(schema_field: 'compare_at_price').update!(file_column: nil)
     end
 
@@ -124,8 +133,8 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
     let(:row_data) { csv_row_hash('sku' => 'DENIM-M', 'price' => '1') }
 
     before do
-      other = create(:product, store: store, seller: create(:seller, store: store))
-      create(:variant, product: other, sku: 'DENIM-M')
+      other = spree_products(:cap).tap { |product| product.update!(seller: spree_sellers(:newcomer)) }
+      Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: other, sku: 'DENIM-M')
     end
 
     it 'fails the row rather than guessing' do
@@ -171,7 +180,7 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
 
     before do
       (2..(Spree::Price::MAXIMUM_BREAKS_PER_VARIANT + 1)).each do |quantity|
-        create(:price, variant: variant, price_list: price_list, currency: 'USD', min_quantity: quantity, amount: 1)
+        Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: quantity, amount: 1)
       end
     end
 

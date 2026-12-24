@@ -4,7 +4,9 @@ require 'spec_helper'
 # order lifecycle: status flips with their side effects, and the
 # cancellation guards.
 describe Spree::Order, type: :model do
-  let(:order) { create(:order) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:empty) }
 
   describe '#allow_cancel?' do
     %w[unfulfilled backorder canceled].each do |fulfillment_status|
@@ -30,7 +32,17 @@ describe Spree::Order, type: :model do
   end
 
   describe '#cancel' do
-    let(:order) { create(:completed_order_with_pending_payment) }
+    let(:order) { spree_orders(:placed) }
+
+    before do
+      Spree::Payment.create!(
+        order: order,
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        amount: order.total,
+        response_code: 'BGS-1'
+      )
+    end
 
     it 'flips status to canceled, cancels fulfillments and voids payments' do
       expect(order.cancel).to be true
@@ -51,8 +63,8 @@ describe Spree::Order, type: :model do
   end
 
   describe '#canceled_by' do
-    let(:order) { create(:completed_order_with_pending_payment) }
-    let(:admin) { create(:admin_user) }
+    let(:order) { spree_orders(:placed) }
+    let(:admin) { spree_admin_users(:admin) }
 
     it 'records the canceler and cancels through the service' do
       expect(Spree::Deprecation).to receive(:warn).with(/Order#canceled_by is deprecated/)

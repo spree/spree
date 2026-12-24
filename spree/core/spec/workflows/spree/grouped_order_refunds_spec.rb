@@ -6,30 +6,60 @@ require 'spec_helper'
 # share: reading `order.payments` finds nothing, and measuring against the
 # whole payment lets one seller's refund spend a sibling's captured money.
 RSpec.describe 'refunding a child order of a split checkout' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:group) { create(:order_group, store: store) }
+  let(:group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
 
   # Two sellers' orders under one group, each paid for by its own share of a
   # single completed payment. Created before the payment, whose amount the
   # group's own total bounds.
-  let!(:order) { grouped_order(number_suffix: 1) }
-  let!(:sibling) { grouped_order(number_suffix: 2) }
+  let!(:order) { grouped_order(spree_orders(:shipped), number_suffix: 1) }
+  let!(:sibling) { grouped_order(spree_orders(:other_shipped), number_suffix: 2) }
 
   let!(:payment) do
-    create(:payment, order: nil, cart: nil, order_group: group, amount: 200, status: 'completed')
+    Spree::Payment.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-1',
+      order: nil,
+      cart: nil,
+      order_group: group,
+      amount: 200,
+      status: 'completed'
+    )
   end
 
   let!(:split) do
-    create(:payment_split, payment: payment, order: order,
-                           authorized_amount: 100, captured_amount: 100)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      refunded_amount: 0,
+      payment: payment,
+      order: order,
+      authorized_amount: 100,
+      captured_amount: 100
+    )
   end
   let!(:sibling_split) do
-    create(:payment_split, payment: payment, order: sibling,
-                           authorized_amount: 100, captured_amount: 100)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      refunded_amount: 0,
+      payment: payment,
+      order: sibling,
+      authorized_amount: 100,
+      captured_amount: 100
+    )
   end
 
-  def grouped_order(number_suffix:)
-    create(:shipped_order, store: store, line_items_count: 1).tap do |placed|
+  def grouped_order(shipped, number_suffix:)
+    shipped.tap do |placed|
       placed.update_columns(order_group_id: group.id, number: "#{group.number}-#{number_suffix}")
       placed.reload
       group.orders.reload
@@ -105,8 +135,23 @@ RSpec.describe 'refunding a child order of a split checkout' do
     # A refund the provider has not answered yet still holds its money, so the
     # share it came from cannot be refunded again; a failed one gives it back.
     it 'counts a requested refund against the share and not a failed one' do
-      create(:refund, :requested, payment: payment, order: order, amount: 95)
-      create(:refund, :failed, payment: payment, order: order, amount: 50)
+      Spree::Refund.create!(
+        transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+        status: 'requested',
+        payment: payment,
+        order: order,
+        amount: 95
+      )
+      Spree::Refund.create!(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        status: 'failed',
+        failure_reason: 'Refused by the provider',
+        payment: payment,
+        order: order,
+        amount: 50
+      )
 
       result = described_class.call(return_record: return_record, amount: 10)
 
@@ -147,7 +192,7 @@ RSpec.describe 'refunding a child order of a split checkout' do
   end
 
   describe Spree::Exchanges::Fulfill do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:exchange) do
       Spree::Exchanges::Create.call(
         order: order,

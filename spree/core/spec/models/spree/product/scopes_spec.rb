@@ -1,31 +1,33 @@
 require 'spec_helper'
 
 describe 'Product scopes', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
 
   describe '#available' do
     context 'when discontinued' do
-      let!(:discontinued_product) { create(:product, status: 'archived') }
+      let!(:discontinued_product) { spree_products(:cap).tap { |product| product.update!(status: 'archived') } }
 
       it { expect(Spree::Product.available).not_to include(discontinued_product) }
     end
 
     context 'when not discontinued' do
-      let!(:product_2) { create(:product, unpublished_at: Time.current + 1.day) }
+      let!(:product_2) { spree_products(:cap).tap { |product| product.product_publications.first.update!(unpublished_at: 1.day.from_now) } }
 
       it { expect(Spree::Product.available).to include(product_2) }
     end
 
     context 'when not available' do
-      let!(:unavailable_product) { create(:product, status: 'draft') }
+      let!(:unavailable_product) { spree_products(:cap).tap { |product| product.update!(status: 'draft') } }
 
       it { expect(Spree::Product.available).not_to include(unavailable_product) }
     end
 
     context 'different currency' do
-      let!(:price_eur) { create(:price, variant: product.default_variant, currency: 'EUR') }
-      let!(:product_2) { create(:product) }
+      let!(:price_eur) { Spree::Price.create!(amount: 19.99, variant: product.default_variant, currency: 'EUR') }
+      let!(:product_2) { spree_products(:cap) }
 
       it { expect(Spree::Product.available(nil, 'EUR')).to include(product) }
       it { expect(Spree::Product.available(nil, 'EUR')).not_to include(product_2) }
@@ -34,8 +36,8 @@ describe 'Product scopes', type: :model do
 
   context 'A product assigned to parent and child taxons' do
     before do
-      @parent_category = create(:category, name: 'Parent')
-      @child_category = create(:category, name: 'Child 1', parent: @parent_category)
+      @parent_category = Spree::Category.create!(name: 'Parent')
+      @child_category = Spree::Category.create!(name: 'Child 1', parent: @parent_category)
       @parent_category.reload # Need to reload for descendents to show up
 
       product.categories << @parent_category
@@ -59,8 +61,8 @@ describe 'Product scopes', type: :model do
     end
 
     context 'returns correct products for category' do
-      let(:other_category) { create(:category, products: [product]) }
-      let!(:product_2) { create(:product, categories: [@child_category, other_category]) }
+      let(:other_category) { Spree::Category.create!(name: 'Category 3', products: [product]) }
+      let!(:product_2) { spree_products(:cap).tap { |product| product.update!(categories: [@child_category, other_category]) } }
 
       it 'includes all products in the category' do
         expect(Spree::Product.in_taxon(@child_category)).to include(product, product_2)
@@ -70,10 +72,10 @@ describe 'Product scopes', type: :model do
   end
 
   describe '#in_collection (flat — no hierarchy)' do
-    let!(:collection_a) { create(:collection, store: store) }
-    let!(:collection_b) { create(:collection, store: store) }
-    let!(:product_a) { create(:product) }
-    let!(:product_b) { create(:product) }
+    let!(:collection_a) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+    let!(:collection_b) { Spree::Collection.create!(name: 'Collection 2', store: store) }
+    let!(:product_a) { spree_products(:cap) }
+    let!(:product_b) { spree_products(:belt) }
 
     before do
       Spree::ProductCollection.create!(collection: collection_a, product: product_a, source: 'manual')
@@ -94,9 +96,33 @@ describe 'Product scopes', type: :model do
   end
 
   context '#search_by_name' do
-    let!(:first_product) { create(:product, name: 'First product') }
-    let!(:second_product) { create(:product, name: 'Second product') }
-    let!(:third_product) { create(:product, name: 'Other second product') }
+    without_record_fixtures
+
+    let!(:product) { Spree::Product.create!(name: 'Product', sku: 'PRODUCT', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }]) }
+    let!(:first_product) do
+      Spree::Product.create!(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: 'First product'
+      )
+    end
+    let!(:second_product) do
+      Spree::Product.create!(
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: 'Second product'
+      )
+    end
+    let!(:third_product) do
+      Spree::Product.create!(
+        sku: 'PRODUCT-3',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: 'Other second product'
+      )
+    end
 
     it 'shows product whose name contains phrase' do
       result = Spree::Product.search_by_name('First').to_a
@@ -122,38 +148,40 @@ describe 'Product scopes', type: :model do
 
     let(:taxons) { [parent_category, child_taxon_1, child_taxon_2, child_taxon_1_1, child_taxon_2_1] }
 
-    let(:parent_category) { create(:category) }
+    let(:parent_category) { Spree::Category.create!(name: 'Category 4') }
 
-    let(:child_taxon_1) { create(:category, parent: parent_category) }
-    let(:child_taxon_1_1) { create(:category, parent: child_taxon_1) }
+    let(:child_taxon_1) { Spree::Category.create!(name: 'Category 5', parent: parent_category) }
+    let(:child_taxon_1_1) { Spree::Category.create!(name: 'Category 6', parent: child_taxon_1) }
 
-    let(:child_taxon_2) { create(:category, parent: parent_category) }
-    let(:child_taxon_2_1) { create(:category, parent: child_taxon_2) }
+    let(:child_taxon_2) { Spree::Category.create!(name: 'Category 7', parent: parent_category) }
+    let(:child_taxon_2_1) { Spree::Category.create!(name: 'Category 8', parent: child_taxon_2) }
 
-    let!(:product_1) { create(:product) }
-    let!(:classification_1_1) { create(:product_category, position: 5, product: product_1, category: parent_category) }
-    let!(:classification_1_2) { create(:product_category, position: 4, product: product_1, category: child_taxon_1_1) }
+    let!(:product_1) { spree_products(:cap) }
+    let!(:classification_1_1) { Spree::ProductCategory.create!(position: 5, product: product_1, category: parent_category) }
+    let!(:classification_1_2) { Spree::ProductCategory.create!(position: 4, product: product_1, category: child_taxon_1_1) }
 
-    let!(:product_2) { create(:product) }
-    let!(:classification_2_1) { create(:product_category, position: 1, product: product_2, category: parent_category) }
-    let!(:classification_2_2) { create(:product_category, position: 2, product: product_2, category: child_taxon_2_1) }
+    let!(:product_2) { spree_products(:belt) }
+    let!(:classification_2_1) { Spree::ProductCategory.create!(position: 1, product: product_2, category: parent_category) }
+    let!(:classification_2_2) { Spree::ProductCategory.create!(position: 2, product: product_2, category: child_taxon_2_1) }
 
-    let!(:product_3) { create(:product) }
-    let!(:classification_3_1) { create(:product_category, position: 3, product: product_3, category: child_taxon_1) }
-    let!(:classification_3_2) { create(:product_category, position: 4, product: product_3, category: child_taxon_2_1) }
+    let!(:product_3) { spree_products(:scarf) }
+    let!(:classification_3_1) { Spree::ProductCategory.create!(position: 3, product: product_3, category: child_taxon_1) }
+    let!(:classification_3_2) { Spree::ProductCategory.create!(position: 4, product: product_3, category: child_taxon_2_1) }
 
-    let!(:product_4) { create(:product) }
-    let!(:classification_4_1) { create(:product_category, position: 2, product: product_4, category: child_taxon_2) }
+    let!(:product_4) { spree_products(:gloves) }
+    let!(:classification_4_1) { Spree::ProductCategory.create!(position: 2, product: product_4, category: child_taxon_2) }
 
-    let!(:product_5) { create(:product) }
-    let!(:classification_5_1) { create(:product_category, position: 1, product: product_5, category: child_taxon_1_1) }
+    # Shares position 1 with product_2 and has the higher id, which breaks the tie.
+    let!(:product_5) { spree_products(:coat) }
+    let!(:classification_5_1) { Spree::ProductCategory.create!(position: 1, product: product_5, category: child_taxon_1_1) }
 
-    let!(:product_6) { create(:product) }
-    let!(:classification_6_1) { create(:product_category, position: 6, product: product_6, category: child_taxon_2) }
-    let!(:classification_6_2) { create(:product_category, position: 3, product: product_6, category: child_taxon_1) }
+    let!(:product_6) { spree_products(:tee) }
+    let!(:classification_6_1) { Spree::ProductCategory.create!(position: 6, product: product_6, category: child_taxon_2) }
+    let!(:classification_6_2) { Spree::ProductCategory.create!(position: 3, product: product_6, category: child_taxon_1) }
 
     before do
-      create_list(:product, 3, categories: [create(:category)])
+      other_category = Spree::Category.create!(name: 'Category 9')
+      spree_products(:vest, :boots, :socks).each { |product| product.categories << other_category }
     end
 
     it 'orders products by ascending taxons minimum position' do
@@ -170,32 +198,30 @@ describe 'Product scopes', type: :model do
 
   describe '#for_store' do
     subject(:products_by_store) { Spree::Product.for_store(store) }
-    let(:another_store) { create(:store) }
 
-    before do
-      create_list(:product, 3, store: another_store)
-    end
+    # The default store has products as well.
+    let(:store) { spree_stores(:other) }
 
     it 'returns products assigned to a store' do
-      expect(products_by_store).to contain_exactly(product)
+      expect(products_by_store).to match_array(spree_products(:elsewhere, :other_elsewhere))
     end
   end
 
   describe '#in_stock / #out_of_stock' do
     let!(:in_stock_product) do
-      create(:product).tap do |p|
+      spree_products(:cap).tap do |p|
         p.stock_levels.update_all(count_on_hand: 10, backorderable: false)
       end
     end
 
     let!(:backorderable_product) do
-      create(:product).tap do |p|
+      spree_products(:belt).tap do |p|
         p.stock_levels.update_all(count_on_hand: 0, backorderable: true)
       end
     end
 
     let!(:out_of_stock_product) do
-      create(:product).tap do |p|
+      spree_products(:scarf).tap do |p|
         p.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       end
     end
@@ -252,11 +278,22 @@ describe 'Product scopes', type: :model do
   end
 
   describe '.by_best_selling' do
-    let!(:product_1) { create(:product, name: 'Product 1') }
-    let!(:product_2) { create(:product, name: 'Product 2') }
-    let!(:product_3) { create(:product, name: 'Product 3') }
-    let!(:product_4) { create(:product, name: 'Product 4') }
+    let!(:product_1) { spree_products(:cap).tap { |product| product.update!(name: 'Product 1') } }
+    let!(:product_2) { spree_products(:belt).tap { |product| product.update!(name: 'Product 2') } }
+    let!(:product_3) { spree_products(:scarf).tap { |product| product.update!(name: 'Product 3') } }
+    let!(:product_4) { spree_products(:gloves).tap { |product| product.update!(name: 'Product 4') } }
     let(:test_product_ids) { [product_1.id, product_2.id, product_3.id, product_4.id] }
+
+    def sell(product, price:, completed_at: Time.current)
+      order = Spree::Order.create!(
+        customer: spree_customers(:jane),
+        email: 'jane@example.com',
+        store: store,
+        status: completed_at ? 'placed' : 'draft',
+        completed_at: completed_at
+      )
+      Spree::LineItem.create!(order: order, variant: product.default_variant, quantity: 1, price: price, pre_tax_amount: price)
+    end
 
     def refresh_all_metrics!
       [product_1, product_2, product_3, product_4].each do |p|
@@ -267,13 +304,13 @@ describe 'Product scopes', type: :model do
     context 'with completed orders' do
       before do
         # Product 2: 3 units sold (3 orders x 1 quantity each)
-        create_list(:completed_order_with_totals, 3, line_items_price: 100, store: store, variants: [product_2.default_variant])
+        3.times { sell(product_2, price: 100) }
 
         # Product 1: 2 units sold (2 orders x 1 quantity each)
-        create_list(:completed_order_with_totals, 2, line_items_price: 100, store: store, variants: [product_1.default_variant])
+        2.times { sell(product_1, price: 100) }
 
         # Product 3: 1 unit sold (1 order x 1 quantity)
-        create(:completed_order_with_totals, line_items_price: 150, store: store, variants: [product_3.default_variant])
+        sell(product_3, price: 150)
 
         # Product 4: no completed orders
 
@@ -295,10 +332,10 @@ describe 'Product scopes', type: :model do
       before do
         # Both products have 2 units sold, but different revenue
         # Product 1: 2 units, lower revenue
-        create_list(:completed_order_with_totals, 2, line_items_price: 100, store: store, variants: [product_1.default_variant])
+        2.times { sell(product_1, price: 100) }
 
         # Product 2: 2 units, higher revenue
-        create_list(:completed_order_with_totals, 2, line_items_price: 150, store: store, variants: [product_2.default_variant])
+        2.times { sell(product_2, price: 150) }
 
         refresh_all_metrics!
       end
@@ -319,17 +356,17 @@ describe 'Product scopes', type: :model do
     context 'with multiple orders containing multiple line items' do
       before do
         # Product 1: 5 units sold across 2 orders (quantity 3 + quantity 2)
-        order1 = create(:order_with_line_items, line_items_count: 0, store: store)
-        create(:line_item, order: order1, variant: product_1.default_variant, price: 50, quantity: 3)
+        order1 = Spree::Order.create!(customer: spree_customers(:jane), store: store)
+        Spree::LineItem.create!(order: order1, variant: product_1.default_variant, price: 50, quantity: 3)
         order1.update!(completed_at: Time.current)
 
-        order2 = create(:order_with_line_items, line_items_count: 0, store: store)
-        create(:line_item, order: order2, variant: product_1.default_variant, price: 50, quantity: 2)
+        order2 = Spree::Order.create!(customer: spree_customers(:jane), store: store)
+        Spree::LineItem.create!(order: order2, variant: product_1.default_variant, price: 50, quantity: 2)
         order2.update!(completed_at: Time.current)
 
         # Product 2: 4 units sold in 1 order (quantity 4)
-        order3 = create(:order_with_line_items, line_items_count: 0, store: store)
-        create(:line_item, order: order3, variant: product_2.default_variant, price: 100, quantity: 4)
+        order3 = Spree::Order.create!(customer: spree_customers(:jane), store: store)
+        Spree::LineItem.create!(order: order3, variant: product_2.default_variant, price: 100, quantity: 4)
         order3.update!(completed_at: Time.current)
 
         refresh_all_metrics!
@@ -355,14 +392,14 @@ describe 'Product scopes', type: :model do
     context 'with products having only pending orders (no completed_at)' do
       before do
         # Product 1: 2 units sold (2 completed orders)
-        create_list(:completed_order_with_totals, 2, line_items_price: 100, store: store, variants: [product_1.default_variant])
+        2.times { sell(product_1, price: 100) }
 
         # Product 2: 1 pending order (no completed_at) - should not be counted
-        create(:order_with_line_items, line_items_count: 1, store: store, variants: [product_2.default_variant])
+        sell(product_2, price: 10, completed_at: nil)
 
         # Product 3: 2 pending orders (not counted) + 1 completed order (1 unit)
-        create_list(:order_with_line_items, 2, line_items_count: 1, store: store, variants: [product_3.default_variant])
-        create(:completed_order_with_totals, line_items_price: 100, store: store, variants: [product_3.default_variant])
+        2.times { sell(product_3, price: 10, completed_at: nil) }
+        sell(product_3, price: 100)
 
         # Product 4: no orders at all
 
@@ -402,10 +439,25 @@ describe 'Product scopes', type: :model do
   end
 
   context 'options scopes' do
-    let(:option_type) { create(:option_type) }
-    let(:option_value) { create(:option_value, option_type: option_type) }
-    let!(:product) { create(:product, option_types: [option_type]) }
-    let!(:variant) { create(:variant, product: product, option_values: [option_value]) }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
+    let(:option_value) { Spree::OptionValue.create!(name: 'option-value-1', label: 'Option Value 1', option_type: option_type) }
+    let!(:product) do
+      Spree::Product.create!(
+        name: 'Product 5',
+        sku: 'PRODUCT-5',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        option_types: [option_type]
+      )
+    end
+    let!(:variant) do
+      Spree::Variant.create!(
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: product,
+        option_values: [option_value]
+      )
+    end
 
     describe '.with_option_value' do
       subject(:with_option) { Spree::Product.method(:with_option_value) }
@@ -438,12 +490,12 @@ describe 'Product scopes', type: :model do
 
   context 'channel-aware scopes' do
     let(:channel) { store.default_channel }
-    let!(:active_product) { create(:product, price: 9.99, status: 'active') }
-    let(:draft_product)   { create(:product, price: 9.99, status: 'draft') }
+    let!(:active_product) { spree_products(:cap).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 9.99 }], status: 'active') } }
+    let(:draft_product)   { spree_products(:belt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 9.99 }], status: 'draft') } }
     let(:active_publication)  { active_product.product_publications.find_by(channel: channel) }
 
     context '.active(currency) under Spree::Current.channel' do
-      let!(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
+      let!(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
       it 'returns status: active products with active publication on the current channel' do
         expect(Spree::Product.active('USD')).to include(active_product)
@@ -462,7 +514,7 @@ describe 'Product scopes', type: :model do
 
       it 'excludes products that are listed on a different channel only' do
         active_publication.destroy
-        create(:product_publication, product: active_product, channel: pos_channel)
+        Spree::ProductPublication.create!(product: active_product, channel: pos_channel)
         expect(Spree::Product.active('USD')).not_to include(active_product)
       end
     end

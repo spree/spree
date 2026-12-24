@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Order, type: :model do
-  let(:order) { build(:order) }
+  use_record_fixtures
+
+  let(:order) { Spree::Order.new(customer: spree_customers(:jane)) }
 
   context 'validations' do
     context 'email validation' do

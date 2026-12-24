@@ -1,5 +1,8 @@
+# Define `new_record` in the including group: an unsaved, valid record.
+#
+# @param factory [Symbol] @deprecated the record's factory, used when there is no `new_record`
 shared_examples_for 'metadata' do |factory: described_class.name.demodulize.underscore.to_sym|
-  subject { FactoryBot.create(factory) }
+  subject { respond_to?(:new_record) ? new_record.tap(&:save!) : FactoryBot.create(factory) }
 
   it { expect(subject.has_attribute?(:metadata)).to be_truthy }
 

@@ -6,10 +6,23 @@ require 'spec_helper'
 # exist so it cannot happen again without a red suite.
 RSpec.shared_examples 'an addresses host' do
   let(:store) { @default_store }
-  let(:user) { create(:user) }
+  let(:user) { spree_customers(:jane) }
 
   let(:address_attributes) do
-    attributes_for(:address).merge(owner: nil)
+    {
+      first_name: 'John',
+      last_name: 'Doe',
+      company: 'Company',
+      address1: '1 Lovely Street',
+      address2: 'Northwest',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      phone: '555-555-0199',
+      alternative_phone: '555-555-0199',
+      owner: nil
+    }
   end
 
   describe '#ship_address_attributes=' do
@@ -31,7 +44,18 @@ RSpec.shared_examples 'an addresses host' do
     end
 
     it 'updates an editable saved address in place when an id is given' do
-      saved = create(:address, customer: user)
+      saved = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
 
       record.ship_address_attributes = { id: saved.id, first_name: 'Renamed' }
 
@@ -123,8 +147,34 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe '#ship_address_id= / #bill_address_id=' do
-    let(:own_address) { create(:address, customer: user) }
-    let(:foreign_address) { create(:address, customer: create(:user)) }
+    let(:own_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
+    let(:foreign_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '3 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: spree_customers(:sam)
+      )
+    end
 
     it 'accepts an address owned by the record user' do
       record.ship_address_id = own_address.id
@@ -147,11 +197,23 @@ RSpec.shared_examples 'an addresses host' do
     # A purchase for a company ships to that company's sites, so its address
     # book is selectable alongside the buyer's own.
     context 'when the purchase is for a company' do
-      let(:company) { create(:company, store: store) }
-      let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-      let(:company_address) { create(:company_address, owner: company) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
+      let(:company_address) do
+        Spree::Address.create!(
+          address1: '4 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 4',
+          owner: company
+        )
+      end
 
-      before { create(:company_membership, company: company, customer: user) }
+      before { Spree::CompanyMembership.create!(company: company, customer: user) }
 
       it 'accepts an address from the company book' do
         record.company = company
@@ -169,7 +231,17 @@ RSpec.shared_examples 'an addresses host' do
 
       it 'refuses another company\'s book for billing' do
         record.company = company
-        record.bill_address_id = create(:company_address, owner: create(:company, store: store)).id
+        record.bill_address_id = Spree::Address.create!(
+          address1: '5 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 5',
+          owner: Spree::Company.create!(name: 'Acme Corp 3', store: store)
+        ).id
 
         expect(record.bill_address_id).to be_nil
       end
@@ -177,7 +249,7 @@ RSpec.shared_examples 'an addresses host' do
       # The same self-and-ancestors chain the node's default address is
       # prefilled from: a division may ship to the headquarters it inherits.
       it 'accepts an address from an ancestor of the purchase node' do
-        create(:company_membership, company: division, customer: user)
+        Spree::CompanyMembership.create!(company: division, customer: user)
         record.company = division
         record.ship_address_id = company_address.id
 
@@ -194,16 +266,26 @@ RSpec.shared_examples 'an addresses host' do
       end
 
       it 'refuses a company book to a buyer with no standing anywhere' do
-        outsider = create(:cart, store: store, customer: create(:user))
+        outsider = spree_carts(:empty).tap { |cart| cart.update!(customer: spree_customers(:ana)) }
         outsider.ship_address_id = company_address.id
 
         expect(outsider.ship_address_id).to be_nil
       end
 
       it 'refuses the book of a company the purchase is not for' do
-        other = create(:company, store: store)
+        other = Spree::Company.create!(name: 'Acme Corp 4', store: store)
         record.company = company
-        record.ship_address_id = create(:company_address, owner: other).id
+        record.ship_address_id = Spree::Address.create!(
+          address1: '6 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 6',
+          owner: other
+        ).id
 
         expect(record.ship_address_id).to be_nil
       end
@@ -212,7 +294,17 @@ RSpec.shared_examples 'an addresses host' do
       # a division's own sites.
       it 'refuses a descendant node address' do
         record.company = company
-        record.ship_address_id = create(:company_address, owner: division).id
+        record.ship_address_id = Spree::Address.create!(
+          address1: '7 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 7',
+          owner: division
+        ).id
 
         expect(record.ship_address_id).to be_nil
       end
@@ -220,7 +312,20 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe '#selectable_address' do
-    let(:own_address) { create(:address, customer: user) }
+    let(:own_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '8 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
 
     it 'accepts a prefixed id as well as a raw one' do
       expect(record.selectable_address(own_address.prefixed_id)).to eq(own_address)
@@ -233,7 +338,18 @@ RSpec.shared_examples 'an addresses host' do
     end
 
     it 'answers nil for another customer\'s address' do
-      expect(record.selectable_address(create(:address, customer: create(:user)).id)).to be_nil
+      expect(record.selectable_address(Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '9 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: spree_customers(:sam)
+      ).id)).to be_nil
     end
 
     context 'when the entry has been retired' do
@@ -245,9 +361,19 @@ RSpec.shared_examples 'an addresses host' do
       end
 
       it 'answers nil for a retired company site' do
-        company = create(:company, store: store)
-        create(:company_membership, company: company, customer: user)
-        site = create(:company_address, owner: company)
+        company = Spree::Company.create!(name: 'Acme Corp 5', store: store)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        site = Spree::Address.create!(
+          address1: '10 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 10',
+          owner: company
+        )
         record.company = company
         site.update_column(:deleted_at, Time.current)
 
@@ -256,9 +382,19 @@ RSpec.shared_examples 'an addresses host' do
       end
 
       it 'refuses a retired company site on the writers too' do
-        company = create(:company, store: store)
-        create(:company_membership, company: company, customer: user)
-        site = create(:company_address, owner: company)
+        company = Spree::Company.create!(name: 'Acme Corp 6', store: store)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        site = Spree::Address.create!(
+          address1: '11 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 11',
+          owner: company
+        )
         record.company = company
         site.update_column(:deleted_at, Time.current)
 
@@ -273,8 +409,34 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe '#selectable_addresses' do
-    let!(:own_address) { create(:address, customer: user) }
-    let!(:foreign_address) { create(:address, customer: create(:user)) }
+    let!(:own_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '12 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
+    let!(:foreign_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '13 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: spree_customers(:sam)
+      )
+    end
 
     it 'lists the buyer\'s own book and nobody else\'s' do
       expect(record.selectable_addresses).to include(own_address)
@@ -287,21 +449,53 @@ RSpec.shared_examples 'an addresses host' do
 
     it 'omits an address in a country the purchase\'s market does not sell to' do
       germany = Spree::Country.by_iso('DE')
-      record.market = create(:market, store: store, countries: [germany])
-      german_address = create(:address, customer: user, country: germany)
+      record.market = Spree::Market.create!(
+        name: 'Market 1',
+        currency: 'USD',
+        default_locale: 'en',
+        store: store,
+        countries: [germany]
+      )
+      german_address = Spree::Address.create!(
+        address_attributes.merge(owner: user, city: 'Berlin', country_code: 'DE', state_code: 'BE', postal_code: '10115')
+      )
 
       expect(record.selectable_addresses).to include(german_address)
       expect(record.selectable_addresses).not_to include(own_address)
     end
 
     context 'when the purchase is for a company' do
-      let(:company) { create(:company, store: store) }
-      let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-      let!(:headquarters_address) { create(:company_address, owner: company) }
-      let!(:division_address) { create(:company_address, owner: division) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 7', store: store) }
+      let(:division) { Spree::Company.create!(name: 'Acme Corp 8', store: store, kind: 'division', parent: company) }
+      let!(:headquarters_address) do
+        Spree::Address.create!(
+          address1: '14 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 14',
+          owner: company
+        )
+      end
+      let!(:division_address) do
+        Spree::Address.create!(
+          address1: '15 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 15',
+          owner: division
+        )
+      end
 
       before do
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         record.company = division
       end
 
@@ -310,7 +504,17 @@ RSpec.shared_examples 'an addresses host' do
       end
 
       it 'omits a company the purchase is not for' do
-        other_address = create(:company_address, owner: create(:company, store: store))
+        other_address = Spree::Address.create!(
+          address1: '16 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 16',
+          owner: Spree::Company.create!(name: 'Acme Corp 9', store: store)
+        )
 
         expect(record.selectable_addresses).not_to include(other_address)
       end
@@ -325,7 +529,18 @@ RSpec.shared_examples 'an addresses host' do
 
   describe '#clone_shipping_address' do
     it 'copies the ship address onto the bill address and the user default' do
-      ship_address = create(:address, customer: user)
+      ship_address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '17 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
       record.ship_address = ship_address
 
       record.clone_shipping_address
@@ -336,8 +551,34 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe '#assign_default_addresses!' do
-    let(:default_bill) { create(:address, customer: user) }
-    let(:default_ship) { create(:address, customer: user) }
+    let(:default_bill) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '18 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
+    let(:default_ship) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '19 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
 
     before do
       user.update!(bill_address: default_bill, ship_address: default_ship)
@@ -396,36 +637,68 @@ RSpec.shared_examples 'an addresses host' do
     end
 
     context 'before any selection' do
-      let!(:store_shipping_method) { create(:delivery_method, store: store) }
+      let!(:store_shipping_method) do
+        Spree::DeliveryMethod.create!(
+          name: 'UPS Ground 1',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          store: store
+        )
+      end
+
+      def add_line_item(variant)
+        Spree::LineItem.create!("#{record.model_name.element}": record, variant: variant, quantity: 1, price: 10)
+      end
 
       it 'is false for an empty record' do
         expect(record.shipping_address_required?).to be false
       end
 
       it 'is true when an item can only be fulfilled by an address-requiring type' do
-        create(:line_item, "#{record.model_name.element}": record)
+        add_line_item(spree_variants(:shirt))
 
         expect(record.reload.shipping_address_required?).to be true
       end
 
       it 'is false when merchant pickup intent is expressed' do
-        create(:line_item, "#{record.model_name.element}": record)
-        record.preferred_stock_location_id = create(:stock_location, pickup_enabled: true).id
+        add_line_item(spree_variants(:shirt))
+        record.preferred_stock_location_id = Spree::StockLocation.create!(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: true
+        ).id
 
         expect(record.shipping_address_required?).to be false
       end
 
       # Staff drafts may name a shipping warehouse as a routing preference.
       it 'is true when the preferred location does not offer pickup' do
-        create(:line_item, "#{record.model_name.element}": record)
-        record.reload.preferred_stock_location_id = create(:stock_location, pickup_enabled: false).id
+        add_line_item(spree_variants(:shirt))
+        record.reload.preferred_stock_location_id = Spree::StockLocation.create!(
+          name: 'Location 2',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: false
+        ).id
 
         expect(record.shipping_address_required?).to be true
       end
 
       it 'is false when every item belongs to an address-free profile' do
-        product = create(:digital_product, store: store)
-        create(:line_item, "#{record.model_name.element}": record, variant: product.default_variant)
+        product = Spree::Product.create!(
+          name: 'E-book',
+          status: 'active',
+          store: store,
+          track_inventory: false,
+          delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store, name: 'Digital')
+        )
+        add_line_item(product.default_variant)
 
         expect(record.reload.shipping_address_required?).to be false
       end
@@ -434,18 +707,53 @@ RSpec.shared_examples 'an addresses host' do
 
   describe '#shipping_eq_billing_address?' do
     it 'compares the two addresses' do
-      address = create(:address, customer: user)
+      address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '20 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
       record.ship_address = address
       record.bill_address = address
       expect(record.shipping_eq_billing_address?).to be(true)
 
-      record.bill_address = create(:address, customer: user)
+      record.bill_address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '21 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
       expect(record.shipping_eq_billing_address?).to be(false)
     end
   end
 
   describe 'mass attribute assignment for bill_address_id, ship_address_id' do
-    let(:address) { create(:address, customer: user) }
+    let(:address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '22 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
 
     it 'is able to mass assign bill_address_id' do
       record.update(bill_address_id: address.id)
@@ -460,7 +768,18 @@ RSpec.shared_examples 'an addresses host' do
 
   describe 'same bill & ship addresses' do
     it 'has equal ids when both ids are set' do
-      address = create(:address, customer: user)
+      address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '23 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
       record.update!(bill_address_id: address.id, ship_address_id: address.id)
 
       expect(record.bill_address_id).to eq record.ship_address_id
@@ -468,8 +787,21 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe 'editing an address locked by a completed order' do
-    let(:address) { create(:address, customer: user) }
-    let!(:completed_order) { create(:completed_order_with_totals, customer: user, ship_address: address) }
+    let(:address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '24 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
+    let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, ship_address: address) } }
 
     it 'creates a new address with the updated attributes' do
       expect(
@@ -490,11 +822,36 @@ RSpec.shared_examples 'an addresses host' do
   end
 
   describe 'destroying the purchase' do
-    let(:company) { create(:company, store: store) }
-    let(:company_address) { create(:company_address, owner: company) }
-    let(:own_address) { create(:address, customer: user) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 10', store: store) }
+    let(:company_address) do
+      Spree::Address.create!(
+        address1: '25 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 25',
+        owner: company
+      )
+    end
+    let(:own_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '26 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user
+      )
+    end
 
-    before { create(:company_membership, company: company, customer: user) }
+    before { Spree::CompanyMembership.create!(company: company, customer: user) }
 
     it 'keeps a company site the purchase was shipping to' do
       record.update!(company: company)
@@ -527,19 +884,33 @@ RSpec.shared_examples 'an addresses host' do
 end
 
 RSpec.describe Spree::Purchase::Addresses do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:user) }
+  let(:user) { spree_customers(:jane) }
 
   context 'included in Spree::Cart' do
-    let(:record) { create(:cart, store: store, customer: user, ship_address: nil, bill_address: nil) }
-    let(:guest_record) { create(:cart, store: store, customer: nil) }
+    let(:record) { spree_carts(:empty).tap { |cart| cart.update!(customer: user, ship_address: nil, bill_address: nil) } }
+    let(:guest_record) { spree_carts(:other_empty).tap { |cart| cart.update!(customer: nil) } }
 
     it_behaves_like 'an addresses host'
 
     describe 'after the buyer loses standing over the cart\'s company' do
-      let(:company) { create(:company, store: store) }
-      let!(:membership) { create(:company_membership, company: company, customer: user) }
-      let!(:company_address) { create(:company_address, owner: company) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 11', store: store) }
+      let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+      let!(:company_address) do
+        Spree::Address.create!(
+          address1: '27 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 27',
+          owner: company
+        )
+      end
 
       before do
         record.update!(company: company)
@@ -555,7 +926,18 @@ RSpec.describe Spree::Purchase::Addresses do
       end
 
       it 'still offers the buyer their own book' do
-        own = create(:address, customer: user)
+        own = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '28 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user
+        )
 
         expect(record.selectable_addresses).to include(own)
       end
@@ -565,7 +947,18 @@ RSpec.describe Spree::Purchase::Addresses do
     # is the one wired as a callback.
     describe 'use_shipping clone callback' do
       it 'clones the ship address onto the bill address when truthy' do
-        record.ship_address = create(:address, customer: user)
+        record.ship_address = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '29 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user
+        )
         record.use_shipping = true
         record.valid?
 
@@ -575,8 +968,8 @@ RSpec.describe Spree::Purchase::Addresses do
   end
 
   context 'included in Spree::Order' do
-    let(:record) { create(:order, store: store, customer: user, ship_address: nil, bill_address: nil) }
-    let(:guest_record) { create(:order, store: store, customer: nil, email: 'guest@example.com') }
+    let(:record) { spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: nil, bill_address: nil) } }
+    let(:guest_record) { spree_orders(:other_empty).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
 
     it_behaves_like 'an addresses host'
 
@@ -584,9 +977,21 @@ RSpec.describe Spree::Purchase::Addresses do
     # cart that was validated at completion — never a membership that can be
     # revoked out from under it, so a past sale stays readable.
     describe 'after the buyer loses standing over the order\'s company' do
-      let(:company) { create(:company, store: store) }
-      let!(:membership) { create(:company_membership, company: company, customer: user) }
-      let!(:company_address) { create(:company_address, owner: company) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 12', store: store) }
+      let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+      let!(:company_address) do
+        Spree::Address.create!(
+          address1: '30 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 30',
+          owner: company
+        )
+      end
 
       before do
         record.update!(company: company)
@@ -600,11 +1005,11 @@ RSpec.describe Spree::Purchase::Addresses do
     end
 
     describe 'use_billing clone callback (deprecated bridge, removed in 6.3)' do
-      let(:order) { build(:order) }
+      let(:order) { Spree::Order.new(customer: spree_customers(:sam)) }
 
       before do
         allow(Spree::Deprecation).to receive(:warn)
-        order.bill_address = create(:address)
+        order.bill_address = spree_addresses(:home)
         order.ship_address = nil
       end
 
@@ -630,8 +1035,10 @@ RSpec.describe Spree::Purchase::Addresses do
       end
 
       it 'has equal ids when use_billing is active at create' do
-        address = create(:address)
-        order = create(:order, use_billing: true, bill_address_id: address.id, ship_address_id: nil).reload
+        address = spree_addresses(:office)
+        order = Spree::Order.create!(
+          email: 'buyer@example.com', use_billing: true, bill_address_id: address.id, ship_address_id: nil
+        ).reload
 
         expect(order.bill_address_id).to eq order.ship_address_id
       end

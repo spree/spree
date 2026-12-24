@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::TaxCategory, type: :model do
+  use_record_fixtures
+
   context 'default tax category' do
-    let(:tax_category) { create(:tax_category) }
-    let(:new_tax_category) { create(:tax_category) }
+    let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
+    let(:new_tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 2') }
 
     before do
       tax_category.update_column(:is_default, true)
@@ -39,35 +41,49 @@ describe Spree::TaxCategory, type: :model do
 
   describe '.default' do
     it 'returns the default tax category' do
-      tax_category = create(:tax_category, is_default: true)
+      tax_category = Spree::TaxCategory.create!(name: 'Tax Category 3', is_default: true)
       expect(Spree::TaxCategory.default).to eq(tax_category)
     end
   end
 
   describe 'store binding' do
+    without_record_fixtures
+
     it 'falls back to the current store' do
-      expect(create(:tax_category).store).to eq(@default_store)
+      expect(Spree::TaxCategory.create!(name: 'Tax Category 4').store).to eq(@default_store)
     end
 
     it 'rejects a duplicate name within the same store, ignoring case, but allows it in another store' do
-      create(:tax_category, name: 'Standard')
+      Spree::TaxCategory.create!(name: 'Standard')
 
-      expect(build(:tax_category, name: 'standard')).not_to be_valid
-      expect(build(:tax_category, name: 'Standard', store: create(:store))).to be_valid
+      expect(Spree::TaxCategory.new(name: 'standard')).not_to be_valid
+      expect(Spree::TaxCategory.new(
+               name: 'Standard',
+               store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com',
+                                           mail_from_address: 'no-reply@example.com',
+                                           default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+             )).to be_valid
     end
 
     it 'ignores soft-deleted rows when checking the name' do
-      create(:tax_category, name: 'Standard').destroy
+      Spree::TaxCategory.create!(name: 'Standard').destroy
 
-      expect(build(:tax_category, name: 'Standard')).to be_valid
+      expect(Spree::TaxCategory.new(name: 'Standard')).to be_valid
     end
   end
 
   describe '#destroy' do
-    let!(:tax_category) { create(:tax_category) }
-    let!(:tax_rate) { create(:tax_rate, tax_category: tax_category) }
-    let!(:product) { create(:product, tax_category: tax_category) }
-    let!(:variant) { create(:variant, product: product, tax_category: tax_category) }
+    let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 10') }
+    let!(:tax_rate) { Spree::TaxRate.create!(name: 'Tax Rate 1', country_code: 'US', amount: 0.1, tax_category: tax_category) }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(tax_category: tax_category) } }
+    let!(:variant) do
+      Spree::Variant.create!(
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: product,
+        tax_category: tax_category
+      )
+    end
 
     it 'removes all tax rates' do
       expect { tax_category.destroy }.to change { Spree::TaxRate.count }.by(-1)
@@ -99,8 +115,14 @@ describe Spree::TaxCategory, type: :model do
       end
 
       it 'is deleted with its store' do
-        store = create(:store)
-        store_default = create(:tax_category, store: store, is_default: true)
+        store = Spree::Store.create!(
+          name: 'Outlet',
+          code: 'outlet',
+          url: 'outlet.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD'
+        )
+        store_default = Spree::TaxCategory.create!(name: 'Tax Category 11', store: store, is_default: true)
 
         store.destroy!
 
@@ -109,7 +131,7 @@ describe Spree::TaxCategory, type: :model do
     end
 
     context 'when another category is the default' do
-      let!(:default_category) { create(:tax_category, is_default: true) }
+      let!(:default_category) { Spree::TaxCategory.create!(name: 'Tax Category 12', is_default: true) }
 
       it 'leaves its products taxed by the default' do
         tax_category.destroy!

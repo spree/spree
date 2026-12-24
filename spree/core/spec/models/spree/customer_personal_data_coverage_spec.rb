@@ -11,6 +11,8 @@ require 'spec_helper'
 # Adding a column here without handling it is how a store silently becomes
 # non-compliant: nothing else in the suite would notice.
 RSpec.describe 'personal data coverage' do
+  use_record_fixtures
+
   # Column names that carry data identifying a person. Deliberately wider than
   # contact details: a street line, a postcode and a free-text note all point
   # at a household, and a guard that only caught columns called "email" would
@@ -114,7 +116,7 @@ RSpec.describe 'personal data coverage' do
 
   it 'discloses every table that erasure scrubs' do
     payload = Spree.customer_data_export_service.new(
-      customer: create(:customer), store: @default_store
+      customer: spree_customers(:jane), store: @default_store
     ).call
 
     missing = covered_tables.keys.reject do |table|
@@ -155,10 +157,23 @@ RSpec.describe 'personal data coverage' do
   # a customer with data in every one of these places and asserts the export
   # named whatever the erasure changed.
   it 'discloses every field its erasure goes on to clear' do
-    customer = create(:customer, email: 'subject@example.com')
-    card = create(:credit_card, name: 'Ada Lovelace')
+    customer = Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'subject@example.com'
+    )
+    card = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      name: 'Ada Lovelace'
+    )
     card.update_columns(customer_id: customer.id, metadata: { 'wallet' => 'apple-pay' })
-    group = create(:order_group, store: @default_store, customer: customer)
+    group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: @default_store, customer: customer)
     group.update_columns(metadata: { 'crm' => 'vip' })
     Spree::ConsentRecord.create!(
       store: @default_store, owner: customer, purpose: Spree::ConsentRecord::EMAIL_MARKETING,
@@ -200,13 +215,13 @@ RSpec.describe 'personal data coverage' do
   # it only reaches what an association points at. A privacy table left behind
   # keeps an email, an address and a browser string that nothing can now find.
   it 'takes the privacy records with the account when it is destroyed' do
-    customer = create(:customer)
+    customer = spree_customers(:jane)
     Spree::ConsentRecord.record!(
       store: @default_store, owner: customer,
       purpose: Spree::ConsentRecord::EMAIL_MARKETING, source: Spree::ConsentRecord::ACCOUNT,
       email: customer.email, ip_address: '203.0.113.9'
     )
-    create(:data_request, store: @default_store, customer: customer, email: customer.email)
+    Spree::DataRequest.create!(kind: 'access', store: @default_store, customer: customer, email: customer.email)
     customer_id = customer.id
 
     customer.destroy!

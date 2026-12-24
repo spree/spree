@@ -1,11 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Order withdrawal period' do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:market) { store.default_market }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
 
   before { order.update_columns(market_id: market.id, completed_at: 10.days.ago) }
+
+  def create_second_parcel
+    order.fulfillments.create!(stock_location: spree_stock_locations(:shop), cost: 10)
+  end
 
   describe 'before anything is delivered' do
     # The statutory clock starts on physical possession. Counting from
@@ -24,7 +30,7 @@ RSpec.describe 'Spree::Order withdrawal period' do
     let(:delivered_at) { 2.days.ago }
 
     before do
-      fulfillment = order.fulfillments.first || create(:fulfillment, order: order)
+      fulfillment = order.fulfillments.first
       fulfillment.update_columns(delivered_at: delivered_at, status: 'delivered')
       order.reload
     end
@@ -38,7 +44,13 @@ RSpec.describe 'Spree::Order withdrawal period' do
     end
 
     it 'keeps its period after the market it was sold in is deleted' do
-      eurozone = create(:market, store: store)
+      eurozone = Spree::Market.create!(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 1',
+        currency: 'USD',
+        default_locale: 'en',
+        store: store
+      )
       order.update_columns(market_id: eurozone.id)
       eurozone.destroy!
 
@@ -51,9 +63,9 @@ RSpec.describe 'Spree::Order withdrawal period' do
 
   describe 'with a split shipment' do
     it 'has not started while one parcel is still in transit' do
-      first = order.fulfillments.first || create(:fulfillment, order: order)
+      first = order.fulfillments.first
       first.update_columns(delivered_at: 9.days.ago, status: 'delivered')
-      create(:fulfillment, order: order)
+      create_second_parcel
       order.reload
 
       # For goods delivered separately the period runs from the last one, so
@@ -64,9 +76,9 @@ RSpec.describe 'Spree::Order withdrawal period' do
     end
 
     it 'waits for the final parcel' do
-      first = order.fulfillments.first || create(:fulfillment, order: order)
+      first = order.fulfillments.first
       first.update_columns(delivered_at: 9.days.ago, status: 'delivered')
-      last = create(:fulfillment, order: order)
+      last = create_second_parcel
       last.update_columns(delivered_at: 1.day.ago, status: 'delivered')
       order.reload
 
@@ -78,8 +90,8 @@ RSpec.describe 'Spree::Order withdrawal period' do
   # stop a mixed order's clock forever: the parcel arrives and the deadline
   # never appears.
   describe 'an order that includes digital content' do
-    let(:physical) { order.fulfillments.first || create(:fulfillment, order: order) }
-    let(:digital) { create(:fulfillment, order: order) }
+    let(:physical) { order.fulfillments.first }
+    let(:digital) { create_second_parcel }
 
     before do
       physical.update_columns(status: 'delivered', delivered_at: 2.days.ago)
@@ -135,7 +147,7 @@ RSpec.describe 'Spree::Order withdrawal period' do
   end
 
   describe 'an order that is not complete' do
-    let(:cart) { create(:order, store: store) }
+    let(:cart) { spree_orders(:empty) }
 
     it 'has no deadline yet' do
       expect(cart.withdrawal_period_ends_at).to be_nil
@@ -151,7 +163,7 @@ RSpec.describe 'Spree::Order withdrawal period' do
 
   describe 'once the period has passed' do
     before do
-      fulfillment = order.fulfillments.first || create(:fulfillment, order: order)
+      fulfillment = order.fulfillments.first
       fulfillment.update_columns(delivered_at: 30.days.ago, status: 'delivered')
       order.reload
     end

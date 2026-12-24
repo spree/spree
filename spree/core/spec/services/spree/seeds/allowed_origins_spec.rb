@@ -16,7 +16,7 @@ RSpec.describe Spree::Seeds::AllowedOrigins do
 
   context 'when the allowed origin already exists' do
     before do
-      create(:allowed_origin, store: store, origin: 'http://localhost')
+      Spree::AllowedOrigin.create!(store: store, origin: 'http://localhost')
     end
 
     it 'does not create a duplicate' do

@@ -1,12 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store, payouts_enabled_at: Time.current) }
+  let(:seller) do
+    Spree::Seller.create!(
+      name: 'Seller 1',
+      status: 'approved',
+      terms_accepted_at: Time.current,
+      store: store,
+      payouts_enabled_at: Time.current
+    )
+  end
 
   def pending_earning(amount = 40)
-    create(:seller_transfer, seller: seller, amount: amount, status: 'pending',
-                             order: create(:order, store: store, seller: seller))
+    Spree::SellerTransfer.create!(
+      seller: seller,
+      store: store,
+      order: Spree::Order.create!(email: 'buyer@example.com', store: store, seller: seller),
+      amount: amount,
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      status: 'pending'
+    )
   end
 
   it 'sends what the provider could not be asked about before' do
@@ -25,7 +43,12 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
 
   it 'leaves an earning a settlement has already claimed' do
     transfer = pending_earning
-    transfer.update!(payout: create(:seller_payout, seller: seller))
+    transfer.update!(payout: Spree::SellerPayout.create!(
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller
+    ))
 
     described_class.perform_now(seller.id)
 
@@ -33,10 +56,23 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   end
 
   it "sends the earnings in the seller's own store" do
-    other_store = create(:store)
-    seller = create(:seller, :approved, store: other_store, payouts_enabled_at: Time.current)
-    create(:seller_transfer, seller: seller, amount: 40, status: 'pending',
-                             order: create(:order, store: other_store, seller: seller))
+    other_store = spree_stores(:other)
+    seller = Spree::Seller.create!(
+      name: 'Seller 2',
+      status: 'approved',
+      terms_accepted_at: Time.current,
+      store: other_store,
+      payouts_enabled_at: Time.current
+    )
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: 40,
+      status: 'pending',
+      order: Spree::Order.create!(email: 'buyer@example.com', store: other_store, seller: seller)
+    )
     sent_in = []
     allow_any_instance_of(Spree::PayoutProvider::System).to receive(:transfer!) { sent_in << Spree::Current.store }
 
@@ -65,11 +101,25 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # amount is negative — sending one would pay the seller the money it exists
   # to take back.
   it 'never sends a reversal as a payment' do
-    earning = create(:seller_transfer, :completed, seller: seller, amount: 40,
-                                                   order: create(:order, store: store, seller: seller))
-    reversal = create(:seller_transfer, seller: seller, amount: -15, kind: 'refund_reversal',
-                                        status: 'processing', reversed_from: earning,
-                                        order: create(:order, store: store, seller: seller))
+    earning = Spree::SellerTransfer.create!(
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      status: 'completed',
+      seller: seller,
+      amount: 40,
+      order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+    )
+    reversal = Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: -15,
+      kind: 'refund_reversal',
+      status: 'processing',
+      reversed_from: earning,
+      order: spree_orders(:other_empty).tap { |order| order.update!(seller: seller) }
+    )
 
     expect_any_instance_of(Spree::PayoutProvider::System).not_to receive(:transfer!).with(reversal)
 
@@ -82,8 +132,16 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # goes first and the reversal finds it done.
   it 'reverses a refused reversal after sending its earning' do
     earning = pending_earning
-    reversal = create(:seller_transfer, :reversal, seller: seller, order: earning.order, reversed_from: earning,
-                                                   status: 'processing')
+    reversal = Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      kind: 'refund_reversal',
+      amount: -5,
+      seller: seller,
+      order: earning.order,
+      reversed_from: earning,
+      status: 'processing'
+    )
     allow_any_instance_of(Spree::PayoutProvider::System).to receive(:reverse!).and_wrap_original do |original, row|
       raise Spree::Core::GatewayError, 'earning not sent' unless row.reversed_from.reload.completed?
 
@@ -98,10 +156,25 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # A seller suspended after a wave of refunds is the one whose money most
   # needs to come back.
   it 'reverses for a seller who can no longer be paid' do
-    earning = create(:seller_transfer, :completed, seller: seller, amount: 40,
-                                                   order: create(:order, store: store, seller: seller))
-    reversal = create(:seller_transfer, :reversal, seller: seller, order: earning.order, reversed_from: earning,
-                                                   status: 'processing')
+    earning = Spree::SellerTransfer.create!(
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      status: 'completed',
+      seller: seller,
+      amount: 40,
+      order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+    )
+    reversal = Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      kind: 'refund_reversal',
+      amount: -5,
+      seller: seller,
+      order: earning.order,
+      reversed_from: earning,
+      status: 'processing'
+    )
     allow(Spree::PayoutProvider::System).to receive(:requires_payout_account?).and_return(true)
     seller.update!(payouts_enabled_at: nil)
 

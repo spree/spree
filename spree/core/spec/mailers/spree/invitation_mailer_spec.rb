@@ -1,9 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::InvitationMailer, type: :mailer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:inviter) { create(:admin_user) }
-  let(:invitation) { create(:invitation, email: 'invited@example.com', inviter: inviter, resource: store, skip_email: true) }
+  let(:inviter) { spree_admin_users(:admin) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      email: 'invited@example.com',
+      inviter: inviter,
+      resource: store,
+      skip_email: true
+    )
+  end
   let(:spree) { Spree::Core::Engine.routes.url_helpers }
   let(:legacy_admin_url) { "http://test.com/admin/invitations/#{invitation.id}?token=#{invitation.token}" }
   let(:spa_acceptance_url) { Rails.application.routes.url_helpers.admin_invitation_acceptance_url(invitation) }
@@ -13,11 +23,23 @@ RSpec.describe Spree::InvitationMailer, type: :mailer do
 
     context 'for an invitation on a non-default store' do
       let(:other_store) do
-        create(:store, name: 'Second Store', mail_from_address: 'hello@second.example.com',
-                       url: 'second.example.com')
+        Spree::Store.create!(
+          code: 'other-1',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          name: 'Second Store',
+          mail_from_address: 'hello@second.example.com',
+          url: 'second.example.com'
+        )
       end
       let(:invitation) do
-        create(:invitation, email: 'invited@example.com', inviter: inviter, resource: other_store, skip_email: true)
+        Spree::Invitation.create!(
+          role: Spree::Role.create!(name: 'Role 2', resource: other_store),
+          email: 'invited@example.com',
+          inviter: inviter,
+          resource: other_store,
+          skip_email: true
+        )
       end
 
       # Regression: the shared header/footer and from address read
@@ -93,10 +115,15 @@ RSpec.describe Spree::InvitationMailer, type: :mailer do
       # dashboard's acceptance page authenticates through the Admin API,
       # which no seller may call.
       context 'for an invitation onto a seller' do
-        let(:seller) { create(:seller, store: store) }
+        let(:seller) { spree_sellers(:newcomer) }
         let(:invitation) do
-          create(:invitation, email: 'invited@example.com', inviter: inviter,
-                              resource: seller, skip_email: true)
+          Spree::Invitation.create!(
+            role: Spree::Role.create!(name: 'Role 3', resource: seller),
+            email: 'invited@example.com',
+            inviter: inviter,
+            resource: seller,
+            skip_email: true
+          )
         end
 
         before { Spree::Config[:seller_panel_url] = 'https://sellers.example.com' }
@@ -113,9 +140,14 @@ RSpec.describe Spree::InvitationMailer, type: :mailer do
       # A marketplace that has not deployed a panel still has to send a
       # working link, and the dashboard at least exists.
       it 'falls back to the dashboard when no seller panel is configured' do
-        seller = create(:seller, store: store)
-        seller_invitation = create(:invitation, email: 'invited@example.com', inviter: inviter,
-                                                resource: seller, skip_email: true)
+        seller = spree_sellers(:newcomer)
+        seller_invitation = Spree::Invitation.create!(
+          role: Spree::Role.create!(name: 'Role 4', resource: seller),
+          email: 'invited@example.com',
+          inviter: inviter,
+          resource: seller,
+          skip_email: true
+        )
 
         expect(Rails.application.routes.url_helpers.admin_invitation_acceptance_url(seller_invitation)).
           to start_with('https://admin.example.com/accept-invitation')
@@ -139,7 +171,14 @@ RSpec.describe Spree::InvitationMailer, type: :mailer do
   describe '#invitation_accepted' do
     subject(:mail) { described_class.invitation_accepted(invitation) }
 
-    let(:invitee) { create(:admin_user, first_name: 'John', last_name: 'Doe') }
+    let(:invitee) do
+      Spree.admin_user_class.create!(
+        email: 'admin1@example.com',
+        password: 'secret123',
+        first_name: 'John',
+        last_name: 'Doe'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
 
     before do
       invitation.update!(invitee: invitee)

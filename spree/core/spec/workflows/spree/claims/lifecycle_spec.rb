@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Claims workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store, line_items_count: 2) }
+  let(:order) { spree_orders(:shipped_pair) }
   let(:line_item) { order.line_items.first }
 
   before { Spree.hooks.clear! }
@@ -16,6 +18,23 @@ RSpec.describe 'Spree::Claims workflows' do
     )
   end
 
+  def create_approved_claim(line_items: [line_item], send_replacement: false)
+    Spree::Claim.create!(
+      store: store,
+      order: order,
+      status: 'approved',
+      approved_at: Time.current,
+      claim_line_items: line_items.map do |claimed|
+        Spree::ClaimLineItem.new(
+          line_item: claimed,
+          quantity: 1,
+          send_replacement: send_replacement,
+          refund_amount: send_replacement ? 0 : claimed.price
+        )
+      end
+    )
+  end
+
   describe Spree::Claims::Create do
     it 'opens a claim' do
       result = create_claim
@@ -25,7 +44,7 @@ RSpec.describe 'Spree::Claims workflows' do
     end
 
     it 'records the reason it was given' do
-      reason = create(:claim_reason, store: store)
+      reason = Spree::ClaimReason.create!(name: 'Claim Reason 1', store: store)
 
       expect(create_claim(reason: reason).value.reason).to eq(reason)
     end
@@ -70,7 +89,7 @@ RSpec.describe 'Spree::Claims workflows' do
   end
 
   describe Spree::Claims::Resolve do
-    let(:claim) { create(:approved_claim, store: store, order: order) }
+    let(:claim) { create_approved_claim }
 
     it 'refuses an unapproved claim' do
       open_claim = create_claim.value
@@ -92,7 +111,7 @@ RSpec.describe 'Spree::Claims workflows' do
     end
 
     it 'ignores the refund method when the resolution moves no money' do
-      replacing = create(:approved_claim, store: store, order: order, send_replacement: true)
+      replacing = create_approved_claim(send_replacement: true)
       replacing.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
 
       result = Spree::Claims::Resolve.call(claim: replacing, resolution: 'replacement', refund_method: 'crypto')
@@ -105,7 +124,7 @@ RSpec.describe 'Spree::Claims workflows' do
     # before typed movements: dispatch writes nothing and the goods leave the
     # shelf untouched.
     it 'promises the replacement stock so dispatch has something to convert' do
-      replacing = create(:approved_claim, store: store, order: order, send_replacement: true)
+      replacing = create_approved_claim(send_replacement: true)
       replacing.claim_line_items.each { |line| (line.replacement_variant || line.variant).stock_levels.first&.set_count_on_hand(10) }
       # A replacement often reuses the same variant, so the new fulfillment is
       # identified by being new — not by what it carries.
@@ -146,7 +165,14 @@ RSpec.describe 'Spree::Claims workflows' do
     # Store credit writes no refund row, so without a ceiling on the order
     # every settlement could each give back the full amount paid.
     it 'refuses store credit beyond what the order can still give back' do
-      create(:store_credit, store: store, customer: order.customer, refunded_order: order, amount: order.total)
+      Spree::StoreCredit.create!(
+        store: store,
+        customer: order.customer,
+        created_by: spree_admin_users(:admin),
+        refunded_order: order,
+        amount: order.total,
+        currency: 'USD'
+      )
 
       result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
 
@@ -158,7 +184,14 @@ RSpec.describe 'Spree::Claims workflows' do
     # A refund to the card must not follow credit that already gave the
     # order's money back.
     it 'refuses a card refund beyond what store credit left on the order' do
-      create(:store_credit, store: store, customer: order.customer, refunded_order: order, amount: order.total)
+      Spree::StoreCredit.create!(
+        store: store,
+        customer: order.customer,
+        created_by: spree_admin_users(:admin),
+        refunded_order: order,
+        amount: order.total,
+        currency: 'USD'
+      )
 
       result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
 
@@ -252,7 +285,7 @@ RSpec.describe 'Spree::Claims workflows' do
     end
 
     it "leaves a settled claim's replacement choice alone when a stale resolve picks other lines" do
-      claim = create(:approved_claim, store: store, order: order, line_items_count: 2, send_replacement: true)
+      claim = create_approved_claim(line_items: order.line_items, send_replacement: true)
       claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
       first, second = claim.claim_line_items.order(:id).to_a
       stale = Spree::Claim.find(claim.id)
@@ -266,7 +299,7 @@ RSpec.describe 'Spree::Claims workflows' do
     end
 
     it 'ships a replacement' do
-      claim = create(:approved_claim, store: store, order: order, send_replacement: true)
+      claim = create_approved_claim(send_replacement: true)
       claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
 
       result = Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement')
@@ -280,7 +313,7 @@ RSpec.describe 'Spree::Claims workflows' do
 
     # The refusal comes before the claim is locked or anything is written.
     it 'refuses a replacement before settling tax while another change to the order is open' do
-      claim = create(:approved_claim, store: store, order: order, send_replacement: true)
+      claim = create_approved_claim(send_replacement: true)
       Spree::OrderChanges::Begin.call(order: order)
       expect_any_instance_of(Spree::Claim).not_to receive(:settle_tax!)
 
@@ -310,7 +343,7 @@ RSpec.describe 'Spree::Claims workflows' do
     end
 
     it 'refuses a resolved claim' do
-      claim = create(:approved_claim, store: store, order: order)
+      claim = create_approved_claim
       Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
 
       expect(Spree::Claims::Cancel.call(claim: claim.reload)).to be_failure
@@ -319,10 +352,22 @@ RSpec.describe 'Spree::Claims workflows' do
 
   # V-3725: a claim's refund left out the tax charged on top of the price.
   describe 'giving back the tax the customer paid' do
-    let(:order) { create(:shipped_order, store: store, line_items_count: 1, line_items_price: 25) }
+    let(:order) do
+      spree_orders(:shipped).tap do |order|
+        order.line_items.sole.update!(price: 25)
+        order.recalculate_totals!
+      end
+    end
 
     before do
-      create(:tax_line, order: order, line_item: line_item, amount: 2.5, rate: 0.1, label: 'Sales tax 10%')
+      Spree::TaxLine.create!(
+        provider_id: 'internal',
+        order: order,
+        line_item: line_item,
+        amount: 2.5,
+        rate: 0.1,
+        label: 'Sales tax 10%'
+      )
       order.payments.completed.first.update_column(:amount, 500)
     end
 

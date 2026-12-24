@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Carts::RemoveOutOfStockItems do
+  use_record_fixtures
+
   subject { described_class }
 
   let(:store) { @default_store }
-  let(:user) { create(:user) }
-  let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+  let(:user) { spree_customers(:jane) }
+  let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
   let(:product) { cart.products.first }
   let(:variant) { cart.variants.first }
   let(:execute) { subject.call(cart: cart) }
@@ -21,15 +23,24 @@ RSpec.describe Spree::Carts::RemoveOutOfStockItems do
   end
 
   context "when a variant's lines together want more than is in stock" do
-    let(:cart) { create(:cart, store: store, customer: user) }
-    let(:variant) { create(:variant) }
+    let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
+    let(:variant) { spree_variants(:shirt) }
 
     before do
       variant.stock_levels.update_all(count_on_hand: 10, backorderable: false)
-      create(:line_item, cart: cart, variant: variant, quantity: 2)
-      create(:line_item, cart: cart, variant: variant, quantity: 2)
+      Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 2)
+      Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 2)
       variant.stock_levels.update_all(count_on_hand: 3)
-      create(:custom_field_definition, :for_line_item, store: store)
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store
+      )
       cart.update_columns(total_quantity: 4)
     end
 
@@ -106,8 +117,7 @@ RSpec.describe Spree::Carts::RemoveOutOfStockItems do
       variant.stock_levels.update_all(count_on_hand: 1, backorderable: false)
       line_item.update!(quantity: 1)
       variant.stock_levels.each do |stock_level|
-        create(
-          :stock_reservation,
+        Spree::StockReservation.create!(
           stock_level: stock_level,
           line_item: line_item,
           cart: cart,

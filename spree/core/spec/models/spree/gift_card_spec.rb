@@ -1,26 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCard, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
-  it_behaves_like 'lifecycle events'
+  it_behaves_like 'lifecycle events' do
+    let(:new_record) { Spree::GiftCard.new(amount: 10, store: store) }
+  end
 
   describe 'Callbacks' do
     describe '#generate_code' do
       it 'generates a code when blank' do
-        gift_card = build(:gift_card, code: nil)
+        gift_card = Spree::GiftCard.new(amount: 10, code: nil)
         gift_card.valid?
         expect(gift_card.code).to be_present
       end
 
       it 'generates a code when blank string is given' do
-        gift_card = build(:gift_card, code: '')
+        gift_card = Spree::GiftCard.new(amount: 10, code: '')
         gift_card.valid?
         expect(gift_card.code).to be_present
       end
 
       it 'preserves the provided code when present' do
-        gift_card = build(:gift_card, code: 'mycode123')
+        gift_card = Spree::GiftCard.new(amount: 10, code: 'mycode123')
         gift_card.valid?
         expect(gift_card.code).to eq('mycode123')
       end
@@ -28,14 +32,14 @@ RSpec.describe Spree::GiftCard, type: :model do
 
     describe '#ensure_can_be_deleted' do
       it "ensures a used gift card can't be destroyed" do
-        expect(create(:gift_card, status: :redeemed).destroy).to be(false)
-        expect(create(:gift_card, status: :partially_redeemed).destroy).to be(false)
-        expect(create(:gift_card, status: :active).destroy).to be_destroyed
-        expect(create(:gift_card, status: :canceled).destroy).to be_destroyed
+        expect(Spree::GiftCard.create!(amount: 10, status: :redeemed).destroy).to be(false)
+        expect(Spree::GiftCard.create!(amount: 10, status: :partially_redeemed).destroy).to be(false)
+        expect(Spree::GiftCard.create!(amount: 10, status: :active).destroy).to be_destroyed
+        expect(Spree::GiftCard.create!(amount: 10, status: :canceled).destroy).to be_destroyed
       end
 
       it 'adds an error' do
-        gift_card = create(:gift_card, status: :redeemed)
+        gift_card = Spree::GiftCard.create!(amount: 10, status: :redeemed)
         gift_card.destroy
 
         expect(gift_card).to_not be_destroyed
@@ -46,8 +50,8 @@ RSpec.describe Spree::GiftCard, type: :model do
       # it while the card stays active; deleting it would leave that payment
       # funding the order with no card behind it.
       context 'when an open cart holds the card' do
-        let(:gift_card) { create(:gift_card, store: store, amount: 60) }
-        let(:cart) { create(:cart_with_line_items, store: store, line_items_price: 60) }
+        let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 60) }
+        let(:cart) { spree_carts(:filled).tap { |cart| cart.line_items.first.update_columns(price: 60) } }
 
         before do
           cart.update_column(:total, 60)
@@ -71,10 +75,10 @@ RSpec.describe Spree::GiftCard, type: :model do
       end
 
       context 'when a draft order holds the card without drawing on it' do
-        let(:gift_card) { create(:gift_card, store: store) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store) }
 
         it 'refuses the delete' do
-          create(:order, store: store, gift_card: gift_card)
+          spree_orders(:draft).update!(gift_card: gift_card)
 
           expect(gift_card.reload.destroy).to be(false)
         end
@@ -84,7 +88,7 @@ RSpec.describe Spree::GiftCard, type: :model do
       # dependent: :destroy with whatever copy they loaded, so the check
       # reads the card's row under a lock rather than that copy.
       it 'checks a locked fresh copy of the card' do
-        gift_card = create(:gift_card, store: store)
+        gift_card = Spree::GiftCard.create!(amount: 10, store: store)
         stale = described_class.find(gift_card.id)
         gift_card.update_columns(status: 'partially_redeemed', amount_used: 5)
 
@@ -94,8 +98,8 @@ RSpec.describe Spree::GiftCard, type: :model do
       end
 
       it 'allows deleting a card only completed orders used' do
-        gift_card = create(:gift_card, store: store, status: :active)
-        create(:completed_order_with_totals, store: store, gift_card: gift_card)
+        gift_card = Spree::GiftCard.create!(amount: 10, store: store, status: :active)
+        spree_orders(:placed).update!(gift_card: gift_card)
 
         expect(gift_card.reload.destroy).to be_destroyed
       end
@@ -104,7 +108,7 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe 'Validations' do
     describe 'amount and currency once the card has been used' do
-      let(:gift_card) { create(:gift_card, store: store, amount: 100, currency: 'USD') }
+      let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 100, currency: 'USD') }
 
       before { gift_card.update_columns(amount_used: 44, status: 'partially_redeemed') }
 
@@ -161,14 +165,14 @@ RSpec.describe Spree::GiftCard, type: :model do
   end
 
   describe 'Scopes' do
-    let!(:active_gift_card) { create(:gift_card, status: :active) }
-    let!(:redeemed_gift_card) { create(:gift_card, status: :redeemed) }
-    let!(:partially_redeemed_gift_card) { create(:gift_card, status: :partially_redeemed) }
-    let!(:expired_gift_card) { create(:gift_card, expires_at: Date.current, status: :active) }
+    let!(:active_gift_card) { Spree::GiftCard.create!(amount: 10, status: :active) }
+    let!(:redeemed_gift_card) { Spree::GiftCard.create!(amount: 10, status: :redeemed) }
+    let!(:partially_redeemed_gift_card) { Spree::GiftCard.create!(amount: 10, status: :partially_redeemed) }
+    let!(:expired_gift_card) { Spree::GiftCard.create!(amount: 10, expires_at: Date.current, status: :active) }
 
     describe '#masked_code' do
       it 'shows only the last four characters' do
-        expect(build(:gift_card, code: 'abcd1234wxyz').masked_code).to eq('********WXYZ')
+        expect(Spree::GiftCard.new(amount: 10, code: 'abcd1234wxyz').masked_code).to eq('********WXYZ')
       end
     end
 
@@ -199,7 +203,7 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe '#active?' do
     context 'when expired' do
-      let(:gift_card) { build(:gift_card, expires_at: Date.current, status: :active) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 10, expires_at: Date.current, status: :active) }
 
       it 'returns false' do
         expect(gift_card.active?).to be(false)
@@ -207,7 +211,7 @@ RSpec.describe Spree::GiftCard, type: :model do
     end
 
     context 'when redeemed' do
-      let(:gift_card) { build(:gift_card, status: :redeemed) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 10, status: :redeemed) }
 
       it 'returns false' do
         expect(gift_card.active?).to be(false)
@@ -215,7 +219,7 @@ RSpec.describe Spree::GiftCard, type: :model do
     end
 
     context 'when active' do
-      let(:gift_card) { build(:gift_card, expires_at: 1.day.from_now, status: :active) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 10, expires_at: 1.day.from_now, status: :active) }
 
       it 'returns true' do
         expect(gift_card.active?).to be(true)
@@ -225,7 +229,7 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe '#amount_remaining' do
     context 'when active' do
-      let(:gift_card) { build(:gift_card, amount: 100, amount_used: 0, amount_authorized: 0, status: :active) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 100, amount_used: 0, amount_authorized: 0, status: :active) }
 
       it 'returns the remaining amount' do
         expect(gift_card.amount_remaining).to eq(100)
@@ -233,7 +237,7 @@ RSpec.describe Spree::GiftCard, type: :model do
     end
 
     context 'when redeemed' do
-      let(:gift_card) { build(:gift_card, amount: 100, amount_used: 100, amount_authorized: 0, status: :redeemed) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 100, amount_used: 100, amount_authorized: 0, status: :redeemed) }
 
       it 'returns 0' do
         expect(gift_card.amount_remaining).to eq(0)
@@ -241,7 +245,7 @@ RSpec.describe Spree::GiftCard, type: :model do
     end
 
     context 'when authorized' do
-      let(:gift_card) { build(:gift_card, amount: 100, amount_used: 0, amount_authorized: 50, status: :partially_redeemed) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 100, amount_used: 0, amount_authorized: 50, status: :partially_redeemed) }
 
       it 'returns the remaining amount' do
         expect(gift_card.amount_remaining).to eq(50)
@@ -251,13 +255,13 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe '#open_holds' do
     let(:store) { Spree::Store.default }
-    let(:gift_card) { create(:gift_card, store: store) }
+    let(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store) }
 
-    let!(:open_cart) { create(:cart, store: store, gift_card: gift_card) }
-    let!(:open_order) { create(:order, store: store, gift_card: gift_card) }
-    let!(:completed_order) { create(:order, store: store, gift_card: gift_card, completed_at: Time.current) }
-    let!(:canceled_order) { create(:order, store: store, gift_card: gift_card, status: 'canceled') }
-    let!(:unrelated_cart) { create(:cart, store: store) }
+    let!(:open_cart) { Spree::Cart.create!(currency: 'USD', store: store, gift_card: gift_card) }
+    let!(:open_order) { spree_orders(:draft).tap { |order| order.update!(gift_card: gift_card) } }
+    let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(gift_card: gift_card) } }
+    let!(:canceled_order) { spree_orders(:other_draft).tap { |order| order.update!(gift_card: gift_card, status: 'canceled') } }
+    let!(:unrelated_cart) { spree_carts(:empty) }
 
     it 'returns only the carts and orders still holding the balance' do
       expect(gift_card.open_holds).to contain_exactly(open_cart, open_order)
@@ -298,7 +302,7 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe '#display_status' do
     context 'when expired' do
-      let(:gift_card) { build(:gift_card, expires_at: 1.day.ago, status: :active) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 10, expires_at: 1.day.ago, status: :active) }
 
       it 'returns expired' do
         expect(gift_card.display_status).to eq 'expired'
@@ -306,7 +310,7 @@ RSpec.describe Spree::GiftCard, type: :model do
     end
 
     context 'when active' do
-      let(:gift_card) { build(:gift_card, expires_at: 1.day.from_now, status: :active) }
+      let(:gift_card) { Spree::GiftCard.new(amount: 10, expires_at: 1.day.from_now, status: :active) }
 
       it 'returns active' do
         expect(gift_card.display_status).to eq 'active'
@@ -315,8 +319,15 @@ RSpec.describe Spree::GiftCard, type: :model do
   end
 
   describe '#to_csv' do
-    let(:user) { create(:user, first_name: 'John', last_name: 'Doe', email: 'john@example.com') }
-    let(:gift_card) { create(:gift_card, store: store, customer: user, amount: 50.00) }
+    let(:user) do
+      Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'John',
+        last_name: 'Doe',
+        email: 'john@example.com'
+      )
+    end
+    let(:gift_card) { Spree::GiftCard.create!(store: store, customer: user, amount: 50.00) }
 
     subject { gift_card.to_csv }
 
@@ -343,10 +354,10 @@ RSpec.describe Spree::GiftCard, type: :model do
 
   describe 'status scopes and predicates' do
     let(:store) { Spree::Store.default }
-    let!(:active) { create(:gift_card, store: store, amount: 10) }
-    let!(:partial) { create(:gift_card, store: store, amount: 10, status: 'partially_redeemed') }
-    let!(:redeemed) { create(:gift_card, store: store, amount: 10, status: 'redeemed') }
-    let!(:expired) { create(:gift_card, store: store, amount: 10, expires_at: 1.day.ago) }
+    let!(:active) { Spree::GiftCard.create!(store: store, amount: 10) }
+    let!(:partial) { Spree::GiftCard.create!(store: store, amount: 10, status: 'partially_redeemed') }
+    let!(:redeemed) { Spree::GiftCard.create!(store: store, amount: 10, status: 'redeemed') }
+    let!(:expired) { Spree::GiftCard.create!(store: store, amount: 10, expires_at: 1.day.ago) }
 
     it 'treats a partially redeemed card as still spendable and an expired one as not' do
       expect(described_class.active).to include(active, partial)
@@ -366,7 +377,7 @@ RSpec.describe Spree::GiftCard, type: :model do
   end
 
   describe 'deprecated state bridge' do
-    let(:gift_card) { build(:gift_card, status: :redeemed) }
+    let(:gift_card) { Spree::GiftCard.new(amount: 10, status: :redeemed) }
 
     it 'reads status' do
       expect(Spree::Deprecation).to receive(:warn)

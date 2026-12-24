@@ -9,8 +9,16 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe 'accessors' do
     it 'exposes definitions by cf_* key' do
-      definition = create(:custom_field_definition, :number_field, :sortable, :searchable,
-                          namespace: 'custom', key: 'weight', label: 'Weight')
+      definition = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        sortable: true,
+        searchable: true,
+        namespace: 'custom',
+        key: 'weight',
+        label: 'Weight'
+      )
 
       entry = schema.entry_for('cf_custom_weight')
 
@@ -20,8 +28,16 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'keeps admin-only definitions out of the storefront vocabulary' do
-      create(:custom_field_definition, :number_field, :admin_only, :sortable, :searchable,
-             namespace: 'internal', key: 'margin')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        storefront_visible: false,
+        sortable: true,
+        searchable: true,
+        namespace: 'internal',
+        key: 'margin'
+      )
 
       expect(described_class.new(store, audience: :store).entry_for('cf_internal_margin')).to be_nil
       expect(described_class.new(store).entry_for('cf_internal_margin')).to be_present
@@ -30,8 +46,24 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#entries' do
     it 'exposes participating definitions keyed by filter_key' do
-      label = create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'label')
-      priority = create(:custom_field_definition, :number_field, :sortable, namespace: 'custom', key: 'priority')
+      label = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        namespace: 'custom',
+        key: 'label'
+      )
+      priority = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        namespace: 'custom',
+        key: 'priority'
+      )
 
       expect(schema.entries).to include(
         'cf_custom_label' => label,
@@ -42,7 +74,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#parse_sort' do
     before do
-      create(:custom_field_definition, :short_text_field, :sortable, namespace: 'custom', key: 'name')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        sortable: true,
+        namespace: 'custom',
+        key: 'name'
+      )
     end
 
     it 'parses ascending and descending cf_* sorts' do
@@ -51,7 +91,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'returns nil for unknown or non-sortable keys' do
-      create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'notes')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        namespace: 'custom',
+        key: 'notes'
+      )
 
       expect(schema.parse_sort('cf_custom_unknown')).to be_nil
       expect(schema.parse_sort('name')).to be_nil
@@ -60,8 +108,28 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
   end
 
   describe '#parse_filter' do
-    let!(:label) { create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'label') }
-    let!(:weight) { create(:custom_field_definition, :number_field, :sortable, namespace: 'custom', key: 'weight') }
+    let!(:label) do
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        namespace: 'custom',
+        key: 'label'
+      )
+    end
+    let!(:weight) do
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight'
+      )
+    end
 
     it 'splits a cf_* predicate key into definition and predicate' do
       expect(schema.parse_filter('cf_custom_label_cont')).to eq(definition: label, predicate: 'cont')
@@ -74,8 +142,25 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'offers range predicates for dates and set predicates for choices' do
-      date = create(:custom_field_definition, :date_field, :sortable, namespace: 'custom', key: 'launch')
-      choice = create(:custom_field_definition, :choice_field, :searchable, namespace: 'custom', key: 'zone')
+      date = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Date',
+        label: 'Delivery date',
+        sortable: true,
+        namespace: 'custom',
+        key: 'launch'
+      )
+      choice = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Choice',
+        label: 'Zone',
+        validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }] },
+        searchable: true,
+        namespace: 'custom',
+        key: 'zone'
+      )
 
       expect(schema.parse_filter('cf_custom_launch_gteq')).to eq(definition: date, predicate: 'gteq')
       expect(schema.parse_filter('cf_custom_launch_cont')).to be_nil
@@ -94,7 +179,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     # `label` + the `eq` predicate. Longest-key-first resolution makes the
     # more specific definition win.
     it 'prefers the longest matching search key when a key ends in a predicate name' do
-      label_eq = create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'label_eq')
+      label_eq = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        namespace: 'custom',
+        key: 'label_eq'
+      )
 
       expect(schema.parse_filter('cf_custom_label_eq_cont')).to eq(definition: label_eq, predicate: 'cont')
       expect(schema.parse_filter('cf_custom_label_eq')).to eq(definition: label, predicate: 'eq')
@@ -103,8 +196,24 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#filterable_attribute_keys' do
     it 'returns every participating search key' do
-      create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'label')
-      create(:custom_field_definition, :number_field, :sortable, namespace: 'custom', key: 'weight')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        namespace: 'custom',
+        key: 'label'
+      )
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight'
+      )
 
       expect(schema.filterable_attribute_keys).to contain_exactly('cf_custom_label', 'cf_custom_weight')
     end
@@ -112,8 +221,24 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#sort_ids' do
     before do
-      create(:custom_field_definition, :short_text_field, :sortable, namespace: 'custom', key: 'color')
-      create(:custom_field_definition, :number_field, :sortable, namespace: 'custom', key: 'weight')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        sortable: true,
+        namespace: 'custom',
+        key: 'color'
+      )
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight'
+      )
     end
 
     it 'returns both ascending and descending variants' do
@@ -126,8 +251,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#sort_options' do
     it 'returns labeled ascending and descending options for text fields' do
-      create(:custom_field_definition, :short_text_field, :sortable,
-             namespace: 'custom', key: 'label', label: 'Material')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        sortable: true,
+        namespace: 'custom',
+        key: 'label',
+        label: 'Material'
+      )
 
       expect(schema.sort_options).to include(
         { id: 'cf_custom_label', label: "Material (#{I18n.t('spree.sort_a_to_z')})" },
@@ -136,8 +268,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'returns low-high labels for number fields' do
-      create(:custom_field_definition, :number_field, :sortable,
-             namespace: 'custom', key: 'weight', label: 'Weight')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight',
+        label: 'Weight'
+      )
 
       expect(schema.sort_options).to include(
         { id: 'cf_custom_weight', label: "Weight (#{I18n.t('spree.sort_low_to_high')})" },
@@ -146,8 +285,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'returns oldest-newest labels for date fields' do
-      create(:custom_field_definition, :date_field, :sortable,
-             namespace: 'custom', key: 'launch', label: 'Launch')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Date',
+        sortable: true,
+        namespace: 'custom',
+        key: 'launch',
+        label: 'Launch'
+      )
 
       expect(schema.sort_options).to include(
         { id: 'cf_custom_launch', label: "Launch (#{I18n.t('spree.sort_oldest_first')})" },
@@ -156,8 +302,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
     end
 
     it 'translates direction suffixes for the current locale' do
-      create(:custom_field_definition, :number_field, :sortable,
-             namespace: 'custom', key: 'weight', label: 'Weight')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight',
+        label: 'Weight'
+      )
 
       I18n.backend.store_translations(:pl, spree: {
                                         sort_low_to_high: 'od najniższej',
@@ -178,8 +331,15 @@ RSpec.describe Spree::SearchProvider::CustomFieldSchema do
 
   describe '#schema_version' do
     it 'returns a stamp derived from participating entries' do
-      definition = create(:custom_field_definition, :short_text_field, :sortable,
-                          namespace: 'custom', key: 'weight')
+      definition = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight'
+      )
 
       version = schema.schema_version
 

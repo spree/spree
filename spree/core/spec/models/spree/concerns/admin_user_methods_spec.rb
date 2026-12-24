@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::AdminUserMethods do
-  let(:admin_user) { create(:admin_user) }
+  use_record_fixtures
+
+  let(:admin_user) { spree_admin_users(:admin) }
   let(:current_store) { @default_store }
 
   describe 'normalizations' do
@@ -47,12 +49,14 @@ describe Spree::AdminUserMethods do
     subject { admin_user.can_be_deleted? }
 
     context 'when store has other users with roles' do
-      before { create(:admin_user) }
+      before { spree_admin_users(:other_admin) }
 
       it { is_expected.to be(true) }
     end
 
     context 'when admin user is the only one on the store' do
+      before { Spree::RoleUser.where(user: spree_admin_users(:other_admin)).delete_all }
+
       it { is_expected.to be(false) }
     end
   end
@@ -66,10 +70,10 @@ describe Spree::AdminUserMethods do
 
   describe 'callbacks' do
     describe 'after_destroy' do
-      let!(:other_admin_user) { create(:admin_user) }
+      let!(:other_admin_user) { spree_admin_users(:other_admin) }
 
       describe '#nullify_approver_id_in_approved_orders' do
-        let!(:approved_order) { create(:order, approver: admin_user) }
+        let!(:approved_order) { spree_orders(:empty).tap { |order| order.update!(approver: admin_user) } }
 
         it 'nullifies approver_id on approved orders' do
           admin_user.destroy
@@ -78,14 +82,45 @@ describe Spree::AdminUserMethods do
       end
 
       describe '#cleanup_admin_user_resources' do
-        let!(:canceled_order) { create(:order, canceler: admin_user, state: 'canceled') }
-        let!(:created_order) { create(:order, created_by: admin_user) }
-        let!(:gift_card) { create(:gift_card, created_by: admin_user) }
-        let!(:gift_card_batch) { create(:gift_card_batch, created_by: admin_user, amount: 100, prefix: 'TEST') }
-        let!(:refund) { create(:refund, refunder: admin_user, amount: 1) }
-        let!(:return_record) { create(:return, created_by: admin_user) }
-        let!(:store_credit) { create(:store_credit, created_by: admin_user) }
-        let!(:export) { create(:export, user: admin_user) }
+        let!(:canceled_order) do
+          spree_orders(:empty).tap { |order| order.update!(canceler: admin_user, status: 'canceled', canceled_at: Time.current) }
+        end
+        let!(:created_order) { spree_orders(:other_empty).tap { |order| order.update!(created_by: admin_user) } }
+        let!(:gift_card) { Spree::GiftCard.create!(amount: 10, created_by: admin_user) }
+        let!(:gift_card_batch) { Spree::GiftCardBatch.create!(created_by: admin_user, amount: 100, prefix: 'TEST') }
+        let!(:refund) do
+          Spree::Refund.create!(
+            payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
+                                            source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-1'),
+            transaction_id: 'refund-1',
+            reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+            status: 'completed',
+            refunder: admin_user,
+            amount: 1
+          )
+        end
+        let!(:return_record) do
+          order = spree_orders(:shipped)
+          item = order.fulfillment_items.first
+          Spree::Return.create!(
+            order: order,
+            store: order.store,
+            stock_location: spree_stock_locations(:warehouse),
+            created_by: admin_user,
+            return_line_items: [
+              Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)
+            ]
+          )
+        end
+        let!(:store_credit) do
+          Spree::StoreCredit.create!(
+            customer: spree_customers(:jane),
+            amount: 150,
+            currency: 'USD',
+            created_by: admin_user
+          )
+        end
+        let!(:export) { Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', user: admin_user) }
 
         it 'nullifies canceler_id on canceled orders' do
           admin_user.destroy
@@ -98,7 +133,12 @@ describe Spree::AdminUserMethods do
         end
 
         it 'nullifies the author on saved reports, which are store-wide and outlive them' do
-          report = create(:saved_report, store: current_store, user: admin_user)
+          report = Spree::SavedReport.create!(
+            name: 'Sales by channel',
+            query: { 'metrics' => %w[total_sales orders], 'dimensions' => %w[channel] },
+            store: current_store,
+            user: admin_user
+          )
 
           admin_user.destroy
           expect(report.reload.user_id).to be_nil

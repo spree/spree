@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::FulfillmentProvider::Digital, type: :model do
+  use_record_fixtures
+
   subject(:provider) { described_class.new }
 
   it 'auto-fulfills on order completion' do
@@ -8,11 +10,35 @@ describe Spree::FulfillmentProvider::Digital, type: :model do
   end
 
   describe '#create_fulfillment' do
-    let(:digital_product) { create(:digital_product) }
-    let(:variant) { create(:variant, product: digital_product, digitals: [create(:digital_asset), create(:digital_asset)]) }
-    let(:order) { create(:order) }
-    let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 3) }
-    let!(:fulfillment) { create(:fulfillment, order: order) }
+    let(:digital_product) do
+      Spree::Product.create!(
+        name: 'Ebook 1',
+        sku: 'EBOOK-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        track_inventory: false,
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
+      )
+    end
+    let(:variant) do
+      Spree::Variant.create!(
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: digital_product,
+        digitals: digitals
+      )
+    end
+    let(:digitals) do
+      %i[shirt cap].map do |name|
+        Spree::DigitalAsset.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          variant: spree_variants(name)
+        )
+      end
+    end
+    let(:order) { spree_orders(:empty) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3) }
+    let!(:fulfillment) { Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse)) }
 
     before do
       fulfillment.fulfillment_items.create!(order: order, line_item: line_item, variant: variant, quantity: 3)

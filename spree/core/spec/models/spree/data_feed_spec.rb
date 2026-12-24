@@ -1,26 +1,47 @@
 require 'spec_helper'
 
 describe Spree::DataFeed, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
+
+  def create_generated_file(data_feed)
+    data_feed.files.create!(
+      market: store.default_market, locale: 'en', generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
 
   describe 'generating on create and activation' do
     it 'generates a new active feed at once' do
-      expect { create(:google_data_feed, store: store) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+      expect {
+        Spree::DataFeed::Google.create!(
+          name: 'test',
+          active: true,
+          store: store
+        )
+      }.to have_enqueued_job(Spree::DataFeeds::GenerateJob)
     end
 
     it 'does not generate a new inactive feed' do
-      expect { create(:google_data_feed, store: store, active: false) }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
+      expect {
+        Spree::DataFeed::Google.create!(
+          name: 'test',
+          store: store,
+          active: false
+        )
+      }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
     end
 
     it 'generates a feed when it is activated' do
-      data_feed = create(:google_data_feed, store: store, active: false)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', store: store, active: false)
 
       expect { data_feed.update!(active: true) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
     end
 
     it 'removes its files when it is deactivated, so turning it on again serves nothing stale' do
-      data_feed = create(:google_data_feed, store: store)
-      create(:data_feed_file, :generated, data_feed: data_feed)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
+      create_generated_file(data_feed)
 
       data_feed.update!(active: false)
 
@@ -28,8 +49,8 @@ describe Spree::DataFeed, type: :model do
     end
 
     it 'keeps the files of a feed turned on again before its cleanup ran' do
-      data_feed = create(:google_data_feed, store: store)
-      create(:data_feed_file, :generated, data_feed: data_feed)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
+      create_generated_file(data_feed)
       data_feed.update_columns(active: true)
 
       data_feed.send(:remove_files)
@@ -38,14 +59,14 @@ describe Spree::DataFeed, type: :model do
     end
 
     it 'does not generate on a rename' do
-      data_feed = create(:google_data_feed, store: store)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
 
       expect { data_feed.update!(name: 'Renamed') }.not_to have_enqueued_job(Spree::DataFeeds::GenerateJob)
     end
   end
 
   describe '.mark_stale' do
-    let!(:data_feed) { create(:google_data_feed, store: store) }
+    let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
     let!(:inactive_feed) do
       stub_const('CustomDataFeed', Class.new(described_class))
       CustomDataFeed.create!(store: store, name: 'Off', active: false)
@@ -68,7 +89,7 @@ describe Spree::DataFeed, type: :model do
     end
 
     it "leaves another store's feeds alone" do
-      other_feed = create(:google_data_feed, store: create(:store))
+      other_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: spree_stores(:other))
 
       described_class.mark_stale(store)
 
@@ -94,7 +115,7 @@ describe Spree::DataFeed, type: :model do
 
   describe '#destroy' do
     it 'locks the feed before it reads the files, so one a run has just listed goes too' do
-      data_feed = create(:google_data_feed, store: store)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
       data_feed.files.load
       allow(data_feed.class).to receive(:lock).and_wrap_original do |original|
         Spree::DataFeedFile.create!(data_feed_id: data_feed.id, market: store.default_market, locale: 'fr')
@@ -109,10 +130,10 @@ describe Spree::DataFeed, type: :model do
   end
 
   describe 'type' do
-    let!(:data_feed) { create(:google_data_feed, store: store) }
+    let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
 
     it 'is taken once per store' do
-      duplicate = build(:google_data_feed, store: store, name: 'Google Ads')
+      duplicate = Spree::DataFeed::Google.new(active: true, store: store, name: 'Google Ads')
 
       expect(duplicate).not_to be_valid
       expect(duplicate.errors).to be_of_kind(:type, :taken)
@@ -122,14 +143,14 @@ describe Spree::DataFeed, type: :model do
     it 'is free for another store and for another type' do
       stub_const('CustomDataFeed', Class.new(described_class))
 
-      expect(build(:google_data_feed, store: create(:store))).to be_valid
+      expect(Spree::DataFeed::Google.new(name: 'test', active: true, store: spree_stores(:other))).to be_valid
       expect(CustomDataFeed.new(store: store, name: 'Custom')).to be_valid
     end
   end
 
   describe 'slug' do
     it 'keeps its value when it is blanked, so registered addresses go on working' do
-      data_feed = create(:google_data_feed, store: store, slug: 'google-shopping')
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google-shopping')
 
       data_feed.update!(slug: '')
 
@@ -155,19 +176,26 @@ describe Spree::DataFeed, type: :model do
 
   describe 'market' do
     it "must be one of the feed's store's markets" do
-      data_feed = build(:google_data_feed, store: store, market: create(:market, store: create(:store)))
+      data_feed = Spree::DataFeed::Google.new(
+        name: 'test',
+        active: true,
+        store: store,
+        market: Spree::Market.create!(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', currency: 'USD', default_locale: 'en',
+                                      store: spree_stores(:other))
+      )
 
       expect(data_feed).not_to be_valid
       expect(data_feed.errors[:market]).to be_present
     end
 
     it 'is optional' do
-      expect(build(:google_data_feed, store: store)).to be_valid
+      expect(Spree::DataFeed::Google.new(name: 'test', active: true, store: store)).to be_valid
     end
   end
 
   it 'deletes its files with it' do
-    feed_file = create(:data_feed_file, data_feed: create(:google_data_feed, store: store))
+    data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
+    feed_file = Spree::DataFeedFile.create!(data_feed: data_feed, market: store.default_market, locale: 'en')
 
     feed_file.data_feed.destroy!
 
@@ -194,7 +222,14 @@ describe Spree::DataFeed, type: :model do
         define_method(:file_targets) { Spree::DataFeed.instance_method(:file_targets).bind_call(self) }
       end
     end
-    let(:data_feed) { create(:google_data_feed, store: store, slug: 'custom').becomes(feed_class) }
+    let(:data_feed) do
+      Spree::DataFeed::Google.create!(
+        name: 'test',
+        active: true,
+        store: store,
+        slug: 'custom'
+      ).becomes(feed_class)
+    end
 
     it 'gets one file, for the default market in its default language' do
       expect(data_feed.file_targets).to eq([[store.default_market, store.default_market.default_locale]])

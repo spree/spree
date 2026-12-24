@@ -1,12 +1,28 @@
 require 'spec_helper'
 
 describe Spree::Adjusters::Promotion, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 2) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft_pair) }
   let(:store) { order.store }
 
   def line_promo(rate, code: nil)
     kind = code ? :coupon_code : :automatic
-    create(:promotion_with_item_adjustment, adjustment_rate: rate, code: code, kind: kind, store: store)
+    promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: kind, code: code, store: store)
+    Spree::Promotion::Actions::CreateItemAdjustments.create!(
+      promotion: promotion,
+      calculator: Spree::Calculator::FlatRate.new(preferred_amount: rate)
+    )
+    promotion
+  end
+
+  def order_promo(amount)
+    promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store)
+    Spree::Promotion::Actions::CreateAdjustment.create!(
+      promotion: promotion,
+      calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount)
+    )
+    promotion
   end
 
   it 'writes a discount row per line item for an applied promotion' do
@@ -60,7 +76,7 @@ describe Spree::Adjusters::Promotion, type: :model do
   end
 
   it 'clamps so a line never goes below zero' do
-    promo = create(:promotion, kind: :automatic, code: nil, store: store)
+    promo = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store)
     Spree::Promotion::Actions::CreateItemAdjustments.create!(
       promotion: promo,
       calculator: Spree::Calculator::FlatRate.new(preferred_amount: 999)
@@ -75,10 +91,15 @@ describe Spree::Adjusters::Promotion, type: :model do
   end
 
   describe 'order-level distribution' do
-    let(:order) { create(:order_with_line_items, line_items_count: 3) }
+    let(:order) do
+      spree_orders(:draft_pair).tap do |order|
+        order.line_items.create!(variant: spree_variants(:shirt), quantity: 1, price: 10)
+        order.recalculate_totals!
+      end
+    end
 
     it 'distributes the winner across line items with largest-remainder' do
-      promo = create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 10, code: nil, kind: :automatic, store: store)
+      promo = order_promo(10)
       promo.activate(order: order)
 
       rows = order.discounts.reload
@@ -88,7 +109,7 @@ describe Spree::Adjusters::Promotion, type: :model do
     end
 
     it 'splits a remainder to the cent and sums exactly to the promotion amount' do
-      promo = create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 10, code: nil, kind: :automatic, store: store)
+      promo = order_promo(10)
       promo.activate(order: order)
 
       amounts = order.discounts.reload.map(&:amount)
@@ -98,7 +119,7 @@ describe Spree::Adjusters::Promotion, type: :model do
 
     it 'splits a yen promotion in whole yen' do
       order.update_columns(currency: 'JPY')
-      promo = create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 10, code: nil, kind: :automatic, store: store)
+      promo = order_promo(10)
       promo.promotion_actions.first.calculator.update!(preferred_currency: 'JPY')
       promo.activate(order: order)
 
@@ -112,12 +133,16 @@ describe Spree::Adjusters::Promotion, type: :model do
       discounted, *excluded = order.line_items.to_a
       excluded.each { |line_item| line_item.update_column(:price, 45) }
       discounted.update_column(:price, 10)
-      create(:discount, order: order, line_item: discounted, amount: -8)
+      Spree::Discount.create!(label: 'Discount', kind: 'manual', order: order, line_item: discounted, amount: -8)
 
-      narrow = create(:promotion, kind: :automatic, code: nil, store: store)
+      narrow = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store)
       Spree::Promotion::Actions::CreateAdjustment.create!(promotion: narrow, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10))
-      create(:promotion_rule_product, promotion: narrow, preferred_match_policy: 'none', product_ids_to_add: excluded.map(&:product_id))
-      wide = create(:promotion, kind: :automatic, code: nil, store: store)
+      Spree::Promotion::Rules::Product.create!(
+        promotion: narrow,
+        preferred_match_policy: 'none',
+        product_ids_to_add: excluded.map(&:product_id)
+      )
+      wide = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store)
       Spree::Promotion::Actions::CreateAdjustment.create!(promotion: wide, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 5))
       narrow.activate(order: order)
       wide.activate(order: order)
@@ -129,7 +154,7 @@ describe Spree::Adjusters::Promotion, type: :model do
     end
 
     it 'never distributes more than the remaining line bases' do
-      promo = create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 9_999, code: nil, kind: :automatic, store: store)
+      promo = order_promo(9_999)
       promo.activate(order: order)
 
       expect(order.discounts.reload.sum(&:amount)).to eq(-order.line_items.sum(&:amount))
@@ -137,7 +162,17 @@ describe Spree::Adjusters::Promotion, type: :model do
   end
 
   describe 'a line no promotion may touch' do
-    let!(:gift_card_line) { create(:line_item, order: order, product: create(:gift_card_product, store: store), price: 50) }
+    let!(:gift_card_line) do
+      product = Spree::Product.create!(
+        name: 'Gift card',
+        status: 'active',
+        store: store,
+        gift_card: true,
+        delivery_profile: Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: store),
+        prices: [{ currency: 'USD', amount: 50 }]
+      )
+      Spree::LineItem.create!(order: order, variant: product.default_variant, quantity: 1, price: 50)
+    end
 
     it 'takes no line discount' do
       line_promo(5).activate(order: order)
@@ -147,7 +182,7 @@ describe Spree::Adjusters::Promotion, type: :model do
     end
 
     it 'takes no share of an order discount' do
-      promo = create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 10, code: nil, kind: :automatic, store: store)
+      promo = order_promo(10)
       promo.activate(order: order)
 
       rows = order.discounts.reload
@@ -156,7 +191,7 @@ describe Spree::Adjusters::Promotion, type: :model do
     end
 
     it 'does not count toward what a percentage takes off' do
-      promo = create(:promotion, code: nil, kind: :automatic, store: store)
+      promo = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: nil, kind: :automatic, store: store)
       Spree::Promotion::Actions::CreateAdjustment.create!(
         promotion: promo, calculator: Spree::Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10)
       )
@@ -168,11 +203,12 @@ describe Spree::Adjusters::Promotion, type: :model do
   end
 
   describe 'free shipping' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1) }
+    let(:order) { spree_orders(:draft) }
 
     it 'persists a fulfillment discount even at zero cost' do
       order.fulfillments.each { |fulfillment| fulfillment.update_column(:cost, 0) }
-      promo = create(:free_shipping_promotion, code: nil, kind: :automatic, store: store)
+      promo = Spree::Promotion.create!(name: 'Free shipping', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store)
+      Spree::Promotion::Actions::FreeShipping.create!(promotion: promo)
       promo.activate(order: order)
 
       rows = order.discounts.reload.select(&:fulfillment_id)

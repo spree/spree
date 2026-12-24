@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Calculator::Shipping::DigitalDelivery do
+  use_record_fixtures
+
   subject { Spree::Calculator::Shipping::DigitalDelivery.new }
 
   describe '#compute_package' do
@@ -20,13 +22,35 @@ RSpec.describe Spree::Calculator::Shipping::DigitalDelivery do
   end
 
   describe '#available?' do
-    let(:digital_shipping_method) { create(:digital_delivery_method) }
-    let(:digital_product) { create(:digital_product) }
+    let(:digital_product) do
+      Spree::Product.create!(
+        name: 'Ebook 1',
+        sku: 'EBOOK-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        track_inventory: false,
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
+      )
+    end
 
     let(:digital_order) do
-      order = create(:order)
-      variants = 3.times.map { create(:variant, digitals: [FactoryBot.create(:digital_asset)], product: digital_product) }
-      package = Spree::Stock::Package.new(create(:stock_location), [])
+      order = spree_orders(:empty)
+      variants = 3.times.map do
+        Spree::Variant.create!(
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg'))],
+          product: digital_product
+        )
+      end
+      package = Spree::Stock::Package.new(Spree::StockLocation.create!(
+                                            name: 'Location 1',
+                                            country_code: 'US',
+                                            state_code: 'NY',
+                                            active: true,
+                                            backorderable_default: true,
+                                            propagate_all_variants: false
+                                          ), [])
       variants.each do |v|
         add_line_item_to_order(order, v, 1)
         order.rebuild_fulfillments!
@@ -36,10 +60,24 @@ RSpec.describe Spree::Calculator::Shipping::DigitalDelivery do
     end
 
     let(:mixed_order) do
-      order = create(:order)
-      variants = 2.times.map { create(:variant, digitals: [FactoryBot.create(:digital_asset)], product: digital_product) }
-      variants << create(:variant)
-      package = Spree::Stock::Package.new(create(:stock_location), [])
+      order = spree_orders(:other_empty)
+      variants = 2.times.map do
+        Spree::Variant.create!(
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:cap), attachment: attachable_fixture('thinking-cat.jpg'))],
+          product: digital_product
+        )
+      end
+      variants << spree_variants(:large_mug)
+      package = Spree::Stock::Package.new(Spree::StockLocation.create!(
+                                            name: 'Location 2',
+                                            country_code: 'US',
+                                            state_code: 'NY',
+                                            active: true,
+                                            backorderable_default: true,
+                                            propagate_all_variants: false
+                                          ), [])
       variants.each do |v|
         add_line_item_to_order(order, v, 1)
         order.rebuild_fulfillments!
@@ -49,9 +87,22 @@ RSpec.describe Spree::Calculator::Shipping::DigitalDelivery do
     end
 
     let(:non_digital_order) do
-      order = create(:order)
-      variants = 3.times.map { create(:variant) }
-      package = Spree::Stock::Package.new(create(:stock_location), [])
+      order = spree_orders(:third_empty)
+      variants = 3.times.map do
+        Spree::Variant.create!(
+          product: spree_products(:belt),
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          prices: [{ currency: 'USD', amount: 19.99 }]
+        )
+      end
+      package = Spree::Stock::Package.new(Spree::StockLocation.create!(
+                                            name: 'Location 3',
+                                            country_code: 'US',
+                                            state_code: 'NY',
+                                            active: true,
+                                            backorderable_default: true,
+                                            propagate_all_variants: false
+                                          ), [])
       variants.each do |v|
         add_line_item_to_order(order, v, 1)
         order.rebuild_fulfillments!

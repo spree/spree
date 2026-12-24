@@ -13,7 +13,7 @@ describe 'spree:migrate_media_class_names' do
 
   before { subject.reenable }
 
-  let!(:media) { create(:media) }
+  let!(:media) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
 
   # Simulates a pre-6.0 install: the rows still name the class by its old name.
   def name_rows_legacy!(legacy_name)
@@ -40,8 +40,20 @@ describe 'spree:migrate_media_class_names' do
   end
 
   it 'rewrites custom field resource types' do
-    definition = create(:custom_field_definition, resource_type: 'Spree::Media', key: 'legacy_key')
-    custom_field = create(:custom_field, custom_field_definition: definition, resource: media, value: 'x')
+    definition = Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Media',
+      key: 'legacy_key'
+    )
+    custom_field = Spree::CustomField.create!(
+      type: 'Spree::CustomFields::ShortText',
+      custom_field_definition: definition,
+      resource: media,
+      value: 'x'
+    )
     Spree::CustomField.where(id: custom_field.id).update_all(resource_type: 'Spree::Asset')
 
     subject.invoke
@@ -50,11 +62,30 @@ describe 'spree:migrate_media_class_names' do
   end
 
   it 'folds a legacy definition into the one that already uses the new name' do
-    survivor = create(:custom_field_definition, resource_type: 'Spree::Media', key: 'shared_key')
-    legacy = create(:custom_field_definition, resource_type: 'Spree::Media', key: 'shared_key_legacy')
+    survivor = Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Media',
+      key: 'shared_key'
+    )
+    legacy = Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Media',
+      key: 'shared_key_legacy'
+    )
     Spree::CustomFieldDefinition.where(id: legacy.id).
       update_all(resource_type: 'Spree::Asset', key: 'shared_key')
-    custom_field = create(:custom_field, custom_field_definition: legacy, resource: media, value: 'y')
+    custom_field = Spree::CustomField.create!(
+      type: 'Spree::CustomFields::ShortText',
+      custom_field_definition: legacy,
+      resource: media,
+      value: 'y'
+    )
 
     subject.invoke
 
@@ -65,8 +96,22 @@ describe 'spree:migrate_media_class_names' do
   it 'collapses two legacy definitions that share a key with no survivor' do
     # Both rewrite to Spree::Media, so without a merge the second violates the
     # uniqueness index and aborts the task partway through.
-    asset_def = create(:custom_field_definition, resource_type: 'Spree::Media', key: 'shared')
-    image_def = create(:custom_field_definition, resource_type: 'Spree::Media', key: 'shared_two')
+    asset_def = Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Media',
+      key: 'shared'
+    )
+    image_def = Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Media',
+      key: 'shared_two'
+    )
     Spree::CustomFieldDefinition.where(id: asset_def.id).
       update_all(resource_type: 'Spree::Asset', key: 'shared')
     Spree::CustomFieldDefinition.where(id: image_def.id).

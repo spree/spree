@@ -1,10 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSessions::ReturnPayment do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:payment_method) { create(:bogus_payment_method, store: store) }
-  let(:cart) { create(:cart_ready_for_delivery, store: store) }
-  let(:payment_session) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
+  let(:cart) { spree_carts(:ready_for_delivery) }
+  let(:payment_session) do
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      external_data: { 'client_secret' => 'bogus_secret_1' },
+      status: 'pending',
+      currency: 'USD',
+      cart: cart,
+      payment_method: payment_method,
+      amount: cart.total
+    )
+  end
 
   def call
     described_class.call(payment_session: payment_session.reload, reason: 'its cart cannot be completed (validation_failed)')
@@ -270,7 +282,7 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
 
     before do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
       Spree::Payment.where(id: payment.id).update_all(cart_id: nil, order_id: order.id)
       Spree::PaymentSession.where(id: payment_session.id).update_all(cart_id: nil, order_id: order.id)
     end
@@ -290,12 +302,35 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
   # A split checkout holds its payments on the order group, shared by every
   # seller's order.
   context 'when the payment was recorded on a split checkout' do
-    let(:group) { create(:order_group, :with_orders, store: store) }
+    let(:group) do
+      Spree::OrderGroup.create!(store: store, customer: spree_customers(:jane), currency: 'USD', email: 'jane@example.com').tap do |group|
+        spree_orders(:empty).update!(order_group: group, seller: spree_sellers(:northwind))
+        spree_orders(:other_empty).update!(order_group: group, seller: spree_sellers(:lakeside))
+      end
+    end
     let(:child) { group.orders.first }
-    let(:payment_session) { create(:bogus_payment_session, order: child, payment_method: payment_method, amount: 50) }
+    let(:payment_session) do
+      Spree::PaymentSessions::Bogus.create!(
+        external_id: 'bogus_2',
+        external_data: { 'client_secret' => 'bogus_secret_2' },
+        status: 'pending',
+        currency: 'USD',
+        order: child,
+        payment_method: payment_method,
+        amount: 50
+      )
+    end
     let!(:payment) do
       group.orders.each { |order| order.update_columns(status: 'placed', completed_at: Time.current, total: 25) }
-      create(:payment, order: nil, order_group: group, payment_method: payment_method, amount: 50, status: 'completed')
+      Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        order: nil,
+        order_group: group,
+        payment_method: payment_method,
+        amount: 50,
+        status: 'completed'
+      )
       payment_session.settle_payment!(captured: true)
       payment_session.own_payment
     end
@@ -315,9 +350,28 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
   end
 
   context 'when the payment belongs to a placed order' do
-    let(:order) { create(:completed_order_with_totals, store: store) }
-    let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }
-    let!(:paid) { create(:payment, order: order, amount: order.total, status: 'completed') }
+    let(:order) { spree_orders(:placed) }
+    let(:payment_session) do
+      Spree::PaymentSessions::Bogus.create!(
+        external_id: 'bogus_3',
+        external_data: { 'client_secret' => 'bogus_secret_3' },
+        status: 'pending',
+        currency: 'USD',
+        order: order,
+        payment_method: payment_method,
+        amount: order.total
+      )
+    end
+    let!(:paid) do
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-2',
+        order: order,
+        amount: order.total,
+        status: 'completed'
+      )
+    end
     let!(:payment) do
       payment_session.settle_payment!(captured: true)
       payment_session.own_payment

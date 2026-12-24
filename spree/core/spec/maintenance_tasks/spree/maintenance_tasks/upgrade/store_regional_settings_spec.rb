@@ -1,7 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTasks::Upgrade::StoreRegionalSettings do
-  let(:store) { create(:store, code: "regional-#{SecureRandom.hex(4)}") }
+  let(:store) do
+    Spree::Store.create!(
+      name: 'Other Store 1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      code: "regional-#{SecureRandom.hex(4)}"
+    )
+  end
 
   def store_settings(**settings)
     store.update_columns(preferences: store.preferences.merge(settings))
@@ -32,7 +41,14 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::StoreRegionalSettings do
   end
 
   it 'converts an admin language to its listed code and clears one Spree does not list' do
-    other_store = create(:store, code: "regional-#{SecureRandom.hex(4)}")
+    other_store = Spree::Store.create!(
+      name: 'Other Store 2',
+      url: 'other2.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      code: "regional-#{SecureRandom.hex(4)}"
+    )
     store_settings(admin_locale: 'en_US')
     other_store.update_columns(preferences: other_store.preferences.merge(admin_locale: 'klingon'))
 

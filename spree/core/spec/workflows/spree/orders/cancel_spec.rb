@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Orders::Cancel do
+    use_record_fixtures
+
     subject { described_class }
 
-    let(:order) { create(:completed_order_with_totals) }
-    let!(:user) { create(:admin_user) }
+    let(:order) { spree_orders(:placed) }
+    let!(:user) { spree_admin_users(:admin) }
 
     let(:result) { subject.call(order: order, canceler: user) }
 
@@ -13,7 +15,7 @@ module Spree
     # workflow rather than reimplementing the restock, so extension hooks and
     # guards registered there apply to an order cancellation too.
     describe 'fulfillments' do
-      let(:order) { create(:order_ready_to_ship, line_items_count: 1) }
+      let(:order) { spree_orders(:ready_to_ship) }
 
       before { Spree.hooks.clear! }
       after { Spree.hooks.clear! }
@@ -93,7 +95,7 @@ module Spree
       end
 
       context 'an order whose goods have gone out' do
-        let(:order) { create(:completed_order_with_totals) }
+        let(:order) { spree_orders(:placed) }
 
         before { order.update_columns(fulfillment_status: 'fulfilled') }
 
@@ -106,7 +108,7 @@ module Spree
       end
 
       context 'incomplete order' do
-        let(:order) { create(:order_with_totals) }
+        let(:order) { spree_orders(:unpacked) }
 
         it { expect(result).to be_failure }
         it { expect(result.error).to be_present }
@@ -132,9 +134,18 @@ module Spree
     end
 
     describe 'gift cards the order bought' do
-      let(:line_item) { create(:line_item, order: order, product: create(:gift_card_product, store: order.store), quantity: 2) }
-      let!(:unused) { create(:gift_card, line_item: line_item, store: order.store) }
-      let!(:spent) { create(:gift_card, line_item: line_item, store: order.store, amount: 50, amount_used: 10, status: 'partially_redeemed') }
+      let(:line_item) { Spree::LineItem.create!(order: order, variant: gift_card_product.default_variant, quantity: 2, price: 50) }
+      let(:gift_card_product) { spree_products(:shirt).tap { |product| product.update!(gift_card: true) } }
+      let!(:unused) { Spree::GiftCard.create!(amount: 10, line_item: line_item, store: order.store) }
+      let!(:spent) do
+        Spree::GiftCard.create!(
+          line_item: line_item,
+          store: order.store,
+          amount: 50,
+          amount_used: 10,
+          status: 'partially_redeemed'
+        )
+      end
 
       it 'cancels the unused ones and leaves a spent one alone when the money goes back' do
         allow_any_instance_of(described_class).to receive(:settle_payments)
@@ -182,10 +193,17 @@ module Spree
     # A split checkout is the one flow where the refund amount is read: the
     # payment is shared, so what comes back is this order's own share.
     describe 'refunding a share of a shared payment' do
-      let(:order) { create(:completed_order_with_totals, order_group: create(:order_group)) }
+      let(:order) { spree_orders(:placed).tap { |order| order.update!(order_group: Spree::OrderGroup.create!(customer: spree_customers(:jane), currency: 'USD', email: 'buyer@example.com')) } }
       let!(:split) do
-        create(:payment_split, order: order, currency: order.currency,
-                               authorized_amount: BigDecimal(30), captured_amount: BigDecimal(30))
+        Spree::PaymentSplit.create!(
+          payment: Spree::Payment.create!(order: spree_orders(:other_placed), payment_method: spree_payment_methods(:credit_card),
+                                          source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-1'),
+          refunded_amount: 0,
+          order: order,
+          currency: order.currency,
+          authorized_amount: BigDecimal(30),
+          captured_amount: BigDecimal(30)
+        )
       end
 
       # The amount arrives from JSON as a string, and money comparison further
@@ -206,8 +224,17 @@ module Spree
     # which cannot void a drawn charge — refunds. The flag governs the shared
     # payment of a split checkout, which is settled by hand below.
     describe 'settling a completed payment' do
-      let(:order) { create(:completed_order_with_totals) }
-      let!(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+      let(:order) { spree_orders(:other_placed) }
+      let!(:payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-2',
+          order: order,
+          amount: order.total,
+          status: 'completed'
+        )
+      end
 
       it 'hands it to the gateway to settle' do
         expect_any_instance_of(Spree::Payment).to receive(:cancel!)
@@ -256,13 +283,19 @@ module Spree
     # gives that money back to the card itself, so it can be spent again.
     describe 'an order paid by a gift card' do
       let(:store) { @default_store }
-      let(:customer) { create(:user) }
-      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
-      let(:gift_card) { create(:gift_card, store: store, amount: cart.total + 56) }
+      let(:customer) { spree_customers(:jane) }
+      let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer) } }
+      let(:gift_card) { Spree::GiftCard.create!(store: store, amount: cart.total + 56) }
       let(:order) { place_order_with_gift_card(cart) }
 
       before do
-        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        unless Spree::PaymentMethod::StoreCredit.exists?
+          Spree::PaymentMethod::StoreCredit.create!(
+            name: 'Store Credit 1',
+            auto_capture: true,
+            store: store
+          )
+        end
         cart.recalculate_totals!
       end
 
@@ -333,8 +366,13 @@ module Spree
       end
 
       context 'when another order still holds part of the card' do
-        let(:other_cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
-        let(:gift_card) { create(:gift_card, store: store, amount: cart.total + other_cart.total + 10) }
+        let(:other_cart) do
+          spree_carts(:ready_to_complete).tap do |cart|
+            cart.payments.destroy_all
+            cart.update!(customer: customer)
+          end
+        end
+        let(:gift_card) { Spree::GiftCard.create!(store: store, amount: cart.total + other_cart.total + 10) }
 
         it 'gives back only this order and keeps the card partly redeemed' do
           other_cart.recalculate_totals!
@@ -363,7 +401,9 @@ module Spree
 
       it 'gives the money back once when the payment is refunded before the order is cancelled' do
         payment = order.payments.store_credits.first
-        Spree.refund_create_workflow.call(payment: payment, amount: payment.amount, reason: create(:refund_reason))
+        Spree.refund_create_workflow.call(payment: payment, amount: payment.amount, reason: Spree::RefundReason.create!(
+          name: 'Refund for return 1'
+        ))
 
         expect(gift_card.reload.amount_used).to eq(0)
 
@@ -374,8 +414,17 @@ module Spree
     end
 
     describe 'a payment waiting on its provider' do
-      let(:order) { create(:completed_order_with_totals) }
-      let!(:payment) { create(:payment, order: order, amount: order.total, status: 'requested') }
+      let(:order) { spree_orders(:other_placed) }
+      let!(:payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-3',
+          order: order,
+          amount: order.total,
+          status: 'requested'
+        )
+      end
 
       it 'refuses to cancel the order' do
         result = subject.call(order: order, canceler: user)
@@ -388,8 +437,17 @@ module Spree
     end
 
     describe 'a payment whose capture or void is in flight' do
-      let(:order) { create(:completed_order_with_totals) }
-      let!(:payment) { create(:payment, order: order, amount: order.total, status: 'processing') }
+      let(:order) { spree_orders(:other_placed) }
+      let!(:payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-4',
+          order: order,
+          amount: order.total,
+          status: 'processing'
+        )
+      end
 
       it 'refuses to cancel the order, since the provider may yet capture it' do
         result = subject.call(order: order, canceler: user)
@@ -401,12 +459,21 @@ module Spree
     end
 
     describe 'a provider that answers a cancel later' do
-      let(:order) { create(:completed_order_with_totals) }
+      let(:order) { spree_orders(:other_placed) }
 
       before { payment.payment_method.update!(preferred_requested_mode: true) }
 
       context 'with an uncaptured payment' do
-        let!(:payment) { create(:payment, order: order, amount: order.total, status: 'pending') }
+        let!(:payment) do
+          Spree::Payment.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            source: spree_credit_cards(:ready_to_ship),
+            response_code: 'BGS-5',
+            order: order,
+            amount: order.total,
+            status: 'pending'
+          )
+        end
 
         it 'leaves the payment requested, waiting on the void' do
           subject.call(order: order, canceler: user)
@@ -417,7 +484,16 @@ module Spree
       end
 
       context 'with a completed payment' do
-        let!(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+        let!(:payment) do
+          Spree::Payment.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            source: spree_credit_cards(:ready_to_ship),
+            response_code: 'BGS-6',
+            order: order,
+            amount: order.total,
+            status: 'completed'
+          )
+        end
 
         # A provider answers this only after recording the refund its outcome settles.
         it 'keeps the payment completed' do
@@ -451,7 +527,7 @@ module Spree
       end
 
       context 'with a reason and note' do
-        let(:reason) { create(:order_cancellation_reason, store: order.store) }
+        let(:reason) { Spree::OrderCancellationReason.create!(name: 'Order Cancellation Reason 1', store: order.store) }
         let(:result) do
           subject.call(order: order, canceler: user, reason: reason, note: 'Supplier let us down')
         end
@@ -466,7 +542,7 @@ module Spree
       end
 
       context 'with a reason belonging to another store' do
-        let(:reason) { create(:order_cancellation_reason, store: create(:store)) }
+        let(:reason) { Spree::OrderCancellationReason.create!(name: 'Order Cancellation Reason 2', store: spree_stores(:other)) }
         let(:result) do
           subject.call(order: order, canceler: user, reason: reason)
         end

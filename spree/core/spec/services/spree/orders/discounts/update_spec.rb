@@ -2,9 +2,19 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::Discounts::Update do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:order) { create(:completed_order_with_totals, store: store) }
-    let(:discount) { create(:discount, order: order, line_item: order.line_items.first, amount: -2, kind: 'manual') }
+    let(:order) { spree_orders(:placed) }
+    let(:discount) do
+      Spree::Discount.create!(
+        label: 'Discount',
+        order: order,
+        line_item: order.line_items.first,
+        amount: -2,
+        kind: 'manual'
+      )
+    end
 
     describe '#call' do
       it 'updates the row and re-sums the order totals' do
@@ -37,7 +47,14 @@ module Spree
         before do
           discount
           order.recalculate_totals!
-          create(:payment, amount: order.total, order: order, status: 'completed')
+          Spree::Payment.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            source: spree_credit_cards(:ready_to_ship),
+            response_code: 'BGS-1',
+            amount: order.total,
+            order: order,
+            status: 'completed'
+          )
           order.update_statuses!
         end
 

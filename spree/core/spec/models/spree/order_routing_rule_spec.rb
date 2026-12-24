@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderRoutingRule, type: :model do
+  use_record_fixtures
+
 
   it_behaves_like 'type labels'
 
@@ -17,7 +19,7 @@ RSpec.describe Spree::OrderRoutingRule, type: :model do
     end
 
     it 'rejects rules whose channel belongs to a different store' do
-      foreign_channel = create(:store).default_channel
+      foreign_channel = spree_stores(:other).default_channel
       rule = Spree::OrderRouting::Rules::PreferredLocation.new(
         store: store, channel: foreign_channel, position: 1
       )
@@ -62,7 +64,7 @@ RSpec.describe Spree::OrderRoutingRule, type: :model do
   describe 'scopes' do
     # Channels seed 3 default rules on create. We test scopes against fresh rules
     # in a clean channel to avoid coupling to the seed list.
-    let(:fresh_channel) { create(:store).default_channel.tap { |c| c.order_routing_rules.destroy_all } }
+    let(:fresh_channel) { spree_stores(:other).default_channel.tap { |c| c.order_routing_rules.destroy_all } }
     let(:fresh_store) { fresh_channel.store }
     let!(:active_rule) do
       Spree::OrderRouting::Rules::PreferredLocation.create!(
@@ -94,8 +96,17 @@ RSpec.describe Spree::OrderRoutingRule, type: :model do
   end
 
   describe '#rank' do
-    let(:order) { build(:order, store: store) }
-    let(:locations) { [create(:stock_location)] }
+    let(:order) { Spree::Order.new(customer: spree_customers(:jane), store: store) }
+    let(:locations) do
+      [Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false
+      )]
+    end
 
     it 'is implemented by subclasses' do
       rule = channel.order_routing_rules.find_by(type: 'Spree::OrderRouting::Rules::DefaultLocation')

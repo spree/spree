@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ExportMailer, type: :mailer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
-  let(:export) { create(:product_export, store: store, user: user) }
+  let(:user) { spree_admin_users(:admin) }
+  let(:export) { Spree::Exports::Products.create!(format: 'csv', store: store, user: user) }
 
   before do
     export.generate

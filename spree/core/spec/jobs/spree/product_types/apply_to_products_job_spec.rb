@@ -2,14 +2,21 @@ require 'spec_helper'
 require 'active_job/continuation/test_helper'
 
 RSpec.describe Spree::ProductTypes::ApplyToProductsJob, type: :job do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:option_type) { create(:option_type, name: 'size') }
-  let(:category) { create(:category) }
-  let(:product_type) { create(:product_type, option_types: [option_type], categories: [category]) }
+  let(:option_type) { Spree::OptionType.create!(label: 'Option Type 1', name: 'size') }
+  let(:category) { Spree::Category.create!(name: 'Category 1') }
+  let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', option_types: [option_type], categories: [category]) }
 
   # update_column so the seeding callback doesn't do the job's work for it.
   def product_carrying_the_type
-    create(:product).tap { |product| product.update_column(:product_type_id, product_type.id) }
+    Spree::Product.create!(
+      name: "Product #{SecureRandom.hex(3)}",
+      sku: "PRODUCT-#{SecureRandom.hex(3)}",
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }]
+    ).tap { |product| product.update_column(:product_type_id, product_type.id) }
   end
 
   it 'applies the type to its products' do
@@ -30,8 +37,8 @@ RSpec.describe Spree::ProductTypes::ApplyToProductsJob, type: :job do
   end
 
   it 'does nothing for a type that defines neither option types nor categories' do
-    bare_type = create(:product_type)
-    product = create(:product)
+    bare_type = Spree::ProductType.create!(name: 'Baseball Cap 2')
+    product = spree_products(:shirt)
     product.update_column(:product_type_id, bare_type.id)
 
     described_class.perform_now(bare_type.id)

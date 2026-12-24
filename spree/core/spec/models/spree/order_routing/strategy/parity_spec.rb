@@ -4,14 +4,36 @@ require 'spec_helper'
 # routing-relevant scenario the pre-5.5 pipeline supported. Failures here are
 # regressions against that baseline.
 RSpec.describe 'OrderRouting strategy parity', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   shared_examples 'a routing strategy preserving Coordinator behavior' do
-    let!(:nyc) { create(:stock_location, name: 'NYC', default: true) }
-    let!(:la)  { create(:stock_location, name: 'LA',  default: false) }
+    let!(:nyc) do
+      Spree::StockLocation.create!(
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        name: 'NYC',
+        default: true
+      )
+    end
+    let!(:la) do
+      Spree::StockLocation.create!(
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        name: 'LA',
+        default: false
+      )
+    end
 
-    let(:variant_a) { create(:variant) }
-    let(:variant_b) { create(:variant) }
+    let(:variant_a) { spree_variants(:large_mug) }
+    let(:variant_b) { spree_variants(:large_hoodie) }
 
     subject(:strategy) { strategy_class.new(order: order) }
 
@@ -37,8 +59,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'single line_item, single location, full coverage' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
         o.reload
       end
 
@@ -56,9 +78,9 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'two line_items both at NYC' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
-        create(:line_item, order: o, variant: variant_b, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_b, quantity: 1)
         o.reload
       end
 
@@ -80,9 +102,9 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'two line_items, one per location' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
-        create(:line_item, order: o, variant: variant_b, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_b, quantity: 1)
         o.reload
       end
 
@@ -99,14 +121,24 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
     end
 
     context 'three line_items, one per location' do
-      let(:variant_c) { create(:variant) }
-      let!(:berlin) { create(:stock_location, name: 'Berlin', default: false) }
+      let(:variant_c) { spree_variants(:large_jacket) }
+      let!(:berlin) do
+        Spree::StockLocation.create!(
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          name: 'Berlin',
+          default: false
+        )
+      end
 
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
-        create(:line_item, order: o, variant: variant_b, quantity: 1)
-        create(:line_item, order: o, variant: variant_c, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_b, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_c, quantity: 1)
         o.reload
       end
 
@@ -130,8 +162,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'one variant, quantity > top location, second location covers the rest' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 5)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 5)
         o.reload
       end
 
@@ -154,8 +186,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'one variant, quantity > all individual locations but ≤ combined' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 8)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 8)
         o.reload
       end
 
@@ -177,8 +209,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'one variant, quantity > all locations combined' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 10)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 10)
         o.reload
       end
 
@@ -200,9 +232,9 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'mixed: variant_a fully at NYC, variant_b qty 4 needs both' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 2)
-        create(:line_item, order: o, variant: variant_b, quantity: 4)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 2)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_b, quantity: 4)
         o.reload
       end
 
@@ -225,8 +257,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'no on-hand stock anywhere, variant is backorderable at NYC only' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
         o.reload
       end
 
@@ -242,11 +274,11 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
     end
 
     context 'variant has stock_levels but zero count, backorderable everywhere' do
-      let(:variant_unstocked) { create(:variant) }
+      let(:variant_unstocked) { spree_variants(:large_jacket) }
 
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_unstocked, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_unstocked, quantity: 1)
         o.reload
       end
 
@@ -267,8 +299,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'variant does not track inventory' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        li = create(:line_item, order: o, variant: variant_a, quantity: 5)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 5)
         # Disable inventory tracking on the variant directly so the
         # InventoryUnitBuilder + Packer treat it as infinite supply.
         variant_a.update!(track_inventory: false)
@@ -293,14 +325,14 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
       context 'another order holds a reservation at NYC' do
         let(:other_order) do
-          o = create(:order, store: store, ship_address: create(:ship_address))
-          create(:line_item, order: o, variant: variant_a, quantity: 1)
+          o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+          Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
           o.reload
         end
 
         let(:order) do
-          o = create(:order, store: store, ship_address: create(:ship_address))
-          create(:line_item, order: o, variant: variant_a, quantity: 1)
+          o = spree_orders(:other_empty).tap { |order| order.update!(ship_address: spree_addresses(:office)) }
+          Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
           o.reload
         end
 
@@ -310,12 +342,13 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
           # Other cart reserves the only NYC unit.
           stock_level = nyc.stock_level(variant_a)
-          create(:stock_reservation,
-                 stock_level: stock_level,
-                 line_item: other_order.line_items.first,
-                 order: other_order,
-                 quantity: 1,
-                 expires_at: 10.minutes.from_now)
+          Spree::StockReservation.create!(
+            stock_level: stock_level,
+            line_item: other_order.line_items.first,
+            order: other_order,
+            quantity: 1,
+            expires_at: 10.minutes.from_now
+          )
         end
 
         it 'still produces packages — routing reads raw count_on_hand (documented caveat)' do
@@ -330,8 +363,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
       context 'this order has its own reservation at NYC' do
         let(:order) do
-          o = create(:order, store: store, ship_address: create(:ship_address))
-          create(:line_item, order: o, variant: variant_a, quantity: 1)
+          o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+          Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
           o.reload
         end
 
@@ -340,12 +373,13 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
           la.stock_level_or_create(variant_a).update!(count_on_hand: 5)
 
           stock_level = nyc.stock_level(variant_a)
-          create(:stock_reservation,
-                 stock_level: stock_level,
-                 line_item: order.line_items.first,
-                 order: order,
-                 quantity: 1,
-                 expires_at: 10.minutes.from_now)
+          Spree::StockReservation.create!(
+            stock_level: stock_level,
+            line_item: order.line_items.first,
+            order: order,
+            quantity: 1,
+            expires_at: 10.minutes.from_now
+          )
         end
 
         it 'allocates the cart unaffected by its own reservation' do
@@ -357,14 +391,14 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
       context 'expired reservations are ignored' do
         let(:other_order) do
-          o = create(:order, store: store, ship_address: create(:ship_address))
-          create(:line_item, order: o, variant: variant_a, quantity: 1)
+          o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+          Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
           o.reload
         end
 
         let(:order) do
-          o = create(:order, store: store, ship_address: create(:ship_address))
-          create(:line_item, order: o, variant: variant_a, quantity: 1)
+          o = spree_orders(:other_empty).tap { |order| order.update!(ship_address: spree_addresses(:office)) }
+          Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
           o.reload
         end
 
@@ -373,12 +407,13 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
           la.stock_level_or_create(variant_a).update!(count_on_hand: 10)
 
           stock_level = nyc.stock_level(variant_a)
-          create(:stock_reservation,
-                 stock_level: stock_level,
-                 line_item: other_order.line_items.first,
-                 order: other_order,
-                 quantity: 1,
-                 expires_at: 1.minute.ago)
+          Spree::StockReservation.create!(
+            stock_level: stock_level,
+            line_item: other_order.line_items.first,
+            order: other_order,
+            quantity: 1,
+            expires_at: 1.minute.ago
+          )
         end
 
         it 'allocates as if the reservation did not exist' do
@@ -394,13 +429,22 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
     # ---------------------------------------------------------------
 
     context 'two variants in different delivery profiles at same location' do
-      let(:variant_shipping) { create(:variant, product: create(:product)) }
-      let(:variant_digital) { create(:variant, product: create(:digital_product, track_inventory: true)) }
+      let(:variant_shipping) { spree_variants(:large_jacket) }
+      let(:variant_digital) do
+        Spree::Variant.create!(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: Spree::Product.create!(name: 'Ebook 1', sku: 'EBOOK-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
+                                          delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store,
+                                                                                                                name: 'Digital'),
+                                          track_inventory: true)
+        )
+      end
 
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_shipping, quantity: 1)
-        create(:line_item, order: o, variant: variant_digital, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_shipping, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_digital, quantity: 1)
         o.reload
       end
 
@@ -438,8 +482,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
       end
 
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
         o.reload
       end
 
@@ -458,8 +502,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'variant only stocked at LA, NYC has no stock_level for it' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 2)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 2)
         o.reload
       end
 
@@ -489,9 +533,10 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
         # "no eligible inventory" routing scenario.
         nyc.stock_level_or_create(variant_a).update!(count_on_hand: 10, backorderable: false)
         la.stock_level_or_create(variant_a).update!(count_on_hand: 10, backorderable: false)
+        spree_stock_levels(:large_mug).update!(backorderable: false)
 
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
         nyc.stock_level(variant_a).update!(count_on_hand: 0)
         la.stock_level(variant_a).update!(count_on_hand: 0)
         o.reload
@@ -510,9 +555,9 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'order with one tracked variant and one untracked variant' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 1)
-        create(:line_item, order: o, variant: variant_b, quantity: 1)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_b, quantity: 1)
         # variant_b is untracked.
         variant_b.update!(track_inventory: false)
         o.reload
@@ -540,8 +585,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'top location has 1 on_hand, second is 0 + backorderable, qty 3' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 3)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 3)
         o.reload
       end
 
@@ -574,8 +619,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'all locations have zero stock and are all backorderable' do
       let(:order) do
-        o = create(:order, store: store, ship_address: create(:ship_address))
-        create(:line_item, order: o, variant: variant_a, quantity: 2)
+        o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
+        Spree::LineItem.create!(price: 10, order: o, variant: variant_a, quantity: 2)
         o.reload
       end
 
@@ -603,7 +648,7 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'order with no line items' do
       let(:order) do
-        create(:order, store: store, ship_address: create(:ship_address))
+        spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
       end
 
       it 'returns no packages' do

@@ -2,7 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::CommissionRateValue do
   let(:store) { @default_store }
-  let(:rate) { create(:commission_rate, store: store) }
+  let(:rate) { Spree::CommissionRate.create!(name: 'Commission rate 1', kind: 'percentage', value: 10, store: store) }
 
   it 'rejects a cap below the floor' do
     value = rate.commission_rate_values.build(currency: 'USD', min_amount: 10, max_amount: 5)

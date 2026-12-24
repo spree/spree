@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 describe Spree::Role do
-  let(:role) { create(:role) }
-  let(:user) { create(:user) }
+  use_record_fixtures
+
+  let(:role) { Spree::Role.create!(name: 'Role 1', resource: @default_store) }
+  let(:user) { spree_customers(:jane) }
   # A non-store resource stands in for a marketplace seller until that model
   # lands: what matters is that the role is owned by something else.
-  let(:seller_like) { create(:customer_group) }
+  let(:seller_like) { Spree::CustomerGroup.create!(name: 'Customer Group 1') }
 
   describe '.default_admin_role' do
     it 'returns the admin role, seeded immutable' do
@@ -18,7 +20,7 @@ describe Spree::Role do
     # Names are unique per owner, so another resource may legitimately call a
     # role "admin" — it must never be mistaken for the store super-role.
     it 'ignores a same-named role owned by something else' do
-      foreign_admin = create(:role, name: 'admin', resource: seller_like)
+      foreign_admin = Spree::Role.create!(name: 'admin', resource: seller_like)
 
       admin_role = Spree::Role.default_admin_role(@default_store)
 
@@ -33,7 +35,7 @@ describe Spree::Role do
 
     # "admin" means everything in *this* store, so it cannot be one shared row.
     it 'gives each store its own' do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
 
       first = Spree::Role.default_admin_role(@default_store)
       second = Spree::Role.default_admin_role(other_store)
@@ -45,54 +47,62 @@ describe Spree::Role do
 
   describe '#permissions' do
     it 'normalizes to a unique array of present strings' do
-      role = build(:role, permissions: [:read_orders, 'read_orders', '', nil, 'write_products'])
+      role = Spree::Role.new(
+        name: 'Role 3',
+        resource: @default_store,
+        permissions: [:read_orders, 'read_orders', '', nil, 'write_products']
+      )
 
       expect(role.permissions).to eq(%w[read_orders write_products])
     end
 
     it 'reads NULL column values as an empty array' do
-      role = create(:role)
+      role = Spree::Role.create!(name: 'Role 4', resource: @default_store)
       role.update_column(:permissions, nil)
 
       expect(role.reload.permissions).to eq([])
     end
 
     it 'rejects unknown catalog keys' do
-      role = build(:role, permissions: %w[read_orders write_bogus])
+      role = Spree::Role.new(name: 'Role 5', resource: @default_store, permissions: %w[read_orders write_bogus])
 
       expect(role).not_to be_valid
       expect(role.errors[:permissions].join).to include('write_bogus')
     end
 
     it 'rejects stored aliases' do
-      expect(build(:role, permissions: %w[write_all])).not_to be_valid
+      expect(Spree::Role.new(name: 'Role 6', resource: @default_store, permissions: %w[write_all])).not_to be_valid
     end
 
     # Team management had no key of its own before `seller_team`, so a seller
     # role saved then keeps it through the profile key.
     context 'on a seller role' do
-      let(:seller) { create(:seller, store: @default_store) }
+      let(:seller) { spree_sellers(:newcomer) }
 
       it 'implies the team key from the matching profile key' do
-        expect(create(:role, resource: seller, permissions: %w[write_seller_profile]).granted_keys).
+        expect(Spree::Role.create!(name: 'Role 7', resource: seller, permissions: %w[write_seller_profile]).granted_keys).
           to include('write_seller_team', 'read_seller_team')
-        expect(create(:role, resource: seller, permissions: %w[read_seller_profile]).granted_keys).
+        expect(Spree::Role.create!(name: 'Role 8', resource: seller, permissions: %w[read_seller_profile]).granted_keys).
           to contain_exactly('read_seller_profile', 'read_seller_team')
       end
 
       it 'implies nothing without a profile key' do
-        expect(create(:role, resource: seller, permissions: %w[read_products]).granted_keys).to eq(%w[read_products])
+        expect(Spree::Role.create!(
+          name: 'Role 9',
+          resource: seller,
+          permissions: %w[read_products]
+        ).granted_keys).to eq(%w[read_products])
       end
 
       it 'keeps the stored permissions as saved' do
-        role = create(:role, resource: seller, permissions: %w[read_seller_profile])
+        role = Spree::Role.create!(name: 'Role 10', resource: seller, permissions: %w[read_seller_profile])
 
         expect(role.permissions).to eq(%w[read_seller_profile])
       end
 
       it 'grants the implied key through the ability' do
-        user = create(:admin_user, :without_admin_role)
-        seller.add_user(user, create(:role, resource: seller, permissions: %w[read_seller_profile]))
+        user = Spree.admin_user_class.create!(email: 'seller-admin@example.com', password: 'secret123')
+        seller.add_user(user, Spree::Role.create!(name: 'Role 11', resource: seller, permissions: %w[read_seller_profile]))
 
         ability = Spree::Ability.new(user, resource: seller)
 
@@ -103,14 +113,14 @@ describe Spree::Role do
   end
 
   describe '#owner?' do
-    let(:seller) { create(:seller, store: @default_store) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     it "is true for a seller's admin role" do
       expect(Spree::Role.default_admin_role(seller)).to be_owner
     end
 
     it 'is false for any other seller role' do
-      expect(create(:role, name: 'Manager', resource: seller)).not_to be_owner
+      expect(Spree::Role.create!(name: 'Manager', resource: seller)).not_to be_owner
     end
 
     it "is false for the store's admin role" do
@@ -124,30 +134,30 @@ describe Spree::Role do
 
   describe '#resource' do
     it 'reads its audience from the owning resource' do
-      expect(build(:role).audience).to eq(:store)
-      expect(build(:role)).to be_staff
-      expect(build(:role, resource: seller_like).audience).to eq(:customer_group)
-      expect(build(:role, resource: seller_like)).not_to be_staff
+      expect(Spree::Role.new(name: 'Role 13', resource: @default_store).audience).to eq(:store)
+      expect(Spree::Role.new(name: 'Role 14', resource: @default_store)).to be_staff
+      expect(Spree::Role.new(name: 'Role 15', resource: seller_like).audience).to eq(:customer_group)
+      expect(Spree::Role.new(name: 'Role 16', resource: seller_like)).not_to be_staff
     end
 
     it 'cannot be changed once the role exists' do
-      role = create(:role)
-      role.resource = create(:store)
+      role = Spree::Role.create!(name: 'Role 17', resource: @default_store)
+      role.resource = spree_stores(:other)
 
       expect(role).not_to be_valid
       expect(role.errors[:resource]).to be_present
     end
 
     it 'allows the same name under a different owner' do
-      create(:role, name: 'Manager', resource: @default_store)
+      Spree::Role.create!(name: 'Manager', resource: @default_store)
 
-      expect(build(:role, name: 'Manager', resource: seller_like)).to be_valid
-      expect(build(:role, name: 'Manager', resource: create(:store))).to be_valid
+      expect(Spree::Role.new(name: 'Manager', resource: seller_like)).to be_valid
+      expect(Spree::Role.new(name: 'Manager', resource: spree_stores(:other))).to be_valid
     end
 
     it 'scopes roles to their owner' do
-      staff_role = create(:role)
-      other_role = create(:role, resource: seller_like)
+      staff_role = Spree::Role.create!(name: 'Role 21', resource: @default_store)
+      other_role = Spree::Role.create!(name: 'Role 22', resource: seller_like)
 
       expect(Spree::Role.for_resource(@default_store)).to include(staff_role)
       expect(Spree::Role.for_resource(@default_store)).not_to include(other_role)
@@ -165,11 +175,11 @@ describe Spree::Role do
     after { Spree.permissions.reset! }
 
     it 'allows a non-store role to hold keys its audience is granted' do
-      expect(build(:role, resource: seller_like, permissions: %w[write_products])).to be_valid
+      expect(Spree::Role.new(name: 'Role 23', resource: seller_like, permissions: %w[write_products])).to be_valid
     end
 
     it 'refuses keys its audience is not granted' do
-      role = build(:role, resource: seller_like, permissions: %w[write_products write_settings])
+      role = Spree::Role.new(name: 'Role 24', resource: seller_like, permissions: %w[write_products write_settings])
 
       expect(role).not_to be_valid
       expect(role.errors[:permissions].join).to include('write_settings')
@@ -177,7 +187,7 @@ describe Spree::Role do
     end
 
     it 'allows a store role every key its own audience is granted' do
-      expect(build(:role, permissions: %w[write_settings write_staff])).to be_valid
+      expect(Spree::Role.new(name: 'Role 25', resource: @default_store, permissions: %w[write_settings write_staff])).to be_valid
     end
 
     # The catalog carries resources only another audience can use. A store
@@ -188,7 +198,7 @@ describe Spree::Role do
         :their_own_thing, group: :seller, audiences: %i[customer_group], resources: -> { [Spree::Product] }
       )
 
-      role = build(:role, permissions: %w[write_settings write_their_own_thing])
+      role = Spree::Role.new(name: 'Role 26', resource: @default_store, permissions: %w[write_settings write_their_own_thing])
 
       expect(role).not_to be_valid
       expect(role.errors[:permissions].join).to include('write_their_own_thing')
@@ -225,7 +235,14 @@ describe Spree::Role do
   end
 
   describe 'host-locked roles' do
-    let(:locked_role) { create(:role, name: 'compliance', mutable: false, permissions: %w[read_orders]) }
+    let(:locked_role) do
+      Spree::Role.create!(
+        resource: @default_store,
+        name: 'compliance',
+        mutable: false,
+        permissions: %w[read_orders]
+      )
+    end
 
     it 'cannot be renamed' do
       locked_role.name = 'renamed'
@@ -252,7 +269,7 @@ describe Spree::Role do
 
   describe 'mutable roles' do
     it 'can be renamed and re-permissioned' do
-      role = create(:role, name: 'support', permissions: %w[read_orders])
+      role = Spree::Role.create!(resource: @default_store, name: 'support', permissions: %w[read_orders])
 
       expect(role.update(name: 'helpdesk', permissions: %w[read_orders read_customers])).to be true
     end
@@ -260,7 +277,7 @@ describe Spree::Role do
 
   describe '#can_be_deleted?' do
     it 'is true for an unreferenced mutable role' do
-      expect(create(:role, name: 'support').can_be_deleted?).to be true
+      expect(Spree::Role.create!(resource: @default_store, name: 'support').can_be_deleted?).to be true
     end
 
     it 'is false while staff hold the role' do
@@ -271,8 +288,8 @@ describe Spree::Role do
     end
 
     it 'is false while a pending invitation references the role' do
-      role = create(:role, name: 'support')
-      create(:invitation, role: role)
+      role = Spree::Role.create!(resource: @default_store, name: 'support')
+      Spree::Invitation.create!(email: 'invitee1@example.com', inviter: spree_admin_users(:admin), role: role)
 
       expect(role.can_be_deleted?).to be false
     end

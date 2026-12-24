@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:cli:create_api_key' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:cli:create_api_key' }
@@ -13,7 +15,17 @@ describe 'spree:cli:create_api_key' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
+  let!(:store) do
+    Spree::Store.default || Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
 
   around do |example|
     env.each { |key, value| ENV[key] = value }
@@ -36,7 +48,8 @@ describe 'spree:cli:create_api_key' do
     end
 
     context 'with store admins' do
-      before { create(:admin_user) }
+      # One of the two fixture admins, so one email.
+      before { spree_role_users(:other_admin).destroy! }
 
       it 'emails them about the new key' do
         expect { subject.invoke }.to output.to_stdout.and have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created)
@@ -52,7 +65,15 @@ describe 'spree:cli:create_api_key' do
     end
 
     context 'when an active key already carries the name' do
-      let!(:previous) { create(:api_key, :secret, name: 'CI key', store: store, scopes: %w[read_all]) }
+      let!(:previous) do
+        Spree::ApiKey.create!(
+          server_side: false,
+          key_type: 'secret',
+          name: 'CI key',
+          store: store,
+          scopes: %w[read_all]
+        )
+      end
 
       it 'refuses, since names are unique among a store\'s active keys' do
         expect { subject.invoke }.to raise_error(ActiveRecord::RecordInvalid, /Name/)
@@ -104,6 +125,8 @@ describe 'spree:cli:create_api_key' do
 end
 
 describe 'spree:cli:list_api_keys' do
+  use_record_fixtures
+
   subject { Rake::Task['spree:cli:list_api_keys'] }
 
   before(:all) do
@@ -113,10 +136,20 @@ describe 'spree:cli:list_api_keys' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
+  let!(:store) do
+    Spree::Store.default || Spree::Store.create!(
+      name: 'Other Store 2',
+      code: 'other-2',
+      url: 'other2.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
 
   it 'prints one row per key, with line breaks in a name turned into spaces' do
-    key = create(:api_key, :publishable, name: "Ops|EU\r\nnight shift", store: store)
+    key = Spree::ApiKey.create!(server_side: false, key_type: 'publishable', name: "Ops|EU\r\nnight shift", store: store)
 
     expect { subject.invoke }.to output(
       /^#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active$/

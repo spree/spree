@@ -1,13 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SalesContext do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:market) { create(:market, :eu, store: store) }
+  let(:market) do
+    Spree::Market.create!(
+      countries: [Spree::Country.by_iso('FR')],
+      name: 'Europe',
+      currency: 'EUR',
+      default_locale: 'de',
+      tax_inclusive: true,
+      store: store
+    )
+  end
 
   # Market availability narrows what a buyer may order, before catalogs do
   # (docs/plans/6.1-product-market-availability.md).
   describe '#orderable_variants' do
-    let(:product) { create(:product, store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it "leaves out a product the sale's market excludes" do
       product.update!(market_availability: 'all_except', market_ids: [market.prefixed_id])
@@ -58,7 +69,7 @@ RSpec.describe Spree::SalesContext do
   end
 
   describe '#company' do
-    let(:customer) { create(:user) }
+    let(:customer) { spree_customers(:jane) }
 
     it "keeps a placed sale's company, even none" do
       expect(Spree::Company).not_to receive(:sole_standing_for)
@@ -67,7 +78,7 @@ RSpec.describe Spree::SalesContext do
     end
 
     it 'looks up the company the customer stands in for a new sale' do
-      company = build(:company, store: store)
+      company = Spree::Company.new(name: 'Acme Corp 1', store: store)
       allow(Spree::Company).to receive(:sole_standing_for).with(store: store, customer: customer).and_return(company)
 
       expect(described_class.new(store: store, customer: customer).company).to eq(company)
@@ -75,13 +86,13 @@ RSpec.describe Spree::SalesContext do
   end
 
   describe '#sellable_variants' do
-    let(:product) { create(:product_in_stock, store: store) }
+    let(:product) { spree_products(:lamp) }
     let(:context) { described_class.new(store: store, market: market) }
 
     before do
       next if product.publication_for(store.default_channel)
 
-      create(:product_publication, product: product, channel: store.default_channel)
+      Spree::ProductPublication.create!(product: product, channel: store.default_channel)
     end
 
     it 'skips variants without a price in the currency' do
@@ -89,9 +100,9 @@ RSpec.describe Spree::SalesContext do
     end
 
     context 'when only a price list prices it in the currency' do
-      let(:price_list) { create(:price_list, :active, store: store) }
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store) }
 
-      before { create(:price, variant: product.default_variant, currency: 'EUR', amount: 10, price_list: price_list) }
+      before { Spree::Price.create!(variant: product.default_variant, currency: 'EUR', amount: 10, price_list: price_list) }
 
       it 'offers it when the list applies to the buyer' do
         expect(context.sellable_variants).to include(product.default_variant)
@@ -104,7 +115,7 @@ RSpec.describe Spree::SalesContext do
       end
 
       it 'skips it when the list belongs to another buyer' do
-        create(:user_price_rule, price_list: price_list, user_ids: [create(:user).id])
+        Spree::PriceRules::UserRule.create!(price_list: price_list, preferred_user_ids: [spree_customers(:jane).id])
 
         expect(context.sellable_variants).not_to include(product.default_variant)
       end

@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SearchIndexable, type: :concern do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
   let(:store) { @default_store }
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
 
   # Stands in for a provider gem (spree_meilisearch): indexing is required, so
   # the concern enqueues jobs and calls through synchronously.
@@ -77,7 +79,7 @@ RSpec.describe Spree::SearchIndexable, type: :concern do
 
     it 'enqueues index job on create' do
       expect {
-        create(:product)
+        Spree::Product.create!(name: 'Umbrella', store: store)
       }.to have_enqueued_job(Spree::SearchProvider::IndexJob).at_least(1).times
     end
 
@@ -99,7 +101,7 @@ RSpec.describe Spree::SearchIndexable, type: :concern do
 
     it 'passes model class name and stringified IDs for index job' do
       expect {
-        create(:product)
+        Spree::Product.create!(name: 'Umbrella', store: store)
       }.to have_enqueued_job(Spree::SearchProvider::IndexJob).with('Spree::Product', anything, store.id.to_s).at_least(1).times
     end
 

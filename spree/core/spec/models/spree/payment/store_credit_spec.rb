@@ -1,24 +1,44 @@
 require 'spec_helper'
 
 describe 'Payment' do
+  use_record_fixtures
+
   context '#cancel!' do
     subject { payment.cancel! }
 
     let(:store) { @default_store }
 
     context 'a store credit' do
-      let(:store_credit) { create(:store_credit, amount_used: captured_amount, store: store) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          amount: 150,
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount_used: captured_amount,
+          store: store
+        )
+      end
       let(:auth_code) { '1-SC-20141111111111' }
       let(:captured_amount) { 10.0 }
-      let(:order) { create(:order, store: store, total: 100) }
-      let(:payment) { create(:store_credit_payment, response_code: auth_code, order: order) }
+      let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: spree_customers(:jane), total: 100) } }
+      let(:payment) do
+        Spree::Payment.create!(
+          order: order,
+          payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, store: store),
+          source: store_credit,
+          amount: 45.75,
+          response_code: auth_code
+        )
+      end
 
       let!(:capture_event) do
-        create(:store_credit_auth_event,
-               action: Spree::StoreCredit::CAPTURE_ACTION,
-               authorization_code: auth_code,
-               amount: captured_amount,
-               store_credit: store_credit)
+        Spree::StoreCreditEvent.create!(
+          action: Spree::StoreCredit::CAPTURE_ACTION,
+          authorization_code: auth_code,
+          amount: captured_amount,
+          store_credit: store_credit
+        )
       end
 
       let(:successful_response) do

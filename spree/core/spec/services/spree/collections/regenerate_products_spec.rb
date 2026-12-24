@@ -2,12 +2,21 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Collections::RegenerateProducts do
+    use_record_fixtures
+
     let(:store) { @default_store }
     let(:tag) { ActsAsTaggableOn::Tag.create(name: 'sale') }
-    let!(:matching_product) { create(:product, tags: [tag]) }
-    let!(:other_product) { create(:product) }
-    let!(:collection) { create(:automatic_collection, store: store) }
-    let!(:rule) { create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale') }
+    let!(:matching_product) { spree_products(:shirt).tap { |product| product.update!(tags: [tag]) } }
+    let!(:other_product) { spree_products(:cap) }
+    let!(:collection) do
+      Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+    end
+    let!(:rule) { Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: collection, value: 'sale') }
 
     subject { described_class.call(collection: collection) }
 
@@ -34,7 +43,7 @@ module Spree
     end
 
     it 'removes rule rows the rules no longer match' do
-      create(:product_collection, :rule, collection: collection, product: other_product, position: 1)
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: other_product, position: 1)
 
       described_class.call(collection: collection)
 
@@ -42,7 +51,7 @@ module Spree
     end
 
     it 'keeps hand-picked rows the rules do not match' do
-      create(:product_collection, collection: collection, product: other_product, position: 1)
+      Spree::ProductCollection.create!(source: 'manual', collection: collection, product: other_product, position: 1)
 
       described_class.call(collection: collection)
 
@@ -50,9 +59,9 @@ module Spree
     end
 
     it 'keeps the positions of surviving rows and closes gaps' do
-      stale = create(:product)
-      create(:product_collection, :rule, collection: collection, product: stale, position: 1)
-      create(:product_collection, collection: collection, product: other_product, position: 2)
+      stale = spree_products(:belt)
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: stale, position: 1)
+      Spree::ProductCollection.create!(source: 'manual', collection: collection, product: other_product, position: 2)
 
       described_class.call(collection: collection)
 
@@ -72,9 +81,14 @@ module Spree
     end
 
     it 'does nothing for a collection whose store was soft-deleted' do
-      other_store = create(:store)
-      orphaned = create(:automatic_collection, store: other_store)
-      create(:tag_collection_rule, :is_equal_to, collection: orphaned, value: 'sale')
+      other_store = spree_stores(:other)
+      orphaned = Spree::Collection.create!(
+        name: 'Automatic Collection 2',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: other_store
+      )
+      Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: orphaned, value: 'sale')
       other_store.update_column(:deleted_at, Time.current)
 
       expect { described_class.call(collection: Spree::Collection.find(orphaned.id)) }.not_to raise_error
@@ -82,10 +96,21 @@ module Spree
     end
 
     it 'still removes the rule rows of a collection whose last rule went after its store was soft-deleted' do
-      other_store = create(:store)
-      orphaned = create(:automatic_collection, store: other_store)
-      product = create(:product, store: other_store)
-      create(:product_collection, :rule, collection: orphaned, product: product, position: 1)
+      other_store = spree_stores(:other)
+      orphaned = Spree::Collection.create!(
+        name: 'Automatic Collection 3',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: other_store
+      )
+      product = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store
+      )
+      Spree::ProductCollection.create!(source: 'rule', collection: orphaned, product: product, position: 1)
       orphaned.update_columns(automatic: false)
       other_store.update_column(:deleted_at, Time.current)
 
@@ -101,12 +126,12 @@ module Spree
     end
 
     context 'narrowed to some products' do
-      let!(:untouched) { create(:product, tags: [tag]) }
+      let!(:untouched) { spree_products(:belt).tap { |product| product.update!(tags: [tag]) } }
 
       it 'adds and removes only their rule rows' do
-        create(:product_collection, :rule, collection: collection, product: other_product, position: 1)
-        stale = create(:product)
-        create(:product_collection, :rule, collection: collection, product: stale, position: 2)
+        Spree::ProductCollection.create!(source: 'rule', collection: collection, product: other_product, position: 1)
+        stale = spree_products(:scarf)
+        Spree::ProductCollection.create!(source: 'rule', collection: collection, product: stale, position: 2)
 
         described_class.call(collection: collection, product_ids: [matching_product.id, other_product.id])
 
@@ -116,7 +141,7 @@ module Spree
 
     it 'appends in batches without skipping a position' do
       stub_const("#{described_class}::INSERT_BATCH_SIZE", 2)
-      create_list(:product, 4, tags: [tag])
+      Array.new(4) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], tags: [tag]) }
 
       described_class.call(collection: collection)
 
@@ -124,7 +149,7 @@ module Spree
     end
 
     it 'leaves excluded products out' do
-      create(:collection_exclusion, collection: collection, product: matching_product)
+      Spree::CollectionExclusion.create!(collection: collection, product: matching_product)
 
       described_class.call(collection: collection)
 
@@ -141,7 +166,12 @@ module Spree
 
     context 'with memberships from before 6.1' do
       before do
-        create(:product_collection, collection: collection, product: other_product, position: 1).update_columns(source: nil)
+        Spree::ProductCollection.create!(
+          source: 'manual',
+          collection: collection,
+          product: other_product,
+          position: 1
+        ).update_columns(source: nil)
       end
 
       it 'treats them as rule rows on an automatic collection' do
@@ -162,7 +192,7 @@ module Spree
     context 'when the last rule is gone' do
       before do
         described_class.call(collection: collection)
-        create(:product_collection, collection: collection, product: other_product, position: 2)
+        Spree::ProductCollection.create!(source: 'manual', collection: collection, product: other_product, position: 2)
         rule.destroy!
       end
 
@@ -180,7 +210,7 @@ module Spree
 
       it 'announces a product that newly matches' do
         subject
-        newcomer = create(:product, tags: [tag])
+        newcomer = spree_products(:belt).tap { |product| product.update!(tags: [tag]) }
 
         published = events_named('product_collection.created', 'product_collection.deleted') do
           described_class.call(collection: collection)
@@ -216,7 +246,7 @@ module Spree
     end
 
     describe 'the ids of memberships that survive' do
-      let!(:second_product) { create(:product, tags: [tag]) }
+      let!(:second_product) { spree_products(:belt).tap { |product| product.update!(tags: [tag]) } }
 
       it 'keeps them across a run that changes nothing' do
         subject

@@ -3,20 +3,39 @@ require 'spec_helper'
 module Spree
   module PromotionHandler
     describe Coupon, type: :model do
+      use_record_fixtures
+
       subject { Coupon.new(order) }
 
       let(:store) { @default_store }
       let(:order) { double('Order', coupon_code: '10off', store: store).as_null_object }
 
+      # Tops an order or cart up to three lines of 10 each.
+      def with_three_lines(purchase)
+        %i[shirt cap].first(3 - purchase.line_items.size).each do |variant|
+          purchase.line_items.create!(variant: spree_variants(variant), quantity: 1, price: 10)
+        end
+        purchase.recalculate_totals!
+        purchase
+      end
+
+      def per_item_promotion(code, amount)
+        Spree::Promotion.create!(name: 'Promo', code: code, starts_at: 1.hour.ago).tap do |promotion|
+          Promotion::Actions::CreateItemAdjustments.create!(
+            promotion: promotion, calculator: Calculator::FlatRate.new(preferred_amount: amount)
+          )
+        end
+      end
+
       context 'coupon code promotion doesnt exist' do
-        before { create(:promotion, name: 'promo', code: nil, kind: :automatic) }
+        before { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'promo', code: nil, kind: :automatic) }
 
         it 'doesnt fetch any promotion' do
           expect(subject.promotion).to be_blank
         end
 
         context 'with no actions defined' do
-          before { create(:promotion, name: 'promo', code:'10off') }
+          before { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'promo', code: '10off') }
 
           it 'populates error message' do
             subject.apply
@@ -26,14 +45,14 @@ module Spree
       end
 
       context 'existing coupon code promotion' do
-        let!(:promotion) { create(:promotion, :with_line_item_adjustment, adjustment_rate: 10, code: '10off') }
+        let!(:promotion) { per_item_promotion('10off', 10) }
 
         it 'fetches with given code' do
           expect(subject.promotion).to eq promotion
         end
 
         context 'with a per-item adjustment action' do
-          let(:order) { create(:order_with_line_items, line_items_count: 3, store: store) }
+          let(:order) { with_three_lines(spree_orders(:draft_pair)) }
 
           context 'right coupon given' do
             context 'with correct coupon code casing' do
@@ -76,15 +95,20 @@ module Spree
           end
 
           context 'coexists with a non coupon code promo' do
-            let!(:order) { create(:order, store: store) }
+            let!(:order) { spree_orders(:empty) }
 
             before do
               allow(order).to receive_messages coupon_code: '10off'
               calculator = Calculator::FlatRate.new(preferred_amount: 10)
-              general_promo = create(:promotion, name: 'General Promo', store: order.store)
+              general_promo = Spree::Promotion.create!(
+                code: 'CODE-3',
+                starts_at: 1.hour.ago,
+                name: 'General Promo',
+                store: order.store
+              )
               Promotion::Actions::CreateItemAdjustments.create(promotion: general_promo, calculator: calculator) # general_action
 
-              Spree::Orders::AddItem.call(order: order, variant: create(:variant))
+              Spree::Orders::AddItem.call(order: order, variant: spree_variants(:large_mug))
             end
 
             # regression spec for #4515
@@ -99,7 +123,7 @@ module Spree
           let!(:action) { Promotion::Actions::FreeShipping.create(promotion: promotion) }
 
           context 'right coupon code given' do
-            let(:order) { create(:order_with_line_items, line_items_count: 3, store: store) }
+            let(:order) { with_three_lines(spree_orders(:draft_pair)) }
 
             before { allow(order).to receive_messages coupon_code: '10off' }
 
@@ -117,7 +141,7 @@ module Spree
           let!(:action) { Promotion::Actions::CreateAdjustment.create(promotion: promotion, calculator: calculator) }
 
           context 'right coupon given' do
-            let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+            let(:order) { spree_orders(:draft) }
             let(:calculator) { Calculator::FlatRate.new(preferred_amount: 10) }
 
             before do
@@ -138,7 +162,13 @@ module Spree
             end
 
             context 'when the a new coupon is less good' do
-              let!(:promotion_5) { create(:promotion, :with_order_adjustment, weighted_order_adjustment_amount: 5, name: 'promo', code: '5off') }
+              let!(:promotion_5) do
+                Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'promo', code: '5off').tap do |promotion|
+                  Promotion::Actions::CreateAdjustment.create!(
+                    promotion: promotion, calculator: Calculator::FlatRate.new(preferred_amount: 5)
+                  )
+                end
+              end
 
               it 'notifies of better deal' do
                 subject.apply
@@ -151,13 +181,19 @@ module Spree
         end
 
         context 'for an order with taxable line items' do
-          let!(:order)         { create(:order, line_items_price: 0.0, store: store) }
-          let!(:tax_category)  { create(:tax_category, name: 'Taxable Foo') }
-          let!(:rate)          { create(:tax_rate, amount: 0.10, tax_category: tax_category, country_code: @default_country&.iso) }
-
+          let!(:order)         { spree_orders(:empty) }
+          let!(:tax_category)  { Spree::TaxCategory.create!(name: 'Taxable Foo') }
+          let!(:rate)          do
+            Spree::TaxRate.create!(
+              name: 'Tax Rate 1',
+              amount: 0.10,
+              tax_category: tax_category,
+              country_code: @default_country&.iso
+            )
+          end
 
           context 'and the product price is less than promo discount' do
-            let(:product_list) { create_list(:product, 3, tax_category: tax_category, price: 9.0) }
+            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 9.0 }]) } }
 
             before { product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant) } }
 
@@ -174,7 +210,7 @@ module Spree
           end
 
           context 'and the product price is greater than promo discount' do
-            let(:product_list) { create_list(:product, 3, tax_category: tax_category, price: 11.0) }
+            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 11.0 }]) } }
 
             before { product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant, quantity: 2) } }
 
@@ -191,8 +227,8 @@ module Spree
           end
 
           context 'and multiple quantity per line item' do
-            let(:promotion)    { create(:promotion, :with_line_item_adjustment, adjustment_rate: 20, code: '20off') }
-            let(:product_list) { create_list(:product, 3, tax_category: tax_category, price: 10.0) }
+            let(:promotion)    { per_item_promotion('20off', 20) }
+            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 10.0 }]) } }
 
             before do
               product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant, quantity: 2) }
@@ -212,9 +248,9 @@ module Spree
         end
 
         context 'with a CreateLineItems action' do
-          let!(:variant) { create(:variant) }
+          let!(:variant) { spree_variants(:large_mug) }
           let!(:action) { Promotion::Actions::CreateLineItems.create(promotion: promotion) }
-          let(:order) { create(:order, store: store) }
+          let(:order) { spree_orders(:empty) }
 
           before do
             action.promotion_action_line_items.create(
@@ -233,13 +269,21 @@ module Spree
       end
 
       context 'with coupon codes' do
-        let!(:user) { create(:user) }
-        let(:calculator) { create(:flat_rate_calculator) }
-        let(:flat_percent_calculator) { create(:flat_percent_item_total_calculator, preferred_flat_percent: 10) }
+        let!(:user) { spree_customers(:jane) }
+        let(:calculator) { Calculator::FlatRate.new(preferred_amount: 10) }
+        let(:flat_percent_calculator) { Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10) }
         let(:order) do
-          create(:order_with_line_items, line_items_count: 3, customer: user, store: store)
+          with_three_lines(spree_orders(:draft_pair).tap { |order| order.update!(customer: user) })
         end
-        let!(:promotion) { create(:promotion, name: 'promo', code: nil, multi_codes: true, number_of_codes: 1) }
+        let!(:promotion) do
+          Spree::Promotion.create!(
+            starts_at: 1.hour.ago,
+            name: 'promo',
+            code: nil,
+            multi_codes: true,
+            number_of_codes: 1
+          )
+        end
         let!(:coupon_code) { promotion.coupon_codes.first }
         let!(:action) { Spree::Promotion::Actions::CreateItemAdjustments.create(promotion: promotion, calculator: calculator) }
 
@@ -272,7 +316,7 @@ module Spree
           end
 
           context 'when an abandoned cart holds the code' do
-            let(:cart) { create(:cart_with_line_items, line_items_count: 3, store: store) }
+            let(:cart) { with_three_lines(spree_carts(:filled)) }
 
             before do
               cart.coupon_code = coupon_code.code
@@ -330,7 +374,7 @@ module Spree
           end
 
           context 'when a draft order holds the code' do
-            let(:draft_order) { create(:order_with_line_items, line_items_count: 3, store: store) }
+            let(:draft_order) { with_three_lines(spree_orders(:other_draft)) }
 
             before { coupon_code.apply_order!(draft_order) }
 
@@ -372,18 +416,18 @@ module Spree
       end
 
       context 'number of usages for' do
-        let!(:user) { create(:user) }
-        let(:calculator) { create(:flat_rate_calculator) }
-        let(:order) { create(:order_with_line_items, line_items_count: 3, customer: user, store: store) }
+        let!(:user) { spree_customers(:jane) }
+        let(:calculator) { Calculator::FlatRate.new(preferred_amount: 10) }
+        let(:order) { with_three_lines(spree_orders(:draft_pair).tap { |order| order.update!(customer: user) }) }
         subject { Spree::PromotionHandler::Coupon.new(order) }
 
         context 'one common promotion code' do
-          let!(:promotion) { create(:promotion, name: 'promo', code: '10off', usage_limit: 1) }
+          let!(:promotion) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'promo', code: '10off', usage_limit: 1) }
           let!(:action) do
             Spree::Promotion::Actions::CreateItemAdjustments.create(promotion: promotion,
                                                                     calculator: calculator)
           end
-          let!(:order_2) { create(:order_with_line_items, line_items_count: 3, customer: user) }
+          let!(:order_2) { with_three_lines(spree_orders(:draft).tap { |order| order.update!(customer: user) }) }
           let!(:subject_2) { Spree::PromotionHandler::Coupon.new(order_2) }
 
           before do
@@ -409,11 +453,11 @@ module Spree
         end
 
         context 'one-time unique promotion codes' do
-          let!(:order_2) { create(:order_with_line_items, line_items_count: 3, customer: user) }
+          let!(:order_2) { with_three_lines(spree_orders(:draft).tap { |order| order.update!(customer: user) }) }
           let!(:subject_2) { Spree::PromotionHandler::Coupon.new(order_2) }
           let!(:promotion) do
-            create(
-              :promotion,
+            Spree::Promotion.create!(
+              starts_at: 1.hour.ago,
               name: 'promo',
               code: nil,
               usage_limit: 1,

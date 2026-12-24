@@ -1,16 +1,25 @@
 require 'spec_helper'
 
 describe Spree::TaxProvider::Internal, type: :model do
+  use_record_fixtures
+
   subject(:provider) { described_class.new }
 
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
   # Rates name their country directly since 6.0 — the order's own tax address.
   let(:country) { order.tax_address.country }
 
   describe '#estimate' do
     context 'with an additional rate' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: line_item.tax_category) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 1',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: line_item.tax_category
+        )
+      end
 
       it 'writes a tax line with snapshots' do
         provider.estimate(order)
@@ -75,7 +84,7 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
 
       it 'estimates on the discounted base' do
-        create(:discount, order: order, line_item: line_item, amount: -5, kind: 'manual')
+        Spree::Discount.create!(label: 'Discount', order: order, line_item: line_item, amount: -5, kind: 'manual')
         line_item.update_column(:taxable_adjustment_total, -5)
 
         provider.estimate(order)
@@ -84,7 +93,14 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'when the prices include tax' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.2, tax_category: line_item.tax_category) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 2',
+          country_code: country&.iso,
+          amount: 0.2,
+          tax_category: line_item.tax_category
+        )
+      end
 
       it 'backs the tax out of the gross basis' do
         provider.estimate(order, tax_inclusive: true)
@@ -106,7 +122,14 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'with a matched zero rate' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0, tax_category: line_item.tax_category) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 3',
+          country_code: country&.iso,
+          amount: 0,
+          tax_category: line_item.tax_category
+        )
+      end
 
       it 'still writes a row, marked zero-rated' do
         provider.estimate(order)
@@ -119,7 +142,14 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'with no matching rate' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: create(:tax_category)) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 1',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1')
+        )
+      end
 
       it 'writes nothing, having formed no opinion' do
         provider.estimate(order)
@@ -131,20 +161,46 @@ describe Spree::TaxProvider::Internal, type: :model do
     # A sale is taxed where the customer takes the goods.
     context 'when the customer collects the order at a counter in another state' do
       let(:counter) do
-        create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
-                                state_code: 'WA', zipcode: '98109', country_code: 'US')
+        Spree::StockLocation.create!(
+          name: 'Location 1',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: true,
+          address1: '400 Broad St',
+          city: 'Seattle',
+          state_code: 'WA',
+          zipcode: '98109',
+          country_code: 'US'
+        )
       end
       let!(:shopper_rate) do
-        create(:tax_rate, country_code: 'US', state_code: 'NY', amount: BigDecimal('0.1'), tax_category: line_item.tax_category)
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 5',
+          country_code: 'US',
+          state_code: 'NY',
+          amount: BigDecimal('0.1'),
+          tax_category: line_item.tax_category
+        )
       end
       let!(:counter_rate) do
-        create(:tax_rate, country_code: 'US', state_code: 'WA', amount: BigDecimal('0.065'), tax_category: line_item.tax_category)
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 6',
+          country_code: 'US',
+          state_code: 'WA',
+          amount: BigDecimal('0.065'),
+          tax_category: line_item.tax_category
+        )
       end
 
       before do
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                          name: 'Store pickup 1',
+                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         order.reload
       end
@@ -160,11 +216,16 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'when the owner is a cart' do
-      let(:cart) { create(:cart_with_line_items, line_items_count: 1, ship_address: create(:address)) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(ship_address: spree_addresses(:home)) } }
       let(:cart_line_item) { cart.line_items.first }
       let(:cart_country) { cart.tax_address.country }
       let!(:rate) do
-        create(:tax_rate, country_code: cart_country&.iso, amount: 0.1, tax_category: cart_line_item.tax_category)
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 7',
+          country_code: cart_country&.iso,
+          amount: 0.1,
+          tax_category: cart_line_item.tax_category
+        )
       end
 
       it 'owns the row through the cart FK' do
@@ -178,7 +239,14 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'with an exemption covering the sale' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: line_item.tax_category) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 8',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: line_item.tax_category
+        )
+      end
       let(:exemption) { Spree::TaxExemption.new(reason_code: 'resale', certificate_number: 'CERT-1') }
 
       it 'writes a zero row recording the claim' do
@@ -213,8 +281,15 @@ describe Spree::TaxProvider::Internal, type: :model do
     # The whole chain: a certificate the company holds, resolved by the real
     # service, reaching the provider as a claim.
     context 'with a certificate the buyer company holds' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: line_item.tax_category) }
-      let(:company) { create(:company, store: @default_store) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 9',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: line_item.tax_category
+        )
+      end
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: @default_store) }
 
       before { order.update!(company: company) }
 
@@ -223,9 +298,14 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
 
       it 'exempts the sale instead of taxing it' do
-        create(:tax_exemption_certificate, :verified, company: company,
-                                                      reason_code: 'resale', certificate_number: 'CERT-9',
-                                                      country_code: country&.iso)
+        Spree::TaxExemptionCertificate.create!(
+          certificate_number: 'CERT-9',
+          tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+          company: company,
+          country_code: country&.iso,
+          status: 'verified',
+          verified_at: Time.current
+        )
 
         provider.estimate(order, exemptions: resolved_exemptions)
 
@@ -236,7 +316,12 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
 
       it 'taxes normally while the certificate is still awaiting verification' do
-        create(:tax_exemption_certificate, company: company, country_code: country&.iso)
+        Spree::TaxExemptionCertificate.create!(
+          certificate_number: 'CERT-1',
+          tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+          company: company,
+          country_code: country&.iso
+        )
 
         provider.estimate(order, exemptions: resolved_exemptions)
 
@@ -245,7 +330,14 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     context 'with an exemption when the prices include tax' do
-      let!(:rate) { create(:tax_rate, country_code: country&.iso, amount: 0.2, tax_category: line_item.tax_category) }
+      let!(:rate) do
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 10',
+          country_code: country&.iso,
+          amount: 0.2,
+          tax_category: line_item.tax_category
+        )
+      end
 
       it 'leaves the whole basis pre-tax, having no tax to back out' do
         provider.estimate(order, exemptions: [Spree::TaxExemption.new(reason_code: 'government')], tax_inclusive: true)
@@ -257,15 +349,19 @@ describe Spree::TaxProvider::Internal, type: :model do
 
     context 'when another store holds the default tax category' do
       let!(:rate) do
-        create(:tax_rate, country_code: country&.iso, amount: 0.1,
-                          tax_category: create(:tax_category, is_default: true))
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 2',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 2', is_default: true)
+        )
       end
-      let!(:fee) { create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
+      let!(:fee) { Spree::Fee.create!(order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
 
       it 'reads its own store default rather than any store default' do
-        other_store = create(:store)
+        other_store = spree_stores(:other)
         Spree::Current.store = other_store
-        create(:tax_category, store: other_store, is_default: true)
+        Spree::TaxCategory.create!(name: 'Tax Category 3', store: other_store, is_default: true)
         Spree::Current.store = nil
 
         provider.estimate(order, [fee])
@@ -276,24 +372,43 @@ describe Spree::TaxProvider::Internal, type: :model do
 
     context 'with a classified delivery charge' do
       let(:fulfillment) { order.fulfillments.first }
-      let(:reduced_rate_category) { create(:tax_category, name: "Reduced #{Time.current.to_f}") }
-      let(:delivery_method) { create(:delivery_method, tax_category: reduced_rate_category) }
+      let(:reduced_rate_category) { Spree::TaxCategory.create!(name: "Reduced #{Time.current.to_f}") }
+      let(:delivery_method) do
+        Spree::DeliveryMethod.create!(
+          name: 'UPS Ground 1',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          tax_category: reduced_rate_category
+        )
+      end
 
       before do
         fulfillment.delivery_rates.destroy_all
-        create(:delivery_rate, fulfillment: fulfillment, delivery_method: delivery_method, selected: true)
+        Spree::DeliveryRate.create!(
+          cost: BigDecimal(10),
+          fulfillment: fulfillment,
+          delivery_method: delivery_method,
+          selected: true
+        )
         # update_columns: the cost is the tax basis here, not an occasion to
         # recalculate the order and estimate tax a second time.
         fulfillment.update_columns(cost: 10)
         # A store default exists, so falling back to it is a visible wrong answer.
-        create(:tax_rate, country_code: country&.iso, amount: 0.2,
-                          tax_category: create(:tax_category, is_default: true))
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 5',
+          country_code: country&.iso,
+          amount: 0.2,
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 5', is_default: true)
+        )
         fulfillment.reload
       end
 
       it "taxes delivery at its delivery method's category" do
-        reduced_rate = create(:tax_rate, country_code: country&.iso, amount: 0.05,
-                                         tax_category: reduced_rate_category)
+        reduced_rate = Spree::TaxRate.create!(
+          name: 'Tax Rate 13',
+          country_code: country&.iso,
+          amount: 0.05,
+          tax_category: reduced_rate_category
+        )
 
         provider.estimate(order, [fulfillment])
 
@@ -315,9 +430,14 @@ describe Spree::TaxProvider::Internal, type: :model do
 
     context 'with a taxable fee' do
       let!(:rate) do
-        create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: create(:tax_category, is_default: true))
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 6',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 6', is_default: true)
+        )
       end
-      let!(:fee) { create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
+      let!(:fee) { Spree::Fee.create!(order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
 
       it 'writes a tax line against the fee using the default tax category' do
         provider.estimate(order, [fee])
@@ -330,9 +450,14 @@ describe Spree::TaxProvider::Internal, type: :model do
 
     context 'with a customs duty' do
       let!(:rate) do
-        create(:tax_rate, country_code: country&.iso, amount: 0.1, tax_category: create(:tax_category, is_default: true))
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 7',
+          country_code: country&.iso,
+          amount: 0.1,
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 7', is_default: true)
+        )
       end
-      let!(:duty) { create(:fee, order: order, amount: 20, kind: 'duty', label: 'Import duty') }
+      let!(:duty) { Spree::Fee.create!(order: order, amount: 20, kind: 'duty', label: 'Import duty') }
 
       it 'leaves the duty untaxed — an import charge is not a taxable supply' do
         provider.estimate(order)
@@ -341,7 +466,7 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
 
       it 'still taxes the other fees on the same order' do
-        surcharge = create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling')
+        surcharge = Spree::Fee.create!(order: order, amount: 5, kind: 'surcharge', label: 'Handling')
 
         provider.estimate(order)
 
@@ -370,7 +495,15 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
 
       it 'leaves import VAT another provider wrote on the duty alone' do
-        create(:tax_line, order: order, fee: duty, line_item: nil, provider_id: 'landed_cost', amount: 4)
+        Spree::TaxLine.create!(
+          rate: 0.05,
+          label: 'Tax 5%',
+          order: order,
+          fee: duty,
+          line_item: nil,
+          provider_id: 'landed_cost',
+          amount: 4
+        )
 
         provider.estimate(order)
 
@@ -380,13 +513,29 @@ describe Spree::TaxProvider::Internal, type: :model do
   end
 
   describe '#estimate_refund' do
-    let(:order) { create(:shipped_order, line_items_count: 1, line_items_price: 25) }
-    let(:line_item) { order.line_items.first }
-    let(:return_record) { create(:return, order: order, store: order.store) }
+    let(:order) { spree_orders(:shipped) }
+    let(:line_item) { spree_line_items(:shipped).tap { |line_item| line_item.update!(price: 25) } }
+    let(:return_record) { create_return }
     let(:line) { return_record.return_line_items.first }
 
-    def charge(amount, **attributes)
-      create(:tax_line, line_item: line_item, order: order, amount: amount, **attributes)
+    def create_return
+      shipped = spree_fulfillment_items(:shipped)
+      Spree::Return.create!(
+        order: order,
+        stock_location: spree_stock_locations(:warehouse),
+        return_line_items: [
+          Spree::ReturnLineItem.new(
+            fulfillment_item: shipped,
+            line_item: shipped.line_item,
+            variant: shipped.variant,
+            quantity: 1
+          )
+        ]
+      )
+    end
+
+    def charge(amount, rate:, label: 'Sales Tax', **attributes)
+      Spree::TaxLine.create!(line_item: line_item, order: order, amount: amount, rate: rate, label: label, provider_id: 'internal', **attributes)
     end
 
     def credits(item = line)
@@ -413,7 +562,7 @@ describe Spree::TaxProvider::Internal, type: :model do
       charge(2.25, rate: 0.045)
       provider.estimate_refund(order, [line])
 
-      second = create(:return, order: order, store: order.store).return_line_items.first
+      second = create_return.return_line_items.first
       provider.estimate_refund(order, [second])
 
       expect(credits(second).map(&:amount)).to eq([1.0, 1.12])
@@ -466,12 +615,35 @@ describe Spree::TaxProvider::Internal, type: :model do
   end
 
   describe '#estimate_replacement' do
-    let(:exchange) { create(:exchange) }
+    let(:exchange) do
+      shipped = spree_fulfillment_items(:shipped)
+      Spree::Exchange.create!(
+        order: spree_orders(:shipped),
+        stock_location: spree_stock_locations(:warehouse),
+        exchange_line_items: [
+          Spree::ExchangeLineItem.new(
+            fulfillment_item: shipped,
+            line_item: shipped.line_item,
+            original_variant: shipped.variant,
+            new_variant: Spree::Variant.create!(
+              product: shipped.variant.product,
+              sku: 'REPLACEMENT',
+              prices: [{ currency: 'USD', amount: 19.99 }]
+            ),
+            quantity: 1
+          )
+        ]
+      )
+    end
     let(:order) { exchange.order }
     let(:line) { exchange.exchange_line_items.first }
     let!(:rate) do
-      create(:tax_rate, country_code: order.tax_address.country.iso, amount: 0.2,
-                        tax_category: line.new_variant.tax_category)
+      Spree::TaxRate.create!(
+        name: 'Tax Rate 16',
+        country_code: order.tax_address.country.iso,
+        amount: 0.2,
+        tax_category: line.new_variant.tax_category
+      )
     end
 
     it 'taxes the replacement as a sale of its own' do
@@ -492,7 +664,16 @@ describe Spree::TaxProvider::Internal, type: :model do
     end
 
     it 'leaves the credit for the units coming back alone' do
-      credit = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, credit: true, amount: 1)
+      credit = Spree::TaxLine.create!(
+        rate: 0.05,
+        label: 'Tax 5%',
+        provider_id: 'internal',
+        order: order,
+        line_item: nil,
+        exchange_line_item: line,
+        credit: true,
+        amount: 1
+      )
 
       provider.estimate_replacement(order, [line])
 

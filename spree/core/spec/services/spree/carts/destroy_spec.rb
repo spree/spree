@@ -2,24 +2,45 @@ require 'spec_helper'
 
 module Spree
   describe Carts::Destroy do
+    use_record_fixtures
+
     subject { described_class.call cart: cart }
 
     context 'when a cart is given' do
       context 'when it can be destroyed' do
         let(:cart) do
-          create(:cart_with_line_items, line_items_count: 2, ship_address: ship_address, bill_address: bill_address)
+          spree_carts(:filled).tap do |cart|
+            cart.line_items.create!(variant: spree_variants(:shirt), quantity: 1, price: 10)
+            cart.update!(ship_address: ship_address, bill_address: bill_address)
+            cart.recalculate_totals!
+          end
         end
-        let!(:fulfillment) { create(:fulfillment, cart: cart, order: nil) }
-        let!(:payment) { create(:payment, amount: cart.total, cart: cart, order: nil) }
+        let!(:fulfillment) do
+          cart.fulfillments.create!(stock_location: spree_stock_locations(:shop), cost: 100).tap do |fulfillment|
+            cart.line_items.each do |line_item|
+              fulfillment.fulfillment_items.create!(line_item: line_item, variant: line_item.variant, quantity: line_item.quantity)
+            end
+          end
+        end
+        let!(:payment) do
+          Spree::Payment.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            source: spree_credit_cards(:ready_to_ship),
+            response_code: 'BGS-1',
+            amount: cart.total,
+            cart: cart,
+            order: nil
+          )
+        end
         let!(:line_item_ids) { cart.line_item_ids }
         let!(:fulfillment_ids) { cart.fulfillment_ids }
         let!(:payment_ids) { cart.payment_ids }
 
-        let(:ship_address) { create(:address) }
-        let(:bill_address) { create(:address) }
+        let(:ship_address) { spree_addresses(:home) }
+        let(:bill_address) { spree_addresses(:office) }
         let(:address_ids) { [ship_address.id, bill_address.id] }
 
-        # The factory's recalculate_totals! caches empty association sets on
+        # recalculate_totals! caches empty association sets on
         # the cart instance before the let! rows above exist.
         before { cart.reload }
 
@@ -70,8 +91,7 @@ module Spree
           let!(:reservation) do
             line_item.variant.stock_levels.first.update!(backorderable: false)
             line_item.variant.stock_levels.first.set_count_on_hand(10)
-            create(
-              :stock_reservation,
+            Spree::StockReservation.create!(
               stock_level: line_item.variant.stock_levels.first,
               line_item: line_item,
               cart: cart,
@@ -88,7 +108,7 @@ module Spree
         end
 
         context 'when addresses are assigned to other records' do
-          let!(:other_order) { create(:order_ready_to_ship, ship_address: ship_address, bill_address: bill_address) }
+          let!(:other_order) { spree_orders(:ready_to_ship).tap { |order| order.update!(ship_address: ship_address, bill_address: bill_address) } }
 
           it 'destroys the cart' do
             expect(cart.destroyed?).not_to be true
@@ -110,8 +130,32 @@ module Spree
         end
 
         context 'when an address belongs to an address book' do
-          let(:ship_address) { create(:company_address) }
-          let(:bill_address) { create(:address, customer: create(:customer)) }
+          let(:ship_address) do
+            Spree::Address.create!(
+              address1: '2 Lovely Street',
+              city: 'New York',
+              country_code: 'US',
+              state_code: 'NY',
+              postal_code: '10118',
+              company: 'Acme Corp',
+              phone: '555-555-0199',
+              owner: Spree::Company.create!(name: 'Acme Corp')
+            )
+          end
+          let(:bill_address) do
+            Spree::Address.create!(
+              first_name: 'John',
+              last_name: 'Doe',
+              address1: '1 Lovely Street',
+              city: 'New York',
+              country_code: 'US',
+              state_code: 'NY',
+              postal_code: '10118',
+              company: 'Company',
+              phone: '555-555-0199',
+              owner: spree_customers(:jane)
+            )
+          end
 
           it 'destroys the cart but leaves the book entries in place' do
             subject
@@ -124,7 +168,7 @@ module Spree
         end
 
         context 'when a gift card is applied' do
-          let(:gift_card) { create(:gift_card, amount: 50, store: cart.store) }
+          let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: cart.store) }
 
           before do
             Spree::Config[:geocode_addresses] = false
@@ -148,7 +192,7 @@ module Spree
       end
 
       context 'when completion has claimed the cart' do
-        let(:cart) { create(:cart_with_line_items, completing_at: Time.current) }
+        let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(completing_at: Time.current) } }
 
         it 'refuses direct service deletion without changing the cart or its items' do
           cart
@@ -168,7 +212,7 @@ module Spree
 
       context 'when it cannot be destroyed' do
         context 'because the cart is completed' do
-          let(:cart) { create(:cart_with_line_items).tap { |record| record.update_columns(completed_at: Time.current) } }
+          let(:cart) { spree_carts(:filled).tap { |record| record.update_columns(completed_at: Time.current) } }
 
           it 'returns failure' do
             expect(subject.success?).to be false
@@ -177,8 +221,18 @@ module Spree
         end
 
         context 'because a payment is completed' do
-          let(:cart) { create(:cart_with_line_items) }
-          let!(:payment) { create(:payment, cart: cart, order: nil, status: 'completed', amount: cart.total) }
+          let(:cart) { spree_carts(:filled) }
+          let!(:payment) do
+            Spree::Payment.create!(
+              payment_method: spree_payment_methods(:credit_card),
+              source: spree_credit_cards(:ready_to_ship),
+              response_code: 'BGS-2',
+              cart: cart,
+              order: nil,
+              status: 'completed',
+              amount: cart.total
+            )
+          end
 
           it 'returns failure' do
             expect(subject.success?).to be false

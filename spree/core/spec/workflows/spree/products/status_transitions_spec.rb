@@ -5,6 +5,8 @@ require 'spec_helper'
 # assignment. These guard the POST /products response, which serializes the
 # same in-memory product it just created.
 RSpec.describe 'Spree::Products nested attributes' do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
 
   it 'creates the variants the payload carries' do
@@ -67,8 +69,13 @@ RSpec.describe 'Spree::Products nested attributes' do
   end
 
   describe 'media given as a library file' do
-    let(:product) { create(:product, store: store) }
-    let(:library_file) { create(:media, viewable: create(:product, store: store)) }
+    let(:product) { spree_products(:shirt) }
+    let(:library_file) do
+      Spree::Media.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        viewable: spree_products(:cap)
+      )
+    end
 
     it 'places a copy sharing the source file' do
       expect {
@@ -108,7 +115,11 @@ RSpec.describe 'Spree::Products nested attributes' do
 
     # The same tenancy rule the media endpoint enforces with a 404.
     it 'ignores a file from another store' do
-      foreign = create(:media, viewable: create(:product, store: create(:store)))
+      foreign = Spree::Media.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        viewable: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
+                                         store: spree_stores(:other))
+      )
 
       expect {
         Spree.product_update_workflow.call(
@@ -120,7 +131,7 @@ RSpec.describe 'Spree::Products nested attributes' do
   end
 
   it 'enqueues a download for media given as an external url' do
-    product = create(:product, store: store)
+    product = spree_products(:shirt)
 
     expect {
       Spree.product_update_workflow.call(
@@ -149,10 +160,12 @@ RSpec.describe 'Spree::Products nested attributes' do
 end
 
 RSpec.describe 'Spree::Products status workflows' do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
 
   describe Spree::Products::Activate do
-    let(:product) { create(:product, status: 'draft', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'draft') } }
 
     it 'puts the product on sale' do
       expect { described_class.call(product: product) }.to change { product.reload.status }.from('draft').to('active')
@@ -168,7 +181,7 @@ RSpec.describe 'Spree::Products status workflows' do
     # A repeated or concurrent request finds the move made and changes
     # nothing, so subscribers hear of one activation once.
     context 'when the product is already active' do
-      let(:product) { create(:product, status: 'active', store: store) }
+      let(:product) { spree_products(:cap).tap { |product| product.update!(status: 'active') } }
 
       it 'succeeds without publishing again', events: true do
         allow(product).to receive(:publish_event)
@@ -224,7 +237,7 @@ RSpec.describe 'Spree::Products status workflows' do
   end
 
   describe Spree::Products::Archive do
-    let(:product) { create(:product, status: 'active', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
     it 'takes the product off sale' do
       expect { described_class.call(product: product) }.to change { product.reload.status }.from('active').to('archived')
@@ -238,7 +251,7 @@ RSpec.describe 'Spree::Products status workflows' do
     end
 
     it 'publishes nothing for a product already archived', events: true do
-      archived = create(:product, status: 'archived', store: store)
+      archived = spree_products(:cap).tap { |product| product.update!(status: 'archived') }
       allow(archived).to receive(:publish_event)
 
       expect(described_class.call(product: archived)).to be_success
@@ -247,14 +260,14 @@ RSpec.describe 'Spree::Products status workflows' do
   end
 
   describe Spree::Products::Draft do
-    let(:product) { create(:product, status: 'active', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
     it 'returns the product to draft' do
       expect { described_class.call(product: product) }.to change { product.reload.status }.from('active').to('draft')
     end
 
     it 'publishes nothing for a product already in draft', events: true do
-      draft = create(:product, status: 'draft', store: store)
+      draft = spree_products(:cap).tap { |product| product.update!(status: 'draft') }
       allow(draft).to receive(:publish_event)
 
       expect(described_class.call(product: draft)).to be_success

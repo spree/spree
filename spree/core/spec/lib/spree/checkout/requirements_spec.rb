@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Checkout::Requirements do
+  use_record_fixtures
+
   after { Spree::Checkout::Registry.reset! }
 
-  let(:store) { create(:store) }
-  let(:order) { create(:order, store: store) }
+  let(:store) { @default_store }
+  let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
 
   subject { described_class.new(order).call }
 
@@ -16,7 +18,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'does not require line_items when cart has items' do
-      create(:line_item, order: order)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt))
       order.reload
 
       expect(subject).not_to include(
@@ -65,7 +67,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'shipping_method requirement' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     it 'requires shipping_method when delivery step exists and no shipments have methods' do
       allow(order).to receive(:has_checkout_step?).with('delivery').and_return(true)
@@ -88,10 +90,10 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'checks the lines short of a fulfillment together, so more of them cost no more queries' do
-      cart_with_short_lines = lambda do |count|
-        create(:order_with_line_items, store: store, line_items_count: count).tap do |cart|
-          cart.line_items.each { |line_item| line_item.update_column(:quantity, line_item.quantity + 1) }
-        end.reload
+      order = spree_orders(:draft_pair)
+      with_short_lines = lambda do
+        order.line_items.each { |line_item| line_item.update_column(:quantity, line_item.quantity + 1) }
+        Spree::Order.find(order.id)
       end
       # Inside the store a request runs in, as without one every stock check looks the default store up.
       query_count = lambda do |cart|
@@ -106,9 +108,14 @@ RSpec.describe Spree::Checkout::Requirements do
         count
       end
 
-      two, three = cart_with_short_lines.call(2), cart_with_short_lines.call(3)
+      # The store keeps its default channel in memory, so only the first run looks it up.
+      query_count.call(with_short_lines.call)
+      with_two = query_count.call(with_short_lines.call)
+      line_item = Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt))
+      order.fulfillments.first.fulfillment_items.create!(order: order, line_item: line_item, variant: line_item.variant, quantity: 1)
+      order.reload
 
-      expect(query_count.call(three)).to eq(query_count.call(two))
+      expect(query_count.call(with_short_lines.call)).to eq(with_two)
     end
 
     it 'completes once every unit of every line is in a fulfillment' do
@@ -144,7 +151,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'payment requirement' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     it 'requires payment when payment is required and no valid payments' do
       allow(order).to receive(:has_checkout_step?).with('delivery').and_return(true)
@@ -167,7 +174,13 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'keeps asking for payment while one only covers part of the total' do
-      create(:payment, amount: order.total - 1, order: order)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        amount: order.total - 1,
+        order: order
+      )
       order.reload
 
       expect(subject).to include(
@@ -176,7 +189,13 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'stops asking once payments cover the total' do
-      create(:payment, amount: order.total, order: order)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-2',
+        amount: order.total,
+        order: order
+      )
       order.reload
 
       expect(subject).not_to include(
@@ -185,7 +204,14 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'ignores a failed payment when measuring coverage' do
-      create(:payment, amount: order.total, order: order, status: 'failed')
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-3',
+        amount: order.total,
+        order: order,
+        status: 'failed'
+      )
       order.reload
 
       expect(subject).to include(
@@ -195,15 +221,24 @@ RSpec.describe Spree::Checkout::Requirements do
 
     # The cart can grow past an order-total limit after the payment is added.
     it "refuses completion once the cart outgrows the payment method's rules" do
-      cart = create(:cart_with_line_items, store: store, line_items_price: 100)
-      payment = create(:payment, cart: cart, order: nil, amount: cart.total)
-      create(:order_total_payment_method_rule, payment_method: payment.payment_method,
-                                               preferred_max_totals: { 'USD' => cart.total.to_s })
+      cart = spree_carts(:filled)
+      payment = Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-4',
+        cart: cart,
+        order: nil,
+        amount: cart.total
+      )
+      Spree::PaymentMethodRules::OrderTotalRule.create!(
+        payment_method: payment.payment_method,
+        preferred_max_totals: { 'USD' => cart.total.to_s }
+      )
       expect(described_class.new(cart.reload).call(completion: true)).not_to include(
         a_hash_including(code: 'payment_method_unavailable')
       )
 
-      create(:line_item, cart: cart, order: nil, price: 50)
+      Spree::LineItem.create!(quantity: 1, cart: cart, order: nil, price: 50, variant: spree_variants(:shirt))
       cart.reload.recalculate_totals!
 
       expect(described_class.new(cart.reload).call(completion: true)).to include(
@@ -223,8 +258,16 @@ RSpec.describe Spree::Checkout::Requirements do
 
   describe 'gift card paid with a balance' do
     before do
-      create(:line_item, order: order, product: create(:gift_card_product, store: store))
-      order.update_columns(gift_card_id: create(:gift_card, store: store).id)
+      gift_card = Spree::Product.create!(
+        name: 'Gift Card',
+        status: 'active',
+        store: store,
+        gift_card: true,
+        prices: [{ currency: 'USD', amount: 50 }],
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store, name: 'Digital')
+      )
+      Spree::LineItem.create!(quantity: 1, price: 50, order: order, variant: gift_card.default_variant)
+      order.update_columns(gift_card_id: Spree::GiftCard.create!(amount: 10, store: store).id)
       order.reload
     end
 
@@ -234,11 +277,19 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'po_number requirement' do
-    let(:customer) { create(:user, store: store) }
-    let(:company) { create(:company, store: store, po_number_required: true) }
+    let(:customer) do
+      Spree.customer_class.create!(
+        email: 'customer1@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: store
+      )
+    end
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store, po_number_required: true) }
 
     before do
-      create(:company_membership, company: company, customer: customer)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
       order.update_columns(customer_id: customer.id, company_id: company.id)
       order.reload
     end
@@ -265,7 +316,7 @@ RSpec.describe Spree::Checkout::Requirements do
     # Payment is dropped from the steps of a cart that owes nothing, so a
     # requirement naming that step would be one the buyer can never reach.
     it 'reports against a step that survives on a cart owing nothing' do
-      cart = create(:cart, store: store, customer: customer)
+      cart = Spree::Cart.create!(currency: 'USD', store: store, customer: customer)
       cart.update_column(:company_id, company.id)
       allow(cart).to receive(:payment_required?).and_return(false)
 
@@ -277,7 +328,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'does not ask of staff keying the order in' do
-      order.update_columns(created_by_id: create(:admin_user).id)
+      order.update_columns(created_by_id: spree_admin_users(:admin).id)
       order.reload
 
       expect(subject).not_to include(a_hash_including(field: 'po_number'))
@@ -285,10 +336,18 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'company requirement' do
-    let(:customer) { create(:user, store: store) }
-    let(:company) { create(:company, store: store) }
-    let!(:membership) { create(:company_membership, company: company, customer: customer) }
-    let!(:cart) { create(:cart, store: store, customer: customer, company: company) }
+    let(:customer) do
+      Spree.customer_class.create!(
+        email: 'customer2@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: store
+      )
+    end
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
+    let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: customer) }
+    let!(:cart) { Spree::Cart.create!(currency: 'USD', store: store, customer: customer, company: company) }
 
     it 'asks a buyer removed from the company their cart names to choose again' do
       membership.destroy!
@@ -305,8 +364,17 @@ RSpec.describe Spree::Checkout::Requirements do
 
   describe 'custom field requirement' do
     let!(:definition) do
-      create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'delivery_date',
-                                                   label: 'Delivery date', storefront_writable: true, validations: { required: true })
+      Spree::CustomFieldDefinition.create!(
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Order',
+        store: store,
+        namespace: 'checkout',
+        key: 'delivery_date',
+        label: 'Delivery date',
+        storefront_writable: true,
+        validations: { required: true }
+      )
     end
 
     it 'asks for a required field shoppers fill in' do
@@ -323,13 +391,22 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it 'does not ask for a field that is optional or admin-only' do
       definition.update!(validations: nil)
-      create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'internal', validations: { required: true })
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        storefront_visible: false,
+        store: store,
+        key: 'internal',
+        validations: { required: true }
+      )
 
       expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
     end
 
     it 'asks of a cart, whose values are held for the order' do
-      cart = create(:cart, store: store)
+      cart = Spree::Cart.create!(currency: 'USD', store: store)
 
       expect(described_class.new(cart).call).to include(a_hash_including(field: 'checkout.delivery_date'))
 
@@ -338,7 +415,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'reports against a step that survives on a cart owing nothing' do
-      cart = create(:cart, store: store)
+      cart = Spree::Cart.create!(currency: 'USD', store: store)
       allow(cart).to receive(:payment_required?).and_return(false)
 
       requirement = described_class.new(cart).call.find { |entry| entry[:code] == 'custom_field_required' }
@@ -347,7 +424,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'does not ask of staff keying the order in' do
-      order.update_columns(created_by_id: create(:admin_user).id)
+      order.update_columns(created_by_id: spree_admin_users(:admin).id)
       order.reload
 
       expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
@@ -355,11 +432,31 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'line item custom field requirement' do
-    let(:cart) { create(:cart, store: store) }
-    let(:product_type) { create(:product_type, store: store) }
-    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
-    let!(:line_item) { create(:line_item, cart: cart, variant: product.default_variant) }
-    let!(:definition) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom') }
+    let(:cart) { Spree::Cart.create!(currency: 'USD', store: store) }
+    let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+    let(:product) do
+      Spree::Product.create!(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: store,
+        product_type: product_type,
+        name: 'Signet ring'
+      )
+    end
+    let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: product.default_variant) }
+    let!(:definition) do
+      Spree::CustomFieldDefinition.create!(
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store,
+        namespace: 'custom'
+      )
+    end
 
     before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: definition, required: true) }
 
@@ -387,36 +484,44 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it 'does not ask for an optional field, or of a product whose type does not list it' do
       product_type.product_type_custom_field_definitions.update_all(required: false)
-      create(:line_item, cart: cart)
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: spree_variants(:shirt))
 
       expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
     end
 
     it 'does not ask of an order staff key in' do
-      create(:line_item, order: order, variant: product.default_variant)
-      order.update_columns(created_by_id: create(:admin_user).id)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: product.default_variant)
+      order.update_columns(created_by_id: spree_admin_users(:admin).id)
 
       expect(described_class.new(order.reload).call).not_to include(a_hash_including(code: 'custom_field_required'))
     end
   end
 
   describe 'assortment requirement' do
-    let(:customer) { create(:user, store: store) }
-    let(:company) { create(:company, store: store) }
-    let(:catalog) { create(:catalog, store: store) }
-    let(:hidden) { create(:product, store: store, name: 'Gravel Bike') }
-    let(:cart) { create(:cart, store: store, customer: customer) }
+    let(:customer) do
+      Spree.customer_class.create!(
+        email: 'customer3@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: store
+      )
+    end
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 3', store: store) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+    let(:hidden) { spree_products(:cap).tap { |product| product.update!(name: 'Gravel Bike') } }
+    let(:cart) { Spree::Cart.create!(currency: 'USD', store: store, customer: customer) }
 
     before do
-      create(:catalog_product, catalog: catalog, product: create(:product, store: store))
-      create(:catalog_assignment, catalog: catalog, assignable: company)
-      create(:company_membership, company: company, customer: customer)
+      Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:belt))
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
     end
 
     # A guest cart claimed after sign-in carries lines no add ever checked
     # against this buyer's catalogs.
     it "refuses a line outside the buyer's catalogs at completion" do
-      create(:line_item, cart: cart, order: nil, variant: hidden.default_variant)
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
       expect(described_class.new(cart.reload).call(completion: true)).to include(
         a_hash_including(step: 'cart', field: 'line_items', code: 'not_orderable', message: include('Gravel Bike'))
@@ -424,15 +529,15 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'accepts a line inside them' do
-      create(:catalog_product, catalog: catalog, product: hidden)
-      create(:line_item, cart: cart, order: nil, variant: hidden.default_variant)
+      Spree::CatalogProduct.create!(catalog: catalog, product: hidden)
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
       expect(described_class.new(cart.reload).call(completion: true)).not_to include(a_hash_including(code: 'not_orderable'))
     end
 
     it 'reports a discontinued line once' do
       hidden.update_column(:discontinue_on, 1.day.ago)
-      create(:line_item, cart: cart, order: nil, variant: hidden.default_variant)
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden.default_variant)
 
       codes = described_class.new(cart.reload).call(completion: true).map { |requirement| requirement[:code] }
 
@@ -442,7 +547,7 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it "does not hold back staff's draft order" do
       order.update_columns(customer_id: customer.id)
-      create(:line_item, order: order, variant: hidden.default_variant)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: hidden.default_variant)
 
       expect(described_class.new(order.reload).call(completion: true)).not_to include(a_hash_including(code: 'not_orderable'))
     end
@@ -451,11 +556,23 @@ RSpec.describe Spree::Checkout::Requirements do
   # Carts::Update refuses a new address outside the market, so this is the
   # cart that came to hold one some other way.
   describe 'ship address outside the market requirement' do
-    let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
-    let(:cart) { create(:cart, store: store, market: store.default_market) }
+    let(:cart) { Spree::Cart.create!(currency: 'USD', store: store, market: store.default_market) }
+
+    let(:german_address) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Hauptstrasse',
+        city: 'Berlin',
+        postal_code: '10115',
+        phone: '555-555-0199',
+        country_code: 'DE',
+        state_code: 'BE'
+      )
+    end
 
     it 'names an address the market does not sell to, and holds completion back' do
-      cart.update_columns(ship_address_id: create(:address, country: germany).id)
+      cart.update_columns(ship_address_id: german_address.id)
 
       expect(described_class.new(cart.reload).call).to include(
         a_hash_including(step: 'address', field: 'ship_address', code: 'ship_address_outside_market',
@@ -465,7 +582,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'passes an address inside the market' do
-      cart.update_columns(ship_address_id: create(:address).id)
+      cart.update_columns(ship_address_id: spree_addresses(:home).id)
 
       expect(described_class.new(cart.reload).call).not_to include(a_hash_including(code: 'ship_address_outside_market'))
     end
@@ -476,14 +593,30 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'market availability requirement' do
-    let(:europe) { create(:market, store: store, name: 'Europe') }
-    let(:australia) { create(:market, store: store, name: 'Australia') }
-    let(:excluded) { create(:product, store: store, name: 'Licensed Kettle') }
-    let(:cart) { create(:cart, store: store, market: australia) }
+    let(:europe) do
+      Spree::Market.create!(
+        countries: [Spree::Country.by_iso('FR')],
+        currency: 'USD',
+        default_locale: 'en',
+        store: store,
+        name: 'Europe'
+      )
+    end
+    let(:australia) do
+      Spree::Market.create!(
+        countries: [Spree::Country.by_iso('DE')],
+        currency: 'USD',
+        default_locale: 'en',
+        store: store,
+        name: 'Australia'
+      )
+    end
+    let(:excluded) { spree_products(:cap).tap { |product| product.update!(name: 'Licensed Kettle') } }
+    let(:cart) { Spree::Cart.create!(currency: 'USD', store: store, market: australia) }
 
     before do
       excluded.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id])
-      create(:line_item, cart: cart, order: nil, variant: excluded.default_variant)
+      Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: excluded.default_variant)
     end
 
     # A market can change with the country after the line was added, so the
@@ -526,17 +659,23 @@ RSpec.describe Spree::Checkout::Requirements do
     # Territory is a distribution right, so staff's orders are bound too.
     it "holds back staff's order in an excluded market" do
       order.update_columns(market_id: europe.id)
-      create(:line_item, order: order, variant: excluded.default_variant)
+      Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: excluded.default_variant)
 
       expect(described_class.new(order.reload).call).to include(a_hash_including(code: 'not_available_in_market'))
     end
   end
 
   describe 'fully ready order' do
-    let(:order) { create(:order_with_line_items, store: store, state: 'payment') }
+    let(:order) { spree_orders(:draft) }
 
     before do
-      create(:payment, amount: order.total, order: order)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-5',
+        amount: order.total,
+        order: order
+      )
       order.reload
     end
 
@@ -634,8 +773,14 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'returns true when all requirements are met' do
-      order = create(:order_with_line_items, store: store, state: 'payment')
-      create(:payment, amount: order.total, order: order)
+      order = spree_orders(:draft)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-6',
+        amount: order.total,
+        order: order
+      )
       order.reload
       expect(described_class.new(order).met?).to be true
     end

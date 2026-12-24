@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::Calculator, type: :model do
-  let(:order) { build(:order) }
-  let(:line_item) { build(:line_item, order: order) }
-  let(:shipment) { build(:fulfillment, order: order) }
+  use_record_fixtures
+
+  let(:order) { Spree::Order.new(customer: spree_customers(:jane)) }
+  let(:line_item) { Spree::LineItem.new(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt)) }
+  let(:shipment) { Spree::Fulfillment.new(order: order) }
 
   context 'with computable' do
     context 'and compute methods stubbed out' do

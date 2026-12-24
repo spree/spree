@@ -2,13 +2,19 @@ require 'spec_helper'
 require Spree::Core::Engine.root.join('db/migrate/20261220100002_create_spree_company_roles').to_s
 
 RSpec.describe Spree::CompanyRole, type: :model do
-  let(:company) { create(:company) }
+  use_record_fixtures
+
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1') }
   let(:admin) { company.admin_role }
   let(:buyer) { company.buyer_role }
 
   it 'is seeded as admin and buyer on every new company' do
     expect(company.roles.pluck(:name)).to contain_exactly('admin', 'buyer')
-    expect(create(:company_division, parent: company).roles.pluck(:name)).to contain_exactly('admin', 'buyer')
+    expect(Spree::Company.create!(
+      name: 'Division 1',
+      kind: 'division',
+      parent: company
+    ).roles.pluck(:name)).to contain_exactly('admin', 'buyer')
   end
 
   describe '#granted_keys' do
@@ -40,7 +46,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
       Spree.permissions.register_scope(:company_quotes, group: :company, resources: -> { [:company_quotes] },
                                                         audiences: %i[company])
 
-      expect(create(:company).admin_role.granted_keys).to include('write_company_quotes')
+      expect(Spree::Company.create!(name: 'Acme Corp 2').admin_role.granted_keys).to include('write_company_quotes')
       expect(existing.reload.granted_keys).not_to include('write_company_quotes')
     ensure
       Spree.permissions.unregister_scope(:company_quotes)
@@ -55,7 +61,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
   end
 
   it 'backfills again in the migration when a database without DDL transactions refuses the constraint' do
-    membership = create(:company_membership, company: company, role: admin)
+    membership = Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company, role: admin)
     migration = CreateSpreeCompanyRoles.new
     attempts = 0
     allow(migration.connection).to receive(:supports_ddl_transactions?).and_return(false)
@@ -82,7 +88,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
   it 'refuses a second role with the same name in one company' do
     expect(company.roles.build(name: 'Buyer')).not_to be_valid
-    expect(create(:company).roles.build(name: 'approver')).to be_valid
+    expect(Spree::Company.create!(name: 'Acme Corp 3').roles.build(name: 'approver')).to be_valid
   end
 
   it 'keeps the names of the seeded roles, whatever their case' do
@@ -106,7 +112,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
   it 'cannot be deleted while a member holds it' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    create(:company_membership, company: company, role: role)
+    Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company, role: role)
 
     expect(role.destroy).to be(false)
     expect(company.roles.exists?(role.id)).to be(true)
@@ -114,14 +120,18 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
   it 'cannot be deleted while a pending invitation holds it' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    create(:company_invitation, company: company, role: role)
+    Spree::CompanyInvitation.create!(email: 'colleague1@example.com', company: company, role: role)
 
     expect(role.destroy).to be(false)
   end
 
   it 'cannot be deleted while a spent invitation holds it' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    create(:company_invitation, company: company, role: role).update!(revoked_at: Time.current)
+    Spree::CompanyInvitation.create!(
+      email: 'colleague2@example.com',
+      company: company,
+      role: role
+    ).update!(revoked_at: Time.current)
 
     expect(role.destroy).to be(false)
   end
@@ -134,7 +144,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
 
   it 'takes no lock to refuse a role in use' do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
-    create(:company_membership, company: company, role: role)
+    Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company, role: role)
     expect(described_class).not_to receive(:lock)
 
     expect(role.destroy).to be(false)
@@ -155,7 +165,7 @@ RSpec.describe Spree::CompanyRole, type: :model do
     role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders])
     described_class.find(role.id).destroy
 
-    expect(build(:company_membership, company: company, role: role)).not_to be_valid
-    expect(build(:company_invitation, company: company, role: role)).not_to be_valid
+    expect(Spree::CompanyMembership.new(customer: spree_customers(:jane), company: company, role: role)).not_to be_valid
+    expect(Spree::CompanyInvitation.new(email: 'colleague3@example.com', company: company, role: role)).not_to be_valid
   end
 end

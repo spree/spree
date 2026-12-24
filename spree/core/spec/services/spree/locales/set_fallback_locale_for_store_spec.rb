@@ -2,11 +2,24 @@ require 'spec_helper'
 
 module Spree
   describe Locales::SetFallbackLocaleForStore do
+    use_record_fixtures :catalog
+
     let(:command) { described_class.new }
 
     describe '#call' do
-      let(:store) { create(:store, default_locale: 'pl', supported_locales: 'en,de,pl') }
-      let(:product) { create(:product, name: 'test') }
+      let(:store) do
+        Spree::Store.create!(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          default_locale: 'pl',
+          supported_locales: 'en,de,pl'
+        )
+      end
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'test') } }
 
       let(:name_en) { 'name en' }
       let(:name_pl) { 'name pl' }

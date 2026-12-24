@@ -2,13 +2,32 @@ require 'spec_helper'
 
 module Spree
   describe PurchaseOrder, type: :model do
+    use_record_fixtures
+
     let(:store) { Spree::Store.default }
+
+    let(:new_record) { Spree::PurchaseOrder.new(supplier: Spree::Supplier.create!(name: 'Paper Mill'), destination_location: spree_stock_locations(:warehouse)) }
 
     it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
 
+    let(:supplier) { Supplier.create!(store: store, name: 'Supplier') }
+
+    def new_purchase_order(**attributes)
+      described_class.new(
+        store: store,
+        supplier: supplier,
+        destination_location: spree_stock_locations(:warehouse),
+        **attributes
+      )
+    end
+
+    def ten_mugs
+      PurchaseOrderItem.new(variant: spree_variants(:large_mug), quantity_ordered: 10, unit_cost: 12.5)
+    end
+
     describe 'defaults' do
-      subject(:purchase_order) { create(:purchase_order, store: store) }
+      subject(:purchase_order) { new_purchase_order.tap(&:save!) }
 
       it 'opens as a draft with a PO number' do
         expect(purchase_order).to be_draft
@@ -17,25 +36,20 @@ module Spree
 
       it 'takes the store currency unless told otherwise' do
         expect(purchase_order.currency).to eq(store.default_currency)
-        expect(create(:purchase_order, store: store, currency: 'EUR').currency).to eq('EUR')
+        expect(new_purchase_order(currency: 'EUR').tap(&:save!).currency).to eq('EUR')
       end
     end
 
     describe 'validations' do
       it 'refuses two lines for the same variant' do
-        variant = create(:variant)
-        purchase_order = build(:purchase_order, store: store)
-        purchase_order.items = [
-          build(:purchase_order_item, purchase_order: nil, variant: variant),
-          build(:purchase_order_item, purchase_order: nil, variant: variant)
-        ]
+        purchase_order = new_purchase_order(items: [ten_mugs, ten_mugs])
 
         expect(purchase_order).to be_invalid
         expect(purchase_order.errors[:items]).to include(I18n.t('spree.errors.messages.duplicate_variant'))
       end
 
       it 'allows an empty draft but not an empty placed order' do
-        purchase_order = build(:purchase_order, store: store, quantity: 0)
+        purchase_order = new_purchase_order
 
         expect(purchase_order).to be_valid
 
@@ -45,10 +59,14 @@ module Spree
     end
 
     describe 'date scopes' do
-      let!(:late) { create(:purchase_order, store: store, status: 'ordered', expected_at: Date.yesterday, cancel_by: Date.yesterday) }
-      let!(:due_today) { create(:purchase_order, store: store, status: 'ordered', expected_at: Date.current, cancel_by: Date.current) }
-      let!(:undated) { create(:purchase_order, store: store, status: 'ordered', expected_at: nil, cancel_by: nil) }
-      let!(:late_but_received) { create(:purchase_order, store: store, status: 'received', expected_at: Date.yesterday, cancel_by: Date.yesterday) }
+      let!(:late) { purchase_order_due('ordered', Date.yesterday) }
+      let!(:due_today) { purchase_order_due('ordered', Date.current) }
+      let!(:undated) { purchase_order_due('ordered', nil) }
+      let!(:late_but_received) { purchase_order_due('received', Date.yesterday) }
+
+      def purchase_order_due(status, date)
+        new_purchase_order(status: status, expected_at: date, cancel_by: date, items: [ten_mugs]).tap(&:save!)
+      end
 
       %i[overdue past_cancel_by].each do |scope|
         describe ".#{scope}" do
@@ -72,9 +90,9 @@ module Spree
 
     describe '#subtotal' do
       it 'is what the supplier will invoice for everything ordered' do
-        purchase_order = create(:purchase_order, store: store, quantity: 0)
-        purchase_order.items.create!(variant: create(:variant), quantity_ordered: 10, unit_cost: 12.5)
-        purchase_order.items.create!(variant: create(:variant), quantity_ordered: 3, unit_cost: 4)
+        purchase_order = new_purchase_order.tap(&:save!)
+        purchase_order.items.create!(variant: spree_variants(:large_mug), quantity_ordered: 10, unit_cost: 12.5)
+        purchase_order.items.create!(variant: spree_variants(:large_hoodie), quantity_ordered: 3, unit_cost: 4)
 
         expect(purchase_order.subtotal).to eq(137)
         expect(purchase_order.display_subtotal.to_s).to eq('$137.00')
@@ -83,8 +101,7 @@ module Spree
 
     describe 'items' do
       subject(:item) do
-        create(:purchase_order_item, purchase_order: create(:purchase_order, store: store, quantity: 0),
-                                     quantity_ordered: 10, quantity_received: 4, unit_cost: 12.5)
+        ten_mugs.tap { |item| item.update!(purchase_order: new_purchase_order, quantity_received: 4) }
       end
 
       it 'reports what is still owed' do
@@ -96,11 +113,11 @@ module Spree
       # A line shows the variant's own image, and the product's when the
       # variant has none — the fallback an order's line item already uses.
       it 'shows the variant image, or the product image when there is none' do
-        product_image = create(:media, viewable: item.variant.product)
+        product_image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: item.variant.product)
 
         expect(item.reload.thumbnail).to eq(product_image)
 
-        variant_image = create(:media, viewable: item.variant)
+        variant_image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: item.variant)
 
         expect(item.reload.thumbnail).to eq(variant_image)
       end

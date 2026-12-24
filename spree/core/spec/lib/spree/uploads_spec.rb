@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Uploads do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:other_store) { create(:store) }
-  let(:category) { create(:category, store: store) }
+  let(:other_store) { spree_stores(:other) }
+  let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
 
   # Real image bytes: an image attachment checks what the file is, not what
   # it claims to be.
@@ -34,7 +36,7 @@ RSpec.describe Spree::Uploads do
 
   describe 'store check on attachment' do
     it 'gives a file created for the attachment its owner store' do
-      seller = create(:seller, store: store)
+      seller = spree_sellers(:newcomer)
       seller.logo.attach(io: File.open(Spree::Core::Engine.root.join('spec/fixtures/thinking-cat.jpg')),
                          filename: 'logo.jpg', content_type: 'image/jpeg')
 
@@ -65,7 +67,7 @@ RSpec.describe Spree::Uploads do
     it 'does not check records that belong to no store' do
       expect(Rails.logger).not_to receive(:warn)
 
-      create(:admin_user).update!(avatar_signed_id: create_blob(store_id: other_store.id).signed_id)
+      spree_admin_users(:admin).update!(avatar_signed_id: create_blob(store_id: other_store.id).signed_id)
     end
   end
 

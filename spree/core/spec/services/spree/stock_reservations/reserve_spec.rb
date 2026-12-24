@@ -1,19 +1,55 @@
 require 'spec_helper'
 
 describe Spree::StockReservations::Reserve do
-  let(:store) { create(:store) }
-  let!(:stock_location) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant, product: create(:product, store: store)) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let!(:stock_location) do
+    Spree::StockLocation.create!(
+      name: 'Location 1',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store
+    )
+  end
+  let(:variant) do
+    Spree::Variant.create!(
+      sku: 'SKU-1',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: spree_products(:elsewhere)
+    )
+  end
   let!(:stock_level) do
-    variant.stock_levels.find_by!(stock_location: stock_location).tap do |si|
+    stock_location.stock_level_or_create(variant).tap do |si|
       si.update!(backorderable: false)
       si.set_count_on_hand(10)
     end
   end
-  let(:order) { create(:order, store: store) }
-  let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 3) }
+  let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
+  let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3) }
 
   subject(:result) { described_class.call(cart: order) }
+
+  before do
+    # Origins come back in no particular order; these examples need the older one first.
+    allow_any_instance_of(Spree::Stock::Coordinator).to receive(:candidate_stock_locations).and_wrap_original do |original|
+      original.call.sort_by(&:id)
+    end
+  end
+
+  def hold(line_item, stock_level, quantity: line_item.quantity)
+    Spree::StockReservation.create!(
+      cart: line_item.cart,
+      order: line_item.order,
+      line_item: line_item,
+      stock_level: stock_level,
+      quantity: quantity,
+      expires_at: 10.minutes.from_now
+    )
+  end
 
   context 'when stock_reservations_enabled is true' do
     before { stub_store_preferences(store, stock_reservations_enabled: true) }
@@ -84,16 +120,9 @@ describe Spree::StockReservations::Reserve do
 
     it 'subtracts other orders\' reservations when checking availability' do
       stock_level.set_count_on_hand(5)
-      other_order = create(:order, store: store)
-      other_line_item = create(:line_item, order: other_order, variant: variant, quantity: 4)
-      create(
-        :stock_reservation,
-        stock_level: stock_level,
-        line_item: other_line_item,
-        order: other_order,
-        quantity: 4,
-        expires_at: 5.minutes.from_now
-      )
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
+      other_line_item = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 4)
+      hold(other_line_item, stock_level)
 
       # Only 1 unit free; line_item wants 3
       expect(result).to be_failure
@@ -101,15 +130,16 @@ describe Spree::StockReservations::Reserve do
 
     %i[cart order].each do |owner_type|
       it "counts the opposite owner's holds after a stale #{owner_type} allocation" do
-        owner = create(owner_type, store: store)
+        owners = {
+          cart: Spree::Cart.create!(currency: 'USD', store: store),
+          order: Spree::Order.create!(email: 'buyer@example.com', store: store)
+        }
+        owner = owners.fetch(owner_type)
         other_type = owner_type == :cart ? :order : :cart
-        other = create(other_type, store: store)
-        own_attributes = { cart: owner_type == :cart ? owner : nil, order: owner_type == :order ? owner : nil }
-        other_attributes = { cart: other_type == :cart ? other : nil, order: other_type == :order ? other : nil }
-        own_line = create(:line_item, **own_attributes, variant: variant, quantity: 3)
-        other_line = create(:line_item, **other_attributes, variant: variant, quantity: 4)
-        own_hold = create(:stock_reservation, **own_attributes, line_item: own_line, stock_level: stock_level, quantity: 1)
-        other_hold = create(:stock_reservation, **other_attributes, line_item: other_line, stock_level: stock_level, quantity: 4)
+        own_line = Spree::LineItem.create!(owner_type => owner, price: 10, variant: variant, quantity: 3)
+        other_line = Spree::LineItem.create!(other_type => owners.fetch(other_type), price: 10, variant: variant, quantity: 4)
+        own_hold = hold(own_line, stock_level, quantity: 1)
+        other_hold = hold(other_line, stock_level)
         stock_level.set_count_on_hand(5)
         service = described_class.new
         # Packing is optimistic; the locked recheck must see a draft order or
@@ -128,14 +158,14 @@ describe Spree::StockReservations::Reserve do
     it 'accumulates per stock_level across line items so the same SKU twice cannot oversell' do
       # 5 units on hand, two line items each wanting 3 → total demand 6, must fail.
       stock_level.set_count_on_hand(5)
-      create(:line_item, order: order, variant: variant, quantity: 3)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3)
 
       expect(result).to be_failure
       expect(result.error.to_s).to include('available')
     end
 
     it 'holds two lines of one variant on the shelf they share' do
-      second = create(:line_item, order: order, variant: variant, quantity: 3)
+      second = Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3)
 
       expect(result).to be_success
       expect(Spree::StockReservation.where(line_item: [line_item, second]).pluck(:quantity)).to contain_exactly(3, 3)
@@ -144,7 +174,15 @@ describe Spree::StockReservations::Reserve do
 
     it 'holds each unit at the location the allocation takes it from' do
       stock_level.set_count_on_hand(2)
-      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_level = Spree::StockLocation.create!(
+        name: 'Location 2',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      ).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(10)
 
@@ -155,10 +193,18 @@ describe Spree::StockReservations::Reserve do
 
     it "holds at another location when another checkout holds the first one's units" do
       stock_level.set_count_on_hand(5)
-      other_order = create(:order, store: store)
-      other_line_item = create(:line_item, order: other_order, variant: variant, quantity: 5)
-      create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 5)
-      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
+      other_line_item = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 5)
+      hold(other_line_item, stock_level)
+      other_level = Spree::StockLocation.create!(
+        name: 'Location 3',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      ).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(3)
       line_item.update!(quantity: 1)
@@ -170,10 +216,18 @@ describe Spree::StockReservations::Reserve do
 
     it 'splits a hold across locations around what other checkouts hold' do
       stock_level.set_count_on_hand(5)
-      other_order = create(:order, store: store)
-      other_line_item = create(:line_item, order: other_order, variant: variant, quantity: 4)
-      create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 4)
-      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
+      other_line_item = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 4)
+      hold(other_line_item, stock_level)
+      other_level = Spree::StockLocation.create!(
+        name: 'Location 4',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      ).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(3)
 
@@ -185,14 +239,22 @@ describe Spree::StockReservations::Reserve do
     it 'holds two lines of one variant at two locations that each have one unit free' do
       stock_level.set_count_on_hand(5)
       line_item.update!(quantity: 1)
-      second = create(:line_item, order: order, variant: variant, quantity: 1)
-      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      second = Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1)
+      other_level = Spree::StockLocation.create!(
+        name: 'Location 5',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      ).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(5)
-      other_order = create(:order, store: store)
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
       [stock_level, other_level].each do |level|
-        other_line = create(:line_item, order: other_order, variant: variant, quantity: 4)
-        create(:stock_reservation, stock_level: level, line_item: other_line, order: other_order, quantity: 4)
+        other_line = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 4)
+        hold(other_line, level)
       end
 
       expect(result).to be_success
@@ -203,14 +265,22 @@ describe Spree::StockReservations::Reserve do
     it 'gives each line what it still lacks before offering a covered line more' do
       stock_level.set_count_on_hand(5)
       line_item.update!(quantity: 2)
-      second = create(:line_item, order: order, variant: variant, quantity: 1)
-      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      second = Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1)
+      other_level = Spree::StockLocation.create!(
+        name: 'Location 6',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      ).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(5)
-      other_order = create(:order, store: store)
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
       { stock_level => 4, other_level => 3 }.each do |level, quantity|
-        other_line = create(:line_item, order: other_order, variant: variant, quantity: quantity)
-        create(:stock_reservation, stock_level: level, line_item: other_line, order: other_order, quantity: quantity)
+        other_line = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: quantity)
+        hold(other_line, level)
       end
 
       expect(result).to be_success
@@ -230,7 +300,15 @@ describe Spree::StockReservations::Reserve do
 
     it 'leaves a line no covered location stocks to the delivery check rather than refuse it' do
       variant.product.delivery_profile.default_origin_group.stock_locations =
-        [create(:stock_location, store: store, propagate_all_variants: false)]
+        [Spree::StockLocation.create!(
+          name: 'Location 7',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          store: store,
+          propagate_all_variants: false
+        )]
 
       expect(result).to be_success
       expect(Spree::StockReservation.for_order(order)).to be_empty
@@ -239,7 +317,17 @@ describe Spree::StockReservations::Reserve do
     context 'when only one origin can deliver to the address' do
       let(:profile) { variant.product.delivery_profile }
       let(:netherlands) { Spree::Country.by_iso('NL') }
-      let(:eu_location) { create(:stock_location, store: store, propagate_all_variants: false) }
+      let(:eu_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 8',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          store: store,
+          propagate_all_variants: false
+        )
+      end
       let!(:eu_level) do
         eu_location.stock_level_or_create(variant).tap do |level|
           level.update!(backorderable: false)
@@ -253,13 +341,30 @@ describe Spree::StockReservations::Reserve do
         profile.default_origin_group.stock_locations = [stock_location]
         eu_group.stock_locations = [eu_location]
 
-        eu_zone = create(:delivery_zone_with_country, store: store, delivery_profile: profile,
-                                                      delivery_origin_group: eu_group, country: netherlands)
-        create(:delivery_method, store: store, delivery_profile: profile, delivery_origin_group: eu_group, delivery_zone: eu_zone)
+        eu_zone = Spree::DeliveryZone.create!(name: 'Netherlands', store: store, delivery_profile: profile, delivery_origin_group: eu_group)
+        eu_zone.members.create!(member_type: 'country', country_code: netherlands.iso)
+        Spree::DeliveryMethod.create!(
+          name: 'UPS Ground 1',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          store: store,
+          delivery_profile: profile,
+          delivery_origin_group: eu_group,
+          delivery_zone: eu_zone
+        )
       end
 
       it 'does not hold units that only an origin unable to reach the address would ship' do
-        order.update!(ship_address: create(:address, country: netherlands, state: nil))
+        order.update!(ship_address: Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '1 Lovely Street',
+          city: 'Amsterdam',
+          postal_code: '1012 AB',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: netherlands.iso,
+          state_code: nil
+        ))
 
         expect(result).to be_success
         expect(eu_level.reload.reserved_count).to eq(2)

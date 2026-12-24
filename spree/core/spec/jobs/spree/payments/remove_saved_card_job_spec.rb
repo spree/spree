@@ -1,8 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::RemoveSavedCardJob, type: :job do
-  let(:payment_method) { create(:credit_card_payment_method) }
-  let(:card) { create(:credit_card, payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1') }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let(:card) do
+    Spree::CreditCard.create!(
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      payment_method: payment_method,
+      gateway_payment_profile_id: 'TOKEN1'
+    )
+  end
 
   it 'asks the payment method to remove the card, though it is already removed in Spree' do
     card.destroy
@@ -20,7 +31,7 @@ RSpec.describe Spree::Payments::RemoveSavedCardJob, type: :job do
   end
 
   it 'asks the payment method to remove a saved source taken off its customer' do
-    source = create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'SRC1')
+    source = Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'SRC1')
     expect_any_instance_of(payment_method.class).to receive(:remove_payment_source).with(source)
 
     described_class.perform_now(source.id, 'Spree::PaymentSource')

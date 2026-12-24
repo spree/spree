@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Integration, type: :model do
-  subject(:integration) { build(:integration) }
+  use_record_fixtures
+
+  subject(:integration) { Spree::Integration.new(type: 'Spree::Integration', active: true) }
 
   it { is_expected.to be_valid }
 
@@ -15,20 +17,20 @@ RSpec.describe Spree::Integration, type: :model do
     before { stub_const('TestIntegrations::Registered', registered_class) }
 
     it 'accepts any type while no integrations are registered' do
-      expect(build(:integration, type: 'Spree::Integration')).to be_valid
+      expect(Spree::Integration.new(active: true, type: 'Spree::Integration')).to be_valid
     end
 
     it 'rejects unregistered types once the registry is populated' do
       Spree.integrations << 'TestIntegrations::Registered'
 
-      expect(build(:integration, type: 'TestIntegrations::Registered')).to be_valid
-      expect(build(:integration, type: 'Spree::Integration')).not_to be_valid
+      expect(Spree::Integration.new(active: true, type: 'TestIntegrations::Registered')).to be_valid
+      expect(Spree::Integration.new(active: true, type: 'Spree::Integration')).not_to be_valid
     ensure
       Spree.integrations.delete('TestIntegrations::Registered')
     end
 
     it 'keeps existing rows loadable after their gem is uninstalled' do
-      integration = create(:integration)
+      integration = Spree::Integration.create!(type: 'Spree::Integration', active: true)
 
       Spree.integrations << 'TestIntegrations::Registered'
 
@@ -101,7 +103,7 @@ RSpec.describe Spree::Integration, type: :model do
     end
 
     it 'does not re-verify an already active integration on unrelated saves' do
-      integration = create(:integration, active: true)
+      integration = Spree::Integration.create!(type: 'Spree::Integration', active: true)
 
       expect(integration).not_to receive(:can_connect?)
       integration.update!(updated_at: Time.current)
@@ -178,7 +180,7 @@ RSpec.describe Spree::Integration, type: :model do
   end
 
   describe '#log_call' do
-    let!(:integration) { create(:integration) }
+    let!(:integration) { Spree::Integration.create!(type: 'Spree::Integration', active: true) }
     let(:entry) do
       { operation: :create_transaction, status: 201, duration_ms: 87,
         request: { 'code' => 'R1' }, response: { 'totalTax' => 1.5 } }
@@ -246,7 +248,7 @@ RSpec.describe Spree::Integration, type: :model do
     end
 
     it 'keeps the calls a new integration makes while it is being saved' do
-      fresh = build(:integration, store: create(:store))
+      fresh = Spree::Integration.new(type: 'Spree::Integration', active: true, store: spree_stores(:other))
       fresh.define_singleton_method(:can_connect?) do
         log_call(operation: :ping, status: 200, duration_ms: 5, request: nil, response: {})
         true
@@ -258,7 +260,7 @@ RSpec.describe Spree::Integration, type: :model do
     end
 
     it 'drops the calls of an integration that was never saved, without reporting them' do
-      fresh = build(:integration, store: create(:store))
+      fresh = Spree::Integration.new(type: 'Spree::Integration', active: true, store: spree_stores(:other))
       fresh.define_singleton_method(:can_connect?) do
         log_call(operation: :ping, status: 401, duration_ms: 5, request: nil, response: {})
         self.connection_error_message = 'Invalid credentials'

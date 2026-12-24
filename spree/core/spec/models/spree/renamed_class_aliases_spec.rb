@@ -29,7 +29,14 @@ RSpec.describe 'renamed class aliases' do
 
   describe 'Spree::Store#default_country_iso_code' do
     it 'warns with the removal release and returns the default country code' do
-      store = build(:store)
+      store = Spree::Store.new(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
 
       expect(Spree::Deprecation).to receive(:warn).with(/default_country_iso_code is deprecated.*Spree 6\.3/)
       expect(store.default_country_iso_code).to eq(store.default_country_code)
@@ -38,7 +45,14 @@ RSpec.describe 'renamed class aliases' do
 
   describe 'Spree::Store#default_country_iso=' do
     it 'warns with the removal release and sets the default country code' do
-      store = build(:store)
+      store = Spree::Store.new(
+        name: 'Other Store 2',
+        code: 'other-2',
+        url: 'other2.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
 
       expect(Spree::Deprecation).to receive(:warn).with(/default_country_iso= is deprecated.*Spree 6\.3/)
       store.default_country_iso = 'DE'

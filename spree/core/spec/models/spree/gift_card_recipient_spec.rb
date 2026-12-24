@@ -1,8 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCardRecipient, type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:line_item) { create(:line_item, product: create(:gift_card_product, store: store)) }
+  let(:line_item) do
+    gift_card = Spree::Product.create!(name: 'Gift Card', store: store, status: 'active', gift_card: true, prices: [{ currency: 'USD', amount: 50 }])
+    spree_orders(:empty).line_items.create!(variant: gift_card.default_variant, quantity: 1, price: 50)
+  end
 
   it 'takes the store of the purchase it belongs to' do
     recipient = described_class.create!(line_item: line_item, email: ' Friend@Example.com ')
@@ -12,7 +17,7 @@ RSpec.describe Spree::GiftCardRecipient, type: :model do
   end
 
   it 'refuses a line that does not buy a gift card' do
-    recipient = described_class.new(line_item: create(:line_item), email: 'friend@example.com')
+    recipient = described_class.new(line_item: spree_line_items(:unpacked), email: 'friend@example.com')
 
     expect(recipient).not_to be_valid
     expect(recipient.errors.details[:line_item]).to include(error: :not_a_gift_card)

@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Media::Destroy do
-  let(:product) { create(:product) }
-  let(:media) { create(:media, viewable: product) }
+  use_record_fixtures
+
+  let(:product) { spree_products(:shirt) }
+  let(:media) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
 
   it 'destroys the row' do
     described_class.call(media: media)
@@ -11,7 +13,7 @@ describe Spree::Media::Destroy do
   end
 
   it 'destroys every placement sharing the file' do
-    copy = media.duplicate_for(create(:product))
+    copy = media.duplicate_for(spree_products(:cap))
     copy.save!
 
     described_class.call(media: media)
@@ -20,7 +22,7 @@ describe Spree::Media::Destroy do
   end
 
   it 'detaches a category slot holding the file' do
-    category = create(:category)
+    category = Spree::Category.create!(name: 'Category 1')
     category.image.attach(media.attachment.blob)
     category.save!
 
@@ -40,8 +42,14 @@ describe Spree::Media::Destroy do
   # A blob another tenant happens to share is theirs to keep — the detach
   # stays inside the file's own store and the foreign key preserves storage.
   it 'leaves another store alone' do
-    other_store = create(:store)
-    foreign = media.duplicate_for(create(:product, store: other_store))
+    other_store = spree_stores(:other)
+    foreign = media.duplicate_for(Spree::Product.create!(
+                                    name: 'Product 1',
+                                    sku: 'PRODUCT-1',
+                                    status: 'active',
+                                    prices: [{ currency: 'USD', amount: 19.99 }],
+                                    store: other_store
+                                  ))
     foreign.save!
     blob = media.attachment.blob
 
@@ -55,7 +63,7 @@ describe Spree::Media::Destroy do
   # ends, so enqueueing inside it would destroy the file of a delete that then
   # rolled back.
   it 'does not detach anything when the deletion fails' do
-    category = create(:category)
+    category = Spree::Category.create!(name: 'Category 2')
     category.image.attach(media.attachment.blob)
     category.save!
     allow(media).to receive(:destroy!).and_raise(ActiveRecord::Rollback)
@@ -70,7 +78,7 @@ describe Spree::Media::Destroy do
   # A Spree::Store has no store_id of its own, so a blank one must not read as
   # "mine" — deleting one store's file was stripping another store's logo.
   it 'leaves another store logo on the same file alone' do
-    foreign_store = create(:store)
+    foreign_store = spree_stores(:other)
     foreign_store.logo.attach(media.attachment.blob)
     foreign_store.save!
 
@@ -82,7 +90,7 @@ describe Spree::Media::Destroy do
   # A poster is a still another row may use as its own picture, so deleting a
   # video must not take that independent image with it.
   it 'leaves an image reusing the video poster alone' do
-    video = create(:video_media, viewable: product)
+    video = Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: product)
     video.poster.attach(
       io: File.new(Spree::Core::Engine.root + 'spec/fixtures' + 'thinking-cat.jpg'),
       filename: 'still.jpg'
@@ -99,7 +107,7 @@ describe Spree::Media::Destroy do
   end
 
   it 'leaves unrelated files alone' do
-    unrelated = create(:media, viewable: create(:product))
+    unrelated = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:cap))
 
     described_class.call(media: media)
 

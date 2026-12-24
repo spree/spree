@@ -1,8 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 2) }
-  let(:promotion) { create(:promotion, kind: :automatic, code: nil, store: order.store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft_pair) }
+  let(:promotion) do
+    Spree::Promotion.create!(
+      name: 'Promo',
+      starts_at: 1.hour.ago,
+      kind: :automatic,
+      code: nil,
+      store: order.store
+    )
+  end
   let(:action) do
     described_class.create!(promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 4))
   end
@@ -17,7 +27,12 @@ describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
     end
 
     context 'when a rule excludes one of the products' do
-      let(:order) { create(:order_with_line_items, line_items_count: 2, line_items_price: 30) }
+      let(:order) do
+        spree_orders(:draft_pair).tap do |order|
+          order.line_items.each { |line_item| line_item.update_column(:price, 30) }
+          order.recalculate_totals!
+        end
+      end
       let(:excluded_line_item) { order.line_items.first }
       let(:action) do
         described_class.create!(promotion: promotion, calculator: Spree::Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10))
@@ -25,8 +40,11 @@ describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
 
       before do
         excluded_line_item.update_column(:price, 70)
-        create(:promotion_rule_product, promotion: promotion, preferred_match_policy: 'none',
-                                        product_ids_to_add: [excluded_line_item.product_id])
+        Spree::Promotion::Rules::Product.create!(
+          promotion: promotion,
+          preferred_match_policy: 'none',
+          product_ids_to_add: [excluded_line_item.product_id]
+        )
         promotion.reload
       end
 
@@ -42,8 +60,11 @@ describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
       # a promotion whose rules only need one match.
       it 'does not count the exclusion towards an any-rule match' do
         promotion.update!(match_policy: 'any')
-        create(:promotion_rule_taxon, promotion: promotion, preferred_match_policy: 'any',
-                                      category_ids_to_add: [create(:category).id])
+        Spree::Promotion::Rules::Category.create!(
+          promotion: promotion,
+          preferred_match_policy: 'any',
+          category_ids_to_add: [Spree::Category.create!(name: 'Category 1').id]
+        )
         promotion.reload
 
         expect(action.perform(order: order, promotion: promotion)).to be(false)
@@ -51,9 +72,13 @@ describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
       end
 
       it 'refuses an order every line of which one exclusion rule or another leaves out' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Category 2')
         order.line_items.last.product.categories << category
-        create(:promotion_rule_taxon, promotion: promotion, preferred_match_policy: 'none', category_ids_to_add: [category.id])
+        Spree::Promotion::Rules::Category.create!(
+          promotion: promotion,
+          preferred_match_policy: 'none',
+          category_ids_to_add: [category.id]
+        )
         promotion.reload
 
         expect(promotion.eligible?(order)).to be(false)
@@ -76,7 +101,12 @@ describe Spree::Promotion::Actions::CreateAdjustment, type: :model do
     end
 
     context 'when the promotable is a cart' do
-      let(:cart) { create(:cart_with_line_items, line_items_count: 2, line_items_price: 10, store: promotion.store) }
+      let(:cart) do
+        spree_carts(:filled).tap do |cart|
+          cart.line_items.create!(variant: spree_variants(:shirt), quantity: 1, price: 10)
+          cart.recalculate_totals!
+        end
+      end
 
       {
         'a flat percent of the item total' => -> { Spree::Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10) },

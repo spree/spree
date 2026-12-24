@@ -1,7 +1,11 @@
 require 'spec_helper'
 
 describe Spree::CreditCard, type: :model do
-  it_behaves_like 'metadata'
+  use_record_fixtures
+
+  it_behaves_like 'metadata' do
+    let(:new_record) { Spree::CreditCard.new(valid_credit_card_attributes.merge(payment_method: payment_method)) }
+  end
 
   let(:credit_card) { Spree::CreditCard.new(payment_method: payment_method) }
   let(:valid_credit_card_attributes) do
@@ -12,9 +16,17 @@ describe Spree::CreditCard, type: :model do
       name: 'Spree Commerce'
     }
   end
-  let(:order) { create(:order, total: 100) }
-  let(:payment) { create(:payment, amount: 100, order: order) }
-  let(:payment_method) { create(:payment_method) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 100) } }
+  let(:payment) do
+    Spree::Payment.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-1',
+      amount: 100,
+      order: order
+    )
+  end
+  let(:payment_method) { Spree::PaymentMethod.create!(name: 'Test 1') }
 
   describe '#can_capture?' do
     shared_examples 'can be captured' do
@@ -129,17 +141,33 @@ describe Spree::CreditCard, type: :model do
   end
 
   describe 'fingerprint uniqueness' do
-    let(:user) { create(:user) }
-    let(:payment_method) { create(:credit_card_payment_method) }
+    let(:user) { spree_customers(:jane) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
     let!(:existing_card) do
-      create(:credit_card, customer: user, payment_method: payment_method,
-                           fingerprint: 'FZqjhq46SWprIY8i', month: 11, year: 2030)
+      Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        verification_value: 123,
+        cc_type: 'visa',
+        customer: user,
+        payment_method: payment_method,
+        fingerprint: 'FZqjhq46SWprIY8i',
+        month: 11,
+        year: 2030
+      )
     end
 
     def build_duplicate(attributes = {})
-      build(
-        :credit_card,
-        { customer: user, payment_method: payment_method, fingerprint: 'FZqjhq46SWprIY8i', month: 11, year: 2030 }.merge(attributes)
+      described_class.new(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        verification_value: 123,
+        customer: user,
+        payment_method: payment_method,
+        fingerprint: 'FZqjhq46SWprIY8i',
+        month: 11,
+        year: 2030,
+        **attributes
       )
     end
 
@@ -154,18 +182,37 @@ describe Spree::CreditCard, type: :model do
     end
 
     it 'allows the same fingerprint under a different payment method' do
-      expect(build_duplicate(payment_method: create(:credit_card_payment_method))).to be_valid
+      expect(build_duplicate(payment_method: Spree::Gateway::Bogus.create!(name: 'Credit Card 2'))).to be_valid
     end
 
     it 'allows the same fingerprint for guest payment sources' do
-      create(:credit_card, customer: nil, payment_method: payment_method,
-                           fingerprint: 'FZqjhq46SWprIY8i', month: 11, year: 2030)
+      Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        verification_value: 123,
+        cc_type: 'visa',
+        customer: nil,
+        payment_method: payment_method,
+        fingerprint: 'FZqjhq46SWprIY8i',
+        month: 11,
+        year: 2030
+      )
 
       expect(build_duplicate(customer: nil)).to be_valid
     end
 
     it 'does not enforce uniqueness when the fingerprint is missing' do
-      create(:credit_card, customer: user, payment_method: payment_method, fingerprint: nil, month: 11, year: 2030)
+      Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        verification_value: 123,
+        cc_type: 'visa',
+        customer: user,
+        payment_method: payment_method,
+        fingerprint: nil,
+        month: 11,
+        year: 2030
+      )
       expect(build_duplicate(fingerprint: nil)).to be_valid
     end
 
@@ -194,15 +241,33 @@ describe Spree::CreditCard, type: :model do
 
   describe '#destroy' do
     it 'asks the payment method to remove a card the provider holds' do
-      card = create(:credit_card, payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1')
+      card = Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        payment_method: payment_method,
+        gateway_payment_profile_id: 'TOKEN1'
+      )
 
       expect { card.destroy }.to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(card.id, 'Spree::CreditCard')
       expect(card.reload).to be_deleted
     end
 
     it 'asks nothing for a card the provider never held' do
-      card = create(:credit_card, payment_method: payment_method, gateway_customer_profile_id: nil,
-                                  gateway_payment_profile_id: nil)
+      card = Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        payment_method: payment_method,
+        gateway_customer_profile_id: nil,
+        gateway_payment_profile_id: nil
+      )
 
       expect { card.destroy }.not_to have_enqueued_job(Spree::Payments::RemoveSavedCardJob)
     end
@@ -361,9 +426,29 @@ describe Spree::CreditCard, type: :model do
   end
 
   it 'ensures only one credit card per user is default at a time' do
-    user = FactoryBot.create(:user)
-    first = FactoryBot.create(:credit_card, customer: user, default: true)
-    second = FactoryBot.create(:credit_card, customer: user, default: true)
+    user = spree_customers(:jane)
+    first = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: user,
+      default: true
+    )
+    second = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: user,
+      default: true
+    )
 
     expect(first.reload.default).to eq false
     expect(second.reload.default).to eq true
@@ -376,17 +461,57 @@ describe Spree::CreditCard, type: :model do
   end
 
   it 'allows default credit cards for different users' do
-    first = FactoryBot.create(:credit_card, customer: FactoryBot.create(:user), default: true)
-    second = FactoryBot.create(:credit_card, customer: FactoryBot.create(:user), default: true)
+    first = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: spree_customers(:jane),
+      default: true
+    )
+    second = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: spree_customers(:sam),
+      default: true
+    )
 
     expect(first.reload.default).to eq true
     expect(second.reload.default).to eq true
   end
 
   it 'allows this card to save even if the previously default card has expired' do
-    user = FactoryBot.create(:user)
-    first = FactoryBot.create(:credit_card, customer: user, default: true)
-    second = FactoryBot.create(:credit_card, customer: user, default: false)
+    user = spree_customers(:jane)
+    first = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: user,
+      default: true
+    )
+    second = Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: user,
+      default: false
+    )
     first.update_columns(year: Time.current.year, month: 1.month.ago.month)
 
     expect { second.update!(default: true) }.not_to raise_error
@@ -403,15 +528,105 @@ describe Spree::CreditCard, type: :model do
       let(:current_month) { DateTime.now.month }
       let(:future_month) { DateTime.now.month + 1 }
 
-      let!(:outdated_credit_card_one) { create(:credit_card, year: previous_year, month: past_month) }
-      let!(:outdated_credit_card_two) { create(:credit_card, year: previous_year, month: current_month) }
-      let!(:outdated_credit_card_three) { create(:credit_card, year: previous_year, month: future_month) }
-      let!(:outdated_credit_card_four) { create(:credit_card, year: current_year, month: past_month) }
-      let!(:not_expired_credit_card_one) { create(:credit_card, year: current_year, month: current_month) }
-      let!(:not_expired_credit_card_two) { create(:credit_card, year: current_year, month: future_month) }
-      let!(:not_expired_credit_card_three) { create(:credit_card, year: next_year, month: past_month) }
-      let!(:not_expired_credit_card_four) { create(:credit_card, year: next_year, month: current_month) }
-      let!(:not_expired_credit_card_five) { create(:credit_card, year: next_year, month: future_month) }
+      let!(:outdated_credit_card_one) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: previous_year,
+          month: past_month
+        )
+      end
+      let!(:outdated_credit_card_two) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: previous_year,
+          month: current_month
+        )
+      end
+      let!(:outdated_credit_card_three) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: previous_year,
+          month: future_month
+        )
+      end
+      let!(:outdated_credit_card_four) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: current_year,
+          month: past_month
+        )
+      end
+      let!(:not_expired_credit_card_one) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: current_year,
+          month: current_month
+        )
+      end
+      let!(:not_expired_credit_card_two) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: current_year,
+          month: future_month
+        )
+      end
+      let!(:not_expired_credit_card_three) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: next_year,
+          month: past_month
+        )
+      end
+      let!(:not_expired_credit_card_four) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: next_year,
+          month: current_month
+        )
+      end
+      let!(:not_expired_credit_card_five) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          year: next_year,
+          month: future_month
+        )
+      end
 
       it 'includes only not expired credit cards' do
         expect(described_class.not_expired).to include(not_expired_credit_card_one, not_expired_credit_card_two, not_expired_credit_card_three,
@@ -425,9 +640,43 @@ describe Spree::CreditCard, type: :model do
     end
 
     describe '#capturable' do
-      let!(:credit_card_with_profile_id) { create(:credit_card, gateway_customer_profile_id: '123') }
-      let!(:credit_card_with_payment_id) { create(:credit_card, gateway_payment_profile_id: '123') }
-      let!(:credit_card_without_profile_or_payment_id) { create(:credit_card, gateway_customer_profile_id: nil, gateway_payment_profile_id: nil) }
+      let!(:credit_card_with_profile_id) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          gateway_customer_profile_id: '123'
+        )
+      end
+      let!(:credit_card_with_payment_id) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          gateway_payment_profile_id: '123'
+        )
+      end
+      let!(:credit_card_without_profile_or_payment_id) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          gateway_customer_profile_id: nil,
+          gateway_payment_profile_id: nil
+        )
+      end
 
       it 'includes only capturable credit cards' do
         expect(described_class.capturable).to include(credit_card_with_profile_id, credit_card_with_payment_id)
@@ -439,9 +688,42 @@ describe Spree::CreditCard, type: :model do
     end
 
     describe '#by_fingerprint' do
-      let!(:match) { create(:credit_card, fingerprint: 'FZqjhq46SWprIY8i', month: 2, year: 2030) }
-      let!(:other_fingerprint) { create(:credit_card, fingerprint: 'differentFingerprint', month: 2, year: 2030) }
-      let!(:other_expiry) { create(:credit_card, fingerprint: 'FZqjhq46SWprIY8i', month: 12, year: 2031) }
+      let!(:match) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          fingerprint: 'FZqjhq46SWprIY8i',
+          month: 2,
+          year: 2030
+        )
+      end
+      let!(:other_fingerprint) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          fingerprint: 'differentFingerprint',
+          month: 2,
+          year: 2030
+        )
+      end
+      let!(:other_expiry) do
+        Spree::CreditCard.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          verification_value: 123,
+          cc_type: 'visa',
+          fingerprint: 'FZqjhq46SWprIY8i',
+          month: 12,
+          year: 2031
+        )
+      end
 
       it 'returns cards matching the fingerprint and expiry' do
         expect(described_class.by_fingerprint('FZqjhq46SWprIY8i', 2, 2030)).to contain_exactly(match)
@@ -458,7 +740,18 @@ describe Spree::CreditCard, type: :model do
   end
 
   describe '#display_brand' do
-    let(:credit_card) { build(:credit_card, cc_type: cc_type, customer_id: order.customer_id) }
+    let(:credit_card) do
+      Spree::CreditCard.new(
+        payment_method: spree_payment_methods(:credit_card),
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: cc_type,
+        customer_id: order.customer_id
+      )
+    end
 
     context 'when the cc_type does not exist' do
       let(:cc_type) { nil }
@@ -474,7 +767,18 @@ describe Spree::CreditCard, type: :model do
   end
 
   describe '#wallet_type' do
-    let(:credit_card) { build(:credit_card, metadata: metadata) }
+    let(:credit_card) do
+      Spree::CreditCard.new(
+        payment_method: spree_payment_methods(:credit_card),
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        metadata: metadata
+      )
+    end
     let(:metadata) { {} }
 
     context 'when the wallet_type does not exist' do
@@ -501,11 +805,30 @@ describe Spree::CreditCard, type: :model do
   end
 
   describe '#destroy (PaymentSourceConcern callback)' do
-    let!(:incomplete_order) { create(:order_with_line_items) }
-    let!(:card) { create(:credit_card, customer_id: incomplete_order.customer_id) }
+    let!(:incomplete_order) { spree_orders(:draft) }
+    let!(:card) do
+      Spree::CreditCard.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        customer_id: incomplete_order.customer_id
+      )
+    end
 
     context 'with checkout-state payments on incomplete orders' do
-      let!(:checkout_payment) { create(:payment, source: card, order: incomplete_order) }
+      let!(:checkout_payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          amount: 45.75,
+          response_code: 'BGS-2',
+          source: card,
+          order: incomplete_order
+        )
+      end
 
       it 'invalidates the payment' do
         card.destroy
@@ -515,8 +838,26 @@ describe Spree::CreditCard, type: :model do
     end
 
     context 'with non-checkout payments on incomplete orders' do
-      let!(:completed_payment) { create(:payment, source: card, order: incomplete_order, status: 'completed') }
-      let!(:pending_payment) { create(:payment, source: card, order: incomplete_order, status: 'pending') }
+      let!(:completed_payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          amount: 45.75,
+          response_code: 'BGS-3',
+          source: card,
+          order: incomplete_order,
+          status: 'completed'
+        )
+      end
+      let!(:pending_payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          amount: 45.75,
+          response_code: 'BGS-4',
+          source: card,
+          order: incomplete_order,
+          status: 'pending'
+        )
+      end
 
       it 'voids the payments' do
         card.destroy
@@ -527,8 +868,17 @@ describe Spree::CreditCard, type: :model do
     end
 
     context 'with payments on completed orders' do
-      let!(:completed_order) { create(:completed_order_with_pending_payment, customer_id: incomplete_order.customer_id) }
-      let!(:completed_order_payment) { create(:payment, source: card, order: completed_order, status: 'completed', amount: completed_order.total) }
+      let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: incomplete_order.customer) } }
+      let!(:completed_order_payment) do
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          response_code: 'BGS-5',
+          source: card,
+          order: completed_order,
+          status: 'completed',
+          amount: completed_order.total
+        )
+      end
 
       it 'does not modify payments on completed orders' do
         card.destroy

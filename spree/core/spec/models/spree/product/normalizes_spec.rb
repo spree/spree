@@ -1,21 +1,33 @@
 require 'spec_helper'
 
 describe Spree::Product, type: :model do
+  use_record_fixtures :catalog
+
   let!(:store) { Spree::Store.default }
 
   describe 'normalizes :name' do
     it 'strips leading and trailing whitespace' do
-      product = build(:product, name: '  Test Product  ')
+      product = Spree::Product.new(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: '  Test Product  '
+      )
       expect(product.name).to eq('Test Product')
     end
 
     it 'squishes multiple spaces' do
-      product = build(:product, name: 'Test   Multiple   Spaces')
+      product = Spree::Product.new(
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: 'Test   Multiple   Spaces'
+      )
       expect(product.name).to eq('Test Multiple Spaces')
     end
 
     it 'converts empty string to nil' do
-      product = build(:product, name: '   ')
+      product = Spree::Product.new(sku: 'PRODUCT-3', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: '   ')
       expect(product.name).to be_nil
     end
 
@@ -31,14 +43,14 @@ describe Spree::Product, type: :model do
 
       it 'creates a product with translated name without NotNullViolation' do
         I18n.locale = :en
-        product = create(:product, name: '  English Name  ')
+        product = spree_products(:shirt).tap { |product| product.update!(name: '  English Name  ') }
         expect(product.name).to eq('English Name')
         expect(product.persisted?).to be true
       end
 
       it 'normalizes translated names across locales' do
         I18n.locale = :en
-        product = create(:product, name: 'English Name')
+        product = spree_products(:shirt).tap { |product| product.update!(name: 'English Name') }
 
         I18n.locale = :de
         product.name = '  German Name  '

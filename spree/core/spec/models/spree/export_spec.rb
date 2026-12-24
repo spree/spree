@@ -1,13 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Export, :job, type: :model do
-  it_behaves_like 'lifecycle events', factory: :product_export
+  use_record_fixtures
+
+  it_behaves_like 'lifecycle events' do
+    let(:new_record) { Spree::Exports::Products.new(store: store, user: user, format: 'csv') }
+  end
 
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
+  let(:user) { spree_admin_users(:admin) }
 
   let(:search_params) { nil }
-  let(:export) { build(:product_export, store: store, user: user, format: 'csv', search_params: search_params) }
+  let(:export) { Spree::Exports::Products.new(store: store, user: user, format: 'csv', search_params: search_params) }
 
   describe '#model_class' do
     it 'returns the correct record class' do
@@ -55,7 +59,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     context 'when the export has no user (created via secret API key)' do
-      let(:export) { build(:product_export, store: store, user: nil, format: 'csv') }
+      let(:export) { Spree::Exports::Products.new(store: store, user: nil, format: 'csv') }
 
       it 'still generates and attaches the CSV' do
         export.save!
@@ -69,10 +73,10 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     context 'when the export type is Spree::Exports::Customers' do
-      let(:export) { build(:customer_export, store: store, user: user, format: 'csv') }
+      let(:export) { Spree::Exports::Customers.new(store: store, user: user, format: 'csv') }
 
       it 'writes a row for a customer with addresses' do
-        customer = create(:customer_with_addresses)
+        customer = spree_customers(:jane).tap { |customer| customer.update!(bill_address: spree_addresses(:home)) }
         export.save!
         export.generate
 
@@ -90,14 +94,28 @@ RSpec.describe Spree::Export, :job, type: :model do
     # column silently shifts.
     describe 'custom field columns' do
       let!(:mine) do
-        create(:custom_field_definition, store: store, resource_type: 'Spree::Product',
-                                         namespace: 'custom', key: 'material')
+        Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          store: store,
+          resource_type: 'Spree::Product',
+          namespace: 'custom',
+          key: 'material'
+        )
       end
       let!(:theirs) do
-        create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product',
-                                         namespace: 'custom', key: 'supplier')
+        Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          store: spree_stores(:other),
+          resource_type: 'Spree::Product',
+          namespace: 'custom',
+          key: 'supplier'
+        )
       end
-      let!(:product) { create(:product, store: store) }
+      let!(:product) { spree_products(:shirt) }
 
       def generated_rows
         export.save!
@@ -124,14 +142,14 @@ RSpec.describe Spree::Export, :job, type: :model do
   end
 
   describe '#scope' do
-    let(:seller) { create(:seller, :approved, store: store) }
-    let(:other_seller) { create(:seller, :approved, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
+    let(:other_seller) { spree_sellers(:lakeside) }
 
     context 'when the export belongs to a seller' do
-      let(:export) { build(:order_export, store: store, seller: seller, user: nil) }
+      let(:export) { Spree::Exports::Orders.new(format: 'csv', store: store, seller: seller, user: nil) }
 
-      let!(:mine) { create(:completed_order_with_totals, store: store, seller: seller) }
-      let!(:theirs) { create(:completed_order_with_totals, store: store, seller: other_seller) }
+      let!(:mine) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+      let!(:theirs) { spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) } }
 
       it "narrows to that seller's own records" do
         expect(export.scope).to include(mine)
@@ -139,7 +157,7 @@ RSpec.describe Spree::Export, :job, type: :model do
       end
 
       it 'leaves out drafts' do
-        draft = create(:order, store: store, seller: seller, status: 'draft', cart: nil)
+        draft = spree_orders(:draft).tap { |order| order.update!(seller: seller) }
 
         expect(export.scope).not_to include(draft)
       end
@@ -147,7 +165,7 @@ RSpec.describe Spree::Export, :job, type: :model do
       # The ability grants the model class, never a subset, so a seller export
       # of something with no `for_seller` would quietly span the marketplace.
       it 'refuses a model it cannot narrow' do
-        export = build(:customer_export, store: store, seller: seller, user: nil)
+        export = Spree::Exports::Customers.new(format: 'csv', store: store, seller: seller, user: nil)
 
         expect { export.scope }.to raise_error(Spree::Export::SellerScopeUnavailable)
       end
@@ -155,21 +173,21 @@ RSpec.describe Spree::Export, :job, type: :model do
       # Caught at create so the caller reads a 422, rather than in the job
       # where the raise goes unrecorded and the export never becomes `done`.
       it 'is refused before it can be queued' do
-        export = build(:customer_export, store: store, seller: seller, user: nil)
+        export = Spree::Exports::Customers.new(format: 'csv', store: store, seller: seller, user: nil)
 
         expect(export).not_to be_valid
         expect(export.errors[:type]).to be_present
       end
 
       it 'allows a model it can narrow' do
-        expect(build(:order_export, store: store, seller: seller, user: nil)).to be_valid
-        expect(build(:product_export, store: store, seller: seller, user: nil)).to be_valid
+        expect(Spree::Exports::Orders.new(format: 'csv', store: store, seller: seller, user: nil)).to be_valid
+        expect(Spree::Exports::Products.new(format: 'csv', store: store, seller: seller, user: nil)).to be_valid
       end
 
       # Not `on: :create` — an export born without a seller passes, and
       # assigning one afterwards reaches the same raise in the job.
       it 'is refused when a seller is assigned to an existing export' do
-        export = create(:customer_export, store: store, user: nil)
+        export = Spree::Exports::Customers.create!(format: 'csv', store: store, user: nil)
 
         expect { export.update!(seller: seller) }.
           to raise_error(ActiveRecord::RecordInvalid, /single seller/)
@@ -177,16 +195,16 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     context 'when the export has no seller' do
-      let(:export) { build(:order_export, store: store, user: nil) }
+      let(:export) { Spree::Exports::Orders.new(format: 'csv', store: store, user: nil) }
 
-      let!(:sellers_order) { create(:completed_order_with_totals, store: store, seller: seller) }
+      let!(:sellers_order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
 
       it 'spans the store' do
         expect(export.scope).to include(sellers_order)
       end
 
       it 'leaves out drafts' do
-        draft = create(:order, store: store, status: 'draft', cart: nil)
+        draft = spree_orders(:draft)
 
         expect(export.scope).not_to include(draft)
       end
@@ -196,15 +214,19 @@ RSpec.describe Spree::Export, :job, type: :model do
   # The buyer's email is withheld from every seller-facing surface; a bulk CSV
   # is the one most likely to leave the building.
   describe 'a seller export of orders' do
-    let(:seller) { create(:seller, :approved, store: store) }
-    let!(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
+    let(:seller) { spree_sellers(:northwind) }
+    let!(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
 
-    let(:seller_export) { create(:order_export, store: store, seller: seller, user: nil) }
-    let(:operator_export) { create(:order_export, store: store, user: nil) }
+    let(:seller_export) { Spree::Exports::Orders.create!(format: 'csv', store: store, seller: seller, user: nil) }
+    let(:operator_export) { Spree::Exports::Orders.create!(format: 'csv', store: store, user: nil) }
 
     def rows_for(export)
       export.generate
       ::CSV.parse(export.attachment.download, headers: true)
+    end
+
+    def operator_row
+      rows_for(operator_export).find { |row| row['Number'] == order.number }
     end
 
     it 'leaves the buyer email out of the headers' do
@@ -236,10 +258,26 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     it 'writes only the custom fields the shopper filled in, lined up with their headers' do
-      shopper_field = create(:custom_field_definition, store: store, resource_type: 'Spree::Order', namespace: 'checkout',
-                                                       key: 'gift_message', storefront_visible: true, storefront_writable: true)
-      internal_field = create(:custom_field_definition, store: store, resource_type: 'Spree::Order', namespace: 'internal',
-                                                        key: 'fraud_score', storefront_visible: false, storefront_writable: false)
+      shopper_field = Spree::CustomFieldDefinition.create!(
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        store: store,
+        resource_type: 'Spree::Order',
+        namespace: 'checkout',
+        key: 'gift_message',
+        storefront_visible: true,
+        storefront_writable: true
+      )
+      internal_field = Spree::CustomFieldDefinition.create!(
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        store: store,
+        resource_type: 'Spree::Order',
+        namespace: 'internal',
+        key: 'fraud_score',
+        storefront_visible: false,
+        storefront_writable: false
+      )
       order.set_custom_field(shopper_field.full_key, 'Happy birthday')
       order.set_custom_field(internal_field.full_key, 'high risk')
 
@@ -249,7 +287,7 @@ RSpec.describe Spree::Export, :job, type: :model do
       expect(row.headers).not_to include('custom_field.internal.fraud_score')
       expect(row['custom_field.checkout.gift_message']).to eq('Happy birthday')
       expect(seller_export.attachment.download).not_to include('high risk')
-      expect(rows_for(operator_export).first['custom_field.internal.fraud_score']).to eq('high risk')
+      expect(operator_row['custom_field.internal.fraud_score']).to eq('high risk')
     end
 
     it 'still gives the seller the addresses they ship and invoice against' do
@@ -263,21 +301,26 @@ RSpec.describe Spree::Export, :job, type: :model do
     # Which orders land in the file would otherwise answer whether a buyer's
     # email matches the condition, one guess per export.
     it "ignores a condition on the buyer's email" do
-      export = create(:order_export, store: store, seller: seller, user: nil,
-                                     search_params: { email_start: 'zzz' }.to_json)
+      export = Spree::Exports::Orders.create!(
+        format: 'csv',
+        store: store,
+        seller: seller,
+        user: nil,
+        search_params: { email_start: 'zzz' }.to_json
+      )
 
       expect(export.records_to_export).to include(order)
     end
 
     it "leaves the operator's own export untouched" do
       expect(operator_export.csv_headers).to include('Email')
-      expect(rows_for(operator_export).first['Email']).to eq(order.email)
+      expect(operator_row['Email']).to eq(order.email)
     end
   end
 
   describe '#records_to_export' do
-    let!(:matching_products) { create_list(:product, 3, name: 'test') }
-    let!(:non_matching_products) { create_list(:product, 3, name: 'something else') }
+    let!(:matching_products) { Array.new(3) { Spree::Product.create!(sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: 'test') } }
+    let!(:non_matching_products) { Array.new(3) { Spree::Product.create!(sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: 'something else') } }
 
     context 'without search params' do
       it 'returns all products' do
@@ -316,7 +359,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     # the current one has to see the store being exported, not the default.
     context 'with a free-text search param' do
       it 'exports a searched customer list' do
-        create(:user, email: 'findme@example.com')
+        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'findme@example.com')
         customer_export = Spree::Exports::Customers.create!(
           store: store, user: user, format: 'csv', search_params: { search: 'findme' }.to_json
         )
@@ -325,7 +368,7 @@ RSpec.describe Spree::Export, :job, type: :model do
       end
 
       it 'exports a searched product list' do
-        create(:product, name: 'Findable Widget')
+        spree_products(:shirt).tap { |product| product.update!(name: 'Findable Widget') }
         product_export = Spree::Exports::Products.create!(
           store: store, user: user, format: 'csv', search_params: { search: 'Findable' }.to_json
         )
@@ -334,7 +377,7 @@ RSpec.describe Spree::Export, :job, type: :model do
       end
 
       it 'names the exporting store while it runs' do
-        other_store = create(:store)
+        other_store = spree_stores(:other)
         Spree::Current.store = other_store
         seen = nil
         export.save!
@@ -355,7 +398,15 @@ RSpec.describe Spree::Export, :job, type: :model do
     # Ransack alone has no such attribute.
     context 'with a custom field filter' do
       let!(:definition) do
-        create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'material')
+        Spree::CustomFieldDefinition.create!(
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::ShortText',
+          label: 'Title',
+          searchable: true,
+          namespace: 'custom',
+          key: 'material'
+        )
       end
       let(:target) { matching_products.first }
       let(:search_params) { { cf_custom_material_i_cont: 'wool' }.to_json }
@@ -369,13 +420,15 @@ RSpec.describe Spree::Export, :job, type: :model do
   end
 
   describe 'CSV formula injection' do
-    let(:export) { build(:customer_export, store: store, user: user, format: 'csv') }
+    let(:export) { Spree::Exports::Customers.new(store: store, user: user, format: 'csv') }
 
     let!(:malicious_customer) do
-      create(:user,
-             first_name: '=HYPERLINK("https://evil.example","Click")',
-             last_name: '+1-555-EVIL',
-             email: 'mallory@example.com')
+      Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: '=HYPERLINK("https://evil.example","Click")',
+        last_name: '+1-555-EVIL',
+        email: 'mallory@example.com'
+      )
     end
 
     it 'prefixes cells starting with formula triggers when the export runs' do
@@ -403,12 +456,20 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     it 'prefixes a formula a shopper typed into a checkout custom field' do
-      gift_message = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
-                                                                  storefront_writable: true)
-      order = create(:completed_order_with_totals, store: store)
+      gift_message = Spree::CustomFieldDefinition.create!(
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        namespace: 'checkout',
+        key: 'gift_message',
+        storefront_writable: true
+      )
+      order = spree_orders(:placed)
       order.update!(storefront_custom_field_values: [{ key: 'checkout.gift_message', value: '=HYPERLINK("https://evil.example","Open")' }])
 
-      order_export = build(:order_export, store: store, user: user, format: 'csv')
+      order_export = Spree::Exports::Orders.new(store: store, user: user, format: 'csv')
       order_export.save!
       order_export.generate
 
@@ -421,7 +482,7 @@ RSpec.describe Spree::Export, :job, type: :model do
   end
 
   describe '#normalize_search_params' do
-    let(:export) { build(:export) }
+    let(:export) { Spree::Export.new(type: 'Spree::Exports::Products', user: spree_admin_users(:admin), format: 'csv') }
 
     context 'with nil search_params' do
       it 'does nothing' do

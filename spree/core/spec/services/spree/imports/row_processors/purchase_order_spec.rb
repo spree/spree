@@ -1,15 +1,41 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::RowProcessors::PurchaseOrder, type: :service do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:import) { create(:purchase_orders_import, store: store) }
+  let(:import) do
+    Spree::Imports::PurchaseOrders.create!(
+      store: store,
+      user: spree_admin_users(:admin),
+      attachment: { io: StringIO.new("#{csv_row_headers.join(',')}\n"), filename: 'purchase_orders_import.csv' }
+    )
+  end
   let(:csv_row_headers) { Spree::ImportSchemas::PurchaseOrders.new.headers }
 
-  let!(:supplier) { create(:supplier, store: store, name: 'Acme Wholesale') }
-  let!(:destination) { create(:stock_location, store: store, name: 'Brooklyn') }
-  let(:product) { create(:product, store: store) }
-  let!(:variant) { create(:variant, product: product, sku: 'DENIM-M') }
-  let!(:other_variant) { create(:variant, product: product, sku: 'DENIM-L') }
+  let!(:supplier) do
+    Spree::Supplier.create!(
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store,
+      name: 'Acme Wholesale'
+    )
+  end
+  let!(:destination) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store,
+      name: 'Brooklyn'
+    )
+  end
+  let(:product) { spree_products(:shirt) }
+  let!(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
+  let!(:other_variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-L') }
 
   before do
     Spree.import_start_mapping_workflow.call(import: import)
@@ -20,7 +46,7 @@ RSpec.describe Spree::Imports::RowProcessors::PurchaseOrder, type: :service do
   end
 
   def process(attrs)
-    row = create(:import_row, import: import, data: csv_row_hash(attrs).to_json)
+    row = Spree::ImportRow.create!(import: import, row_number: import.rows.count + 1, data: csv_row_hash(attrs).to_json)
     described_class.new(row).process!
   end
 
@@ -75,7 +101,11 @@ RSpec.describe Spree::Imports::RowProcessors::PurchaseOrder, type: :service do
       to raise_error(ArgumentError, I18n.t('spree.purchase_order_import_unknown_sku', sku: 'NOPE'))
 
     # Past the SKU validation, the way a legacy catalogue can be.
-    create(:variant, product: create(:product, store: store)).update_columns(sku: 'denim-m')
+    Spree::Variant.create!(
+      sku: 'SKU-3',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: spree_products(:cap)
+    ).update_columns(sku: 'denim-m')
     expect { process(line) }.
       to raise_error(ArgumentError, I18n.t('spree.purchase_order_import_ambiguous_sku', sku: 'DENIM-M'))
   end

@@ -1,16 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Catalogs::SetProductTerms do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store) }
-  let(:product) { create(:product, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+  let(:product) { spree_products(:shirt) }
 
   def apply(terms)
     described_class.call(catalog: catalog, terms: terms)
   end
 
   it 'writes a product pair to every one of its variants' do
-    create(:variant, product: product)
+    Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
 
     apply(product => { minimum_order_quantity: 48, order_multiple: 24 })
 
@@ -59,7 +61,13 @@ RSpec.describe Spree::Catalogs::SetProductTerms do
   end
 
   it 'refuses a product from another store' do
-    foreign = create(:product, store: create(:store))
+    foreign = Spree::Product.create!(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      store: spree_stores(:other)
+    )
 
     result = apply(foreign => { minimum_order_quantity: 48 })
 
@@ -71,7 +79,7 @@ RSpec.describe Spree::Catalogs::SetProductTerms do
   # agreement in a state the merchant never asked for, and the products would
   # have been added on the way.
   it 'rolls the whole set back when one product\'s terms are unusable' do
-    other = create(:product, store: store)
+    other = spree_products(:cap)
 
     result = apply(
       product => { minimum_order_quantity: 48 },

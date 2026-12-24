@@ -1,25 +1,37 @@
 require 'spec_helper'
 
 describe Spree::DeliveryOriginGroup, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:profile) { create(:delivery_profile, store: store) }
+  let(:profile) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store) }
 
   # The dashboard nests zones and methods inside their group, and a merchant
   # reads that as containment: deleting the group takes what it holds rather
   # than demanding the contents be emptied by hand first.
   describe 'destroying a group' do
-    let!(:group) { create(:delivery_origin_group, delivery_profile: profile, name: 'EU') }
-    let!(:other_group) { create(:delivery_origin_group, delivery_profile: profile, name: 'US') }
+    let!(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
+    let!(:other_group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US') }
 
     it 'takes its zones with it' do
-      zone = create(:delivery_zone, store: store, delivery_profile: profile, delivery_origin_group: group)
+      zone = Spree::DeliveryZone.create!(
+        name: 'Delivery Zone 1',
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
 
       expect { group.destroy }.to change { Spree::DeliveryZone.exists?(zone.id) }.from(true).to(false)
     end
 
     it 'takes its methods with it' do
-      method = create(:delivery_method, store: store, delivery_profile: profile,
-                                        delivery_origin_group: group)
+      method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
 
       expect { group.destroy }.to change { Spree::DeliveryMethod.exists?(method.id) }.from(true).to(false)
     end
@@ -27,9 +39,20 @@ describe Spree::DeliveryOriginGroup, type: :model do
     # The zone cascade runs too, so a method inside a zone inside the group
     # goes exactly once rather than being orphaned midway.
     it 'takes methods held inside its zones' do
-      zone = create(:delivery_zone, store: store, delivery_profile: profile, delivery_origin_group: group)
-      method = create(:delivery_method, store: store, delivery_profile: profile,
-                                        delivery_origin_group: group, delivery_zone: zone)
+      zone = Spree::DeliveryZone.create!(
+        name: 'Delivery Zone 2',
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
+      method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 2',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group,
+        delivery_zone: zone
+      )
 
       group.destroy
 
@@ -38,7 +61,12 @@ describe Spree::DeliveryOriginGroup, type: :model do
     end
 
     it 'leaves other groups alone' do
-      other_zone = create(:delivery_zone, store: store, delivery_profile: profile, delivery_origin_group: other_group)
+      other_zone = Spree::DeliveryZone.create!(
+        name: 'Delivery Zone 3',
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: other_group
+      )
 
       group.destroy
 
@@ -49,38 +77,62 @@ describe Spree::DeliveryOriginGroup, type: :model do
   describe '#can_be_deleted?' do
     # Delivery has to live somewhere, so the profile's last group stays put.
     it 'is false for the only group in a profile' do
-      group = profile.delivery_origin_groups.first || create(:delivery_origin_group, delivery_profile: profile)
+      group = profile.delivery_origin_groups.first || Spree::DeliveryOriginGroup.create!(delivery_profile: profile)
       profile.delivery_origin_groups.where.not(id: group.id).destroy_all
 
       expect(group.reload.can_be_deleted?).to be false
     end
 
     it 'is true once the profile has another group' do
-      group = create(:delivery_origin_group, delivery_profile: profile, name: 'EU')
-      create(:delivery_origin_group, delivery_profile: profile, name: 'US')
+      group = Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU')
+      Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US')
 
       expect(group.can_be_deleted?).to be true
     end
 
     # Occupancy no longer blocks deletion — the contents cascade.
     it 'is true even while holding zones and methods' do
-      group = create(:delivery_origin_group, delivery_profile: profile, name: 'EU')
-      create(:delivery_origin_group, delivery_profile: profile, name: 'US')
-      create(:delivery_zone, store: store, delivery_profile: profile, delivery_origin_group: group)
-      create(:delivery_method, store: store, delivery_profile: profile, delivery_origin_group: group)
+      group = Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU')
+      Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US')
+      Spree::DeliveryZone.create!(name: 'Delivery Zone 4', store: store, delivery_profile: profile, delivery_origin_group: group)
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 3',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
 
       expect(group.can_be_deleted?).to be true
     end
   end
   describe '#covers_location?' do
-    let(:group) { create(:delivery_origin_group, delivery_profile: profile, name: 'EU') }
+    let(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
 
     it 'covers every location when the operator narrowed nothing' do
-      expect(group.covers_location?(create(:stock_location, store: store))).to be true
+      expect(group.covers_location?(Spree::StockLocation.create!(
+                                      name: 'Location 1',
+                                      country_code: 'US',
+                                      state_code: 'NY',
+                                      active: true,
+                                      backorderable_default: true,
+                                      propagate_all_variants: false,
+                                      store: store
+                                    ))).to be true
     end
 
     context 'when the operator narrowed the group to particular warehouses' do
-      let(:named_location) { create(:stock_location, store: store) }
+      let(:named_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 2',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          store: store
+        )
+      end
 
       before { group.stock_locations << named_location }
 
@@ -89,7 +141,15 @@ describe Spree::DeliveryOriginGroup, type: :model do
       end
 
       it 'leaves out a warehouse it does not name' do
-        expect(group.covers_location?(create(:stock_location, store: store))).to be false
+        expect(group.covers_location?(Spree::StockLocation.create!(
+                                        name: 'Location 3',
+                                        country_code: 'US',
+                                        state_code: 'NY',
+                                        active: true,
+                                        backorderable_default: true,
+                                        propagate_all_variants: false,
+                                        store: store
+                                      ))).to be false
       end
 
       # The member list narrows the marketplace's own warehouses and says
@@ -97,7 +157,16 @@ describe Spree::DeliveryOriginGroup, type: :model do
       # allowlist would make every seller's inventory unallocatable
       # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
       it "still covers a seller's own warehouse" do
-        seller_location = create(:stock_location, store: store, seller: create(:seller, store: store))
+        seller_location = Spree::StockLocation.create!(
+          name: 'Location 4',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          store: store,
+          seller: spree_sellers(:newcomer)
+        )
 
         expect(group.covers_location?(seller_location)).to be true
       end
@@ -105,9 +174,29 @@ describe Spree::DeliveryOriginGroup, type: :model do
   end
 
   describe '#stock_locations' do
-    let(:group) { create(:delivery_origin_group, delivery_profile: profile, name: 'EU') }
-    let(:warehouse) { create(:stock_location, store: store) }
-    let(:shop) { create(:stock_location, store: store) }
+    let(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
+    let(:warehouse) do
+      Spree::StockLocation.create!(
+        name: 'Location 5',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
+    let(:shop) do
+      Spree::StockLocation.create!(
+        name: 'Location 6',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
 
     it 'destroys only the join row, never the stock location itself' do
       group.stock_locations = [warehouse, shop]

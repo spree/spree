@@ -1,0 +1,25 @@
+DEFAULTS: &DEFAULTS
+  cost_price: 17
+  cost_currency: USD
+  position: 1
+  weight: 0
+  track_inventory: true
+
+<% (Spree::TestingSupport::RecordFixtures::PRODUCTS + Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS + Spree::TestingSupport::RecordFixtures::GOODS + %w[elsewhere other_elsewhere]).each do |product| %>
+<%= product %>:
+  <<: *DEFAULTS
+  sku: <%= Spree::TestingSupport::RecordFixtures.product_name(product).parameterize.upcase %>
+  product: <%= product %>
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS.each do |product| %>
+large_<%= product %>:
+  <<: *DEFAULTS
+  sku: <%= product.upcase %>-L
+  product: <%= product %>
+  position: 2
+  weight: 10
+  height: 12
+  width: 8
+  depth: 8
+<% end %>

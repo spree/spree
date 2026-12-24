@@ -2,16 +2,28 @@ require 'spec_helper'
 
 module Spree
   describe Carts::Complete do
+    use_record_fixtures
+
     let(:store) { @default_store }
 
     # Payment-covered cart, one completion attempt away from an order.
-    let(:ready_cart) { create(:cart_ready_to_complete, store: store) }
+    let(:ready_cart) { spree_carts(:ready_to_complete) }
+
+    # The same with a second line, still paid in full.
+    def two_line_cart
+      cart = spree_carts(:ready_to_complete)
+      Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+      cart.reload.rebuild_fulfillments!
+      cart.recalculate_totals!
+      cart.payments.sole.update!(amount: cart.reload.total)
+      cart.reload
+    end
 
     # The split partitions on this column, so it has to survive the copy from
     # cart line to order line — and be right at the moment of placement, since
     # the catalog can change hands while an item sits in a cart.
     describe 'the seller snapshot' do
-      let(:seller) { create(:seller, store: store, name: 'Sparks Audio') }
+      let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio') }
 
       it 'carries onto the order lines' do
         ready_cart.line_items.each do |line_item|
@@ -77,7 +89,7 @@ module Spree
       # buyer's address book gave them two fresh copies of an address they had
       # already saved, on every single order.
       it 'leaves the addresses it copies out of the buyer\'s address book' do
-        customer = create(:customer)
+        customer = spree_customers(:jane)
         ready_cart.update!(customer: customer)
         ready_cart.ship_address.update!(owner: customer)
         ready_cart.bill_address.update!(owner: customer)
@@ -134,7 +146,15 @@ module Spree
       # The fence that keeps a paid cart from changing must not keep it from
       # completing — that is the one thing left for it to do.
       it 'completes a cart whose payment session has settled' do
-        create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_1',
+          external_data: { 'client_secret' => 'bogus_secret_1' },
+          status: 'pending',
+          currency: 'USD',
+          cart: ready_cart,
+          amount: ready_cart.total
+        ).update_column(:status, 'completed')
         expect(ready_cart.reload).to be_completion_claimed
 
         expect(subject).to be_success
@@ -157,12 +177,25 @@ module Spree
       # The buyer pays again by other means while a failed return is retried.
       it 'places the order with a replacement payment while one Spree is returning still stands' do
         ready_cart.payments.each(&:destroy!)
-        returning = create(:payment, cart: ready_cart, order: nil, payment_method: Spree::PaymentMethod.first,
-                                     amount: ready_cart.total, status: 'completed')
+        returning = Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-1',
+          cart: ready_cart,
+          order: nil,
+          payment_method: Spree::PaymentMethod.first,
+          amount: ready_cart.total,
+          status: 'completed'
+        )
         returning.mark_unapplied!
         ready_cart.refresh_payment_total!
-        replacement = create(:payment, cart: ready_cart.reload, order: nil, payment_method: Spree::PaymentMethod.first,
-                                       amount: ready_cart.total)
+        replacement = Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-2',
+          cart: ready_cart.reload,
+          order: nil,
+          payment_method: Spree::PaymentMethod.first,
+          amount: ready_cart.total
+        )
 
         result = described_class.call(cart: ready_cart.reload)
 
@@ -206,16 +239,22 @@ module Spree
     end
 
     describe 'gift card' do
-      let(:customer) { create(:user) }
-      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let(:customer) { spree_customers(:jane) }
+      let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer) } }
 
       before do
-        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        unless Spree::PaymentMethod::StoreCredit.exists?
+          Spree::PaymentMethod::StoreCredit.create!(
+            name: 'Store Credit 1',
+            auto_capture: true,
+            store: store
+          )
+        end
         cart.recalculate_totals!
       end
 
       context 'when the gift card fully covers the order' do
-        let(:gift_card) { create(:gift_card, store: store, amount: cart.total, customer: customer) }
+        let(:gift_card) { Spree::GiftCard.create!(store: store, amount: cart.total, customer: customer) }
         let(:ready_cart) do
           cart.apply_gift_card(gift_card)
           cart.reload
@@ -239,7 +278,7 @@ module Spree
       end
 
       context 'when the gift card covers only part of the total' do
-        let(:gift_card) { create(:gift_card, store: store, amount: cart.total + 1, customer: customer) }
+        let(:gift_card) { Spree::GiftCard.create!(store: store, amount: cart.total + 1, customer: customer) }
         let(:ready_cart) do
           cart.apply_gift_card(gift_card)
           cart.reload
@@ -259,12 +298,26 @@ module Spree
     end
 
     describe 'store credit applied, removed and applied again' do
-      let(:customer) { create(:user) }
-      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
-      let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 100) }
+      let(:customer) { spree_customers(:jane) }
+      let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer) } }
+      let!(:store_credit) do
+        Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          store: store,
+          customer: customer,
+          amount: 100
+        )
+      end
 
       before do
-        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        unless Spree::PaymentMethod::StoreCredit.exists?
+          Spree::PaymentMethod::StoreCredit.create!(
+            name: 'Store Credit 2',
+            auto_capture: true,
+            store: store
+          )
+        end
         cart.recalculate_totals!
         Spree::StoreCredits::Apply.call(order: cart)
         Spree::StoreCredits::Remove.call(order: cart)
@@ -300,7 +353,7 @@ module Spree
       # could not tell an outage from a platform bug.
       it 'refuses the sale when the tax engine cannot be reached' do
         # Built before the stub: creating a line item estimates tax, so a
-        # provider that raises would take the factory down instead of the sale.
+        # provider that raises would take the set-up down instead of the sale.
         cart = ready_cart
         provider = instance_double(Spree::TaxProvider::Internal, commit: nil)
         allow(provider).to receive(:estimate).
@@ -342,7 +395,15 @@ module Spree
         it "places a paid cart at the tax it was paid at on #{tax_error.class.name.demodulize}" do
           cart = ready_cart
           paid_total = cart.total
-          create(:bogus_payment_session, cart: cart, amount: paid_total).update_column(:status, 'completed')
+          Spree::PaymentSessions::Bogus.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            external_id: 'bogus_2',
+            external_data: { 'client_secret' => 'bogus_secret_2' },
+            status: 'pending',
+            currency: 'USD',
+            cart: cart,
+            amount: paid_total
+          ).update_column(:status, 'completed')
           provider = instance_double(Spree::TaxProvider::Internal, commit: nil)
           allow(provider).to receive(:estimate).and_raise(tax_error)
           allow_any_instance_of(Spree::Cart).to receive(:tax_provider).and_return(provider)
@@ -391,10 +452,15 @@ module Spree
       # own totals still read correctly, so the damage lands on whatever reads
       # the rows: an invoice, an e-invoicing export, a tax return.
       context 'when the cart carries tax rows' do
-        let(:tax_category) { create(:tax_category) }
+        let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
         let!(:rate) do
-          create(:tax_rate, store: store, country_code: ready_cart.tax_country&.iso, amount: 0.1,
-                            tax_category: tax_category)
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 1',
+            store: store,
+            country_code: ready_cart.tax_country&.iso,
+            amount: 0.1,
+            tax_category: tax_category
+          )
         end
 
         before do
@@ -406,7 +472,7 @@ module Spree
           end
           ready_cart.recalculate_totals!
 
-          # The factory sized the payment before this tax existed, so the cart is
+          # The payment was sized before this tax existed, so the cart is
           # now a pound short and completion would stop at payment processing —
           # which reads here as "the order has no tax rows".
           ready_cart.payments.first.update!(amount: ready_cart.reload.total)
@@ -448,10 +514,15 @@ module Spree
           # A fee carries no category of its own, so it is taxed under the
           # store's default — which the surrounding context's category is not.
           before do
-            default_category = create(:tax_category, store: store, is_default: true)
-            create(:tax_rate, store: store, country_code: ready_cart.tax_country&.iso, amount: 0.2,
-                              tax_category: default_category)
-            create(:fee, order: nil, cart: ready_cart, amount: 9, kind: 'payment', label: 'Card surcharge')
+            default_category = Spree::TaxCategory.create!(name: 'Tax Category 2', store: store, is_default: true)
+            Spree::TaxRate.create!(
+              name: 'Tax Rate 2',
+              store: store,
+              country_code: ready_cart.tax_country&.iso,
+              amount: 0.2,
+              tax_category: default_category
+            )
+            Spree::Fee.create!(order: nil, cart: ready_cart, amount: 9, kind: 'payment', label: 'Card surcharge')
             ready_cart.reload.recalculate_totals!
             ready_cart.payments.first.update!(amount: ready_cart.reload.total)
           end
@@ -473,15 +544,15 @@ module Spree
     end
 
     describe 'business customer' do
-      let(:customer) { create(:customer) }
-      let(:company) { create(:company, store: store) }
+      let(:customer) { spree_customers(:jane) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
       before { ready_cart.update!(customer: customer) }
 
       # Without this the exemption applies during checkout and vanishes from the
       # placed order, so commit and refund work from different facts.
       it 'carries the node onto the order' do
-        create(:company_membership, company: company, customer: customer)
+        Spree::CompanyMembership.create!(company: company, customer: customer)
         ready_cart.update!(company: company)
 
         order = described_class.call(cart: ready_cart).value
@@ -490,7 +561,7 @@ module Spree
       end
 
       it 'carries a node the buyer resolved to without naming it' do
-        create(:company_membership, company: company, customer: customer)
+        Spree::CompanyMembership.create!(company: company, customer: customer)
 
         order = described_class.call(cart: ready_cart.reload).value
 
@@ -499,7 +570,7 @@ module Spree
 
       # Another request removes the buyer while the cart is being priced.
       context 'when the buyer loses the company during completion' do
-        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: customer) }
         let(:cart) { ready_cart.reload }
 
         before do
@@ -519,7 +590,7 @@ module Spree
         end
 
         it "places the order with the company's own tax registration" do
-          create(:tax_identifier, owner: company, kind: 'eu_vat', value: eu_vat_number(2))
+          Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: eu_vat_number(2))
 
           order = described_class.call(cart: cart).value
 
@@ -536,8 +607,8 @@ module Spree
       # that company nor the buyer's remaining one is what the sale was for,
       # so the buyer has to choose again.
       it 'refuses a buyer removed from the company the cart names' do
-        membership = create(:company_membership, company: company, customer: customer)
-        create(:company_membership, company: create(:company, store: store), customer: customer)
+        membership = Spree::CompanyMembership.create!(company: company, customer: customer)
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 2', store: store), customer: customer)
         ready_cart.update!(company: company)
         membership.destroy!
 
@@ -551,16 +622,24 @@ module Spree
       # A line keeps the figure it was added at, so the company catalog's
       # price would otherwise survive the membership into the placed order.
       context 'with a line the company catalog priced' do
-        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: customer) }
         let(:line_item) { ready_cart.line_items.first }
         let!(:list_price) { line_item.price }
 
         before do
           # The cart's payment covers its total at the list price.
           line_item.variant.prices.find_by!(currency: ready_cart.currency, price_list_id: nil).update!(amount: list_price)
-          price_list = create(:price_list, store: store, status: 'active')
-          create(:price, variant: line_item.variant, currency: ready_cart.currency, amount: list_price - 1, price_list: price_list)
-          create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+          price_list = Spree::PriceList.create!(name: 'Price List 1', store: store, status: 'active')
+          Spree::Price.create!(
+            variant: line_item.variant,
+            currency: ready_cart.currency,
+            amount: list_price - 1,
+            price_list: price_list
+          )
+          Spree::CatalogAssignment.create!(
+            catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, price_list: price_list),
+            assignable: company
+          )
           line_item.update_columns(price: list_price - 1, price_list_id: price_list.id)
         end
 
@@ -587,7 +666,15 @@ module Spree
             price_items = build.call
             allow(price_items).to receive(:call).and_wrap_original do |price, **args|
               price.call(**args).tap do
-                create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+                Spree::PaymentSessions::Bogus.create!(
+                  payment_method: spree_payment_methods(:credit_card),
+                  external_id: "bogus_#{SecureRandom.hex(3)}",
+                  external_data: { 'client_secret' => "bogus_secret_#{SecureRandom.hex(3)}" },
+                  status: 'pending',
+                  currency: 'USD',
+                  cart: ready_cart,
+                  amount: ready_cart.total
+                ).update_column(:status, 'completed')
               end
             end
             price_items
@@ -600,7 +687,15 @@ module Spree
         end
 
         it 'keeps the price a settled payment session was paid at' do
-          create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+          Spree::PaymentSessions::Bogus.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            external_id: 'bogus_4',
+            external_data: { 'client_secret' => 'bogus_secret_4' },
+            status: 'pending',
+            currency: 'USD',
+            cart: ready_cart,
+            amount: ready_cart.total
+          ).update_column(:status, 'completed')
           membership.destroy!
 
           result = described_class.call(cart: ready_cart.reload)
@@ -647,7 +742,7 @@ module Spree
     end
 
     describe 'tax identifier snapshot' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:jane) }
       # Distinct numbers so the assertion proves which registration won, and
       # real ones because eu_vat is format-checked.
       let(:customer_vat) { eu_vat_number(0) }
@@ -657,7 +752,7 @@ module Spree
       before { ready_cart.update!(customer: customer) }
 
       it 'freezes the customer registration onto the order' do
-        create(:tax_identifier, owner: customer, kind: 'eu_vat', value: customer_vat)
+        Spree::TaxIdentifier.create!(owner: customer, kind: 'eu_vat', value: customer_vat)
 
         order = described_class.call(cart: ready_cart).value
 
@@ -670,7 +765,7 @@ module Spree
       # A number stored before the format rule tightened, or one whose country
       # has since left the VAT area, must not turn into a failed checkout.
       it 'completes even when the stored number would no longer be accepted' do
-        identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
+        identifier = Spree::TaxIdentifier.create!(value: 'DE100000032', owner: customer, kind: 'eu_vat')
         identifier.update_columns(value: 'GB123456789')
 
         result = described_class.call(cart: ready_cart)
@@ -699,7 +794,7 @@ module Spree
 
       # A draft leaves before FINALIZE, where the document is filed.
       it 'files a draft order with the tax engine' do
-        draft = create(:order_ready_to_ship, store: store)
+        draft = spree_orders(:ready_to_ship)
         draft.update_columns(status: 'draft', completed_at: nil)
         provider = instance_double(Spree::TaxProvider::Internal, commit: nil, estimate: nil)
         allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
@@ -709,15 +804,22 @@ module Spree
       end
 
       it 'files each order of a draft divided between sellers' do
-        draft = create(:order_ready_to_ship, store: store, line_items_count: 2)
+        draft = spree_orders(:ready_to_ship_pair)
         draft.update_columns(status: 'draft', completed_at: nil, payment_status: nil)
-        draft.line_items.reload.zip(create_list(:seller, 2, :approved, store: store)).each do |line_item, seller|
+        draft.line_items.reload.zip([spree_sellers(:northwind), spree_sellers(:lakeside)]).each do |line_item, seller|
           line_item.variant.update!(seller: seller)
           line_item.update_columns(seller_id: seller.id)
         end
         draft.reload.recalculate_totals!
         draft.payments.destroy_all
-        create(:payment, order: draft, status: 'completed', amount: draft.reload.total)
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-3',
+          order: draft,
+          status: 'completed',
+          amount: draft.reload.total
+        )
         filed = []
         provider = instance_double(Spree::TaxProvider::Internal, estimate: nil)
         allow(provider).to receive(:commit) { |placed| filed << placed }
@@ -782,8 +884,8 @@ module Spree
       end
 
       it 'records a checkout override as such' do
-        create(:tax_identifier, owner: customer, kind: 'eu_vat', value: customer_vat)
-        create(:tax_identifier, owner: ready_cart, kind: 'eu_vat', value: override_vat)
+        Spree::TaxIdentifier.create!(owner: customer, kind: 'eu_vat', value: customer_vat)
+        Spree::TaxIdentifier.create!(owner: ready_cart, kind: 'eu_vat', value: override_vat)
 
         order = described_class.call(cart: ready_cart).value
 
@@ -792,10 +894,10 @@ module Spree
       end
 
       it 'stamps a company registration as such' do
-        company = create(:company, store: store)
-        create(:company_membership, company: company, customer: customer)
+        company = Spree::Company.create!(name: 'Acme Corp 3', store: store)
+        Spree::CompanyMembership.create!(company: company, customer: customer)
         ready_cart.update!(company: company)
-        create(:tax_identifier, owner: company, kind: 'eu_vat', value: company_vat)
+        Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: company_vat)
 
         order = described_class.call(cart: ready_cart).value
 
@@ -839,8 +941,16 @@ module Spree
 
     describe 'cart custom fields' do
       it 'carries what the shopper filled in onto the order' do
-        definition = create(:custom_field_definition, :for_order, store: ready_cart.store, namespace: 'checkout',
-                                                                  key: 'gift_message', storefront_writable: true)
+        definition = Spree::CustomFieldDefinition.create!(
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::Order',
+          label: 'Order Notes',
+          store: ready_cart.store,
+          namespace: 'checkout',
+          key: 'gift_message',
+          storefront_writable: true
+        )
         ready_cart.set_custom_field(definition, 'Happy birthday')
 
         order = described_class.call(cart: ready_cart).value
@@ -849,7 +959,16 @@ module Spree
       end
 
       it "carries what the shopper wrote on each line onto the order's copy of it" do
-        definition = create(:custom_field_definition, :for_line_item, store: ready_cart.store, namespace: 'custom')
+        definition = Spree::CustomFieldDefinition.create!(
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: ready_cart.store,
+          namespace: 'custom'
+        )
         ready_cart.line_items.first.set_custom_field(definition, 'Anna')
 
         order = described_class.call(cart: ready_cart).value
@@ -988,8 +1107,8 @@ module Spree
             level.set_count_on_hand(0)
           end
           stock_level.set_count_on_hand(line_item.quantity)
-          create(:stock_reservation, cart: ready_cart, order: nil, line_item: line_item,
-                                     stock_level: stock_level, quantity: line_item.quantity)
+          Spree::StockReservation.create!(cart: ready_cart, line_item: line_item, stock_level: stock_level,
+                                          quantity: line_item.quantity, expires_at: 10.minutes.from_now)
         end
 
         it 'places the reserved units without treating its own hold as unavailable stock' do
@@ -1005,10 +1124,10 @@ module Spree
 
         it 'keeps another checkout\'s hold while placing its own units' do
           stock_level.set_count_on_hand(line_item.quantity + 1)
-          other_cart = create(:cart, store: store)
-          other_line = create(:line_item, cart: other_cart, order: nil, variant: line_item.variant)
-          other_hold = create(:stock_reservation, cart: other_cart, order: nil, line_item: other_line,
-                                                  stock_level: stock_level, quantity: 1)
+          other_cart = spree_carts(:empty)
+          other_line = Spree::LineItem.create!(quantity: 1, price: 10, cart: other_cart, order: nil, variant: line_item.variant)
+          other_hold = Spree::StockReservation.create!(cart: other_cart, line_item: other_line, stock_level: stock_level,
+                                                       quantity: 1, expires_at: 10.minutes.from_now)
 
           result = described_class.call(cart: ready_cart)
 
@@ -1052,11 +1171,11 @@ module Spree
       end
 
       context 'when reserved lines belong to different sellers' do
-        let(:ready_cart) { create(:cart_ready_to_complete, store: store, line_items_count: 2) }
+        let(:ready_cart) { two_line_cart }
 
         it 'keeps each sibling held until its own order is placed' do
           stub_store_preferences(stock_reservations_enabled: true)
-          sellers = create_list(:seller, 2, :approved, store: store)
+          sellers = [spree_sellers(:northwind), spree_sellers(:lakeside)]
           ready_cart.line_items.reload.zip(sellers).each do |line_item, seller|
             line_item.variant.update!(seller: seller)
             line_item.update_columns(seller_id: seller.id)
@@ -1066,8 +1185,8 @@ module Spree
             end
             level = line_item.variant.stock_levels.first
             level.set_count_on_hand(line_item.quantity)
-            create(:stock_reservation, cart: ready_cart, order: nil, line_item: line_item,
-                                       stock_level: level, quantity: line_item.quantity)
+            Spree::StockReservation.create!(cart: ready_cart, line_item: line_item, stock_level: level,
+                                            quantity: line_item.quantity, expires_at: 10.minutes.from_now)
           end
           protected_siblings = []
           observe_siblings = lambda do |group|
@@ -1105,10 +1224,17 @@ module Spree
     end
 
     describe 'admin/B2B order path' do
-      let(:order) { create(:order_with_line_items) }
+      let(:order) { spree_orders(:draft) }
 
       it 'finalizes a draft order through the same service' do
-        create(:payment, order: order, amount: order.total, status: 'pending')
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-4',
+          order: order,
+          amount: order.total,
+          status: 'pending'
+        )
 
         result = described_class.call(cart: order)
         expect(result).to be_success
@@ -1144,7 +1270,7 @@ module Spree
     end
 
     describe 'net-terms completion (payment_pending)' do
-      let(:uncovered_cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:uncovered_cart) { spree_carts(:ready_for_delivery) }
 
       it 'does not waive the payment requirement on carts — net terms is a draft-order flow' do
         result = described_class.call(cart: uncovered_cart, payment_pending: true)
@@ -1167,8 +1293,8 @@ module Spree
 
     describe 'crash-window replay' do
       it 'returns the whole seller group when a retained draft divides during replay' do
-        cart = create(:cart_ready_to_complete, store: store, line_items_count: 2)
-        cart.line_items.zip(create_list(:seller, 2, :approved, store: store)).each do |line, seller|
+        cart = two_line_cart
+        cart.line_items.zip([spree_sellers(:northwind), spree_sellers(:lakeside)]).each do |line, seller|
           line.variant.update!(seller: seller)
           line.update_columns(seller_id: seller.id)
         end
@@ -1238,8 +1364,17 @@ module Spree
     end
 
     describe 'coupon codes' do
+      # Two off each item, for whoever holds its one code.
+      def multi_code_promotion
+        promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :coupon_code, store: store, multi_codes: true,
+                                             number_of_codes: 1)
+        Spree::Promotion::Actions::CreateItemAdjustments.create!(promotion: promotion,
+                                                                 calculator: Spree::Calculator::FlatRate.new(preferred_amount: 2))
+        promotion
+      end
+
       it 're-points an applied cart coupon code to the order and marks it used' do
-        promotion = create(:promotion_with_item_adjustment, adjustment_rate: 2, kind: :coupon_code, store: store, multi_codes: true, number_of_codes: 1)
+        promotion = multi_code_promotion
         coupon_code = promotion.coupon_codes.first
         coupon_code.update!(cart: ready_cart)
         ready_cart.update_columns(coupon_code: coupon_code.code)
@@ -1253,8 +1388,14 @@ module Spree
       end
 
       it 'detaches codes whose promotion did not apply' do
-        promotion = create(:promotion, kind: :coupon_code, store: store)
-        coupon_code = create(:coupon_code, promotion: promotion, cart: ready_cart)
+        promotion = Spree::Promotion.create!(
+          name: 'Promo',
+          code: 'CODE-1',
+          starts_at: 1.hour.ago,
+          kind: :coupon_code,
+          store: store
+        )
+        coupon_code = Spree::CouponCode.create!(code: 'PROMO1', promotion: promotion, cart: ready_cart)
 
         result = described_class.call(cart: ready_cart)
 
@@ -1264,12 +1405,12 @@ module Spree
       end
 
       it 'refuses a cart discounted by a code another cart has since taken' do
-        promotion = create(:promotion_with_item_adjustment, adjustment_rate: 2, kind: :coupon_code, store: store, multi_codes: true, number_of_codes: 1)
+        promotion = multi_code_promotion
         coupon_code = promotion.coupon_codes.first
         coupon_code.update!(cart: ready_cart)
         ready_cart.update_columns(coupon_code: coupon_code.code)
         ready_cart.recalculate_totals!
-        coupon_code.update!(cart: create(:cart, store: store))
+        coupon_code.update!(cart: spree_carts(:empty))
 
         result = described_class.call(cart: ready_cart)
 
@@ -1280,7 +1421,7 @@ module Spree
       end
 
       it 'refuses a cart showing a code it gave up, rather than naming it on the order' do
-        promotion = create(:promotion_with_item_adjustment, adjustment_rate: 2, kind: :coupon_code, store: store, multi_codes: true, number_of_codes: 1)
+        promotion = multi_code_promotion
         ready_cart.update_columns(coupon_code: promotion.coupon_codes.first.code)
 
         result = described_class.call(cart: ready_cart)
@@ -1292,8 +1433,15 @@ module Spree
     end
 
     describe 'limited promotions' do
-      let(:customer) { create(:user) }
-      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 5) }
+      let(:customer) { spree_customers(:jane) }
+      let(:promotion) { order_promotion(kind: :automatic, usage_limit: 5) }
+
+      def order_promotion(amount: 10, **attributes)
+        promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, store: store, **attributes)
+        Spree::Promotion::Actions::CreateAdjustment.create!(promotion: promotion,
+                                                            calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount))
+        promotion
+      end
 
       def discounted_by_promotion(purchase)
         purchase.discounts.where(promotion_id: promotion.id)
@@ -1317,7 +1465,7 @@ module Spree
 
       context 'when it allows one redemption per customer' do
         let(:promotion) do
-          create(:promotion, :with_order_adjustment, kind: :automatic, store: store).tap do |promotion|
+          order_promotion(kind: :automatic).tap do |promotion|
             promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
           end
         end
@@ -1325,10 +1473,10 @@ module Spree
         it 'leaves it off a second checkout the customer is completing at the same time' do
           expect(discounted_by_promotion(ready_cart)).to be_present
 
-          other_checkout = create(:order_with_line_items, customer: customer, store: store)
+          other_checkout = spree_orders(:draft).tap { |order| order.update!(customer: customer) }
           promotion.activate(order: other_checkout)
           other_checkout.recalculate_totals!
-          other_checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+          other_checkout.update_columns(cart_id: spree_carts(:empty).id, status: 'draft', completed_at: nil)
           expect(discounted_by_promotion(other_checkout)).to be_present
 
           result = described_class.call(cart: ready_cart)
@@ -1347,11 +1495,10 @@ module Spree
         let(:third_promotion) { limited_code(1) }
 
         def limited_code(amount)
-          create(:promotion, :with_order_adjustment, kind: :coupon_code, store: store, usage_limit: 1, weighted_order_adjustment_amount: amount)
+          order_promotion(kind: :coupon_code, code: "SAVE#{amount}", usage_limit: 1, amount: amount)
         end
 
-        def redeem_elsewhere(limited_promotion)
-          other_order = create(:order_with_line_items, store: store)
+        def redeem_elsewhere(limited_promotion, other_order)
           limited_promotion.activate(order: other_order)
           other_order.recalculate_totals!
           other_order.update_columns(status: 'placed', completed_at: Time.current)
@@ -1372,7 +1519,8 @@ module Spree
 
               locked_first = ids
               # Checkouts that committed while this one waited for the rows.
-              [promotion, second_promotion].each { |taken| redeem_elsewhere(taken) }
+              redeem_elsewhere(promotion, spree_orders(:draft))
+              redeem_elsewhere(second_promotion, spree_orders(:other_draft))
             end
           end
 
@@ -1390,7 +1538,11 @@ module Spree
 
       before do
         ready_cart
-        create(:delivery_method, store: store, name: 'Express').calculator.update!(preferred_amount: 25, preferred_currency: 'USD')
+        Spree::DeliveryMethod.create!(
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          store: store,
+          name: 'Express'
+        ).calculator.update!(preferred_amount: 25, preferred_currency: 'USD')
         Spree::DeliveryMethod.update_all(updated_at: 2.hours.ago)
         Spree::DeliveryRate.where(fulfillment: ready_cart.fulfillments).update_all(created_at: 1.hour.ago)
       end

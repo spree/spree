@@ -24,13 +24,13 @@ RSpec.describe Spree::SavedReport, type: :model do
   end
 
   it 'keeps names unique per store' do
-    create(:saved_report, store: store, name: 'Top products', query: { 'metrics' => %w[units_sold] })
+    Spree::SavedReport.create!(store: store, name: 'Top products', query: { 'metrics' => %w[units_sold] })
     dup = described_class.new(store: store, name: 'top products', query: { 'metrics' => %w[units_sold] })
     expect(dup).not_to be_valid
   end
 
   it 'keeps built-in reports read-only while allowing their deletion' do
-    report = create(:saved_report, store: store, seeded: true)
+    report = Spree::SavedReport.create!(store: store, name: 'Sales by channel', query: { 'metrics' => %w[total_sales] }, seeded: true)
 
     report.name = 'Renamed'
     expect(report).not_to be_valid

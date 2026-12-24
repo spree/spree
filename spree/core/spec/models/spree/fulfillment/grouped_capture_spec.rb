@@ -3,29 +3,64 @@ require 'spec_helper'
 # Dispatching a parcel in a split checkout draws on a payment several orders
 # share, so what it may take is bounded by this order's own recorded share.
 RSpec.describe Spree::Fulfillment, 'capture on dispatch in a split checkout' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:group) { create(:order_group, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
 
-  let!(:seller_order) { create(:order, store: store, order_group: group, seller: seller, total: 40) }
-  let!(:first_party_order) { create(:order, store: store, order_group: group, total: 60) }
+  def create_order(**attributes)
+    Spree::Order.create!(store: store, order_group: group, customer: group.customer, email: 'buyer@example.com', currency: 'USD', **attributes)
+  end
 
-  let(:payment_method) { create(:check_payment_method, store: store, capture_method: 'on_dispatch') }
+  let!(:seller_order) { create_order(seller: seller, total: 40) }
+  let!(:first_party_order) { create_order(total: 60) }
+
+  let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store, capture_method: 'on_dispatch') }
   let(:payment) do
-    create(:payment, order: nil, cart: nil, order_group: group, amount: 100,
-                     status: 'pending', payment_method: payment_method)
+    Spree::Payment.create!(
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-1',
+      order: nil,
+      cart: nil,
+      order_group: group,
+      amount: 100,
+      status: 'pending',
+      payment_method: payment_method
+    )
   end
 
   let!(:seller_split) do
-    create(:payment_split, payment: payment, order: seller_order, authorized_amount: 40)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      captured_amount: 0,
+      refunded_amount: 0,
+      payment: payment,
+      order: seller_order,
+      authorized_amount: 40
+    )
   end
   let!(:first_party_split) do
-    create(:payment_split, payment: payment, order: first_party_order, authorized_amount: 60)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      captured_amount: 0,
+      refunded_amount: 0,
+      payment: payment,
+      order: first_party_order,
+      authorized_amount: 60
+    )
   end
 
   # A parcel worth more than this order's share of the shared payment.
   def dispatch(order, worth:)
-    fulfillment = create(:fulfillment, order: order, cart: nil)
+    fulfillment = Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse))
     allow(fulfillment).to receive(:final_price_with_items).and_return(BigDecimal(worth))
     fulfillment.send(:process_order_payments)
     fulfillment
@@ -44,7 +79,12 @@ RSpec.describe Spree::Fulfillment, 'capture on dispatch in a split checkout' do
 
   context 'when the provider answers the capture later' do
     let(:payment_method) do
-      create(:credit_card_payment_method, store: store, capture_method: 'on_dispatch', preferred_requested_mode: true)
+      Spree::Gateway::Bogus.create!(
+        name: 'Credit Card 1',
+        store: store,
+        capture_method: 'on_dispatch',
+        preferred_requested_mode: true
+      )
     end
 
     it 'keeps the share authorized, its claim held until the provider answers' do

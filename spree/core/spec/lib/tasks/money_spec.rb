@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:money:audit_capture_events' do
+  use_record_fixtures
+
   subject { Rake::Task['spree:money:audit_capture_events'] }
 
   before(:all) do
@@ -12,13 +14,33 @@ describe 'spree:money:audit_capture_events' do
   before { subject.reenable }
 
   let(:yen_payment) do
-    create(:payment, amount: 1000).tap { |payment| payment.order.update_columns(currency: 'JPY') }
+    Spree::Payment.create!(
+      order: spree_orders(:placed).tap { |order| order.update_columns(total: 1000, currency: 'JPY') },
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-1',
+      amount: 1000
+    )
   end
-  let(:dollar_payment) { create(:payment, amount: 10) }
+  let(:dollar_payment) do
+    Spree::Payment.create!(
+      order: spree_orders(:other_placed),
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-2',
+      amount: 10
+    )
+  end
   let!(:yen_event) { yen_payment.capture_events.create!(amount: 100_000) }
 
   let(:forint_payment) do
-    create(:payment, amount: 1000).tap { |payment| payment.order.update_columns(currency: 'HUF') }
+    Spree::Payment.create!(
+      order: spree_orders(:third_placed).tap { |order| order.update_columns(total: 1000, currency: 'HUF') },
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-3',
+      amount: 1000
+    )
   end
   let!(:forint_event) { forint_payment.capture_events.create!(amount: 100_000) }
 

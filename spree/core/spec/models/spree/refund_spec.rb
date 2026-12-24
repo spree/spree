@@ -1,9 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Refund, type: :model do
+  use_record_fixtures
+
   describe 'shared examples' do
     before do
       allow_any_instance_of(Spree::Refund).to receive(:amount_is_less_than_or_equal_to_allowed_amount)
+    end
+
+    let(:new_record) do
+      Spree::Refund.new(
+        payment: spree_payments(:ready_to_ship), amount: 10, status: 'completed', transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill')
+      )
     end
 
     it_behaves_like 'metadata'
@@ -11,11 +20,53 @@ describe Spree::Refund, type: :model do
   end
 
   describe 'status' do
-    let(:payment) { create(:payment, status: 'completed', amount: 100) }
-    let!(:completed) { create(:refund, payment: payment, amount: 10) }
-    let!(:unset) { create(:refund, payment: payment, amount: 10).tap { |refund| refund.update_column(:status, nil) } }
-    let!(:requested) { create(:refund, :requested, payment: payment, amount: 10) }
-    let!(:failed) { create(:refund, :failed, payment: payment, amount: 10) }
+    let(:payment) do
+      Spree::Payment.create!(
+        order: spree_orders(:placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        status: 'completed',
+        amount: 100
+      )
+    end
+    let!(:completed) do
+      Spree::Refund.create!(
+        transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+        status: 'completed',
+        payment: payment,
+        amount: 10
+      )
+    end
+    let!(:unset) do
+      Spree::Refund.create!(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        status: 'completed',
+        payment: payment,
+        amount: 10
+      ).tap { |refund| refund.update_column(:status, nil) }
+    end
+    let!(:requested) do
+      Spree::Refund.create!(
+        transaction_id: 'refund-3',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        status: 'requested',
+        payment: payment,
+        amount: 10
+      )
+    end
+    let!(:failed) do
+      Spree::Refund.create!(
+        transaction_id: 'refund-4',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+        status: 'failed',
+        failure_reason: 'Refused by the provider',
+        payment: payment,
+        amount: 10
+      )
+    end
 
     it 'reads an empty status as completed' do
       expect(unset.reload.status).to eq('completed')
@@ -32,7 +83,16 @@ describe Spree::Refund, type: :model do
   end
 
   describe '#amount=' do
-    let(:refund) { build(:refund) }
+    let(:refund) do
+      Spree::Refund.new(
+        payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
+                                        source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-2'),
+        amount: 100,
+        transaction_id: 'refund-5',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
+        status: 'completed'
+      )
+    end
 
     it 'stores a canonical decimal exactly under a comma-decimal locale' do
       I18n.with_locale(:nl) { refund.amount = '49.50' }
@@ -51,18 +111,34 @@ describe Spree::Refund, type: :model do
   describe '#perform!' do
     subject { refund.perform! }
 
-    let(:refund) { create(:refund, payment: payment, amount: amount, reason: refund_reason, transaction_id: nil) }
+    let(:refund) do
+      Spree::Refund.create!(
+        status: 'completed',
+        payment: payment,
+        amount: amount,
+        reason: refund_reason,
+        transaction_id: nil
+      )
+    end
 
-    let(:amount) { 100.0 }
+    let(:amount) { 50.0 }
     let(:gateway_amount) { Spree::Money.new(BigDecimal(amount.to_s), currency: payment.currency) }
 
-    let(:authorization) { generate(:refund_transaction_id) }
+    let(:authorization) { 'fake-refund-transaction-1' }
 
-    let(:payment) { create(:payment, amount: payment_amount, payment_method: payment_method) }
+    let(:payment) do
+      Spree::Payment.create!(
+        order: spree_orders(:placed),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-3',
+        amount: payment_amount,
+        payment_method: payment_method
+      )
+    end
     let(:payment_amount) { amount * 2 }
-    let(:payment_method) { create(:credit_card_payment_method) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
 
-    let(:refund_reason) { create(:refund_reason) }
+    let(:refund_reason) { Spree::RefundReason.create!(name: 'Refund for return 1') }
 
     let(:gateway_response) do
       Spree::PaymentResponse.new(
@@ -101,7 +177,15 @@ describe Spree::Refund, type: :model do
     end
 
     context 'when the refund was already credited' do
-      let(:refund) { create(:refund, payment: payment, amount: amount, reason: refund_reason, transaction_id: '12kfjas0') }
+      let(:refund) do
+        Spree::Refund.create!(
+          status: 'completed',
+          payment: payment,
+          amount: amount,
+          reason: refund_reason,
+          transaction_id: '12kfjas0'
+        )
+      end
 
       it 'does not attempt to process a transaction' do
         expect(payment.payment_method).not_to receive(:credit)
@@ -220,10 +304,39 @@ describe Spree::Refund, type: :model do
   describe '#return_line_items' do
     subject { refund.return_line_items }
 
-    let(:refund) { create(:refund, amount: 10, originator: originator) }
+    let(:refund) do
+      Spree::Refund.create!(
+        payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
+                                        source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-4'),
+        transaction_id: 'refund-8',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 8'),
+        status: 'completed',
+        amount: 10,
+        originator: originator
+      )
+    end
 
     context 'when the refund came from a return' do
-      let(:originator) { create(:received_return) }
+      let(:originator) do
+        fulfillment_item = spree_fulfillment_items(:shipped)
+
+        Spree::Return.create!(
+          order: spree_orders(:shipped),
+          store: @default_store,
+          stock_location: spree_stock_locations(:warehouse),
+          status: 'received',
+          received_at: Time.current,
+          return_line_items: [
+            Spree::ReturnLineItem.new(
+              fulfillment_item: fulfillment_item,
+              line_item: fulfillment_item.line_item,
+              variant: fulfillment_item.variant,
+              quantity: 1,
+              received_quantity: 1
+            )
+          ]
+        )
+      end
 
       it { is_expected.to match_array(originator.return_line_items) }
     end

@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:stock' do
+  use_record_fixtures
+
   before(:all) do
     Rake::Task.define_task(:environment)
     load Spree::Core::Engine.root.join('lib', 'tasks', 'stock.rake')
@@ -11,13 +13,33 @@ describe 'spree:stock' do
     subject(:run_task) { Rake::Task['spree:stock:recount_levels'].tap(&:reenable).invoke }
 
     let(:store) { Spree::Store.default }
-    let(:destination) { create(:stock_location, store: store) }
-    let(:variant) { create(:variant) }
+    let(:destination) do
+      Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
+    let(:variant) { spree_variants(:large_mug) }
     let(:level) { destination.stock_level_or_create(variant) }
+
+    def reserve(order, **attributes)
+      Spree::StockReservation.create!(stock_level: level, order: order, line_item: order.line_items.first, **attributes)
+    end
 
     def order_from_supplier(quantity)
       purchase_order = Spree::PurchaseOrders::Create.call(
-        store: store, supplier: create(:supplier, store: store), destination_location: destination,
+        store: store, supplier: Spree::Supplier.create!(
+          name: 'Supplier 1',
+          contact_name: 'Dana Okafor',
+          email: 'supplier1@example.com',
+          phone: '555-0100',
+          store: store
+        ), destination_location: destination,
         items: [{ variant: variant, quantity_ordered: quantity, unit_cost: 1 }]
       ).value
       Spree::PurchaseOrders::MarkOrdered.call(purchase_order: purchase_order).value
@@ -25,7 +47,7 @@ describe 'spree:stock' do
 
     it 'puts a drifted level back to what its sources say' do
       order_from_supplier(20)
-      create(:stock_reservation, stock_level: level, quantity: 3, expires_at: 5.minutes.from_now)
+      reserve(spree_orders(:draft), quantity: 3, expires_at: 5.minutes.from_now)
       level.update_columns(reserved_count: 12, incoming_count: 0)
 
       expect { run_task }.to output(/reserved 12 → 3, incoming 0 → 20/).to_stdout
@@ -37,8 +59,8 @@ describe 'spree:stock' do
     # removed — not merely left out of the sum — before the level is measured.
     # Otherwise the sweep that follows would take its units off a second time.
     it 'sweeps expired holds before measuring' do
-      create(:stock_reservation, stock_level: level, quantity: 3, expires_at: 5.minutes.from_now)
-      create(:stock_reservation, stock_level: level, quantity: 9, expires_at: 1.minute.ago)
+      reserve(spree_orders(:draft), quantity: 3, expires_at: 5.minutes.from_now)
+      reserve(spree_orders(:other_draft), quantity: 9, expires_at: 1.minute.ago)
       expect(level.reload.reserved_count).to eq(12)
 
       expect { run_task }.to output(/Corrected 0 stock level/).to_stdout

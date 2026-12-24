@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Purchase::Warnings do
+  use_record_fixtures
+
   shared_examples 'warnings carried across a lock' do
     it 'locks with unsaved warnings and keeps them' do
       record.warnings = [{ code: 'delivery_unavailable' }]
@@ -29,13 +31,13 @@ describe Spree::Purchase::Warnings do
   end
 
   context 'on a cart' do
-    let(:record) { create(:cart) }
+    let(:record) { spree_carts(:empty) }
 
     include_examples 'warnings carried across a lock'
   end
 
   context 'on an order' do
-    let(:record) { create(:order) }
+    let(:record) { spree_orders(:empty) }
 
     include_examples 'warnings carried across a lock'
   end

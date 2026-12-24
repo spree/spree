@@ -4,7 +4,7 @@ RSpec.shared_examples 'check total store credit from payments' do
   context 'with valid payments' do
     subject { record }
 
-    let(:record) { new_record(customer: create(:user), total: 100.00) }
+    let(:record) { new_record(customer: spree_customers(:jane), total: 100.00) }
     let!(:payment) { create_store_credit_payment(record, amount: 20.0) }
     let!(:second_payment) { create_store_credit_payment(record, amount: 30.0) }
 
@@ -30,7 +30,7 @@ RSpec.shared_examples 'a store credits host' do
 
     let(:record_total) { 500.00 }
 
-    before { create(:store_credit_payment_method) }
+    before { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
 
     context 'there is no store credit' do
       let(:record) { guest_record(total: record_total) }
@@ -49,7 +49,14 @@ RSpec.shared_examples 'a store credits host' do
     end
 
     context 'there is enough store credit to pay for the entire record' do
-      let(:store_credit) { create(:store_credit, amount: record_total) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount: record_total
+        )
+      end
       let(:record) { new_record(customer: store_credit.customer, total: record_total) }
 
       before do
@@ -67,7 +74,14 @@ RSpec.shared_examples 'a store credits host' do
     context 'the available store credit is not enough to pay for the entire record' do
       let(:expected_cc_total) { 100.0 }
       let(:store_credit_total) { record_total - expected_cc_total }
-      let(:store_credit) { create(:store_credit, amount: store_credit_total) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount: store_credit_total
+        )
+      end
       let(:record) { new_record(customer: store_credit.customer, total: record_total) }
 
       before do
@@ -86,9 +100,23 @@ RSpec.shared_examples 'a store credits host' do
     context 'there are multiple store credits' do
       context 'they were issued at different times' do
         let(:amount_difference) { 100 }
-        let!(:older_store_credit) { create(:store_credit, amount: (record_total - amount_difference), created_at: 2.days.ago) }
+        let!(:older_store_credit) do
+          Spree::StoreCredit.create!(
+            customer: spree_customers(:jane),
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: (record_total - amount_difference),
+            created_at: 2.days.ago
+          )
+        end
         let!(:newer_store_credit) do
-          create(:store_credit, amount: record_total, customer: older_store_credit.customer, created_at: 1.day.ago)
+          Spree::StoreCredit.create!(
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: record_total,
+            customer: older_store_credit.customer,
+            created_at: 1.day.ago
+          )
         end
         let(:record) { new_record(customer: older_store_credit.customer, total: record_total) }
 
@@ -118,10 +146,17 @@ RSpec.shared_examples 'a store credits host' do
     let(:record) { new_record(customer: store_credit.customer, total: record_total) }
 
     context 'when the record is not complete' do
-      let(:store_credit) { create(:store_credit, amount: record_total - 1) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount: record_total - 1
+        )
+      end
 
       before do
-        create(:store_credit_payment_method)
+        Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 2', auto_capture: true)
         record.add_store_credit_payments
       end
 
@@ -156,12 +191,20 @@ RSpec.shared_examples 'a store credits host' do
       subject { record.covered_by_store_credit? }
 
       let(:record) { new_record(customer: user, total: record_total) }
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
       let(:record_total) { 10.0 }
 
       context 'user has enough store credit to pay for the record' do
         let!(:store_credit_payment) { create_store_credit_payment(record, source: store_credit, amount: 10.0) }
-        let(:store_credit) { create(:store_credit, amount: 10.0, store: record.store, customer: record.customer) }
+        let(:store_credit) do
+          Spree::StoreCredit.create!(
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: 10.0,
+            store: record.store,
+            customer: record.customer
+          )
+        end
 
         it { is_expected.to be(true) }
       end
@@ -195,7 +238,7 @@ RSpec.shared_examples 'a store credits host' do
     context 'record has an associated user' do
       subject { new_record(customer: user) }
 
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
       let(:available_store_credit) { 25.0 }
 
       before do
@@ -208,8 +251,16 @@ RSpec.shared_examples 'a store credits host' do
 
       context 'when store is provided' do
         let!(:store) { @default_store }
-        let!(:second_store) { create(:store) }
-        let!(:store_credit) { create(:store_credit, amount: '100', customer: user, store: store) }
+        let!(:second_store) { spree_stores(:other) }
+        let!(:store_credit) do
+          Spree::StoreCredit.create!(
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: '100',
+            customer: user,
+            store: store
+          )
+        end
 
         before do
           allow(user).to receive(:total_available_store_credit).and_call_original
@@ -249,11 +300,32 @@ RSpec.shared_examples 'a store credits host' do
 
     context 'record has an associated user' do
       let(:record) { new_record(customer: user, currency: 'USD') }
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
 
-      let!(:store_credit_1) { create(:store_credit, customer: user, amount: 10, currency: 'USD') }
-      let!(:store_credit_2) { create(:store_credit, customer: user, amount: 15, currency: 'USD') }
-      let!(:store_credit_3) { create(:store_credit, customer: user, amount: 20, currency: 'EUR') }
+      let!(:store_credit_1) do
+        Spree::StoreCredit.create!(
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: 10,
+          currency: 'USD'
+        )
+      end
+      let!(:store_credit_2) do
+        Spree::StoreCredit.create!(
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: 15,
+          currency: 'USD'
+        )
+      end
+      let!(:store_credit_3) do
+        Spree::StoreCredit.create!(
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: 20,
+          currency: 'EUR'
+        )
+      end
 
       it 'returns the user available store credits' do
         expect(subject).to eq([store_credit_2, store_credit_1])
@@ -262,7 +334,7 @@ RSpec.shared_examples 'a store credits host' do
   end
 
   describe '#could_use_store_credit?' do
-    let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
+    let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 3', auto_capture: true) }
 
     context 'record does not have an associated user' do
       subject { guest_record }
@@ -273,7 +345,7 @@ RSpec.shared_examples 'a store credits host' do
     context 'record has an associated user' do
       subject { new_record(customer: user) }
 
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
 
       context 'without store credit' do
         it { expect(subject.could_use_store_credit?).to be false }
@@ -345,7 +417,7 @@ RSpec.shared_examples 'a store credits host' do
     end
 
     context 'record is completed' do
-      let(:record) { new_record(customer: create(:user), total: 100.00) }
+      let(:record) { new_record(customer: spree_customers(:jane), total: 100.00) }
 
       it 'reports the actually applied payments, not the theoretical maximum' do
         payment = create_store_credit_payment(record, amount: 20.0)
@@ -361,7 +433,15 @@ RSpec.shared_examples 'a store credits host' do
         subject { record }
 
         let(:store) { @default_store }
-        let(:store_credit) { create(:store_credit, store: store) }
+        let(:store_credit) do
+          Spree::StoreCredit.create!(
+            customer: spree_customers(:jane),
+            amount: 150,
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            store: store
+          )
+        end
         let(:record) { new_record(customer: store_credit.customer) }
 
         context 'the store credit is more than the record total' do
@@ -386,7 +466,7 @@ RSpec.shared_examples 'a store credits host' do
       end
 
       context 'the associated user does not have store credits' do
-        subject { new_record(customer: create(:user)) }
+        subject { new_record(customer: spree_customers(:jane)) }
 
         it 'returns 0' do
           expect(subject.total_applicable_store_credit).to be_zero
@@ -406,7 +486,7 @@ RSpec.shared_examples 'a store credits host' do
   describe '#total_applied_store_credit' do
     subject(:total_applied_store_credit) { record.total_applied_store_credit }
 
-    let(:record) { new_record(customer: create(:user), total: 100.00) }
+    let(:record) { new_record(customer: spree_customers(:jane), total: 100.00) }
 
     context 'with valid payments' do
       let(:valid_payment) { 10.0 }
@@ -418,7 +498,7 @@ RSpec.shared_examples 'a store credits host' do
         create_store_credit_payment(record, status: 'completed', amount: valid_payment)
         create_store_credit_payment(record, status: 'completed', amount: valid_payment_2)
         create_store_credit_payment(record, status: 'invalid', amount: invalid_payment)
-        create_store_credit_payment(new_record(customer: create(:user), total: 100.00), status: 'completed', amount: other_record_payment)
+        create_store_credit_payment(new_record(customer: spree_customers(:sam), total: 100.00), status: 'completed', amount: other_record_payment)
       end
 
       it 'returns the sum of the payment amounts' do
@@ -442,7 +522,7 @@ RSpec.shared_examples 'a store credits host' do
   end
 
   describe '#amount_due' do
-    let(:record) { new_record(customer: create(:user), total: 100) }
+    let(:record) { new_record(customer: spree_customers(:jane), total: 100) }
 
     it 'takes off store credit applied but not captured yet' do
       create_store_credit_payment(record, status: 'checkout', amount: 30)
@@ -517,17 +597,35 @@ RSpec.shared_examples 'a store credits host' do
 end
 
 RSpec.describe Spree::Purchase::StoreCredits do
+  use_record_fixtures
+
+  let(:store_credit_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true) }
+
+  def pay_with_store_credit(owner, **attributes)
+    Spree::Payment.create!(
+      payment_method: store_credit_method,
+      source: attributes[:source] || Spree::StoreCredit.create!(
+        store: owner.store,
+        customer: owner.customer,
+        amount: 150,
+        currency: 'USD',
+        created_by: spree_admin_users(:admin)
+      ),
+      **attributes
+    )
+  end
+
   context 'included in Spree::Cart' do
     def new_record(customer: nil, total: nil, currency: nil)
-      create(:cart, { store: @default_store, customer: customer, total: total, currency: currency }.compact)
+      Spree::Cart.create!({ store: @default_store, customer: customer, total: total, currency: currency }.compact)
     end
 
     def guest_record(total: nil)
-      create(:cart, { store: @default_store, customer: nil, total: total }.compact)
+      Spree::Cart.create!({ store: @default_store, total: total }.compact)
     end
 
     def create_store_credit_payment(record, **attributes)
-      create(:store_credit_payment, cart: record, order: nil, **attributes)
+      pay_with_store_credit(record, cart: record, **attributes)
     end
 
     def mark_completed(record)
@@ -535,8 +633,8 @@ RSpec.describe Spree::Purchase::StoreCredits do
     end
 
     def completed_record_with_store_credit_payment
-      cart = new_record(customer: create(:user), total: 50.0)
-      create(:store_credit_payment, cart: cart, order: nil, amount: 50.0)
+      cart = new_record(customer: spree_customers(:jane), total: 50.0)
+      create_store_credit_payment(cart, amount: 50.0)
       mark_completed(cart)
       cart
     end
@@ -546,15 +644,16 @@ RSpec.describe Spree::Purchase::StoreCredits do
 
   context 'included in Spree::Order' do
     def new_record(customer: nil, total: nil, currency: nil)
-      create(:order, { store: @default_store, customer: customer, total: total, currency: currency }.compact)
+      customer ||= spree_customers(:lee)
+      Spree::Order.create!({ store: @default_store, customer: customer, total: total, currency: currency }.compact)
     end
 
     def guest_record(total: nil)
-      create(:store_credits_order_without_user, { total: total }.compact)
+      Spree::Order.create!({ store: @default_store, bill_address: spree_addresses(:home), total: total }.compact)
     end
 
     def create_store_credit_payment(record, **attributes)
-      create(:store_credit_payment, order: record, **attributes)
+      pay_with_store_credit(record, order: record, **attributes)
     end
 
     def mark_completed(record)
@@ -562,7 +661,7 @@ RSpec.describe Spree::Purchase::StoreCredits do
     end
 
     def completed_record_with_store_credit_payment
-      create(:completed_order_with_store_credit_payment)
+      spree_orders(:placed).tap { |order| create_store_credit_payment(order, amount: order.total) }
     end
 
     it_behaves_like 'a store credits host'

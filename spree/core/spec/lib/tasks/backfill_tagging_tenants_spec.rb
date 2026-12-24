@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:upgrade:backfill_tagging_tenants' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:upgrade:backfill_tagging_tenants' }
@@ -13,9 +15,26 @@ describe 'spree:upgrade:backfill_tagging_tenants' do
 
   before { subject.reenable }
 
-  let(:product) { create(:product, store: create(:store), tag_list: ['summer']) }
+  let(:product) do
+    Spree::Product.create!(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      store: spree_stores(:other),
+      tag_list: ['summer']
+    )
+  end
   # A customer the store-assignment step has not reached yet has no tenant to stamp.
-  let(:user) { create(:user, tag_list: ['newsletter']).tap { |customer| customer.update_column(:store_id, nil) } }
+  let(:user) do
+    Spree.customer_class.create!(
+      email: 'customer1@example.com',
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      tag_list: ['newsletter']
+    ).tap { |customer| customer.update_column(:store_id, nil) }
+  end
 
   # Simulates a bulk-added row from before the store was stamped on it.
   def unstamp!(record)

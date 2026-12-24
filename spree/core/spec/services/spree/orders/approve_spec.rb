@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Orders::Approve do
+    use_record_fixtures
+
     subject { described_class }
 
-    let(:order) { create(:completed_order_with_totals, considered_risky: true) }
-    let(:user) { create(:admin_user) }
+    let(:order) { spree_orders(:placed).tap { |order| order.update!(considered_risky: true) } }
+    let(:user) { spree_admin_users(:admin) }
 
     let(:result) { subject.call(order: order, approver: user) }
 
@@ -32,7 +34,7 @@ module Spree
     # secret key is recorded as the key, not silently as whichever admin user
     # shares that numeric id.
     context 'when an API key approved it' do
-      let(:user) { create(:api_key, :secret) }
+      let(:user) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', scopes: ['write_all']) }
 
       it_behaves_like 'approves order'
 

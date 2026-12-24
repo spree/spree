@@ -1,25 +1,60 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CustomField, type: :model do
+  use_record_fixtures
+
   context 'Callbacks' do
     it 'sets the type from the custom_field definition' do
-      custom_field_definition = create(:custom_field_definition, field_type: 'Spree::CustomFields::ShortText')
-      custom_field = create(:custom_field, custom_field_definition: custom_field_definition, type: nil)
+      custom_field_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_1',
+        label: 'Custom Field',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText'
+      )
+      custom_field = Spree::CustomField.create!(
+        resource: spree_products(:shirt),
+        value: 'test_value',
+        custom_field_definition: custom_field_definition,
+        type: nil
+      )
       expect(custom_field.type).to eq('Spree::CustomFields::ShortText')
     end
   end
 
   context 'Validations' do
     it 'validates the type must match the custom_field definition' do
-      custom_field_definition = create(:custom_field_definition, field_type: 'Spree::CustomFields::ShortText')
-      custom_field = build(:custom_field, custom_field_definition: custom_field_definition, type: 'Spree::CustomFields::LongText')
+      custom_field_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_2',
+        label: 'Custom Field',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText'
+      )
+      custom_field = Spree::CustomField.new(
+        resource: spree_products(:shirt),
+        value: 'test_value',
+        custom_field_definition: custom_field_definition,
+        type: 'Spree::CustomFields::LongText'
+      )
       expect(custom_field.valid?).to be false
     end
   end
 
   describe 'typed subclass' do
-    let(:product) { create(:product) }
-    let(:definition) { create(:custom_field_definition, :number_field) }
+    let(:product) { spree_products(:shirt) }
+    let(:definition) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        key: 'priority',
+        label: 'Priority'
+      )
+    end
 
     it 'builds the definition type when the row is built from its definition' do
       custom_field = product.custom_fields.find_or_initialize_by(custom_field_definition_id: definition.id)
@@ -39,8 +74,18 @@ RSpec.describe Spree::CustomField, type: :model do
   end
 
   describe 'validation rules' do
-    let(:product) { create(:product) }
-    let(:definition) { create(:custom_field_definition, :short_text_field, validations: { max: 5 }) }
+    let(:product) { spree_products(:shirt) }
+    let(:definition) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        key: 'title',
+        label: 'Title',
+        validations: { max: 5 }
+      )
+    end
 
     it 'checks a value when it is written' do
       expect { product.set_custom_field(definition, 'too long') }.to raise_error(ActiveRecord::RecordInvalid, /too long/)
@@ -68,10 +113,34 @@ RSpec.describe Spree::CustomField, type: :model do
   context 'Scopes' do
     describe '.with_key' do
       it 'returns the custom_fields with the given key' do
-        custom_field_definition = create(:custom_field_definition, namespace: 'custom', key: 'foo')
-        custom_field = create(:custom_field, custom_field_definition: custom_field_definition)
-        other_definition = create(:custom_field_definition, namespace: 'custom', key: 'bar')
-        create(:custom_field, custom_field_definition: other_definition)
+        custom_field_definition = Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          namespace: 'custom',
+          key: 'foo'
+        )
+        custom_field = Spree::CustomField.create!(
+          resource: spree_products(:shirt),
+          value: 'test_value',
+          type: 'Spree::CustomFields::ShortText',
+          custom_field_definition: custom_field_definition
+        )
+        other_definition = Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          namespace: 'custom',
+          key: 'bar'
+        )
+        Spree::CustomField.create!(
+          resource: spree_products(:cap),
+          value: 'test_value',
+          type: 'Spree::CustomFields::ShortText',
+          custom_field_definition: other_definition
+        )
         expect(described_class.with_key('custom', 'foo').ids).to contain_exactly(custom_field.id)
       end
     end
@@ -80,13 +149,29 @@ RSpec.describe Spree::CustomField, type: :model do
   describe '#csv_value' do
     context 'for base CustomField' do
       it 'returns the value as string' do
-        custom_field = build(:custom_field, value: 'Test Value')
+        custom_field = Spree::CustomField.new(
+          resource: spree_products(:shirt),
+          custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_7', label: 'Custom Field',
+                                                                        field_type: 'Spree::CustomFields::ShortText',
+                                                                        resource_type: 'Spree::Product', storefront_visible: true),
+          type: 'Spree::CustomFields::ShortText',
+          value: 'Test Value'
+        )
         expect(custom_field.csv_value).to eq('Test Value')
       end
     end
 
     context 'for Boolean custom_field' do
-      let(:custom_field_definition) { create(:custom_field_definition, field_type: 'Spree::CustomFields::Boolean') }
+      let(:custom_field_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_8',
+          label: 'Custom Field',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::Boolean'
+        )
+      end
 
       it 'returns Yes for true values' do
         custom_field = Spree::CustomFields::Boolean.new(custom_field_definition: custom_field_definition, value: 'true')
@@ -100,7 +185,16 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     context 'for Number custom_field' do
-      let(:custom_field_definition) { create(:custom_field_definition, field_type: 'Spree::CustomFields::Number') }
+      let(:custom_field_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_9',
+          label: 'Custom Field',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::Number'
+        )
+      end
 
       it 'returns the number as string' do
         custom_field = Spree::CustomFields::Number.new(custom_field_definition: custom_field_definition, value: '123.45')
@@ -109,7 +203,16 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     context 'for Json custom_field' do
-      let(:custom_field_definition) { create(:custom_field_definition, field_type: 'Spree::CustomFields::Json') }
+      let(:custom_field_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_10',
+          label: 'Custom Field',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::Json'
+        )
+      end
 
       it 'returns the JSON string' do
         custom_field = Spree::CustomFields::Json.new(custom_field_definition: custom_field_definition, value: '{"key": "value"}')
@@ -118,7 +221,16 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     context 'for RichText custom_field' do
-      let(:custom_field_definition) { create(:custom_field_definition, field_type: 'Spree::CustomFields::RichText') }
+      let(:custom_field_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_11',
+          label: 'Custom Field',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::RichText'
+        )
+      end
 
       it 'returns plain text without HTML tags' do
         custom_field = Spree::CustomFields::RichText.new(custom_field_definition: custom_field_definition)
@@ -129,11 +241,23 @@ RSpec.describe Spree::CustomField, type: :model do
   end
 
   describe 'resource type validation' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'rejects a definition belonging to another resource type' do
-      variant_definition = create(:custom_field_definition, :for_variant)
-      custom_field = build(:custom_field, resource: product, custom_field_definition: variant_definition)
+      variant_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Variant',
+        key: 'variant_custom',
+        label: 'Variant Custom Field'
+      )
+      custom_field = Spree::CustomField.new(
+        value: 'test_value',
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: variant_definition
+      )
 
       expect(custom_field).not_to be_valid
       expect(custom_field.errors[:resource_type]).to be_present
@@ -149,8 +273,20 @@ RSpec.describe Spree::CustomField, type: :model do
       allow(Spree::CustomFieldDefinition).to receive(:available_resources).
         and_return(Spree::CustomFieldDefinition.available_resources + [subclass])
 
-      definition = create(:custom_field_definition, resource_type: 'Spree::TestVariantSubclass', key: 'sti_key')
-      custom_field = build(:custom_field, custom_field_definition: definition, value: 'x')
+      definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::TestVariantSubclass',
+        key: 'sti_key'
+      )
+      custom_field = Spree::CustomField.new(
+        resource: spree_products(:shirt),
+        type: 'Spree::CustomFields::ShortText',
+        custom_field_definition: definition,
+        value: 'x'
+      )
       custom_field.resource_type = 'Spree::Variant'
 
       custom_field.valid?
@@ -162,25 +298,59 @@ RSpec.describe Spree::CustomField, type: :model do
   # the definition through the store, but Rails' own nested-attributes writer
   # assigns the id straight onto the row and reaches nothing else.
   describe 'store agreement validation' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'rejects a definition owned by another store' do
-      foreign = create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product')
-      custom_field = build(:custom_field, resource: product, custom_field_definition: foreign)
+      foreign = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_14',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: spree_stores(:other),
+        resource_type: 'Spree::Product'
+      )
+      custom_field = Spree::CustomField.new(
+        value: 'test_value',
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: foreign
+      )
 
       expect(custom_field).not_to be_valid
       expect(custom_field.errors[:custom_field_definition]).to include('must belong to the same store')
     end
 
     it 'accepts a definition owned by the resource store' do
-      own = create(:custom_field_definition, store: product.store, resource_type: 'Spree::Product')
-      custom_field = build(:custom_field, resource: product, custom_field_definition: own, value: 'x')
+      own = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_15',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: product.store,
+        resource_type: 'Spree::Product'
+      )
+      custom_field = Spree::CustomField.new(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: own,
+        value: 'x'
+      )
 
       expect(custom_field).to be_valid
     end
 
     it 'refuses one assigned through nested attributes' do
-      foreign = create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product')
+      foreign = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_16',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: spree_stores(:other),
+        resource_type: 'Spree::Product'
+      )
 
       product.custom_fields_attributes = [{ custom_field_definition_id: foreign.id, value: 'x' }]
 
@@ -188,9 +358,22 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'refuses a foreign definition on a variant, which belongs to its product store' do
-      variant = create(:variant, product: product)
-      foreign = create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Variant', key: 'vk')
-      custom_field = build(:custom_field, resource: variant, custom_field_definition: foreign, value: 'x')
+      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      foreign = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: spree_stores(:other),
+        resource_type: 'Spree::Variant',
+        key: 'vk'
+      )
+      custom_field = Spree::CustomField.new(
+        type: 'Spree::CustomFields::ShortText',
+        resource: variant,
+        custom_field_definition: foreign,
+        value: 'x'
+      )
 
       expect(custom_field).not_to be_valid
       expect(custom_field.errors[:custom_field_definition]).to include('must belong to the same store')
@@ -199,10 +382,23 @@ RSpec.describe Spree::CustomField, type: :model do
     # A customer the upgrade step has not given a store yet has nothing to
     # compare against — the definition was resolved within one already.
     it 'leaves a resource without a store of its own alone' do
-      customer = create(:user)
+      customer = spree_customers(:jane)
       customer.update_column(:store_id, nil)
-      definition = create(:custom_field_definition, :for_user, store: create(:store))
-      custom_field = build(:custom_field, resource: customer, custom_field_definition: definition, value: 'x')
+      definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: Spree.customer_class.name,
+        key: 'user_preference',
+        label: 'User Preference',
+        store: spree_stores(:other)
+      )
+      custom_field = Spree::CustomField.new(
+        type: 'Spree::CustomFields::ShortText',
+        resource: customer,
+        custom_field_definition: definition,
+        value: 'x'
+      )
 
       expect(custom_field).to be_valid
     end
@@ -210,8 +406,18 @@ RSpec.describe Spree::CustomField, type: :model do
 
   describe 'translations' do
     let(:store) { @default_store }
-    let(:product) { create(:product, store: store) }
-    let(:definition) { create(:custom_field_definition, :short_text_field, store: store) }
+    let(:product) { spree_products(:shirt) }
+    let(:definition) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        key: 'title',
+        label: 'Title',
+        store: store
+      )
+    end
     let(:custom_field) { product.set_custom_field(definition, 'Machine wash') }
 
     before do
@@ -296,7 +502,15 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'sanitizes a rich text translation and leaves plain text as written' do
-      rich = product.set_custom_field(create(:custom_field_definition, :rich_text_field, store: store), '<p>Care</p>')
+      rich = product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                        namespace: 'custom',
+                                        resource_type: 'Spree::Product',
+                                        storefront_visible: true,
+                                        field_type: 'Spree::CustomFields::RichText',
+                                        key: 'content',
+                                        label: 'Content',
+                                        store: store
+                                      ), '<p>Care</p>')
       rich.upsert_translations('de' => { 'value' => '<p>Pflege</p><script>alert(1)</script>' })
       custom_field.upsert_translations('de' => { 'value' => ' 30 °C < 40 °C ' })
 
@@ -307,14 +521,30 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'refuses a translation for a value that is not text' do
-      number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+      number = product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                          namespace: 'custom',
+                                          resource_type: 'Spree::Product',
+                                          storefront_visible: true,
+                                          field_type: 'Spree::CustomFields::Number',
+                                          key: 'priority',
+                                          label: 'Priority',
+                                          store: store
+                                        ), '5')
 
       expect { number.upsert_translations('de' => { 'value' => '6' }) }.
         to raise_error(ActiveRecord::RecordInvalid, /Priority cannot be translated/)
     end
 
     it 'reads a value that is not text without looking a translation up' do
-      number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5').reload
+      number = product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                          namespace: 'custom',
+                                          resource_type: 'Spree::Product',
+                                          storefront_visible: true,
+                                          field_type: 'Spree::CustomFields::Number',
+                                          key: 'priority',
+                                          label: 'Priority',
+                                          store: store
+                                        ), '5').reload
 
       expect(Mobility.with_locale(:de) { number.value }).to eq('5')
       expect(number.association(:translations)).not_to be_loaded
@@ -323,7 +553,15 @@ RSpec.describe Spree::CustomField, type: :model do
     # Such a row is an instance of the base class until it is read again.
     it 'translates a row built before its type was known, by the rules of its type' do
       built = described_class.new
-      built.assign_attributes(resource: product, custom_field_definition: create(:custom_field_definition, :rich_text_field, store: store),
+      built.assign_attributes(resource: product, custom_field_definition: Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::RichText',
+        key: 'content',
+        label: 'Content',
+        store: store
+      ),
                               value: '<p>Care</p>')
       built.save!
 
@@ -373,25 +611,68 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'is written with the permission of the record it is on' do
-      note = create(:custom_field_definition, store: store, resource_type: 'Spree::TaxRate', key: 'note')
-      tax_note = create(:tax_rate).set_custom_field(note, 'Hi')
+      note = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: store,
+        resource_type: 'Spree::TaxRate',
+        key: 'note'
+      )
+      tax_note = Spree::TaxRate.create!(
+        tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1'),
+        name: 'Tax Rate 1',
+        country_code: 'US',
+        amount: 0.1
+      ).set_custom_field(note, 'Hi')
 
       expect(custom_field.translation_write_permission).to eq('write_products')
       expect(tax_note.translation_write_permission).to eq('write_settings')
     end
 
     it 'finds values through the store of their definition' do
-      other_store = create(:store)
-      foreign = create(:product, store: other_store).set_custom_field(create(:custom_field_definition, store: other_store), 'x')
+      other_store = spree_stores(:other)
+      foreign = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store
+      ).set_custom_field(Spree::CustomFieldDefinition.create!(
+                           namespace: 'custom',
+                           key: 'custom_field_25',
+                           label: 'Custom Field',
+                           field_type: 'Spree::CustomFields::ShortText',
+                           resource_type: 'Spree::Product',
+                           storefront_visible: true,
+                           store: other_store
+                         ), 'x')
 
       expect(described_class.for_store(store)).to include(custom_field)
       expect(described_class.for_store(store)).not_to include(foreign)
     end
 
     it 'lists the text shoppers see on a record for its translation editor' do
-      hidden = create(:custom_field_definition, :long_text_field, :admin_only, store: store)
+      hidden = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        field_type: 'Spree::CustomFields::LongText',
+        key: 'description',
+        label: 'Description',
+        storefront_visible: false,
+        store: store
+      )
       product.set_custom_field(hidden, 'Internal note')
-      product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+      product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                 namespace: 'custom',
+                                 resource_type: 'Spree::Product',
+                                 storefront_visible: true,
+                                 field_type: 'Spree::CustomFields::Number',
+                                 key: 'priority',
+                                 label: 'Priority',
+                                 store: store
+                               ), '5')
 
       expect(product.translatable_custom_fields).to contain_exactly(custom_field)
     end
@@ -399,7 +680,14 @@ RSpec.describe Spree::CustomField, type: :model do
 
   describe 'deprecated definition writer' do
     it 'assigns through metafield_definition=' do
-      definition = create(:custom_field_definition)
+      definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_28',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Product',
+        storefront_visible: true
+      )
       custom_field = Spree::CustomField.new
       expect(Spree::Deprecation).to receive(:warn).with(/metafield_definition= is deprecated/)
       custom_field.metafield_definition = definition

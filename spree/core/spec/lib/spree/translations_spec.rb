@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Translations do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:product) { create(:product, name: 'Espresso Machine', store: store) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') } }
 
   before do
     store.update!(supported_locales: 'en,de,fr')
@@ -51,7 +53,7 @@ RSpec.describe Spree::Translations do
   end
 
   describe '.translated_counts' do
-    let!(:other_product) { create(:product, name: 'Drip Coffee Maker', store: store) }
+    let!(:other_product) { spree_products(:cap).tap { |product| product.update!(name: 'Drip Coffee Maker') } }
 
     subject { described_class.translated_counts(Spree::Product.where(store: store), Spree::Product, %w[de fr]) }
 
@@ -73,7 +75,7 @@ RSpec.describe Spree::Translations do
     end
 
     it 'uses the public field name when it is also the column' do
-      option_type = create(:option_type, label: 'Color')
+      option_type = Spree::OptionType.create!(name: 'option-type-1', label: 'Color')
       Mobility.with_locale(:de) { option_type.update!(label: 'Farbe') }
 
       counts = described_class.translated_counts(
@@ -86,11 +88,11 @@ RSpec.describe Spree::Translations do
   end
 
   describe '.translatable_scope' do
-    let(:other_store) { create(:store) }
+    let(:other_store) { spree_stores(:other) }
 
     it 'narrows a store-column model to the store' do
-      mine = create(:product, store: store)
-      theirs = create(:product, store: other_store)
+      mine = spree_products(:cap)
+      theirs = spree_products(:elsewhere)
 
       scope = Spree::Product.translatable_scope(store)
       expect(scope).to include(mine)
@@ -100,8 +102,8 @@ RSpec.describe Spree::Translations do
     it 'narrows a polymorphic-owner model through its owner' do
       # spree_policies has no store_id — it hangs off `owner` — so anything
       # keying on the column would hand back every store's policies.
-      mine = create(:policy, owner: store)
-      theirs = create(:policy, owner: other_store)
+      mine = Spree::Policy.create!(name: 'My Policy 1', owner: store)
+      theirs = Spree::Policy.create!(name: 'My Policy 2', owner: other_store)
 
       scope = Spree::Policy.translatable_scope(store)
       expect(scope).to include(mine)
@@ -115,16 +117,16 @@ RSpec.describe Spree::Translations do
     end
 
     it 'returns everything for global reference data' do
-      option_type = create(:option_type)
+      option_type = Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2')
 
       expect(Spree::OptionType.translatable_scope(store)).to include(option_type)
     end
   end
 
   describe '.coverage_for' do
-    let!(:other_product) { create(:product, name: 'Drip Coffee Maker', store: store) }
+    let!(:other_product) { spree_products(:cap).tap { |product| product.update!(name: 'Drip Coffee Maker') } }
 
-    subject { described_class.coverage_for(Spree::Product.where(store: store), Spree::Product, %w[de fr]) }
+    subject { described_class.coverage_for(Spree::Product.where(id: [product, other_product]), Spree::Product, %w[de fr]) }
 
     it 'counts a record only when every translatable field is filled' do
       # The German translation covers 3 of 5 fields, so it is not complete.

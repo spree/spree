@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:upgrade:backfill_media_store_ids' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:upgrade:backfill_media_store_ids' }
@@ -21,8 +23,12 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   end
 
   it 'takes a product-owned row from its product' do
-    other_store = create(:store)
-    media = create(:media, viewable: create(:product, store: other_store))
+    other_store = spree_stores(:other)
+    media = Spree::Media.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      viewable: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
+                                       store: other_store)
+    )
     unown!(media)
 
     subject.invoke
@@ -31,9 +37,14 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   end
 
   it 'takes a variant-owned row from the variant product' do
-    other_store = create(:store)
-    variant = create(:variant, product: create(:product, store: other_store))
-    media = create(:media, viewable: variant)
+    other_store = spree_stores(:other)
+    variant = Spree::Variant.create!(
+      sku: 'SKU-2',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: Spree::Product.create!(name: 'Product 2', sku: 'PRODUCT-2', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
+                                      store: other_store)
+    )
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
     unown!(media)
 
     subject.invoke
@@ -44,7 +55,7 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   # An unowned row is invisible to every library query, so it has to land
   # somewhere rather than stay unreachable.
   it 'gives a row with no viewable to the default store' do
-    media = create(:media, viewable: nil)
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil)
     unown!(media)
 
     subject.invoke
@@ -53,7 +64,7 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   end
 
   it 'gives a row whose viewable is gone to the default store' do
-    media = create(:media, viewable: create(:product))
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt))
     unown!(media)
     Spree::Media.unscoped.where(id: media.id).update_all(viewable_id: 0)
 
@@ -63,8 +74,8 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   end
 
   it 'leaves a row that already has a store alone' do
-    other_store = create(:store)
-    media = create(:media, viewable: nil)
+    other_store = spree_stores(:other)
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil)
     Spree::Media.unscoped.where(id: media.id).update_all(store_id: other_store.id)
 
     subject.invoke
@@ -73,7 +84,7 @@ describe 'spree:upgrade:backfill_media_store_ids' do
   end
 
   it 'can be run twice' do
-    media = create(:media, viewable: create(:product))
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt))
     unown!(media)
 
     subject.invoke

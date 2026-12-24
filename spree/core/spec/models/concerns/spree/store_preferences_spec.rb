@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::StorePreferences do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe '.read' do
@@ -28,15 +30,21 @@ describe Spree::StorePreferences do
 
   describe '#store_preference' do
     it 'reads through the store the record belongs to' do
-      payment_method = create(:payment_method, store: store)
+      payment_method = Spree::PaymentMethod.create!(name: 'Test 1', store: store)
       stub_store_preferences(store, capture_method: 'on_dispatch')
 
       expect(payment_method.store_preference(:capture_method)).to eq('on_dispatch')
     end
 
     it 'follows an overridden preference_store' do
-      other_store = create(:store)
-      product = create(:product, store: other_store)
+      other_store = spree_stores(:other)
+      product = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store
+      )
       stub_store_preferences(other_store, track_inventory_levels: false)
 
       expect(product.variants.first.store_preference(:track_inventory_levels)).to be(false)

@@ -11,6 +11,17 @@ RSpec.describe Spree::Seeds::TaxCategories do
       ]
     end
 
+    let(:other_store) do
+      Spree::Store.create!(
+        name: 'Other Store',
+        code: 'other',
+        url: 'other.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
+    end
+
     it 'creates all TaxCategories for the store' do
       expect { subject }.to change(Spree::TaxCategory, :count).by(expected_categories.count)
 
@@ -22,7 +33,7 @@ RSpec.describe Spree::Seeds::TaxCategories do
     end
 
     it 'gives every store its own categories' do
-      other_store = create(:store)
+      other_store
 
       subject
 
@@ -32,8 +43,6 @@ RSpec.describe Spree::Seeds::TaxCategories do
     end
 
     it 'seeds only the store it is given' do
-      other_store = create(:store)
-
       described_class.call(store: other_store)
 
       expect(other_store.tax_categories.pluck(:name)).to match_array(expected_categories.pluck(:name))
@@ -43,8 +52,7 @@ RSpec.describe Spree::Seeds::TaxCategories do
     context 'when TaxCategories already exist' do
       before do
         expected_categories.each do |category_attrs|
-          create(:tax_category, store: @default_store, name: category_attrs[:name],
-                                is_default: category_attrs[:is_default])
+          Spree::TaxCategory.create!(store: @default_store, name: category_attrs[:name], is_default: category_attrs[:is_default])
         end
       end
 

@@ -1,11 +1,22 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::Country, type: :model do
-  let!(:store) { create(:store, default_country: other_country) }
+  let!(:store) do
+    Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default_locale: 'en',
+      default_country: other_country
+    )
+  end
   let(:rule) { described_class.new }
-  let(:order) { create(:order, store: store) }
-  let(:country) { create(:country) }
-  let(:other_country) { create(:country) }
+  let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
+  let(:country) { Spree::Country.by_iso('FR') }
+  let(:other_country) { Spree::Country.by_iso('DE') }
 
   context 'preferred country_code is set' do
     before { rule.preferred_country_code = country.iso }

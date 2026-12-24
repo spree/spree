@@ -4,6 +4,8 @@ require 'spec_helper'
 # bodies out of Action Text. All of it is data no model can reach once the
 # classes are renamed, so it is covered here rather than through a model.
 RSpec.describe 'RenameMetafieldsToCustomFields migration' do
+  use_record_fixtures :catalog
+
   include_context 'with legacy Action Text'
 
   let(:migration) do
@@ -14,9 +16,16 @@ RSpec.describe 'RenameMetafieldsToCustomFields migration' do
   let(:connection) { ActiveRecord::Base.connection }
 
   describe 'rich-text values' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
     let(:definition) do
-      create(:custom_field_definition, field_type: 'Spree::CustomFields::RichText', namespace: 'custom', key: 'notes')
+      Spree::CustomFieldDefinition.create!(
+        label: 'Custom Field',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::RichText',
+        namespace: 'custom',
+        key: 'notes'
+      )
     end
 
     # Rich text used to live in Action Text, which keys rows by the owner's STI

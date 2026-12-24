@@ -1,12 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Diagnostics do
-  let(:store) { create(:store) }
-  let!(:market) { create(:market, store: store, name: 'Secret Market Name', currency: 'EUR', countries: [create(:country, iso: 'DE')]) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let!(:market) do
+    Spree::Market.create!(
+      default_locale: 'en',
+      store: store,
+      name: 'Secret Market Name',
+      currency: 'EUR',
+      countries: [Spree::Country.by_iso('DE')]
+    )
+  end
 
   before do
     store.update_columns(name: 'Secret Store Name', mail_from_address: 'owner@secret-shop.example')
-    create(:channel, store: store, name: 'Secret Channel Name')
+    Spree::Channel.create!(code: 'channel-1', store: store, name: 'Secret Channel Name')
   end
 
   subject(:report) { described_class.report(store: store) }

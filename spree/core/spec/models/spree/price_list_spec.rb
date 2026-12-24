@@ -1,16 +1,18 @@
 require 'spec_helper'
 
 describe Spree::PriceList, type: :model do
+  use_record_fixtures
+
   describe 'Validations' do
     it 'requires a name unique within the store' do
-      create(:price_list, name: 'Trade')
+      Spree::PriceList.create!(name: 'Trade')
 
-      expect(build(:price_list, name: 'Trade')).not_to be_valid
-      expect(build(:price_list, name: 'Trade', store: create(:store))).to be_valid
+      expect(Spree::PriceList.new(name: 'Trade')).not_to be_valid
+      expect(Spree::PriceList.new(name: 'Trade', store: spree_stores(:other))).to be_valid
     end
 
     context 'date range validation' do
-      let(:price_list) { build(:price_list, starts_at: 2.days.from_now, ends_at: 1.day.from_now) }
+      let(:price_list) { Spree::PriceList.new(name: 'Price List 4', starts_at: 2.days.from_now, ends_at: 1.day.from_now) }
 
       it 'validates starts_at is before ends_at' do
         expect(price_list).not_to be_valid
@@ -23,37 +25,51 @@ describe Spree::PriceList, type: :model do
   # (docs/plans/6.0-price-list-automatic-pricing.md).
   describe 'automatic pricing' do
     it 'is off unless a percentage is set' do
-      expect(build(:price_list)).not_to be_automatic_pricing
-      expect(build(:price_list, price_adjustment_percentage: -15)).to be_automatic_pricing
+      expect(Spree::PriceList.new(name: 'Price List 5')).not_to be_automatic_pricing
+      expect(Spree::PriceList.new(name: 'Price List 6', price_adjustment_percentage: -15)).to be_automatic_pricing
     end
 
     # Zero would derive base × 1.0 — every price stamped with this list's id
     # and not one of them changed.
     it 'treats a zero percentage as no adjustment at all' do
-      expect(build(:price_list, price_adjustment_percentage: 0)).not_to be_automatic_pricing
+      expect(Spree::PriceList.new(name: 'Price List 7', price_adjustment_percentage: 0)).not_to be_automatic_pricing
     end
 
     # The column is decimal(6,3); anything larger would be accepted here and
     # fail on the way to the database.
     it 'refuses a markup the column cannot hold' do
-      catalog = create(:catalog, store: @default_store)
-      owned = ->(pct) { build(:price_list, store: @default_store, catalog: catalog, price_adjustment_percentage: pct) }
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: @default_store)
+      owned = lambda { |pct|
+        Spree::PriceList.new(
+          name: "Price List #{SecureRandom.hex(3)}",
+          store: @default_store,
+          catalog: catalog,
+          price_adjustment_percentage: pct
+        )
+      }
 
       expect(owned.call(1000)).not_to be_valid
       expect(owned.call(999.999)).to be_valid
     end
 
     it 'turns the percentage into the factor a base price is multiplied by' do
-      expect(build(:price_list, price_adjustment_percentage: -15).adjustment_factor).to eq(0.85)
-      expect(build(:price_list, price_adjustment_percentage: 10).adjustment_factor).to eq(1.1)
-      expect(build(:price_list).adjustment_factor).to be_nil
+      expect(Spree::PriceList.new(name: 'Price List 9', price_adjustment_percentage: -15).adjustment_factor).to eq(0.85)
+      expect(Spree::PriceList.new(name: 'Price List 10', price_adjustment_percentage: 10).adjustment_factor).to eq(1.1)
+      expect(Spree::PriceList.new(name: 'Price List 11').adjustment_factor).to be_nil
     end
 
     # At -100 every derived price is zero; below it the arithmetic goes
     # negative. A markup has no ceiling.
     it 'refuses a discount of 100% or deeper' do
-      catalog = create(:catalog, store: @default_store)
-      owned = ->(pct) { build(:price_list, store: @default_store, catalog: catalog, price_adjustment_percentage: pct) }
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: @default_store)
+      owned = lambda { |pct|
+        Spree::PriceList.new(
+          name: "Price List #{SecureRandom.hex(3)}",
+          store: @default_store,
+          catalog: catalog,
+          price_adjustment_percentage: pct
+        )
+      }
 
       expect(owned.call(-100)).not_to be_valid
       expect(owned.call(-100.001)).not_to be_valid
@@ -65,24 +81,29 @@ describe Spree::PriceList, type: :model do
     # assortment is what gives it one. Standalone, it would put the whole
     # store on sale while the list's own products changed nothing.
     it 'is only valid on a list a catalog owns' do
-      expect(build(:price_list, price_adjustment_percentage: -15)).not_to be_valid
+      expect(Spree::PriceList.new(name: 'Price List 13', price_adjustment_percentage: -15)).not_to be_valid
 
-      catalog = create(:catalog, store: @default_store)
-      expect(build(:price_list, store: @default_store, catalog: catalog, price_adjustment_percentage: -15)).to be_valid
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 3', active: true, store: @default_store)
+      expect(Spree::PriceList.new(
+               name: 'Price List 14',
+               store: @default_store,
+               catalog: catalog,
+               price_adjustment_percentage: -15
+             )).to be_valid
     end
   end
 
   # Percentage ladders: the column is the quantity-1 value, the tiers are the
   # bands above it (docs/plans/6.0-volume-pricing.md).
   describe 'quantity bands' do
-    let(:catalog) { create(:catalog, store: @default_store) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 4', active: true, store: @default_store) }
     let(:price_list) do
-      create(:price_list, store: @default_store, catalog: catalog, price_adjustment_percentage: -5)
+      Spree::PriceList.create!(name: 'Price List 15', store: @default_store, catalog: catalog, price_adjustment_percentage: -5)
     end
 
     before do
-      create(:price_adjustment_tier, price_list: price_list, min_quantity: 10, percentage: -10)
-      create(:price_adjustment_tier, price_list: price_list, min_quantity: 50, percentage: -20)
+      Spree::PriceAdjustmentTier.create!(price_list: price_list, min_quantity: 10, percentage: -10)
+      Spree::PriceAdjustmentTier.create!(price_list: price_list, min_quantity: 50, percentage: -20)
       price_list.reload
     end
 
@@ -113,7 +134,7 @@ describe Spree::PriceList, type: :model do
       end
 
       it 'adjusts nothing below the first band' do
-        base = build(:price, amount: 100, currency: 'USD')
+        base = Spree::Price.new(variant: spree_variants(:shirt), amount: 100, currency: 'USD')
 
         expect(price_list.derived_price_from(base, 5)).to be_nil
         expect(price_list.derived_price_from(base, 10).amount).to eq(90)
@@ -124,8 +145,12 @@ describe Spree::PriceList, type: :model do
     # list ends up holding (docs/plans/6.0-volume-pricing.md).
     describe 'writing the ladder from a flat payload' do
       it 'creates the bands it names' do
-        fresh = create(:price_list, store: @default_store, catalog: create(:catalog, store: @default_store),
-                                    price_adjustment_percentage: -5)
+        fresh = Spree::PriceList.create!(
+          name: 'Price List 5',
+          store: @default_store,
+          catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 5', active: true, store: @default_store),
+          price_adjustment_percentage: -5
+        )
         fresh.update!(price_adjustment_tiers: [
                         { min_quantity: 10, percentage: '-10' },
                         { min_quantity: 50, percentage: '-20' }
@@ -177,7 +202,7 @@ describe Spree::PriceList, type: :model do
     # Bands are the same percentage asked at a quantity, so a standalone list
     # is refused them for the same reason it is refused the column.
     it 'is only valid on a list a catalog owns' do
-      standalone = create(:price_list, store: @default_store)
+      standalone = Spree::PriceList.create!(name: 'Price List 17', store: @default_store)
       standalone.price_adjustment_tiers.build(min_quantity: 10, percentage: -10)
 
       expect(standalone).not_to be_valid
@@ -189,8 +214,15 @@ describe Spree::PriceList, type: :model do
   # audience question — so only rules about the purchase itself still have
   # anything to say (docs/plans/6.0-price-list-automatic-pricing.md).
   describe '#contextual_rules_applicable?' do
-    let(:catalog) { create(:catalog, store: @default_store) }
-    let(:price_list) { create(:price_list, :active, store: @default_store, catalog: catalog) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 6', active: true, store: @default_store) }
+    let(:price_list) do
+      Spree::PriceList.create!(
+        name: 'Price List 18',
+        status: 'active',
+        store: @default_store,
+        catalog: catalog
+      )
+    end
 
     def context_with(quantity:)
       Spree::Pricing::Context.new(currency: 'USD', store: @default_store, quantity: quantity)
@@ -201,7 +233,7 @@ describe Spree::PriceList, type: :model do
     end
 
     it 'asks a volume rule about the quantity being bought' do
-      create(:volume_price_rule, price_list: price_list, min_quantity: 10)
+      Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
       price_list.reload
 
       expect(price_list.contextual_rules_applicable?(context_with(quantity: 10))).to be true
@@ -211,17 +243,17 @@ describe Spree::PriceList, type: :model do
     # Re-asking the audience inside the agreement would let a stale rule
     # switch off a price the catalog assignment already granted.
     it 'ignores audience rules entirely' do
-      create(:customer_group_price_rule, price_list: price_list,
-                                         customer_group_ids: [create(:customer_group, store: @default_store).id])
+      customer_group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: @default_store)
+      Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list, preferred_customer_group_ids: [customer_group.id])
       price_list.reload
 
       expect(price_list.contextual_rules_applicable?(context_with(quantity: 1))).to be true
     end
 
     it 'honours the match policy across contextual rules only' do
-      create(:volume_price_rule, price_list: price_list, min_quantity: 10)
-      create(:customer_group_price_rule, price_list: price_list,
-                                         customer_group_ids: [create(:customer_group, store: @default_store).id])
+      Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10)
+      customer_group = Spree::CustomerGroup.create!(name: 'Customer Group 2', store: @default_store)
+      Spree::PriceRules::CustomerGroupRule.create!(price_list: price_list, preferred_customer_group_ids: [customer_group.id])
       price_list.update!(match_policy: 'all')
       price_list.reload
 
@@ -244,33 +276,33 @@ describe Spree::PriceList, type: :model do
   # (docs/plans/6.0-catalog-agreement-rework.md).
   describe 'catalog ownership' do
     let(:store) { @default_store }
-    let(:catalog) { create(:catalog, store: store) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 7', active: true, store: store) }
 
     it 'allows one live list per catalog, releasing the slot on soft delete' do
-      owned = create(:price_list, store: store, catalog: catalog)
+      owned = Spree::PriceList.create!(name: 'Price List 19', store: store, catalog: catalog)
 
-      expect(build(:price_list, store: store, catalog: catalog)).not_to be_valid
+      expect(Spree::PriceList.new(name: 'Price List 20', store: store, catalog: catalog)).not_to be_valid
 
       owned.destroy
-      expect(build(:price_list, store: store, catalog: catalog)).to be_valid
+      expect(Spree::PriceList.new(name: 'Price List 21', store: store, catalog: catalog)).to be_valid
     end
 
     it 'refuses a catalog from another store' do
-      foreign_catalog = create(:catalog, store: create(:store))
+      foreign_catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 8', active: true, store: spree_stores(:other))
 
-      expect(build(:price_list, store: store, catalog: foreign_catalog)).not_to be_valid
+      expect(Spree::PriceList.new(name: 'Price List 22', store: store, catalog: foreign_catalog)).not_to be_valid
     end
 
     it 'scopes standalone lists to the ones without an owner' do
-      standalone = create(:price_list, store: store)
-      owned = create(:price_list, store: store, catalog: catalog)
+      standalone = Spree::PriceList.create!(name: 'Price List 23', store: store)
+      owned = Spree::PriceList.create!(name: 'Price List 24', store: store, catalog: catalog)
 
       expect(described_class.standalone).to include(standalone)
       expect(described_class.standalone).not_to include(owned)
     end
 
     it 'keeps an owned list out of .for_context whatever the owning catalog status' do
-      owned = create(:price_list, :active, store: store, catalog: catalog)
+      owned = Spree::PriceList.create!(name: 'Price List 25', status: 'active', store: store, catalog: catalog)
       context = Spree::Pricing::Context.new(store: store, currency: 'USD')
 
       expect(described_class.for_context(context)).not_to include(owned)
@@ -282,11 +314,11 @@ describe Spree::PriceList, type: :model do
 
   describe 'scopes' do
     let(:store) { @default_store }
-    let!(:active_price_list) { create(:price_list, :active, store: store) }
+    let!(:active_price_list) { Spree::PriceList.create!(name: 'Price List 26', status: 'active', store: store) }
 
     describe '.by_position' do
-      let!(:first_list) { create(:price_list, store: store, position: 1) }
-      let!(:second_list) { create(:price_list, store: store, position: 2) }
+      let!(:first_list) { Spree::PriceList.create!(name: 'Price List 27', store: store, position: 1) }
+      let!(:second_list) { Spree::PriceList.create!(name: 'Price List 28', store: store, position: 2) }
 
       it 'returns price lists ordered by position ascending' do
         ordered = described_class.by_position.where(store: store).to_a
@@ -297,8 +329,8 @@ describe Spree::PriceList, type: :model do
     end
 
     describe '.for_store' do
-      let(:other_store) { create(:store) }
-      let!(:other_store_list) { create(:price_list, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:other_store_list) { Spree::PriceList.create!(name: 'Price List 29', store: other_store) }
 
       it 'returns only price lists for the specified store' do
         expect(described_class.for_store(store)).to include(active_price_list)
@@ -307,9 +339,16 @@ describe Spree::PriceList, type: :model do
     end
 
     describe '.current' do
-      let!(:past_list) { create(:price_list, store: store, ends_at: 1.day.ago) }
-      let!(:future_list) { create(:price_list, store: store, starts_at: 1.day.from_now) }
-      let!(:current_list) { create(:price_list, store: store, starts_at: 1.day.ago, ends_at: 1.day.from_now) }
+      let!(:past_list) { Spree::PriceList.create!(name: 'Price List 30', store: store, ends_at: 1.day.ago) }
+      let!(:future_list) { Spree::PriceList.create!(name: 'Price List 31', store: store, starts_at: 1.day.from_now) }
+      let!(:current_list) do
+        Spree::PriceList.create!(
+          name: 'Price List 32',
+          store: store,
+          starts_at: 1.day.ago,
+          ends_at: 1.day.from_now
+        )
+      end
 
       it 'returns only price lists within date range' do
         expect(described_class.current).to include(current_list)
@@ -324,8 +363,8 @@ describe Spree::PriceList, type: :model do
 
   describe '#applicable?' do
     let(:store) { @default_store }
-    let(:price_list) { create(:price_list, :active, store: store) }
-    let(:variant) { create(:variant) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 33', status: 'active', store: store) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:context) { Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store) }
 
     context 'when price list is inactive' do
@@ -345,8 +384,8 @@ describe Spree::PriceList, type: :model do
     end
 
     context 'with rules and match_policy = all' do
-      let!(:passing_rule) { create(:market_price_rule, price_list: price_list) }
-      let!(:failing_rule) { create(:user_price_rule, price_list: price_list) }
+      let!(:passing_rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
+      let!(:failing_rule) { Spree::PriceRules::UserRule.create!(price_list: price_list) }
 
       before do
         price_list.update(match_policy: 'all')
@@ -361,8 +400,8 @@ describe Spree::PriceList, type: :model do
     end
 
     context 'with rules and match_policy = any' do
-      let!(:passing_rule) { create(:market_price_rule, price_list: price_list) }
-      let!(:failing_rule) { create(:user_price_rule, price_list: price_list) }
+      let!(:passing_rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
+      let!(:failing_rule) { Spree::PriceRules::UserRule.create!(price_list: price_list) }
 
       before do
         price_list.update(match_policy: 'any')
@@ -378,10 +417,19 @@ describe Spree::PriceList, type: :model do
   end
 
   describe '#add_products' do
-    let(:store) { create(:store, supported_currencies: 'USD,EUR,GBP') }
-    let(:price_list) { create(:price_list, store: store) }
-    let(:product1) { create(:product) }
-    let(:product2) { create(:product) }
+    let(:store) do
+      Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
+    end
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 34', store: store) }
+    let(:product1) { spree_products(:shirt) }
+    let(:product2) { spree_products(:cap) }
 
     it 'creates prices for all variants of the given products' do
       expect {
@@ -429,9 +477,21 @@ describe Spree::PriceList, type: :model do
     end
 
     context 'with products having multiple variants' do
-      let(:product_with_variants) { create(:product) }
-      let!(:variant1) { create(:variant, product: product_with_variants) }
-      let!(:variant2) { create(:variant, product: product_with_variants) }
+      let(:product_with_variants) { spree_products(:belt) }
+      let!(:variant1) do
+        Spree::Variant.create!(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product_with_variants
+        )
+      end
+      let!(:variant2) do
+        Spree::Variant.create!(
+          sku: 'SKU-2',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product_with_variants
+        )
+      end
 
       it 'creates prices for all eligible variants' do
         eligible_count = Spree::Variant.eligible.where(product_id: product_with_variants.id).count
@@ -470,9 +530,21 @@ describe Spree::PriceList, type: :model do
     end
 
     context 'with deleted variants' do
-      let(:product_with_deleted) { create(:product) }
-      let!(:active_variant) { create(:variant, product: product_with_deleted) }
-      let!(:deleted_variant) { create(:variant, product: product_with_deleted) }
+      let(:product_with_deleted) { spree_products(:belt) }
+      let!(:active_variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-3',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product_with_deleted
+        )
+      end
+      let!(:deleted_variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-4',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product_with_deleted
+        )
+      end
 
       before { deleted_variant.destroy }
 
@@ -489,10 +561,19 @@ describe Spree::PriceList, type: :model do
   end
 
   describe '#remove_products' do
-    let(:store) { create(:store, supported_currencies: 'USD,EUR,GBP') }
-    let(:price_list) { create(:price_list, store: store) }
-    let(:product1) { create(:product) }
-    let(:product2) { create(:product) }
+    let(:store) do
+      Spree::Store.create!(
+        name: 'Other Store 2',
+        code: 'other-2',
+        url: 'other2.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
+    end
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 35', store: store) }
+    let(:product1) { spree_products(:shirt) }
+    let(:product2) { spree_products(:cap) }
 
     before do
       price_list.add_products([product1.id, product2.id])
@@ -564,11 +645,20 @@ describe Spree::PriceList, type: :model do
   end
 
   describe '#bulk_update_prices' do
-    let(:store) { create(:store, supported_currencies: 'USD,EUR') }
-    let(:price_list) { create(:price_list, store: store) }
-    let(:product) { create(:product) }
-    let!(:price1) { create(:price, variant: product.default_variant, price_list: price_list, currency: 'USD', amount: nil) }
-    let!(:price2) { create(:price, variant: product.default_variant, price_list: price_list, currency: 'EUR', amount: nil) }
+    let(:store) do
+      Spree::Store.create!(
+        name: 'Other Store 3',
+        code: 'other-3',
+        url: 'other3.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR'
+      )
+    end
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 36', store: store) }
+    let(:product) { spree_products(:shirt) }
+    let!(:price1) { Spree::Price.create!(variant: product.default_variant, price_list: price_list, currency: 'USD', amount: nil) }
+    let!(:price2) { Spree::Price.create!(variant: product.default_variant, price_list: price_list, currency: 'EUR', amount: nil) }
 
     it 'updates prices in bulk using upsert_all' do
       prices_attributes = [

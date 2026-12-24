@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Reporting::Counters do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def evaluate(**options)
@@ -46,9 +48,19 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with orders' do
-    let!(:ready_order) { create(:order_ready_to_ship, store: store) }
-    let!(:balance_due_order) do
-      create(:completed_order_with_totals, store: store, payment_status: 'authorized', fulfillment_status: 'fulfilled')
+    without_record_fixtures
+
+    let!(:ready_order) { place_order(payment_status: 'paid', fulfillment_status: 'unfulfilled') }
+    let!(:balance_due_order) { place_order(payment_status: 'authorized', fulfillment_status: 'fulfilled') }
+
+    def place_order(**attributes)
+      Spree::Order.create!(
+        store: store,
+        email: 'buyer@example.com',
+        status: 'placed',
+        completed_at: Time.current,
+        **attributes
+      )
     end
 
     it 'counts orders to fulfill and payments to collect' do
@@ -58,8 +70,8 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     it 'narrows order counts to a channel' do
-      channel = create(:channel, store: store)
-      create(:order_ready_to_ship, store: store, channel: channel)
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+      place_order(channel: channel, payment_status: 'paid', fulfillment_status: 'unfulfilled')
 
       results = evaluate(channel: channel)
       expect(results['orders_to_fulfill'].value).to eq(1)
@@ -68,7 +80,12 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with post-sale records' do
-    let!(:open_return) { create(:return) }
+    let!(:open_return) do
+      order = spree_orders(:shipped)
+      item = order.fulfillment_items.first
+      line = Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)
+      Spree::Return.create!(order: order, store: store, stock_location: spree_stock_locations(:warehouse), return_line_items: [line])
+    end
 
     it 'counts everything still in flight, and names the nav entry it badges' do
       result = evaluate['open_returns']
@@ -100,8 +117,29 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with stock levels' do
-    let!(:low_stock_product) { create(:product, store: store) }
-    let!(:out_of_stock_product) { create(:product, store: store) }
+    without_record_fixtures
+
+    let!(:location) do
+      Spree::StockLocation.create!(name: 'Warehouse', country_code: 'US', state_code: 'NY', propagate_all_variants: true)
+    end
+    let!(:low_stock_product) do
+      Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: store
+      )
+    end
+    let!(:out_of_stock_product) do
+      Spree::Product.create!(
+        name: 'Product 2',
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: store
+      )
+    end
     let(:low_stock_level) { low_stock_product.default_variant.stock_levels.first }
 
     before { low_stock_level.update!(count_on_hand: 3) }
@@ -155,7 +193,16 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     context 'when a variant is stocked at another location' do
-      let(:second_location) { create(:stock_location) }
+      let(:second_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
 
       before do
         second_location.stock_level_or_create(out_of_stock_product.default_variant).update_columns(count_on_hand: 40)
@@ -170,7 +217,14 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     it 'counts each variant once, however many locations hold none of it' do
-      create(:stock_location).stock_level_or_create(out_of_stock_product.default_variant)
+      Spree::StockLocation.create!(
+        name: 'Location 2',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false
+      ).stock_level_or_create(out_of_stock_product.default_variant)
 
       expect(evaluate['out_of_stock_items'].value).to eq(1)
     end

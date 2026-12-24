@@ -3,14 +3,40 @@ require 'spec_helper'
 module Spree
   module Stock
     describe Package, type: :model do
+      use_record_fixtures
+
       subject { Package.new(stock_location) }
 
-      let(:variant) { create(:variant, weight: 25.0) }
-      let(:stock_location) { build(:stock_location) }
-      let(:order) { create(:order) }
+      let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(weight: 25.0) } }
+      let(:stock_location) do
+        Spree::StockLocation.new(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
+      let(:order) { spree_orders(:empty) }
 
       def build_inventory_unit
-        build(:fulfillment_item, variant: variant, order: order)
+        Spree::FulfillmentItem.new(
+          line_item: spree_line_items(:unpacked),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          quantity: 1,
+          status: 'on_hand',
+          variant: variant,
+          order: order
+        )
+      end
+
+      def create_fulfillment(cart)
+        cart.fulfillments.create!(stock_location: spree_stock_locations(:shop), cost: 100).tap do |fulfillment|
+          cart.line_items.each do |line_item|
+            fulfillment.fulfillment_items.create!(line_item: line_item, variant: line_item.variant, quantity: line_item.quantity)
+          end
+        end
       end
 
       # The regression this guards: during checkout a fulfillment belongs to a
@@ -20,8 +46,8 @@ module Spree
       # authoritative link.
       describe '#owner' do
         it 'prefers the owner the fulfillment supplied' do
-          cart = create(:cart, store: @default_store, ship_address: create(:address))
-          fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+          cart = spree_carts(:empty).tap { |cart| cart.update!(ship_address: spree_addresses(:home)) }
+          fulfillment = create_fulfillment(cart)
 
           package = fulfillment.to_package
 
@@ -29,9 +55,9 @@ module Spree
         end
 
         it 'never returns a stranger order reachable through a unit' do
-          stranger = create(:order)
-          cart = create(:cart, store: @default_store)
-          fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+          stranger = spree_orders(:other_empty)
+          cart = spree_carts(:empty)
+          fulfillment = create_fulfillment(cart)
           fulfillment.fulfillment_items.update_all(order_id: stranger.id)
 
           expect(fulfillment.to_package.owner).to eq(cart)
@@ -41,10 +67,17 @@ module Spree
         # currency read the owner's store, and a cart-owned package must not
         # lose them just because no order exists yet.
         it 'applies the store tare to a cart-owned package' do
-          create(:package_type, store: @default_store, default: true, weight: 2.5, weight_unit: 'lb')
-          cart = create(:cart, store: @default_store)
-          create(:line_item, cart: cart, order: nil, variant: variant)
-          fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+          Spree::PackageType.create!(
+            name: 'Package type 1',
+            kind: 'box',
+            store: @default_store,
+            default: true,
+            weight: 2.5,
+            weight_unit: 'lb'
+          )
+          cart = spree_carts(:empty)
+          Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
+          fulfillment = create_fulfillment(cart)
 
           expect(fulfillment.to_package.weight).to eq(27.5)
         end
@@ -66,7 +99,14 @@ module Spree
       # calculators, rate providers, weight rules, the weight splitter —
       # inherits it without knowing the preference exists.
       it 'adds the default package type weight on top of the contents' do
-        create(:package_type, store: order.store, default: true, weight: 2.5, weight_unit: 'lb')
+        Spree::PackageType.create!(
+          name: 'Package type 2',
+          kind: 'box',
+          store: order.store,
+          default: true,
+          weight: 2.5,
+          weight_unit: 'lb'
+        )
 
         4.times { subject.add build_inventory_unit }
 
@@ -102,7 +142,14 @@ module Spree
       describe 'packages measured in another unit than the store uses' do
         it 'converts the tare into the store weight unit' do
           stub_store_preferences(order.store, weight_unit: 'lb')
-          create(:package_type, store: order.store, default: true, weight: 1, weight_unit: 'kg')
+          Spree::PackageType.create!(
+            name: 'Package type 3',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            weight: 1,
+            weight_unit: 'kg'
+          )
 
           subject.add build_inventory_unit
 
@@ -112,8 +159,16 @@ module Spree
 
         it 'converts the box dimensions into the store dimension unit' do
           stub_store_preferences(order.store, unit_system: 'imperial')
-          create(:package_type, store: order.store, default: true,
-                                length: 25.4, width: 50.8, height: 76.2, dimensions_unit: 'cm')
+          Spree::PackageType.create!(
+            name: 'Package type 4',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            length: 25.4,
+            width: 50.8,
+            height: 76.2,
+            dimensions_unit: 'cm'
+          )
 
           subject.add build_inventory_unit
 
@@ -125,17 +180,48 @@ module Spree
       # marketplace's box is the wrong size and the wrong tare for it
       # (docs/plans/6.0-seller-package-types.md).
       describe 'a package from a seller’s warehouse' do
-        let(:seller) { create(:seller, store: order.store) }
-        let(:stock_location) { build(:stock_location, store: order.store, seller: seller) }
+        let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: order.store) }
+        let(:stock_location) do
+          Spree::StockLocation.new(
+            name: 'Location 5',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            store: order.store,
+            seller: seller
+          )
+        end
 
         before { subject.add build_inventory_unit }
 
         it 'is quoted with the seller’s own box' do
-          create(:package_type, store: order.store, default: true, weight: 2.5, weight_unit: 'lb',
-                                length: 12, width: 9, height: 4, dimensions_unit: 'in')
-          create(:package_type, store: order.store, seller: seller, default: true,
-                                weight: 1, weight_unit: 'lb',
-                                length: 20, width: 16, height: 8, dimensions_unit: 'in')
+          Spree::PackageType.create!(
+            name: 'Package type 5',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            weight: 2.5,
+            weight_unit: 'lb',
+            length: 12,
+            width: 9,
+            height: 4,
+            dimensions_unit: 'in'
+          )
+          Spree::PackageType.create!(
+            name: 'Package type 6',
+            kind: 'box',
+            store: order.store,
+            seller: seller,
+            default: true,
+            weight: 1,
+            weight_unit: 'lb',
+            length: 20,
+            width: 16,
+            height: 8,
+            dimensions_unit: 'in'
+          )
 
           expect(subject.weight).to eq(26)
           expect(subject.dimensions).to eq(length: 20.0, width: 16.0, height: 8.0)
@@ -144,18 +230,38 @@ module Spree
         # A seller who has not recorded a box yet must not lose the tare
         # altogether; the onboarding requirement is what asks them for one.
         it 'falls back to the marketplace’s box when the seller has none' do
-          create(:package_type, store: order.store, default: true, weight: 2.5, weight_unit: 'lb',
-                                length: 12, width: 9, height: 4, dimensions_unit: 'in')
+          Spree::PackageType.create!(
+            name: 'Package type 7',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            weight: 2.5,
+            weight_unit: 'lb',
+            length: 12,
+            width: 9,
+            height: 4,
+            dimensions_unit: 'in'
+          )
 
           expect(subject.weight).to eq(27.5)
           expect(subject.dimensions).to eq(length: 12.0, width: 9.0, height: 4.0)
         end
 
         it 'never reads another seller’s box' do
-          other_seller = create(:seller, store: order.store)
-          create(:package_type, store: order.store, seller: other_seller, default: true,
-                                weight: 9, weight_unit: 'lb', length: 40, width: 40, height: 40,
-                                dimensions_unit: 'in')
+          other_seller = Spree::Seller.create!(name: 'Seller 2', store: order.store)
+          Spree::PackageType.create!(
+            name: 'Package type 8',
+            kind: 'box',
+            store: order.store,
+            seller: other_seller,
+            default: true,
+            weight: 9,
+            weight_unit: 'lb',
+            length: 40,
+            width: 40,
+            height: 40,
+            dimensions_unit: 'in'
+          )
 
           expect(subject.weight).to eq(25)
           expect(subject.dimensions).to be_nil
@@ -167,12 +273,30 @@ module Spree
           subject.add build_inventory_unit
           expect(subject.dimensions).to be_nil
 
-          create(:package_type, store: order.store, default: true, length: 12, width: 9, height: nil, dimensions_unit: 'in')
+          Spree::PackageType.create!(
+            name: 'Package type 9',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            length: 12,
+            width: 9,
+            height: nil,
+            dimensions_unit: 'in'
+          )
           expect(subject.dimensions).to be_nil
         end
 
         it 'returns the configured box verbatim, never derived from items' do
-          create(:package_type, store: order.store, default: true, length: 12, width: 9, height: 4, dimensions_unit: 'in')
+          Spree::PackageType.create!(
+            name: 'Package type 10',
+            kind: 'box',
+            store: order.store,
+            default: true,
+            length: 12,
+            width: 9,
+            height: 4,
+            dimensions_unit: 'in'
+          )
 
           subject.add build_inventory_unit
 
@@ -217,22 +341,53 @@ module Spree
       # Candidate methods are exactly the package's delivery profile's —
       # the profile splitter guarantees homogeneous packages.
       describe '#eligible_delivery_methods' do
-        let!(:shipping_dm) { create(:delivery_method) }
-        let!(:digital_dm) { create(:digital_delivery_method) }
+        without_record_fixtures
+
+        let!(:shipping_dm) do
+          Spree::DeliveryMethod.create!(
+            name: 'UPS Ground 1',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+          )
+        end
+        let!(:digital_dm) do
+          Spree::DeliveryMethod.create!(
+            name: 'Digital',
+            fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+            delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital'),
+            calculator: Spree::Calculator::Shipping::DigitalDelivery.new
+          )
+        end
 
         it 'returns the methods of the items resolved profile' do
-          variant1 = create(:product).default_variant
-          variant2 = create(:product).default_variant
-          contents = [ContentItem.new(build(:fulfillment_item, variant_id: variant1.id)),
-                      ContentItem.new(build(:fulfillment_item, variant_id: variant2.id))]
+          variant1 = Spree::Product.create!(
+            name: 'Product 1',
+            sku: 'PRODUCT-1',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }]
+          ).default_variant
+          variant2 = Spree::Product.create!(
+            name: 'Product 2',
+            sku: 'PRODUCT-2',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }]
+          ).default_variant
+          contents = [ContentItem.new(Spree::FulfillmentItem.new(variant_id: variant1.id)),
+                      ContentItem.new(Spree::FulfillmentItem.new(variant_id: variant2.id))]
 
           package = Package.new(stock_location, contents)
           expect(package.eligible_delivery_methods).to eq([shipping_dm])
         end
 
         it 'returns the digital profile methods for a digital package' do
-          digital = create(:digital_product).default_variant
-          contents = [ContentItem.new(build(:fulfillment_item, variant_id: digital.id))]
+          digital = Spree::Product.create!(
+            name: 'Ebook 1',
+            sku: 'EBOOK-1',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            track_inventory: false,
+            delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
+          ).default_variant
+          contents = [ContentItem.new(Spree::FulfillmentItem.new(variant_id: digital.id))]
 
           package = Package.new(stock_location, contents)
           expect(package.eligible_delivery_methods).to eq([digital_dm])
@@ -246,7 +401,10 @@ module Spree
         2.times { subject.add build_inventory_unit }
         subject.add build_inventory_unit, :backordered
 
-        delivery_method = build(:delivery_method)
+        delivery_method = Spree::DeliveryMethod.new(
+          name: 'UPS Ground 2',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+        )
         subject.delivery_rates = [Spree::DeliveryRate.new(delivery_method: delivery_method, cost: 10.00, selected: true)]
 
         fulfillment = subject.to_fulfillment
@@ -318,19 +476,43 @@ module Spree
         # numbers read as inches rather than centimeters are a sixteenfold
         # error, which is why freight math never multiplies columns directly.
         it 'reports the packed volume in cubic meters' do
-          variant = build(:variant, width: 10, height: 20, depth: 30, dimensions_unit: 'cm')
-          contents = [ContentItem.new(build(:fulfillment_item, variant: variant, quantity: 2))]
+          variant = Spree::Variant.new(
+            product: spree_products(:shirt),
+            sku: 'SKU-1',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            width: 10,
+            height: 20,
+            depth: 30,
+            dimensions_unit: 'cm'
+          )
+          contents = [ContentItem.new(Spree::FulfillmentItem.new(variant: variant, quantity: 2))]
           package = Package.new(stock_location, contents)
 
           expect(package.volume).to eq(BigDecimal('0.012'))
         end
 
         it 'reads the same box in inches as a larger volume' do
-          metric = build(:variant, width: 10, height: 20, depth: 30, dimensions_unit: 'cm')
-          imperial = build(:variant, width: 10, height: 20, depth: 30, dimensions_unit: 'in')
+          metric = Spree::Variant.new(
+            product: spree_products(:shirt),
+            sku: 'SKU-2',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            width: 10,
+            height: 20,
+            depth: 30,
+            dimensions_unit: 'cm'
+          )
+          imperial = Spree::Variant.new(
+            product: spree_products(:cap),
+            sku: 'SKU-3',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            width: 10,
+            height: 20,
+            depth: 30,
+            dimensions_unit: 'in'
+          )
 
-          metric_package = Package.new(stock_location, [ContentItem.new(build(:fulfillment_item, variant: metric))])
-          imperial_package = Package.new(stock_location, [ContentItem.new(build(:fulfillment_item, variant: imperial))])
+          metric_package = Package.new(stock_location, [ContentItem.new(Spree::FulfillmentItem.new(variant: metric))])
+          imperial_package = Package.new(stock_location, [ContentItem.new(Spree::FulfillmentItem.new(variant: imperial))])
 
           expect(imperial_package.volume).to be > metric_package.volume
         end

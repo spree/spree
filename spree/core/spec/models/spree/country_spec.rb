@@ -108,7 +108,17 @@ describe Spree::Country, type: :model do
     end
 
     context 'other store passed' do
-      let(:other_store) { create(:store, default_country: canada) }
+      let(:other_store) do
+        Spree::Store.create!(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          default_country: canada
+        )
+      end
 
       it 'returns true for store default country' do
         expect(canada.default?(other_store)).to eq(true)

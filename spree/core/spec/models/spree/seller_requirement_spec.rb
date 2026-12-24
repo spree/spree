@@ -1,43 +1,45 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerRequirement, type: :model do
+  use_record_fixtures
 
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:seller) { create(:seller, store: store) }
+  let(:seller) { spree_sellers(:newcomer) }
 
   describe 'validations' do
     it 'refuses a kind that is not registered' do
-      requirement = build(:seller_requirement, store: store, type: 'Spree::SellerRequirements::Imaginary')
+      requirement = Spree::SellerRequirement.new(store: store)
+      requirement.type = 'Spree::SellerRequirements::Imaginary'
 
       expect(requirement).not_to be_valid
       expect(requirement.errors[:type]).to include('is not a registered seller requirement')
     end
 
     it 'allows a single-instance kind only once per store' do
-      create(:accept_terms_requirement, store: store)
-      duplicate = build(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      duplicate = Spree::SellerRequirements::AcceptTerms.new(store: store)
 
       expect(duplicate).not_to be_valid
     end
 
     it 'allows the same single-instance kind on another store' do
-      create(:accept_terms_requirement, store: store)
-      other = build(:accept_terms_requirement, store: create(:store))
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      other = Spree::SellerRequirements::AcceptTerms.new(store: spree_stores(:other))
 
       expect(other).to be_valid
     end
 
     it 'allows several rows of a kind whose meaning is the operator’s own words' do
-      create(:document_requirement, store: store, name: 'Business registration')
-      second = build(:document_requirement, store: store, name: 'Proof of insurance')
+      Spree::SellerRequirements::Document.create!(store: store, name: 'Business registration')
+      second = Spree::SellerRequirements::Document.new(store: store, name: 'Proof of insurance')
 
       expect(second).to be_valid
     end
 
     it 'requires a name on a kind that can appear more than once' do
-      requirement = build(:document_requirement, store: store, name: nil)
+      requirement = Spree::SellerRequirements::Document.new(store: store, name: nil)
 
       expect(requirement).not_to be_valid
       expect(requirement.errors[:name]).to be_present
@@ -46,65 +48,89 @@ RSpec.describe Spree::SellerRequirement, type: :model do
 
   describe '#display_name' do
     it 'uses the operator’s wording when they wrote some' do
-      requirement = build(:accept_terms_requirement, store: store, name: 'Agree to our rules')
+      requirement = Spree::SellerRequirements::AcceptTerms.new(store: store, name: 'Agree to our rules')
 
       expect(requirement.display_name).to eq('Agree to our rules')
     end
 
     it 'falls back to the kind’s own name' do
-      requirement = build(:accept_terms_requirement, store: store, name: nil)
+      requirement = Spree::SellerRequirements::AcceptTerms.new(store: store, name: nil)
 
       expect(requirement.display_name).to eq('Accept terms')
     end
   end
 
   describe '#latest_submission' do
-    let(:requirement) { create(:attestation_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 1', store: store) }
 
     it 'returns the most recent row for that seller' do
-      create(:seller_requirement_submission, seller: seller, requirement: requirement,
-                                             status: 'rejected', created_at: 2.days.ago)
-      newest = create(:seller_requirement_submission, seller: seller, requirement: requirement,
-                                                      status: 'accepted', created_at: 1.hour.ago)
+      Spree::SellerRequirementSubmission.create!(
+        seller: seller,
+        requirement: requirement,
+        status: 'rejected',
+        created_at: 2.days.ago
+      )
+      newest = Spree::SellerRequirementSubmission.create!(
+        seller: seller,
+        requirement: requirement,
+        status: 'accepted',
+        created_at: 1.hour.ago
+      )
 
       expect(requirement.latest_submission(seller)).to eq(newest)
     end
 
     it 'ignores another seller’s submissions' do
-      other_seller = create(:seller, store: store)
-      create(:seller_requirement_submission, seller: other_seller, requirement: requirement)
+      other_seller = spree_sellers(:other_newcomer)
+      Spree::SellerRequirementSubmission.create!(seller: other_seller, requirement: requirement)
 
       expect(requirement.latest_submission(seller)).to be_nil
     end
   end
 
   describe '#status_for' do
-    let(:requirement) { create(:operator_review_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 1', store: store) }
 
     it 'is incomplete with nothing submitted' do
       expect(requirement.status_for(seller)).to eq('incomplete')
     end
 
     it 'is pending while someone still has to look at it' do
-      create(:seller_requirement_submission, seller: seller, requirement: requirement, status: 'pending')
+      Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement, status: 'pending')
 
       expect(requirement.status_for(seller)).to eq('pending')
     end
 
     it 'is rejected when it was sent back' do
-      create(:seller_requirement_submission, :rejected, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'rejected',
+        reviewed_at: Time.current,
+        review_note: 'Please send a clearer copy.',
+        seller: seller,
+        requirement: requirement
+      )
 
       expect(requirement.status_for(seller)).to eq('rejected')
     end
 
     it 'is complete once accepted' do
-      create(:seller_requirement_submission, :accepted, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'accepted',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement
+      )
 
       expect(requirement.status_for(seller)).to eq('complete')
     end
 
     it 'is complete when the operator waived it' do
-      create(:seller_requirement_submission, :waived, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'waived',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement
+      )
 
       expect(requirement.status_for(seller)).to eq('complete')
     end

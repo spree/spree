@@ -1,10 +1,26 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Choice, type: :model do
-  let(:product) { create(:product) }
+  use_record_fixtures :catalog
+
+  let(:product) { spree_products(:shirt) }
+
+  def create_definition(**rules)
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      key: 'zone',
+      label: 'Zone',
+      field_type: 'Spree::CustomFields::Choice',
+      resource_type: 'Spree::Product',
+      validations: {
+        choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }],
+        **rules
+      }
+    )
+  end
 
   context 'with a single choice' do
-    let(:definition) { create(:custom_field_definition, :choice_field) }
+    let(:definition) { create_definition }
 
     it 'stores one of the choices' do
       custom_field = product.set_custom_field(definition, 'b')
@@ -23,7 +39,13 @@ describe Spree::CustomFields::Choice, type: :model do
     end
 
     it 'reports a value that breaks the rules on the record that writes it' do
-      new_product = build(:product, custom_fields: [{ custom_field_definition_id: definition.id, value: 'z' }])
+      new_product = Spree::Product.new(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        custom_fields: [{ custom_field_definition_id: definition.id, value: 'z' }]
+      )
 
       expect(new_product.save).to be(false)
       expect(new_product.errors['custom_fields[0].value']).to be_present
@@ -31,7 +53,7 @@ describe Spree::CustomFields::Choice, type: :model do
   end
 
   context 'with several choices allowed' do
-    let(:definition) { create(:custom_field_definition, :multiple_choice_field) }
+    let(:definition) { create_definition(multiple: true) }
 
     it 'stores the values as a JSON array' do
       custom_field = product.set_custom_field(definition, %w[a c])

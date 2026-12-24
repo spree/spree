@@ -3,10 +3,12 @@ require 'spec_helper'
 # Regression tests for #2179
 module Spree
   describe OrderMerger, type: :model do
-    let(:variant) { create(:variant) }
+    use_record_fixtures
+
+    let(:variant) { spree_variants(:large_mug) }
     let(:order_1) { Spree::Order.create }
     let(:order_2) { Spree::Order.create }
-    let(:user) { create(:user) }
+    let(:user) { spree_customers(:jane) }
     let(:subject) { Spree::OrderMerger.new(order_1) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
@@ -114,7 +116,7 @@ module Spree
     end
 
     context 'merging together two orders with different line items' do
-      let(:variant_2) { create(:variant) }
+      let(:variant_2) { spree_variants(:large_hoodie) }
 
       before do
         Spree::Orders::AddItem.call(order: order_1, variant: variant, quantity: 1)
@@ -136,7 +138,7 @@ module Spree
     end
 
     context 'merging together orders with invalid line items' do
-      let(:variant_2) { create(:variant) }
+      let(:variant_2) { spree_variants(:large_hoodie) }
 
       before do
         Spree::Orders::AddItem.call(order: order_1, variant: variant, quantity: 1)
@@ -152,7 +154,7 @@ module Spree
     end
 
     context 'merging an order with addresses assigned to an other complete order' do
-      let!(:complete_order) { create(:order_ready_to_ship) }
+      let!(:complete_order) { spree_orders(:ready_to_ship) }
 
       before do
         order_2.update!(ship_address: complete_order.ship_address, bill_address: complete_order.bill_address)
@@ -165,12 +167,30 @@ module Spree
     end
 
     context 'merging an order with a gift card' do
-      let(:order_1) { create(:order_with_totals, total: 20, line_items_price: 20) }
-      let(:order_2) { create(:order_with_totals, gift_card: gift_card, total: 20, line_items_price: 20) }
-      let(:gift_card) { create(:gift_card, amount: 20, amount_used: 20) }
-      let(:store_credit_payment_method) { create(:store_credit_payment_method) }
-      let(:store_credit) { create(:store_credit, originator: gift_card, amount: 20) }
-      let!(:payment) { create(:payment, order: order_2, payment_method: store_credit_payment_method, amount: 20, source: store_credit) }
+      let(:order_1) { spree_orders(:unpacked).tap { |order| order.update!(total: 20) } }
+      let(:order_2) { spree_orders(:other_unpacked).tap { |order| order.update!(gift_card: gift_card, total: 20) } }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 20, amount_used: 20) }
+      let(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          originator: gift_card,
+          amount: 20
+        )
+      end
+      before { [order_1, order_2].each { |order| order.line_items.first.update!(price: 20) } }
+
+      let!(:payment) do
+        Spree::Payment.create!(
+          response_code: 'BGS-1',
+          order: order_2,
+          payment_method: store_credit_payment_method,
+          amount: 20,
+          source: store_credit
+        )
+      end
 
       it 'merges the gift card' do
         subject.merge!(order_2)

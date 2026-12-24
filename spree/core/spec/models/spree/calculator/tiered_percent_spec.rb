@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Calculator::TieredPercent, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::TieredPercent.new }
 
   describe '#valid?' do
@@ -40,7 +42,7 @@ describe Spree::Calculator::TieredPercent, type: :model do
   describe '#compute' do
     subject { calculator.compute(line_item) }
 
-    let(:line_item) { create(:line_item) }
+    let(:line_item) { spree_line_items(:unpacked) }
 
     before do
       calculator.preferred_base_percent = 10

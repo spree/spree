@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 describe Spree::EmailTemplates::SaveDraft do
+  use_record_fixtures
+
   include_context 'with an editable email template'
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
 
   def save(attributes, **options)
     described_class.new.call(store: store, key: editable_key, attributes: attributes, actor: admin, **options)
@@ -29,7 +31,16 @@ describe Spree::EmailTemplates::SaveDraft do
   end
 
   it 'starts from the published version when the store has one' do
-    create(:email_template, store: store, key: editable_key, subject: 'Published', base_body: 'Old default')
+    Spree::EmailTemplate.create!(
+      locale: 'any',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      base_subject: 'Reset {{ store.name }}',
+      published_at: Time.current,
+      store: store,
+      key: editable_key,
+      subject: 'Published',
+      base_body: 'Old default'
+    )
 
     draft = save({ body: 'x' }).value
 
@@ -52,7 +63,16 @@ describe Spree::EmailTemplates::SaveDraft do
   end
 
   it "rebases onto Spree's current default when asked, keeping the merchant's body" do
-    create(:email_template, store: store, key: editable_key, body: 'Mine', base_body: 'Old default')
+    Spree::EmailTemplate.create!(
+      locale: 'any',
+      subject: 'Reset {{ store.name }}',
+      base_subject: 'Reset {{ store.name }}',
+      published_at: Time.current,
+      store: store,
+      key: editable_key,
+      body: 'Mine',
+      base_body: 'Old default'
+    )
 
     draft = save({ rebase: true }).value
 

@@ -1,11 +1,20 @@
 require 'spec_helper'
 
 describe Spree::DataFeed::Google, type: :model do
-  let(:store) { create(:store, url: 'http://store.test') }
+  let(:store) do
+    Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      url: 'http://store.test'
+    )
+  end
 
   describe '#create' do
     context 'when slug is not provided' do
-      let(:data_feed) { create(:google_data_feed, store: store, slug: nil) }
+      let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: nil) }
 
       it 'generates slug automatically' do
         expect(data_feed.slug).not_to be_empty
@@ -13,7 +22,7 @@ describe Spree::DataFeed::Google, type: :model do
     end
 
     context 'when slug is provided' do
-      let(:data_feed) { create(:google_data_feed, store: store, slug: 'test-slug') }
+      let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'test-slug') }
 
       it 'uses the slug provided' do
         expect(data_feed.slug).to eq('test-slug')
@@ -22,10 +31,16 @@ describe Spree::DataFeed::Google, type: :model do
   end
 
   describe '#file_targets' do
-    let(:data_feed) { create(:google_data_feed, store: store) }
+    let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
     let!(:europe) do
-      create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
-                      default_locale: 'de', supported_locales: %w[de fr])
+      Spree::Market.create!(
+        store: store,
+        name: 'Europe',
+        currency: 'EUR',
+        countries: [Spree::Country.by_iso('DE')],
+        default_locale: 'de',
+        supported_locales: %w[de fr]
+      )
     end
 
     it 'has a file for every market and every language the market supports' do
@@ -45,7 +60,7 @@ describe Spree::DataFeed::Google, type: :model do
   end
 
   describe '#formatted_url' do
-    let(:data_feed) { create(:google_data_feed, store: store, slug: 'test-feed') }
+    let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'test-feed') }
 
     before do
       allow(Rails.application.routes).to receive(:default_url_options).and_return(protocol: 'http', port: nil)

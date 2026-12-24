@@ -1,9 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerPayouts::Complete do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:payout) { create(:seller_payout, seller: seller, amount: 40) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:payout) do
+    Spree::SellerPayout.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: 40
+    )
+  end
 
   describe 'recording that the money landed' do
     it 'completes the settlement' do
@@ -18,7 +27,16 @@ RSpec.describe Spree::SellerPayouts::Complete do
     end
 
     it 'debits the balance, which is what completing means' do
-      create(:seller_transfer, :completed, seller: seller, amount: 40, payout: payout)
+      Spree::SellerTransfer.create!(
+        order: spree_orders(:empty),
+        currency: 'USD',
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 40,
+        payout: payout
+      )
 
       expect { described_class.call(seller_payout: payout) }.
         to change { seller.balance('USD') }.from(40).to(0)
@@ -61,10 +79,24 @@ RSpec.describe Spree::SellerPayouts::Complete do
   # filed against a different settlement.
   describe 'when the reference belongs to another settlement' do
     let!(:already_filed) do
-      create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_X', status: 'completed')
+      Spree::SellerPayout.create!(
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        currency: 'USD',
+        reference: 'po_X',
+        status: 'completed'
+      )
     end
     let(:stuck) do
-      create(:seller_payout, seller: seller, currency: 'USD', reference: nil, status: 'unresolved')
+      Spree::SellerPayout.create!(
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        currency: 'USD',
+        reference: nil,
+        status: 'unresolved'
+      )
     end
 
     it 'does not blow up on the unique index' do

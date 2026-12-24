@@ -3,8 +3,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payment::CustomEvents do
-  let(:order) { create(:order_with_line_items) }
-  let(:payment) { create(:payment, order: order, status: 'pending') }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
+  let(:payment) do
+    Spree::Payment.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      amount: 45.75,
+      response_code: 'BGS-1',
+      order: order,
+      status: 'pending'
+    )
+  end
 
   before do
     allow(Spree::Events).to receive(:enabled?).and_return(true)
@@ -39,8 +50,21 @@ RSpec.describe Spree::Payment::CustomEvents do
 
     it 'does not count a refund the provider has not completed as given back' do
       payment.update_columns(amount: order.total)
-      create(:refund, :requested, payment: payment, amount: 1)
-      create(:refund, :failed, payment: payment, amount: 1)
+      Spree::Refund.create!(
+        transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+        status: 'requested',
+        payment: payment,
+        amount: 1
+      )
+      Spree::Refund.create!(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        status: 'failed',
+        failure_reason: 'Refused by the provider',
+        payment: payment,
+        amount: 1
+      )
 
       payment.update!(status: 'completed')
 

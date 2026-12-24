@@ -1,15 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Carts::CheckAvailability do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:cart) { create(:cart, store: store) }
-  let(:stock_location) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:cart) { spree_carts(:empty) }
+  let(:stock_location) do
+    Spree::StockLocation.create!(
+      name: 'Location 1',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store
+    )
+  end
+  let(:variant) { spree_variants(:large_mug) }
 
   before do
     variant.stock_levels.destroy_all
-    create(:stock_level, variant: variant, stock_location: stock_location,
-                        count_on_hand: 5, backorderable: false, adjust_count_on_hand: false)
+    stock_location.stock_levels.create!(variant: variant, count_on_hand: 5, backorderable: false)
     variant.stock_levels.reload
   end
 

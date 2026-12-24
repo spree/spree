@@ -1,11 +1,41 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderRouting::Strategy::Reducer, type: :model do
-  let(:order) { build(:order, store: @default_store) }
+  use_record_fixtures
 
-  let(:loc_a) { create(:stock_location, name: 'A', default: true) }
-  let(:loc_b) { create(:stock_location, name: 'B') }
-  let(:loc_c) { create(:stock_location, name: 'C') }
+  let(:order) { Spree::Order.new(customer: spree_customers(:jane), store: @default_store) }
+
+  let(:loc_a) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      name: 'A',
+      default: true
+    )
+  end
+  let(:loc_b) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      name: 'B'
+    )
+  end
+  let(:loc_c) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      name: 'C'
+    )
+  end
   let(:locations) { [loc_a, loc_b, loc_c] }
 
   # Test rule that returns canned rankings instead of running real logic.

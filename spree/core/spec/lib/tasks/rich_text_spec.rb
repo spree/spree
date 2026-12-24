@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:sanitize_rich_text' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:sanitize_rich_text' }
@@ -13,10 +15,18 @@ describe 'spree:sanitize_rich_text' do
 
   before { subject.reenable }
 
-  let(:store) { Spree::Store.default || create(:store) }
+  let(:store) { Spree::Store.default || spree_stores(:other) }
   # +update_columns+ writes past the sanitizing callback to reproduce
   # pre-upgrade rows.
-  let!(:product) { create(:product, store: store).tap { |p| p.update_columns(description: '<p>hi</p><script>alert(1)</script>') } }
+  let!(:product) do
+    Spree::Product.create!(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      store: store
+    ).tap { |p| p.update_columns(description: '<p>hi</p><script>alert(1)</script>') }
+  end
 
   it 'sanitizes stored descriptions' do
     subject.invoke
@@ -34,7 +44,14 @@ describe 'spree:sanitize_rich_text' do
   end
 
   it 'leaves clean rows untouched' do
-    clean = create(:product, store: store, description: '<p>clean</p>')
+    clean = Spree::Product.create!(
+      name: 'Product 2',
+      sku: 'PRODUCT-2',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      store: store,
+      description: '<p>clean</p>'
+    )
 
     expect { subject.invoke }.not_to change { clean.reload.updated_at }
   end

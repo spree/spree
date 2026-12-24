@@ -2,11 +2,59 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Carts::Update do
-    let(:store) { create(:store, supported_currencies: 'USD,EUR,GBP') }
-    let!(:store_stock_location) { create(:stock_location, store: store, backorderable_default: true) }
-    let!(:store_delivery_method) { create(:delivery_method, store: store) }
-    let(:user) { create(:user, store: store) }
-    let(:cart) { create(:cart_with_line_items, customer: user, store: store, currency: 'USD') }
+    use_record_fixtures
+
+    let(:store) { spree_stores(:other) }
+    let!(:store_stock_location) do
+      Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        propagate_all_variants: true,
+        store: store,
+        backorderable_default: true
+      ).tap do |stock_location|
+        spree_variants(:elsewhere, :other_elsewhere).each { |variant| stock_location.stock_level_or_create(variant) }
+      end
+    end
+    let!(:store_delivery_method) do
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store
+      )
+    end
+    let(:user) do
+      Spree.customer_class.create!(
+        email: 'customer1@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: store
+      )
+    end
+    let(:cart) { create_cart }
+
+    def create_cart(**attributes)
+      Spree::Cart.create!(store: store, customer: user, currency: 'USD', **attributes).tap do |cart|
+        cart.line_items.create!(variant: spree_variants(:elsewhere), quantity: 1, price: 10)
+        cart.recalculate_totals!
+      end
+    end
+
+    def create_berlin_address(**attributes)
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        city: 'Berlin',
+        country_code: 'DE',
+        postal_code: '10115',
+        phone: '555-555-0199',
+        **attributes
+      )
+    end
 
     describe '#call' do
       subject { described_class.call(cart: cart, params: params) }
@@ -16,7 +64,17 @@ module Spree
       # as an exception. A destination whose tax nobody could compute is not a
       # destination worth keeping.
       it 'refuses an address change when the tax engine cannot be reached' do
-        address = create(:address, state_code: 'NY', country_code: 'US', zipcode: '10001')
+        address = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '1 Lovely Street',
+          city: 'New York',
+          company: 'Company',
+          phone: '555-555-0199',
+          state_code: 'NY',
+          country_code: 'US',
+          zipcode: '10001'
+        )
         cart_under_test = cart
         provider = instance_double(Spree::TaxProvider::Internal)
         allow(provider).to receive(:estimate).
@@ -77,7 +135,7 @@ module Spree
         end
 
         context 'when clearing customer_note' do
-          let(:cart) { create(:cart_with_line_items, customer: user, store: store, customer_note: 'Existing instructions') }
+          let(:cart) { create_cart(customer_note: 'Existing instructions') }
 
           it 'clears with empty string' do
             result = described_class.call(cart: cart, params: { customer_note: '' })
@@ -94,7 +152,18 @@ module Spree
       end
 
       describe 'updating preferred_stock_location_id (pickup selection)' do
-        let(:pickup_location) { create(:stock_location, pickup_enabled: true, store: store) }
+        let(:pickup_location) do
+          Spree::StockLocation.create!(
+            name: 'Location 2',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            pickup_enabled: true,
+            store: store
+          )
+        end
 
         it 'resolves a prefixed id against the store pickup-enabled locations' do
           result = described_class.call(cart: cart, params: { preferred_stock_location_id: pickup_location.prefixed_id })
@@ -122,7 +191,15 @@ module Spree
         end
 
         it 'rejects a location that is not pickup-enabled' do
-          not_pickup = create(:stock_location, pickup_enabled: false)
+          not_pickup = Spree::StockLocation.create!(
+            name: 'Location 3',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            pickup_enabled: false
+          )
 
           expect {
             described_class.call(cart: cart, params: { preferred_stock_location_id: not_pickup.prefixed_id })
@@ -130,7 +207,16 @@ module Spree
         end
 
         it 'rejects a pickup location belonging to another store' do
-          other_store_location = create(:stock_location, pickup_enabled: true, store: create(:store))
+          other_store_location = Spree::StockLocation.create!(
+            name: 'Location 4',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            pickup_enabled: true,
+            store: @default_store
+          )
 
           expect {
             described_class.call(cart: cart, params: { preferred_stock_location_id: other_store_location.prefixed_id })
@@ -170,11 +256,16 @@ module Spree
         end
 
         it 'builds collectable pickup proposals for a cart with no shipping address' do
-          create(:pickup_delivery_method, store: store)
+          Spree::DeliveryMethod.create!(
+            name: 'Store pickup 1',
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+            store: store
+          )
           # Ship-to-store counter: stock ships from the warehouse to the
           # counter, so the warehouse-sourced package is collectable.
           pickup_location.update!(pickup_stock_policy: 'any')
-          no_address_cart = create(:cart_with_line_items, customer: user, store: store, ship_address: nil)
+          no_address_cart = create_cart(ship_address: nil)
 
           result = described_class.call(
             cart: no_address_cart,
@@ -219,10 +310,19 @@ module Spree
 
         context 'auto-switches market to match currency' do
           let(:us_country) { Spree::Country.by_iso('US') }
-          let(:de_country) { create(:country, iso: 'DE', name: 'Germany') }
+          let(:de_country) { Spree::Country.by_iso('DE') }
           let!(:us_market) { store.default_market }
-          let!(:eu_market) { create(:market, :eu, store: store, countries: [de_country]) }
-          let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, currency: 'USD') }
+          let!(:eu_market) do
+            Spree::Market.create!(
+              name: 'Europe',
+              currency: 'EUR',
+              default_locale: 'de',
+              tax_inclusive: true,
+              store: store,
+              countries: [de_country]
+            )
+          end
+          let(:cart) { create_cart(market: us_market) }
 
           it 'switches market when currency changes' do
             result = described_class.call(cart: cart, params: { currency: 'EUR' })
@@ -247,7 +347,17 @@ module Spree
           end
 
           it 'clears a shipping address the new market does not sell to' do
-            us_address = create(:address, country: us_country, state: Spree::State.resolve('US', 'NY'))
+            us_address = Spree::Address.create!(
+              first_name: 'John',
+              last_name: 'Doe',
+              address1: '2 Lovely Street',
+              city: 'New York',
+              postal_code: '10118',
+              company: 'Company',
+              phone: '555-555-0199',
+              country_code: us_country.iso,
+              state_code: Spree::State.resolve('US', 'NY').abbr
+            )
             cart.update!(ship_address: us_address, email: 'buyer@example.com')
 
             result = described_class.call(cart: cart, params: { currency: 'EUR' })
@@ -271,10 +381,19 @@ module Spree
 
       describe 'updating market' do
         let(:us_country) { Spree::Country.by_iso('US') }
-        let(:de_country) { create(:country, iso: 'DE', name: 'Germany') }
+        let(:de_country) { Spree::Country.by_iso('DE') }
         # The store's bootstrap market already owns the US country.
         let!(:us_market) { store.default_market }
-        let!(:eu_market) { create(:market, :eu, store: store, countries: [de_country]) }
+        let!(:eu_market) do
+          Spree::Market.create!(
+            name: 'Europe',
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store,
+            countries: [de_country]
+          )
+        end
 
         context 'with valid market_id' do
           let(:params) { { market_id: eu_market.prefixed_id } }
@@ -295,8 +414,20 @@ module Spree
 
         context 'when shipping address country is not in the new market' do
           let!(:us_state) { Spree::State.resolve(us_country.iso, 'NY') }
-          let(:us_address) { create(:address, country: us_country, state: us_state) }
-          let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, ship_address: us_address, email: 'buyer@example.com') }
+          let(:us_address) do
+            Spree::Address.create!(
+              first_name: 'John',
+              last_name: 'Doe',
+              address1: '3 Lovely Street',
+              city: 'New York',
+              postal_code: '10118',
+              company: 'Company',
+              phone: '555-555-0199',
+              country_code: us_country.iso,
+              state_code: us_state.abbr
+            )
+          end
+          let(:cart) { create_cart(market: us_market, ship_address: us_address, email: 'buyer@example.com') }
           let(:params) { { market_id: eu_market.prefixed_id } }
 
           it 'clears the shipping address' do
@@ -314,8 +445,8 @@ module Spree
         end
 
         context 'when shipping address country is in the new market' do
-          let(:de_address) { create(:address, country: de_country) }
-          let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, ship_address: de_address) }
+          let(:de_address) { create_berlin_address }
+          let(:cart) { create_cart(market: us_market, ship_address: de_address) }
           let(:params) { { market_id: eu_market.prefixed_id } }
 
           it 'keeps the shipping address' do
@@ -328,10 +459,19 @@ module Spree
       # What a market may buy is decided per market, so an address in another
       # market's country would deliver a product where it is not sold.
       describe 'a shipping address outside the market' do
-        let(:de_country) { create(:country, iso: 'DE', name: 'Germany') }
+        let(:de_country) { Spree::Country.by_iso('DE') }
         let!(:us_market) { store.default_market }
-        let!(:eu_market) { create(:market, :eu, store: store, countries: [de_country]) }
-        let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, currency: 'USD') }
+        let!(:eu_market) do
+          Spree::Market.create!(
+            name: 'Europe',
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store,
+            countries: [de_country]
+          )
+        end
+        let(:cart) { create_cart(market: us_market) }
         let(:german_address) do
           { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
             postal_code: '10117', country_code: 'DE', phone: '555-1234' }
@@ -351,7 +491,7 @@ module Spree
         end
 
         it 'refuses a saved address' do
-          saved = create(:address, customer: user, country: de_country)
+          saved = create_berlin_address(owner: user)
 
           result = described_class.call(cart: cart, params: { shipping_address_id: saved.prefixed_id })
 
@@ -396,7 +536,7 @@ module Spree
         # Its checkout requirements name the address; refusing every other
         # edit would leave the buyer unable to fix it.
         it 'still updates a cart that already holds one' do
-          cart.update_columns(ship_address_id: create(:address, country: de_country).id)
+          cart.update_columns(ship_address_id: create_berlin_address.id)
 
           result = described_class.call(cart: cart, params: { customer_note: 'Leave at the door' })
 
@@ -405,7 +545,7 @@ module Spree
         end
 
         it 'does not fill in a saved default from another market' do
-          user.update!(ship_address: create(:address, customer: user, country: de_country))
+          user.update!(ship_address: create_berlin_address(owner: user))
 
           result = described_class.call(cart: cart, params: { email: 'buyer@example.com' })
 
@@ -452,7 +592,17 @@ module Spree
 
             context 'when the cart is fully covered by store credit payment' do
               before do
-                create(:store_credit_payment, cart: cart, amount: cart.total)
+                cart.payments.create!(
+                  payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', store: store),
+                  source: Spree::StoreCredit.create!(
+                    customer: user,
+                    created_by: spree_admin_users(:admin),
+                    amount: 150,
+                    currency: 'USD',
+                    store: store
+                  ),
+                  amount: cart.total
+                )
               end
 
               it 'does not auto-complete the cart' do
@@ -463,7 +613,20 @@ module Spree
           end
 
           context 'with existing address by nested id' do
-            let(:existing_address) { create(:address, customer: user) }
+            let(:existing_address) do
+              Spree::Address.create!(
+                first_name: 'John',
+                last_name: 'Doe',
+                address1: '4 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                owner: user
+              )
+            end
             let(:params) { { address_key => { id: existing_address.prefixed_id } } }
 
             it 'uses the existing address' do
@@ -473,7 +636,20 @@ module Spree
           end
 
           context 'with top-level address_id parameter' do
-            let(:existing_address) { create(:address, customer: user) }
+            let(:existing_address) do
+              Spree::Address.create!(
+                first_name: 'John',
+                last_name: 'Doe',
+                address1: '5 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                owner: user
+              )
+            end
             let(:params) { { address_id_key => existing_address.prefixed_id } }
 
             it 'uses the existing address' do
@@ -499,7 +675,20 @@ module Spree
             end
 
             context 'when the cart is already mid-checkout' do
-              let(:cart) { create(:cart_with_line_items, customer: user, store: store, email: 'buyer@example.com', ship_address: create(:address, customer: user)) }
+              let(:cart) do
+                create_cart(email: 'buyer@example.com', ship_address: Spree::Address.create!(
+                  first_name: 'John',
+                  last_name: 'Doe',
+                  address1: '6 Lovely Street',
+                  city: 'New York',
+                  country_code: 'US',
+                  state_code: 'NY',
+                  postal_code: '10118',
+                  company: 'Company',
+                  phone: '555-555-0199',
+                  owner: user
+                ))
+              end
 
               it 'rebuilds delivery proposals for the new address' do
                 expect(subject).to be_success
@@ -517,12 +706,47 @@ module Spree
             # A guest's edit updates the address row in place, so only the
             # fields a quote reads can tell a new destination from a correction.
             context 'when a guest who chose a rate edits the address' do
-              let!(:standard) { create(:delivery_method, name: 'Standard', store: store).tap { |method| method.calculator.update!(preferred_amount: 5) } }
-              let!(:express) { create(:delivery_method, name: 'Express', store: store).tap { |method| method.calculator.update!(preferred_amount: 15) } }
+              let!(:standard) do
+                Spree::DeliveryMethod.create!(
+                  calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+                  name: 'Standard',
+                  store: store
+                ).tap { |method| method.calculator.update!(preferred_amount: 5) }
+              end
+              let!(:express) do
+                Spree::DeliveryMethod.create!(
+                  calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+                  name: 'Express',
+                  store: store
+                ).tap { |method| method.calculator.update!(preferred_amount: 15) }
+              end
               let(:cart) do
-                create(:cart_with_line_items, store: store, customer: nil, email: 'guest@example.com',
-                                              ship_address: create(:address, country: country, state: state),
-                                              bill_address: create(:address, country: country, state: state))
+                create_cart(
+                  customer: nil,
+                  email: 'guest@example.com',
+                  ship_address: Spree::Address.create!(
+                    first_name: 'John',
+                    last_name: 'Doe',
+                    address1: '7 Lovely Street',
+                    city: 'New York',
+                    postal_code: '10118',
+                    company: 'Company',
+                    phone: '555-555-0199',
+                    country_code: country.iso,
+                    state_code: state.abbr
+                  ),
+                  bill_address: Spree::Address.create!(
+                    first_name: 'John',
+                    last_name: 'Doe',
+                    address1: '8 Lovely Street',
+                    city: 'New York',
+                    postal_code: '10118',
+                    company: 'Company',
+                    phone: '555-555-0199',
+                    country_code: country.iso,
+                    state_code: state.abbr
+                  )
+                )
               end
               let(:edited_address) do
                 cart.ship_address.attributes.slice(*%w[first_name last_name address1 city postal_code country_code state_code phone]).symbolize_keys
@@ -586,7 +810,20 @@ module Spree
           end
 
           context 'with top-level shipping_address_id' do
-            let(:existing_address) { create(:address, customer: user) }
+            let(:existing_address) do
+              Spree::Address.create!(
+                first_name: 'John',
+                last_name: 'Doe',
+                address1: '9 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                owner: user
+              )
+            end
             let(:params) { { shipping_address_id: existing_address.prefixed_id } }
 
             it 'recalculates when shipping address is picked by id' do
@@ -598,11 +835,23 @@ module Spree
           end
 
           context 'with an address from the company book' do
-            let(:company) { create(:company, store: store) }
-            let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-            let(:company_address) { create(:company_address, owner: company) }
+            let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+            let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
+            let(:company_address) do
+              Spree::Address.create!(
+                address1: '10 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                label: 'Site 10',
+                owner: company
+              )
+            end
 
-            before { create(:company_membership, company: company, customer: user) }
+            before { Spree::CompanyMembership.create!(company: company, customer: user) }
 
             it 'accepts a site of the company the cart is for' do
               result = described_class.call(
@@ -615,7 +864,7 @@ module Spree
             end
 
             it 'accepts a site the purchase node inherits from its parent' do
-              create(:company_membership, company: division, customer: user)
+              Spree::CompanyMembership.create!(company: division, customer: user)
 
               result = described_class.call(
                 cart: cart,
@@ -627,7 +876,17 @@ module Spree
             end
 
             it 'refuses the book of a company the buyer has no standing over' do
-              outsider_address = create(:company_address, owner: create(:company, store: store))
+              outsider_address = Spree::Address.create!(
+                address1: '11 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                label: 'Site 11',
+                owner: Spree::Company.create!(name: 'Acme Corp 3', store: store)
+              )
 
               result = described_class.call(cart: cart, params: { shipping_address_id: outsider_address.prefixed_id })
 
@@ -641,17 +900,35 @@ module Spree
           include_examples 'address update', :billing_address
 
           context 'with top-level billing_address_id' do
-            let(:existing_bill) { create(:address, customer: user) }
-            let(:other_bill) { create(:address, customer: user) }
-            let(:cart) do
-              create(
-                :cart_with_line_items,
-                customer: user,
-                store: store,
-                currency: 'USD',
-                bill_address: existing_bill
+            let(:existing_bill) do
+              Spree::Address.create!(
+                first_name: 'John',
+                last_name: 'Doe',
+                address1: '12 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                owner: user
               )
             end
+            let(:other_bill) do
+              Spree::Address.create!(
+                first_name: 'John',
+                last_name: 'Doe',
+                address1: '13 Lovely Street',
+                city: 'New York',
+                country_code: 'US',
+                state_code: 'NY',
+                postal_code: '10118',
+                company: 'Company',
+                phone: '555-555-0199',
+                owner: user
+              )
+            end
+            let(:cart) { create_cart(bill_address: existing_bill) }
 
             context 'when tax is computed from the billing address' do
               before { stub_store_preferences(store, tax_using_ship_address: false) }
@@ -686,9 +963,34 @@ module Spree
       end
 
       describe 'default address filling on checkout entry' do
-        let(:default_bill) { create(:address, customer: user) }
-        let(:default_ship) { create(:address, customer: user) }
-        let(:cart) { create(:cart_with_line_items, customer: user, store: store) }
+        let(:default_bill) do
+          Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '14 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          )
+        end
+        let(:default_ship) do
+          Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '15 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          )
+        end
 
         before { user.update!(bill_address: default_bill, ship_address: default_ship) }
 
@@ -707,7 +1009,18 @@ module Spree
         end
 
         it 'does not overwrite an explicitly provided address' do
-          explicit = create(:address, customer: user)
+          explicit = Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '16 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          )
           described_class.call(cart: cart, params: { email: 'buyer@example.com', shipping_address_id: explicit.prefixed_id })
 
           expect(cart.reload.ship_address_id).to eq(explicit.id)
@@ -715,7 +1028,7 @@ module Spree
         end
 
         it 'does nothing for guest carts' do
-          guest_cart = create(:cart_with_line_items, store: store, customer: nil)
+          guest_cart = create_cart(customer: nil)
 
           described_class.call(cart: guest_cart, params: { email: 'guest@example.com' })
 
@@ -726,7 +1039,20 @@ module Spree
       describe 'billing address does not reset checkout state' do
         let(:country) { Spree::Country.by_iso('US') }
         let!(:state) { Spree::State.resolve(country.iso, 'NY') }
-        let(:cart) { create(:cart_with_line_items, customer: user, store: store, email: 'buyer@example.com', ship_address: create(:address, customer: user)) }
+        let(:cart) do
+          create_cart(email: 'buyer@example.com', ship_address: Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '17 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          ))
+        end
 
         let(:params) do
           {
@@ -810,8 +1136,21 @@ module Spree
       end
 
       describe 'address ownership' do
-        let(:other_user) { create(:user) }
-        let(:other_users_address) { create(:address, customer: other_user) }
+        let(:other_user) { spree_customers(:jane) }
+        let(:other_users_address) do
+          Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '18 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: other_user
+          )
+        end
 
         shared_examples 'ignores other users address' do |address_type|
           context "when using another user's address for #{address_type}" do
@@ -841,7 +1180,7 @@ module Spree
         include_examples 'ignores other users address', :billing_address
 
         context 'when the cart has no user (guest cart)' do
-          let(:cart) { create(:cart_with_line_items, customer: nil, store: store) }
+          let(:cart) { create_cart(customer: nil) }
           let(:params) { { shipping_address_id: other_users_address.prefixed_id } }
 
           it 'ignores address_id params and keeps existing address' do
@@ -902,7 +1241,7 @@ module Spree
       end
 
       describe 'setting line items' do
-        let(:variant) { create(:variant, product: create(:product, store: store)) }
+        let(:variant) { spree_variants(:other_elsewhere) }
 
         before do
           variant.stock_levels.first.update!(count_on_hand: 10)
@@ -966,17 +1305,21 @@ module Spree
         end
 
         context "with a variant outside the buyer's catalogs" do
-          let(:hidden) { create(:product, store: store).default_variant }
-          let(:company) { create(:company, store: store) }
-          let(:open_company) { create(:company, store: store) }
+          let(:hidden) { spree_variants(:other_elsewhere) }
+          let(:company) { Spree::Company.create!(name: 'Acme Corp 4', store: store) }
+          let(:open_company) { Spree::Company.create!(name: 'Acme Corp 5', store: store) }
           let(:params) { { items: [{ variant_id: hidden.prefixed_id, quantity: 1 }] } }
 
           before do
             hidden.stock_levels.first.update!(count_on_hand: 10)
-            catalog = create(:catalog, store: store)
-            create(:catalog_product, catalog: catalog, product: create(:product, store: store))
-            create(:catalog_assignment, catalog: catalog, assignable: company)
-            create(:company_membership, company: company, customer: user)
+            catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+            Spree::CatalogProduct.create!(
+              catalog: catalog,
+              product: Spree::Product.create!(name: 'Product 3', sku: 'PRODUCT-3', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
+                                              store: store)
+            )
+            Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+            Spree::CompanyMembership.create!(company: company, customer: user)
           end
 
           it 'refuses the item and leaves the cart as it was' do
@@ -985,7 +1328,7 @@ module Spree
           end
 
           it 'checks the items against a company named in the same request' do
-            create(:company_membership, company: open_company, customer: user)
+            Spree::CompanyMembership.create!(company: open_company, customer: user)
             cart.update!(company: open_company)
 
             expect {
@@ -996,7 +1339,7 @@ module Spree
           # A claimed guest cart can already hold the line; resending the cart
           # must not fail every other change in the request. Checkout judges it.
           it 'still applies a quantity edit to a line already in the cart' do
-            line_item = create(:line_item, cart: cart, order: nil, variant: hidden)
+            line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: hidden)
 
             result = described_class.call(cart: cart, params: params.merge(email: 'buyer@example.com', items: [{ variant_id: hidden.prefixed_id, quantity: 3 }]))
 
@@ -1043,11 +1386,16 @@ module Spree
       describe 'stock reservations' do
         subject { described_class.call(cart: cart, params: params) }
 
-        let(:cart) { create(:cart_with_line_items, store: store) }
+        let(:cart) { create_cart(customer: nil) }
         let(:country) { Spree::Country.by_iso('US') }
         let!(:us_state) { Spree::State.resolve(country.iso, 'NY') }
-        let!(:zone) { create(:zone) }
-        let!(:shipping_method) { create(:delivery_method) }
+        let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
+        let!(:shipping_method) do
+          Spree::DeliveryMethod.create!(
+            name: 'UPS Ground 4',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+          )
+        end
         let(:address_params) do
           {
             first_name: 'Buyer', last_name: 'McGee',
@@ -1101,7 +1449,17 @@ module Spree
           let(:params) { { email: 'buyer@example.com', shipping_address: address_params } }
           let(:variant) { cart.line_items.first.variant }
           let(:held_level) { variant.stock_levels.first }
-          let(:free_level) { create(:stock_location, store: store).stock_level_or_create(variant) }
+          let(:free_level) do
+            Spree::StockLocation.create!(
+              name: 'Location 5',
+              country_code: 'US',
+              state_code: 'NY',
+              active: true,
+              backorderable_default: true,
+              propagate_all_variants: false,
+              store: store
+            ).stock_level_or_create(variant)
+          end
 
           before do
             variant.stock_levels.where.not(id: held_level.id).update_all(backorderable: false, count_on_hand: 0)
@@ -1109,9 +1467,15 @@ module Spree
             held_level.set_count_on_hand(5)
             free_level.update!(backorderable: false)
             free_level.set_count_on_hand(3)
-            other_cart = create(:cart, store: store)
-            other_line = create(:line_item, cart: other_cart, order: nil, variant: variant, quantity: 5)
-            create(:stock_reservation, cart: other_cart, line_item: other_line, stock_level: held_level, quantity: 5)
+            other_cart = Spree::Cart.create!(currency: 'USD', store: store)
+            other_line = Spree::LineItem.create!(price: 10, cart: other_cart, order: nil, variant: variant, quantity: 5)
+            Spree::StockReservation.create!(
+              cart: other_cart,
+              line_item: other_line,
+              stock_level: held_level,
+              quantity: 5,
+              expires_at: 10.minutes.from_now
+            )
           end
 
           it 'saves the address and holds the unit where it is still free' do
@@ -1162,8 +1526,13 @@ module Spree
       describe 'when the cart cannot be delivered' do
         subject { described_class.call(cart: cart, params: params) }
 
-        let!(:cart) { create(:cart_with_line_items, store: store) }
-        let!(:shipping_method) { create(:delivery_method) }
+        let!(:cart) { create_cart(customer: nil) }
+        let!(:shipping_method) do
+          Spree::DeliveryMethod.create!(
+            name: 'UPS Ground 5',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+          )
+        end
         let(:country) { Spree::Country.by_iso('US') }
         let!(:us_state) { Spree::State.resolve(country.iso, 'NY') }
         let(:params) do
@@ -1176,7 +1545,7 @@ module Spree
             } }
         end
         # a profile with no delivery methods cannot fulfill anything
-        let(:empty_profile) { create(:delivery_profile, store: store, name: "Empty #{SecureRandom.hex(4)}") }
+        let(:empty_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Empty #{SecureRandom.hex(4)}") }
 
         before do
           cart.line_items.each { |line_item| line_item.variant.product.update!(delivery_profile: empty_profile) }
@@ -1199,8 +1568,8 @@ module Spree
 
     describe 'when a strict store cannot confirm prices' do
       let(:store) { @default_store }
-      let(:cart) { create(:cart, store: store) }
-      let(:variant) { create(:variant, price: 20) }
+      let(:cart) { Spree::Cart.create!(currency: 'USD', store: store) }
+      let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
       let(:failing_provider) do
         Class.new(Spree::PricingProvider::Base) do
@@ -1210,7 +1579,7 @@ module Spree
       end
 
       before do
-        create(:line_item, order: cart, variant: variant, quantity: 1)
+        Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
         Spree.pricing_providers << failing_provider
         stub_store_preferences(store, pricing_provider: 'contract')
       end

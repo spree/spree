@@ -1,8 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Seeds::StoreResources do
-  let(:store) { create(:store, default_currency: 'EUR') }
-  let!(:other_store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) do
+    Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      supported_currencies: 'USD,EUR,GBP',
+      default_currency: 'EUR'
+    )
+  end
+  let!(:other_store) { spree_stores(:other) }
 
   let(:seeded_counts) do
     lambda do |seeded_store|

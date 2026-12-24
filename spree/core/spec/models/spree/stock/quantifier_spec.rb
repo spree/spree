@@ -11,12 +11,12 @@ end
 module Spree
   module Stock
     describe Quantifier, type: :model do
+      use_record_fixtures
+
       subject { described_class.new(stock_level.variant) }
 
-      before(:all) { Spree::StockLocation.delete_all } # FIXME: leaky database
-
-      let!(:stock_location) { create :stock_location_with_items }
-      let!(:stock_level) { stock_location.stock_levels.order(:id).first }
+      let!(:stock_location) { spree_stock_locations(:shop) }
+      let!(:stock_level) { spree_stock_levels(:lamp) }
 
       # The quantifier answers from memory when the caller has already loaded
       # the rows, and falls back to SQL when it has not. Listing endpoints
@@ -134,8 +134,26 @@ module Spree
       end
 
       context 'with multiple stock locations/items' do
-        let!(:stock_location_2) { create :stock_location, propagate_all_variants: true }
-        let!(:stock_location_3) { create :stock_location, active: false, propagate_all_variants: true }
+        let!(:stock_location_2) do
+          Spree::StockLocation.create!(
+            name: 'Location 1',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: true
+          )
+        end
+        let!(:stock_location_3) do
+          Spree::StockLocation.create!(
+            name: 'Location 2',
+            country_code: 'US',
+            state_code: 'NY',
+            backorderable_default: true,
+            active: false,
+            propagate_all_variants: true
+          )
+        end
 
         before do
           perform_enqueued_jobs(only: Spree::StockLocations::StockLevels::CreateJob)
@@ -175,15 +193,21 @@ module Spree
       context 'with active stock reservations' do
         before { stock_level.update(backorderable: false) }
 
-        let(:other_order) { create(:order) }
-        let(:other_line_item) { create(:line_item, order: other_order, variant: stock_level.variant) }
+        let(:other_order) { spree_orders(:empty) }
+        let(:other_line_item) do
+          Spree::LineItem.create!(
+            quantity: 1,
+            price: 10,
+            order: other_order,
+            variant: stock_level.variant
+          )
+        end
 
         context 'when stock_reservations_enabled is true' do
           before { stub_store_preferences(stock_reservations_enabled: true) }
 
           it 'subtracts active reservations from total_on_hand' do
-            create(
-              :stock_reservation,
+            Spree::StockReservation.create!(
               stock_level: stock_level,
               line_item: other_line_item,
               order: other_order,
@@ -194,21 +218,19 @@ module Spree
           end
 
           it 'ignores expired reservations' do
-            create(
-              :stock_reservation,
-              :expired,
+            Spree::StockReservation.create!(
               stock_level: stock_level,
               line_item: other_line_item,
               order: other_order,
-              quantity: 4
+              quantity: 4,
+              expires_at: 1.minute.ago
             )
             expect(subject.total_on_hand).to eq(stock_level.count_on_hand)
           end
 
           it 'clamps total_on_hand at zero when reservations exceed physical stock' do
             stock_level.set_count_on_hand(2)
-            create(
-              :stock_reservation,
+            Spree::StockReservation.create!(
               stock_level: stock_level,
               line_item: other_line_item,
               order: other_order,
@@ -219,8 +241,7 @@ module Spree
           end
 
           it 'reserved_quantity returns the sum of active reservations' do
-            create(
-              :stock_reservation,
+            Spree::StockReservation.create!(
               stock_level: stock_level,
               line_item: other_line_item,
               order: other_order,
@@ -233,12 +254,18 @@ module Spree
           context 'with an excluded order' do
             subject { described_class.new(stock_level.variant, excluded_order: own_order) }
 
-            let(:own_order) { create(:order) }
-            let(:own_line_item) { create(:line_item, order: own_order, variant: stock_level.variant) }
+            let(:own_order) { spree_orders(:other_empty) }
+            let(:own_line_item) do
+              Spree::LineItem.create!(
+                quantity: 1,
+                price: 10,
+                order: own_order,
+                variant: stock_level.variant
+              )
+            end
 
             it "does not count the excluded order's own reservations" do
-              create(
-                :stock_reservation,
+              Spree::StockReservation.create!(
                 stock_level: stock_level,
                 line_item: own_line_item,
                 order: own_order,
@@ -250,16 +277,14 @@ module Spree
             end
 
             it "still counts other orders' reservations" do
-              create(
-                :stock_reservation,
+              Spree::StockReservation.create!(
                 stock_level: stock_level,
                 line_item: own_line_item,
                 order: own_order,
                 quantity: 4,
                 expires_at: 5.minutes.from_now
               )
-              create(
-                :stock_reservation,
+              Spree::StockReservation.create!(
                 stock_level: stock_level,
                 line_item: other_line_item,
                 order: other_order,
@@ -270,8 +295,14 @@ module Spree
             end
 
             it "counts a draft order's holds against an excluded cart" do
-              cart = create(:cart)
-              create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 2)
+              cart = spree_carts(:empty)
+              Spree::StockReservation.create!(
+                stock_level: stock_level,
+                line_item: other_line_item,
+                order: other_order,
+                quantity: 2,
+                expires_at: 5.minutes.from_now
+              )
 
               expect(described_class.new(Spree::Variant.find(stock_level.variant_id), excluded_order: cart).reserved_quantity).to eq(2)
             end
@@ -280,8 +311,7 @@ module Spree
               subject { described_class.new(stock_level.variant, excluded_order: Spree::Order.new) }
 
               it 'counts all reservations rather than excluding everything' do
-                create(
-                  :stock_reservation,
+                Spree::StockReservation.create!(
                   stock_level: stock_level,
                   line_item: other_line_item,
                   order: other_order,
@@ -298,8 +328,7 @@ module Spree
           before { stub_store_preferences(stock_reservations_enabled: false) }
 
           it 'returns raw count_on_hand even when reservations exist' do
-            create(
-              :stock_reservation,
+            Spree::StockReservation.create!(
               stock_level: stock_level,
               line_item: other_line_item,
               order: other_order,

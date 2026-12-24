@@ -1,27 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerTransfers::Create do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   # A shipped seller order worth 100, on which the marketplace charged 12
   # including the VAT it charges the seller on its fee.
   def shipped_order(total: 100, commission: 12, tax_remittance: 'seller', tax: 0, included_tax: 0)
-    order = create(:order, store: store, seller: seller)
-    line_item = create(:line_item, order: order)
-    create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
+    order = spree_orders(:shipped)
     seller.update!(tax_remittance: tax_remittance)
 
     if commission.positive?
-      create(:commission_line, order: order, seller: seller, line_item: line_item,
-                               amount: commission, tax_amount: 0, total: commission, currency: order.currency)
+      Spree::CommissionLine.create!(order: order, seller: seller, line_item: order.line_items.sole,
+                                    kind: 'percentage', rate: 10,
+                                    amount: commission, tax_amount: 0, total: commission, currency: order.currency)
     end
 
     # Written last and directly: the workflow reads the order's own totals, and
-    # letting recalculation derive them from the factory's line items would be
+    # letting recalculation derive them from the order's line items would be
     # testing the totals workflow rather than the ledger.
-    order.update_columns(total: total, additional_tax_total: tax, included_tax_total: included_tax,
-                         status: 'placed', completed_at: Time.current)
+    order.update_columns(seller_id: seller.id, total: total, additional_tax_total: tax, included_tax_total: included_tax)
 
     order.reload
   end
@@ -68,15 +68,13 @@ RSpec.describe Spree::SellerTransfers::Create do
 
   describe 'what it refuses to credit' do
     it 'ignores the operator’s own order' do
-      order = create(:order, store: store, status: 'placed', completed_at: Time.current)
-      create(:fulfillment, order: order, cart: nil, status: 'fulfilled')
+      order = spree_orders(:shipped)
 
       expect { described_class.call(order: order.reload) }.not_to change { Spree::SellerTransfer.count }
     end
 
     it 'ignores an order whose goods have not gone out' do
-      order = create(:order, store: store, seller: seller, total: 50)
-      create(:fulfillment, order: order, cart: nil, status: 'unfulfilled')
+      order = spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) }
 
       expect { described_class.call(order: order.reload) }.not_to change { Spree::SellerTransfer.count }
     end
@@ -84,7 +82,7 @@ RSpec.describe Spree::SellerTransfers::Create do
     # fully_fulfilled? answers true for an order with no fulfillments, since
     # none of nothing is outstanding — which must not read as shipped.
     it 'ignores an order with nothing to fulfil' do
-      order = create(:order, store: store, seller: seller, total: 50)
+      order = spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 50) }
 
       expect { described_class.call(order: order) }.not_to change { Spree::SellerTransfer.count }
     end

@@ -1,8 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CSV::ProductVariantPresenter do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, width: 10, height: 15, depth: 20, dimensions_unit: 'in', weight_unit: 'lb') }
+  let(:product) do
+    Spree::Product.create!(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      width: 10,
+      height: 15,
+      depth: 20,
+      dimensions_unit: 'in',
+      weight_unit: 'lb',
+      product_publications: [Spree::ProductPublication.new(channel: store.default_channel)]
+    )
+  end
   let(:variant) { product.default_variant }
   let(:properties) { [] }
   let(:taxons) { [] }
@@ -10,7 +25,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   let(:presenter) { described_class.new(product, variant, 0, properties, taxons, store, custom_fields) }
   let(:default_publication) { product.product_publications.find_by(channel: store.default_channel) }
 
-  let!(:variant_images) { create_list(:media, 3, viewable: variant) }
+  let!(:variant_images) { Array.new(3) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) } }
 
   describe '#call' do
     subject { presenter.call }
@@ -60,22 +75,31 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when units are promised to an order and held by a cart' do
-      let(:stock_location) { create(:stock_location) }
+      let(:stock_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
       let(:presenter) { described_class.new(product, variant, 0, [], [], store, [], default_stock_location: stock_location) }
       let(:stock_level) { variant.stock_levels.find_by!(stock_location: stock_location) }
-      let(:cart) { create(:cart, store: store) }
+      let(:cart) { spree_carts(:empty) }
 
       before do
         stub_store_preferences(stock_reservations_enabled: true)
         variant.update!(track_inventory: true)
         variant.set_stock(12, false, stock_location)
         stock_level.update_columns(allocated_count: 3)
-        create(
-          :stock_reservation,
+        Spree::StockReservation.create!(
           stock_level: stock_level,
-          line_item: create(:line_item, order: cart, variant: variant),
+          line_item: Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: variant),
           cart: cart,
-          quantity: 1
+          quantity: 1,
+          expires_at: 10.minutes.from_now
         )
       end
 
@@ -86,8 +110,26 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'with stock at several locations' do
-      let(:default_location) { create(:stock_location, name: 'Main') }
-      let(:other_location) { create(:stock_location, name: 'Warehouse B') }
+      let(:default_location) do
+        Spree::StockLocation.create!(
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          name: 'Main'
+        )
+      end
+      let(:other_location) do
+        Spree::StockLocation.create!(
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          name: 'Warehouse B'
+        )
+      end
       let(:presenter) { described_class.new(product, variant, 0, [], [], store, [], default_stock_location: default_location) }
 
       before do
@@ -103,7 +145,14 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
 
       it 'leaves the inventory columns blank when the given location holds no stock' do
-        row = described_class.new(product, variant, 0, [], [], store, [], default_stock_location: create(:stock_location)).call
+        row = described_class.new(product, variant, 0, [], [], store, [], default_stock_location: Spree::StockLocation.create!(
+          name: 'Location 4',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )).call
 
         expect(row.values_at(described_class::CSV_HEADERS.index('inventory_count'),
                              described_class::CSV_HEADERS.index('inventory_backorderable'))).to eq [nil, nil]
@@ -119,8 +168,15 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when the product is owned by a seller' do
-      let(:seller) { create(:seller, :approved, store: store, name: 'Acme Goods') }
-      let(:product) { create(:product, store: store, seller: seller) }
+      let(:seller) do
+        Spree::Seller.create!(
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store,
+          name: 'Acme Goods'
+        )
+      end
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
 
       it "writes the seller's name on the first row" do
         expect(subject[5]).to eq 'Acme Goods'
@@ -132,7 +188,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when a shared-catalog variant is sold by a seller' do
-      let(:seller) { create(:seller, :approved, store: store, name: 'Offer Co') }
+      let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Offer Co') }
 
       before { variant.update!(seller: seller) }
 
@@ -151,13 +207,21 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when the variant has option values' do
-      let!(:color_option) { create(:option_type, name: 'Color', label: 'Color', products: [product]) }
-      let!(:size_option) { create(:option_type, name: 'Size', label: 'Size', products: [product]) }
+      let!(:color_option) { Spree::OptionType.create!(name: 'Color', label: 'Color', products: [product]) }
+      let!(:size_option) { Spree::OptionType.create!(name: 'Size', label: 'Size', products: [product]) }
 
-      let(:variant) { create(:variant, product: product, track_inventory: false, option_values: [red_color, small_size]) }
+      let(:variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product,
+          track_inventory: false,
+          option_values: [red_color, small_size]
+        )
+      end
 
-      let(:red_color) { create(:option_value, name: 'red', label: 'Red', option_type: color_option) }
-      let(:small_size) { create(:option_value, name: 'small', label: 'Small', option_type: size_option) }
+      let(:red_color) { Spree::OptionValue.create!(name: 'red', label: 'Red', option_type: color_option) }
+      let(:small_size) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: size_option) }
 
       context 'when index is zero' do
         it 'returns the options alongside the product-level fields' do
@@ -199,7 +263,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     # variant_media, never on variant.images.
     context 'with product-level media' do
       let!(:variant_images) { [] }
-      let!(:product_media) { create_list(:media, 2, viewable: product) }
+      let!(:product_media) { Array.new(2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) } }
       let(:image_columns) { subject.values_at(*%w[image1_src image2_src image3_src].map { |name| described_class::CSV_HEADERS.index(name) }) }
 
       it 'exports the product gallery on the product row as original files the import can fetch' do
@@ -217,7 +281,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
 
       context 'on a variant row' do
-        let(:variant) { create(:variant, product: product) }
+        let(:variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
         let(:presenter) { described_class.new(product, variant, 1, properties, taxons, store, custom_fields) }
 
         it 'exports only the media linked to the variant' do
@@ -278,7 +342,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   describe 'channels' do
     subject { presenter.call[described_class::CSV_HEADERS.index('channels')] }
 
-    let!(:wholesale) { create(:channel, store: store, code: 'wholesale') }
+    let!(:wholesale) { Spree::Channel.create!(name: 'Channel 1', store: store, code: 'wholesale') }
 
     before { store.channels.where(id: [store.default_channel.id, wholesale.id]).add_products(product.id) }
 
@@ -294,7 +358,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   end
 
   describe '#option_type' do
-    let(:option_type) { create(:option_type) }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-3', label: 'Option Type 3') }
 
     before { product.option_types << option_type }
 
@@ -308,8 +372,8 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   end
 
   describe '#option_value' do
-    let(:option_type) { create(:option_type) }
-    let(:option_value) { create(:option_value, option_type: option_type) }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-4', label: 'Option Type 4') }
+    let(:option_value) { Spree::OptionValue.create!(name: 'option-value-3', label: 'Option Value 3', option_type: option_type) }
 
     before do
       product.option_types << option_type
@@ -321,7 +385,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     it 'returns nil for option type without value' do
-      expect(presenter.option_value(create(:option_type))).to be_nil
+      expect(presenter.option_value(Spree::OptionType.create!(name: 'option-type-5', label: 'Option Type 5'))).to be_nil
     end
   end
 
@@ -350,7 +414,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   end
 
   describe 'price_only mode (additional currency)' do
-    let(:variant) { create(:variant, product: product) }
+    let(:variant) { Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
     let(:presenter) { described_class.new(product, variant, 1, [], [], store, [], 'EUR') }
 
     before do
@@ -385,8 +449,8 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
 
   describe 'product_type' do
     context 'when the product has a product type' do
-      let(:product_type) { create(:product_type, name: 'Digital') }
-      let(:product) { create(:product, product_type: product_type) }
+      let(:product_type) { Spree::ProductType.create!(name: 'Digital') }
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(product_type: product_type) } }
 
       it 'exports the product type name' do
         result = presenter.call
@@ -395,7 +459,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when the product has no product type' do
-      let(:product) { create(:product) }
+      let(:product) { spree_products(:shirt) }
 
       it 'exports a blank column' do
         result = presenter.call

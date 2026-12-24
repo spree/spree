@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store) }
-  let!(:product) { create(:product, store: store) }
-  let!(:other_product) { create(:product, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:other_product) { spree_products(:cap) }
 
   before { Spree::Events.reset! }
   after { Spree::Events.reset! }
@@ -43,7 +45,13 @@ RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
     end
 
     it 'says nothing for a product from another store' do
-      foreign = create(:product, store: create(:store))
+      foreign = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      )
 
       events = published('catalog_product.created') { catalog.add_products([foreign.id]) }
 
@@ -72,7 +80,7 @@ RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
   end
 
   describe 'an owned price list' do
-    let!(:price_list) { create(:price_list, store: store, catalog: catalog) }
+    let!(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store, catalog: catalog) }
 
     it 'announces an addition once, as the catalog rather than as the list' do
       events = published('catalog_product.created', 'price_list_product.created') do
@@ -111,7 +119,7 @@ RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
   end
 
   describe 'a standalone price list' do
-    let!(:price_list) { create(:price_list, store: store) }
+    let!(:price_list) { Spree::PriceList.create!(name: 'Price List 2', store: store) }
 
     it 'announces its own additions, having no catalog to speak for it' do
       events = published('catalog_product.created', 'price_list_product.created') do

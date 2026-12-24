@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PriceList, 'membership events', events: true do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let!(:product) { create(:product, store: store) }
-  let!(:other_product) { create(:product, store: store) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:other_product) { spree_products(:cap) }
 
   before { Spree::Events.reset! }
 
@@ -62,7 +64,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     it 'says nothing for a product the list prices only above quantity one' do
       price_list.add_products([product.id])
       price_list.prices.where(min_quantity: 1).delete_all
-      create(:price, variant: product.default_variant, price_list: price_list, min_quantity: 6, amount: 5)
+      Spree::Price.create!(currency: 'USD', variant: product.default_variant, price_list: price_list, min_quantity: 6, amount: 5)
 
       events = published('price_list_product.created') { price_list.add_products([product.id]) }
 
@@ -91,7 +93,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
   end
 
   describe 'deleting the product' do
-    let(:other_list) { create(:price_list, store: store) }
+    let(:other_list) { Spree::PriceList.create!(name: 'Price List 2', store: store) }
 
     before do
       price_list.add_products([product.id, other_product.id])
@@ -108,7 +110,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
 
     it 'announces it once when several variants were priced on the list' do
-      variant = create(:variant, product: product)
+      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
       price_list.add_products([product.id])
       expect(price_list.prices.where(variant_id: variant.id)).to exist
 
@@ -118,7 +120,12 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
 
     it 'leaves a list a catalog owns to the catalog' do
-      create(:catalog, store: store, price_list: other_list).catalog_products.create!(product: product)
+      Spree::Catalog.create!(
+        name: 'Wholesale Catalog 1',
+        active: true,
+        store: store,
+        price_list: other_list
+      ).catalog_products.create!(product: product)
 
       events = published('price_list_product.deleted') { product.destroy! }
 
@@ -133,7 +140,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
   end
 
   describe 'through the catalog that owns the list' do
-    let(:catalog) { create(:catalog, store: store, price_list: price_list) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store, price_list: price_list) }
 
     it 'leaves the products the assortment brings to the catalog' do
       events = published('price_list_product.created') { catalog.add_products([product.id]) }

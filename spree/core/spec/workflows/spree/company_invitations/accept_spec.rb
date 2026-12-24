@@ -1,10 +1,19 @@
 require 'spec_helper'
 
 describe Spree::CompanyInvitations::Accept do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:company) { create(:company, store: store) }
-  let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com') }
-  let(:invited_customer) { create(:customer, email: 'new@example.com') }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@example.com') }
+  let(:invited_customer) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'new@example.com'
+    )
+  end
 
   context 'with a registration payload' do
     it 'creates the customer through the registration workflow and lands as a membership' do
@@ -46,7 +55,12 @@ describe Spree::CompanyInvitations::Accept do
 
   context 'with an authenticated customer' do
     it 'binds the invitation to the customer it was addressed to' do
-      customer = create(:customer, email: 'new@example.com')
+      customer = Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'new@example.com'
+      )
 
       result = described_class.call(invitation: invitation, customer: customer)
 
@@ -56,7 +70,12 @@ describe Spree::CompanyInvitations::Accept do
     end
 
     it 'matches the email however it was capitalised on signup' do
-      customer = create(:customer, email: 'New@Example.com')
+      customer = Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'New@Example.com'
+      )
 
       expect(described_class.call(invitation: invitation, customer: customer)).to be_success
     end
@@ -65,7 +84,7 @@ describe Spree::CompanyInvitations::Accept do
     # would hand that account standing over the company — buying, reading the
     # subtree's orders, revoking the other members' invitations.
     it 'refuses a customer the invitation was not addressed to' do
-      result = described_class.call(invitation: invitation, customer: create(:customer))
+      result = described_class.call(invitation: invitation, customer: spree_customers(:jane))
 
       expect(result).to be_failure
       expect(invitation.reload).to be_pending
@@ -75,8 +94,13 @@ describe Spree::CompanyInvitations::Accept do
     # Joined another way after the invitation went out.
     it 'is idempotent for an existing member, who keeps their role' do
       invitation.update!(role: company.admin_role)
-      customer = create(:customer, email: 'new@example.com')
-      membership = create(:company_membership, company: company, customer: customer)
+      customer = Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'new@example.com'
+      )
+      membership = Spree::CompanyMembership.create!(company: company, customer: customer)
 
       result = described_class.call(invitation: invitation, customer: customer)
 
@@ -88,8 +112,17 @@ describe Spree::CompanyInvitations::Accept do
   end
 
   context 'when a member sent it' do
-    let(:inviter) { create(:company_membership, :admin, company: company).customer }
-    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+    let(:inviter) do
+      Spree::CompanyMembership.create!(company: company, customer: spree_customers(:jane), role: company.admin_role).customer
+    end
+    let(:invitation) do
+      Spree::CompanyInvitation.create!(
+        company: company,
+        email: 'new@example.com',
+        inviter: inviter,
+        role: company.admin_role
+      )
+    end
 
     it 'accepts while the inviter can still give the role' do
       expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_success
@@ -114,8 +147,17 @@ describe Spree::CompanyInvitations::Accept do
 
   # Another request gets in after the first check, while the customer registers.
   context 'when something changes while the customer registers' do
-    let(:inviter) { create(:company_membership, :admin, company: company).customer }
-    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+    let(:inviter) do
+      Spree::CompanyMembership.create!(company: company, customer: spree_customers(:jane), role: company.admin_role).customer
+    end
+    let(:invitation) do
+      Spree::CompanyInvitation.create!(
+        company: company,
+        email: 'new@example.com',
+        inviter: inviter,
+        role: company.admin_role
+      )
+    end
     let(:customer_attributes) { { password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret' } }
 
     def accept_while(&change)
@@ -142,9 +184,9 @@ describe Spree::CompanyInvitations::Accept do
 
   # The move lands after the root to lock was read.
   it 'refuses when the company moves to another tree before the lock is held' do
-    division = create(:company_division, parent: company)
-    other = create(:company, store: store)
-    invitation = create(:company_invitation, company: division, email: 'new@example.com')
+    division = Spree::Company.create!(name: 'Division 1', kind: 'division', parent: company)
+    other = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+    invitation = Spree::CompanyInvitation.create!(company: division, email: 'new@example.com')
     allow(Spree::Company).to receive(:lock).and_wrap_original do |lock|
       Spree::Company.where(id: division.id).update_all(parent_id: other.id)
       lock.call

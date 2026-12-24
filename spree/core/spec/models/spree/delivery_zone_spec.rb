@@ -5,14 +5,19 @@ describe Spree::DeliveryZone, type: :model do
   # zone's methods would quietly turn a regional method into a worldwide one.
   describe 'destroying a zone' do
     let(:store) { @default_store }
-    let(:zone) { create(:delivery_zone, store: store) }
+    let(:zone) { Spree::DeliveryZone.create!(name: 'Delivery Zone 1', store: store) }
 
     # DeliveryMethod is paranoid, so `exists?` alone would pass even under
     # the old nullify behaviour once anything soft-deleted the row — assert
     # the actual mechanism: the method is soft-deleted, zone link intact.
     it 'takes its delivery methods with it' do
-      method = create(:delivery_method, store: store, delivery_zone: zone,
-                                        delivery_origin_group: zone.delivery_origin_group)
+      method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_zone: zone,
+        delivery_origin_group: zone.delivery_origin_group
+      )
 
       zone.destroy
 
@@ -23,17 +28,18 @@ describe Spree::DeliveryZone, type: :model do
   end
 
   describe '#include?' do
-    let(:germany) { create(:country, iso: 'DE', iso3: 'DEU', name: 'Germany', iso_name: 'GERMANY') }
-    let(:zone) { create(:delivery_zone_with_country, country: germany) }
-
-    it 'is true when any member matches the address' do
-      expect(zone.include?(build(:address, country: germany))).to be(true)
+    let(:zone) do
+      Spree::DeliveryZone.create!(name: 'Germany').tap do |zone|
+        zone.members.create!(member_type: 'country', country_code: 'DE')
+      end
     end
 
-    # Pinned country: the factory pool cycles real codes and could hand the
-    # zone's own Germany back.
+    it 'is true when any member matches the address' do
+      expect(zone.include?(Spree::Address.new(country_code: 'DE'))).to be(true)
+    end
+
     it 'is false when no member matches' do
-      expect(zone.include?(build(:address, country: Spree::Country.by_iso('FR')))).to be(false)
+      expect(zone.include?(Spree::Address.new(country_code: 'FR'))).to be(false)
     end
 
     it 'is false for a nil address' do
@@ -41,7 +47,7 @@ describe Spree::DeliveryZone, type: :model do
     end
 
     it 'is false for a zone without members' do
-      expect(create(:delivery_zone).include?(build(:address, country: germany))).to be(false)
+      expect(Spree::DeliveryZone.create!(name: 'Delivery Zone 2').include?(Spree::Address.new(country_code: 'DE'))).to be(false)
     end
   end
 end

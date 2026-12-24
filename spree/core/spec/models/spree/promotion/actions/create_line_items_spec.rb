@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Actions::CreateLineItems, type: :model do
-  let(:order) { create(:order) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:empty) }
   let(:action) { Spree::Promotion::Actions::CreateLineItems.create!(promotion: promotion) }
-  let(:promotion) { create(:promotion) }
-  let(:shirt) { create(:variant) }
-  let(:mug) { create(:variant) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
+  let(:shirt) { spree_variants(:large_mug) }
+  let(:mug) { spree_variants(:large_hoodie) }
   let(:payload) { { order: order } }
 
   def empty_stock(variant)
@@ -65,7 +67,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   end
 
   context 'when the promotable is a cart' do
-    let(:cart) { create(:cart) }
+    let(:cart) { spree_carts(:empty) }
 
     before do
       allow(action).to receive_messages promotion: promotion
@@ -91,7 +93,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
       promotion.activate(order: cart)
       # Genuinely ineligible rather than stubbed: removing the gift recalculates
       # the cart, and the handler reloads the promotion from the database.
-      create(:promotion_rule_product, promotion: promotion).products << create(:variant).product
+      Spree::Promotion::Rules::Product.create!(promotion: promotion).products << spree_variants(:large_jacket).product
       promotion.reload
 
       expect(action.revert(order: cart)).to be(true)
@@ -108,8 +110,8 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   end
 
   describe 'pricing the gift' do
-    let(:cart) { create(:cart) }
-    let(:gift) { create(:variant, price: 15) }
+    let(:cart) { spree_carts(:empty) }
+    let(:gift) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 15 }]) } }
 
     before { action.promotion_action_line_items.create!(variant: gift, quantity: 1) }
 
@@ -132,7 +134,9 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
 
     it 'never gives away a product no promotion may discount' do
       gift.product.update_column(:promotionable, false)
-      Spree.cart_add_item_workflow.call(cart: cart, variant: create(:variant, price: 20), quantity: 1)
+      Spree.cart_add_item_workflow.call(cart: cart, variant: spree_variants(:large_hoodie).tap do |variant|
+        variant.update!(prices: [{ currency: 'USD', amount: 20 }])
+      end, quantity: 1)
 
       promotion.activate(order: cart)
       Spree.cart_recalculate_totals_workflow.call(cart: cart)
@@ -141,9 +145,15 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
     end
 
     it 'never gives away a product the promotion excludes' do
-      create(:promotion_rule_product, promotion: promotion, preferred_match_policy: 'none', product_ids_to_add: [gift.product_id])
+      Spree::Promotion::Rules::Product.create!(
+        promotion: promotion,
+        preferred_match_policy: 'none',
+        product_ids_to_add: [gift.product_id]
+      )
       promotion.reload
-      Spree.cart_add_item_workflow.call(cart: cart, variant: create(:variant, price: 20), quantity: 1)
+      Spree.cart_add_item_workflow.call(cart: cart, variant: spree_variants(:large_hoodie).tap do |variant|
+        variant.update!(prices: [{ currency: 'USD', amount: 20 }])
+      end, quantity: 1)
 
       promotion.activate(order: cart)
       Spree.cart_recalculate_totals_workflow.call(cart: cart)
@@ -153,15 +163,17 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
 
     it 'skips a gift whose variant has been deleted' do
       gift.destroy
-      Spree.cart_add_item_workflow.call(cart: cart, variant: create(:variant, price: 20), quantity: 1)
+      Spree.cart_add_item_workflow.call(cart: cart, variant: spree_variants(:large_hoodie).tap do |variant|
+        variant.update!(prices: [{ currency: 'USD', amount: 20 }])
+      end, quantity: 1)
 
       expect { promotion.activate(order: cart) }.not_to raise_error
       expect(gift_line_item).to be_nil
     end
 
     it 'makes only Y free on a "buy X, get Y free" promotion' do
-      qualifying = create(:variant, price: 20)
-      create(:promotion_rule_product, promotion: promotion).products << qualifying.product
+      qualifying = spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) }
+      Spree::Promotion::Rules::Product.create!(promotion: promotion).products << qualifying.product
       Spree.cart_add_item_workflow.call(cart: cart, variant: qualifying, quantity: 1)
 
       promotion.activate(order: cart)
@@ -178,7 +190,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
     end
 
     context 'when the rules name the gift\'s own product' do
-      before { create(:promotion_rule_product, promotion: promotion).products << gift.product }
+      before { Spree::Promotion::Rules::Product.create!(promotion: promotion).products << gift.product }
 
       it 'refuses the gift when the only qualifying line is the gift itself' do
         Spree.cart_add_item_workflow.call(cart: cart, variant: gift, quantity: 1)
@@ -192,7 +204,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
       # The gift stops being free the moment it is the only thing qualifying,
       # and is not re-added, so the shopper can take it out themselves.
       it 'stops paying for the gift when the qualifying line goes' do
-        qualifying = create(:variant, price: 20)
+        qualifying = spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) }
         promotion.promotion_rules.first.products << qualifying.product
         Spree.cart_add_item_workflow.call(cart: cart, variant: qualifying, quantity: 1)
         promotion.reload
@@ -239,7 +251,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
         preferred_operator_min: 'gte', preferred_amount_min: 15,
         preferred_operator_max: 'lte', preferred_amount_max: 25
       )
-      qualifying = create(:variant, price: 20)
+      qualifying = spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) }
       Spree.cart_add_item_workflow.call(cart: cart, variant: qualifying, quantity: 1)
       promotion.reload
 
@@ -257,18 +269,21 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   # The gift keeps its price on its line and is paid for by a discount, so
   # without taking it out a spend threshold or a percentage off would count it.
   describe 'counting toward what the shopper spends' do
-    let(:cart) { create(:cart) }
-    let(:blender) { create(:variant, price: 20) }
-    let(:gift) { create(:variant, price: 15) }
+    let(:cart) { spree_carts(:empty) }
+    let(:blender) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
+    let(:gift) { spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 15 }]) } }
     let!(:ten_percent_over_50) do
       automatic_promotion.tap do |spend_promotion|
         spend_over(spend_promotion, 50)
-        create(:promotion_action_create_adjustment, promotion: spend_promotion, calculator: build(:flat_percent_item_total_calculator))
+        Spree::Promotion::Actions::CreateAdjustment.create!(
+          promotion: spend_promotion,
+          calculator: Spree::Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10)
+        )
       end
     end
 
     def automatic_promotion
-      create(:promotion, kind: :automatic, code: nil, store: cart.store)
+      Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: cart.store)
     end
 
     def spend_over(promotion, amount)
@@ -276,13 +291,13 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
     end
 
     def gift_with(promotion, variant = gift)
-      create(:promotion_action_create_line_items, promotion: promotion).
+      described_class.create!(promotion: promotion).
         promotion_action_line_items.create!(variant: variant, quantity: 1)
     end
 
     def gift_promotion_buying(product)
       automatic_promotion.tap do |gift_promotion|
-        create(:promotion_rule_product, promotion: gift_promotion).products << product
+        Spree::Promotion::Rules::Product.create!(promotion: gift_promotion).products << product
         gift_with(gift_promotion)
       end
     end
@@ -321,7 +336,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
     end
 
     it 'counts a copy of the gift the shopper pays for' do
-      gift_promotion_buying(create(:product))
+      gift_promotion_buying(spree_products(:shirt))
       add(blender, 2)
       add(gift, 1)
 
@@ -358,7 +373,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
       end
 
       it 'settles beside a second gift promotion with a threshold of its own' do
-        second_gift = create(:variant, price: 10)
+        second_gift = spree_variants(:large_poster)
         second_promotion = automatic_promotion
         spend_over(second_promotion, 50)
         gift_with(second_promotion, second_gift)
@@ -375,8 +390,8 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   describe '#gifted_quantity_of' do
     it 'gives the gift once over the lines of one variant kept apart by customer input' do
       action.promotion_action_line_items.create!(variant: mug, quantity: 1)
-      first = create(:line_item, order: order, variant: mug, quantity: 1)
-      second = create(:line_item, order: order, variant: mug, quantity: 1)
+      first = Spree::LineItem.create!(price: 10, order: order, variant: mug, quantity: 1)
+      second = Spree::LineItem.create!(price: 10, order: order, variant: mug, quantity: 1)
 
       expect([action.gifted_quantity_of(first), action.gifted_quantity_of(second)]).to eq([1, 0])
       expect(order.reload.quantity_of(mug)).to eq(2)
@@ -459,7 +474,15 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   # A gift the promotion's store cannot sell is dropped rather than written
   # as a row with no variant.
   context 'when given a variant from another store' do
-    let(:foreign_variant) { create(:product, store: create(:store)).default_variant }
+    let(:foreign_variant) do
+      Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      ).default_variant
+    end
 
     it 'drops it' do
       action.promotion_action_line_items_attributes = [

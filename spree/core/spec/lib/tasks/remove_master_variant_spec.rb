@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:remove_master_variant' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:remove_master_variant' }
@@ -26,14 +28,25 @@ describe 'spree:remove_master_variant' do
   end
 
   # Build the pre-migration shape — one is_master variant plus `extra` non-master
-  # variants — without depending on what the factory's lone auto-variant happens
-  # to be (a master today, a default variant after the factory is updated) or on
+  # variants — without depending on what the lone auto-created variant happens
+  # to be or on
   # default_variant_id being unset.
   def legacy_product(extra: 0)
-    product = create(:product)
+    product = Spree::Product.create!(
+      name: "Product #{SecureRandom.hex(3)}",
+      sku: "PRODUCT-#{SecureRandom.hex(3)}",
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }]
+    )
     Spree::Variant.where(product_id: product.id).first.update_column(:is_master, true)
     product.update_column(:default_variant_id, nil)
-    extra.times { create(:variant, product: product) }
+    extra.times do
+      Spree::Variant.create!(
+        sku: "SKU-#{SecureRandom.hex(3)}",
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: product
+      )
+    end
     # Legacy rows counted variant_count under the old master-excluded rule. Mirror
     # that so the task must recompute correctly: deleting the master fires the
     # counter callback (out-of-band decrement) and a stale-value guard would leave
@@ -91,7 +104,7 @@ describe 'spree:remove_master_variant' do
     let!(:product) { legacy_product(extra: 1) }
     let!(:next_product) { legacy_product(extra: 1) }
     let!(:master_id) { master_for(product).id }
-    let!(:image) { create(:media, viewable: master_for(product)) }
+    let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: master_for(product)) }
 
     # Run straight through, the upgrade reaches this step before any worker
     # has moved the images.
@@ -113,9 +126,9 @@ describe 'spree:remove_master_variant' do
   context 'ghost master with images and a first variant with its own' do
     let!(:product) { legacy_product(extra: 1) }
     let!(:real_variant) { Spree::Variant.where(product_id: product.id, is_master: false).order(:position).first }
-    let!(:own_image) { create(:media, viewable: real_variant) }
+    let!(:own_image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: real_variant) }
 
-    before { create(:media, viewable: master_for(product)) }
+    before { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: master_for(product)) }
 
     # The move runs before default_variant_id is set, or the job would treat
     # the first variant as the default and leave its image unlinked.
@@ -130,7 +143,7 @@ describe 'spree:remove_master_variant' do
   context 'ghost master whose images could not be moved' do
     let!(:product) { legacy_product(extra: 1) }
     let!(:master_id) { master_for(product).id }
-    let!(:image) { create(:media, viewable: master_for(product)) }
+    let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: master_for(product)) }
 
     before { allow_any_instance_of(Spree::Images::MigrateProductMediaJob).to receive(:perform) }
 
@@ -145,7 +158,7 @@ describe 'spree:remove_master_variant' do
 
   context 'soft-deleted product whose ghost master has images' do
     let!(:product) { legacy_product(extra: 1) }
-    let!(:image) { create(:media, viewable: master_for(product)) }
+    let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: master_for(product)) }
 
     before { product.update_column(:deleted_at, Time.current) }
 
@@ -160,7 +173,7 @@ describe 'spree:remove_master_variant' do
   context 'ghost master linked to images already moved to the product' do
     let!(:product) { legacy_product(extra: 1) }
     let!(:master_id) { master_for(product).id }
-    let!(:image) { create(:media, viewable: product) }
+    let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
 
     before { Spree::VariantMedia.create!(variant: master_for(product), media_id: image.id) }
 
@@ -182,7 +195,7 @@ describe 'spree:remove_master_variant' do
     # The master is a stripped ghost (the real variant cleared its stock), so a
     # current line item can't validate — model a historical order line instead.
     let!(:line_item) do
-      order = create(:order)
+      order = spree_orders(:empty)
 
       line_item = Spree::LineItem.new(
         order: order,

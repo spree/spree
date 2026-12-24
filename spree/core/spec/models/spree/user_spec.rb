@@ -1,11 +1,22 @@
 require 'spec_helper'
 
 describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleDescribes
-  it_behaves_like 'lifecycle events', factory: :user, event_prefix: 'user'
+  use_record_fixtures
+
+  let(:new_record) { Spree.customer_class.new(email: 'new-customer@example.com', password: 'secret123') }
+
+  it_behaves_like 'lifecycle events', event_prefix: 'user'
 
   describe '#full_name' do
     context 'when names are present' do
-      let(:user) { build(:user, first_name: 'John', last_name: 'Doe') }
+      let(:user) do
+        Spree.customer_class.new(
+          email: 'customer1@example.com',
+          password: 'secret123',
+          first_name: 'John',
+          last_name: 'Doe'
+        )
+      end
 
       it 'returns the full name of the user' do
         expect(user.full_name).to eq('John Doe')
@@ -13,7 +24,14 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
     end
 
     context 'when both first and last names are nil' do
-      let(:user) { build(:user, first_name: nil, last_name: nil) }
+      let(:user) do
+        Spree.customer_class.new(
+          email: 'customer2@example.com',
+          password: 'secret123',
+          first_name: nil,
+          last_name: nil
+        )
+      end
 
       it 'does not raise error and returns nil' do
         expect { user.full_name }.not_to raise_error
@@ -23,8 +41,8 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
   end
 
   describe '#last_incomplete_order' do
-    let!(:user) { create(:user, store: store) }
-    let!(:order) { create(:order, store: store, bill_address: create(:address), ship_address: create(:address)) }
+    let!(:user) { spree_customers(:jane) }
+    let!(:order) { spree_orders(:empty).tap { |order| order.update!(bill_address: spree_addresses(:home), ship_address: spree_addresses(:office)) } }
     let(:store) { @default_store }
 
     context 'persists order address (deprecated, removed in 6.3)' do
@@ -46,8 +64,8 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
       end
 
       it 'doesnt create new addresses if user has already' do
-        user.update_column(:bill_address_id, create(:address).id)
-        user.update_column(:ship_address_id, create(:address).id)
+        user.update_column(:bill_address_id, spree_addresses(:cabin).id)
+        user.update_column(:ship_address_id, spree_addresses(:home).id)
         user.reload
 
         expect do
@@ -57,9 +75,19 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
     end
 
     context 'payment source' do
-      let(:payment_method) { create(:credit_card_payment_method) }
+      let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
       let!(:cc) do
-        create(:credit_card, customer_id: user.id, payment_method: payment_method, gateway_customer_profile_id: '2342343')
+        Spree::CreditCard.create!(
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          customer_id: user.id,
+          payment_method: payment_method,
+          gateway_customer_profile_id: '2342343'
+        )
       end
 
       it 'drops payment source' do
@@ -71,10 +99,26 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
 end
 
 describe Spree.customer_class, type: :model do
-  subject { create(:user) }
+  use_record_fixtures
+
+  subject { spree_customers(:jane) }
 
   context 'reporting' do
-    let!(:orders) { create_list(:order, order_count, customer: subject, store: store, total: order_value, completed_at: Date.today, currency: currency) }
+    def create_orders(count, total, currency)
+      Array.new(count) do
+        Spree::Order.create!(
+          customer: subject,
+          email: subject.email,
+          store: store,
+          total: total,
+          status: 'placed',
+          completed_at: Time.zone.today,
+          currency: currency
+        )
+      end
+    end
+
+    let!(:orders) { create_orders(order_count, order_value, currency) }
     let(:currency) { 'USD' }
     let(:store) { @default_store }
     let(:order_value) { BigDecimal('80.94') }
@@ -139,7 +183,7 @@ describe Spree.customer_class, type: :model do
         let(:eur_order_count) { 2 }
 
         before do
-          create_list(:order, eur_order_count, customer: subject, store: store, total: eur_order_value, completed_at: Date.today, currency: eur_currency)
+          create_orders(eur_order_count, eur_order_value, eur_currency)
         end
 
         context 'lifetime_value' do
@@ -166,8 +210,21 @@ describe Spree.customer_class, type: :model do
   # array answers true for any non-empty value, so the "not erased" half
   # silently returned erased accounts instead.
   describe 'changing the email', events: true do
-    let!(:user) { create(:user, email: 'before@example.com') }
-    let!(:refresh_token) { create(:refresh_token, user: user) }
+    let!(:user) do
+      Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'before@example.com'
+      )
+    end
+    let!(:refresh_token) do
+      Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: user
+      )
+    end
 
     before { allow(Spree::Events).to receive(:publish).and_call_original }
 
@@ -221,8 +278,8 @@ describe Spree.customer_class, type: :model do
   end
 
   describe '.anonymized' do
-    let!(:erased) { create(:user).tap { |user| user.update_columns(anonymized_at: Time.current) } }
-    let!(:intact) { create(:user) }
+    let!(:erased) { spree_customers(:sam).tap { |user| user.update_columns(anonymized_at: Time.current) } }
+    let!(:intact) { spree_customers(:ana) }
 
     it 'answers the erased accounts when true' do
       expect(described_class.anonymized(true)).to include(erased)
@@ -262,7 +319,7 @@ describe Spree.customer_class, type: :model do
 
   describe '#total_available_store_credit' do
     context 'user does not have any associated store credits' do
-      subject { create(:user) }
+      subject { spree_customers(:sam) }
 
       it 'returns 0' do
         expect(subject.total_available_store_credit).to be_zero
@@ -273,11 +330,29 @@ describe Spree.customer_class, type: :model do
       subject { user }
 
       let!(:store) { @default_store }
-      let!(:user) { create(:user, store: store) }
+      let!(:user) { spree_customers(:sam) }
       let(:amount) { 120.25 }
       let(:additional_amount) { 55.75 }
-      let!(:store_credit) { create(:store_credit, customer: user, amount: amount, amount_used: 0.0, store: store) }
-      let!(:additional_store_credit) { create(:store_credit, customer: user, amount: additional_amount, amount_used: 0.0, store: store) }
+      let!(:store_credit) do
+        Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: amount,
+          amount_used: 0.0,
+          store: store
+        )
+      end
+      let!(:additional_store_credit) do
+        Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: additional_amount,
+          amount_used: 0.0,
+          store: store
+        )
+      end
 
       context 'part of the store credit has been used' do
         let(:amount_used) { 35.00 }
@@ -324,10 +399,26 @@ describe Spree.customer_class, type: :model do
       # the in-memory branch must match the query branch — filtered by store
       # and currency, gift cards excluded.
       context 'when the store_credits association is preloaded' do
-        let!(:eur_credit) { create(:store_credit, customer: user, amount: 40, amount_used: 0.0, currency: 'EUR', store: store) }
-        let(:other_store) { create(:store) }
+        let!(:eur_credit) do
+          Spree::StoreCredit.create!(
+            created_by: spree_admin_users(:admin),
+            customer: user,
+            amount: 40,
+            amount_used: 0.0,
+            currency: 'EUR',
+            store: store
+          )
+        end
+        let(:other_store) { spree_stores(:other) }
         let!(:other_store_credit) do
-          build(:store_credit, customer: user, amount: 99, amount_used: 0.0, store: other_store).tap { |legacy| legacy.save!(validate: false) }
+          Spree::StoreCredit.new(
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            customer: user,
+            amount: 99,
+            amount_used: 0.0,
+            store: other_store
+          ).tap { |legacy| legacy.save!(validate: false) }
         end
 
         before { user.store_credits.load }
@@ -345,7 +436,7 @@ describe Spree.customer_class, type: :model do
     let(:store) { @default_store }
 
     context 'user does not have any associated store credits' do
-      subject { create(:user) }
+      subject { spree_customers(:sam) }
 
       it 'returns empty array' do
         expect(subject.available_store_credits(store)).to be_empty
@@ -355,10 +446,19 @@ describe Spree.customer_class, type: :model do
     context 'user has several associated store credits' do
       subject { store_credit.customer }
 
-      let(:user) { create(:user, store: store) }
+      let(:user) { spree_customers(:sam) }
       let(:usd_amount) { 120.25 }
       let(:additional_amount) { 55.75 }
-      let(:store_credit) { create(:store_credit, customer: user, amount: usd_amount, amount_used: 0.0, store: store) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          customer: user,
+          amount: usd_amount,
+          amount_used: 0.0,
+          store: store
+        )
+      end
 
       context 'store credits have never been used' do
         it 'returns store credit amount' do
@@ -371,8 +471,22 @@ describe Spree.customer_class, type: :model do
         let(:eur_amount) { '321.31' }
 
         before do
-          create(:store_credit, customer: user, amount: gbp_amount, amount_used: 0.0, store: store, currency: 'GBP')
-          create(:store_credit, customer: user, amount: eur_amount, amount_used: 0.0, store: store, currency: 'EUR')
+          Spree::StoreCredit.create!(
+            created_by: spree_admin_users(:admin),
+            customer: user,
+            amount: gbp_amount,
+            amount_used: 0.0,
+            store: store,
+            currency: 'GBP'
+          )
+          Spree::StoreCredit.create!(
+            created_by: spree_admin_users(:admin),
+            customer: user,
+            amount: eur_amount,
+            amount_used: 0.0,
+            store: store,
+            currency: 'EUR'
+          )
         end
 
         it 'returns sum of amounts' do
@@ -383,6 +497,13 @@ describe Spree.customer_class, type: :model do
   end
 
   describe 'validations' do
+    let(:user_with_addresses) do
+      spree_customers(:jane).tap do |customer|
+        spree_addresses(:home, :office).each { |address| address.update!(owner: customer) }
+        customer.update!(ship_address: spree_addresses(:home), bill_address: spree_addresses(:office))
+      end
+    end
+
     shared_examples 'valid' do
       it 'is valid' do
         expect(subject.valid?).to be true
@@ -392,10 +513,36 @@ describe Spree.customer_class, type: :model do
     describe '#address_not_associated_with_other_user' do
       subject { user }
 
-      let!(:user) { create(:user_with_addresses) }
-      let!(:other_user) { create(:user_with_addresses) }
-      let(:bill_address) { create(:address, customer: assigned_user) }
-      let(:ship_address) { create(:address, customer: assigned_user) }
+      let!(:user) { user_with_addresses }
+      let!(:other_user) { spree_customers(:sam) }
+      let(:bill_address) do
+        Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '1 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: assigned_user
+        )
+      end
+      let(:ship_address) do
+        Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '2 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: assigned_user
+        )
+      end
 
       shared_examples 'invalid' do
         it 'is invalid' do
@@ -460,8 +607,21 @@ describe Spree.customer_class, type: :model do
     describe '#address_not_deprecated_in_completed_order' do
       subject { user }
 
-      let!(:user) { create(:user_with_addresses) }
-      let(:address) { create(:address, customer: user) }
+      let!(:user) { user_with_addresses }
+      let(:address) do
+        Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '3 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user
+        )
+      end
 
       shared_examples 'invalid' do
         it 'is invalid' do
@@ -474,19 +634,23 @@ describe Spree.customer_class, type: :model do
         before { subject.update(bill_address: address) }
 
         context 'when default bill address is not associated to completed order' do
-          let!(:completed_order) { create(:completed_order_with_totals, customer: user) }
+          let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
           it_behaves_like 'valid'
         end
 
         context 'when default bill address is associated to uncompleted order' do
-          let!(:uncompleted_order) { create(:order, customer: user, bill_address: address, ship_address: address) }
+          let!(:uncompleted_order) do
+            spree_orders(:empty).tap do |order|
+              order.update!(customer: user, bill_address: address, ship_address: address)
+            end
+          end
 
           it_behaves_like 'valid'
         end
 
         context 'when default bill address is associated to completed order' do
-          let!(:completed_order) { create(:completed_order_with_totals, customer: user, bill_address: address, ship_address: address) }
+          let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, bill_address: address, ship_address: address) } }
 
           context 'when default bill address is the same as associated to order' do
             it_behaves_like 'valid'
@@ -509,19 +673,19 @@ describe Spree.customer_class, type: :model do
         before { subject.update(ship_address: address) }
 
         context 'when default ship address is not associated to completed order' do
-          let!(:completed_order) { create(:completed_order_with_totals, customer: user) }
+          let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
           it_behaves_like 'valid'
         end
 
         context 'when default ship address is associated to uncompleted order' do
-          let!(:uncompleted_order) { create(:order, customer: user, ship_address: address) }
+          let!(:uncompleted_order) { spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: address) } }
 
           it_behaves_like 'valid'
         end
 
         context 'when default ship address is associated to completed order' do
-          let!(:completed_order) { create(:completed_order_with_totals, customer: user, bill_address: address, ship_address: address) }
+          let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, bill_address: address, ship_address: address) } }
 
           context 'when default ship address is the same as associated to order' do
             it_behaves_like 'valid'

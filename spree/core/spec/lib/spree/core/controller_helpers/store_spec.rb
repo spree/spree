@@ -5,11 +5,22 @@ class FakesController < ApplicationController
 end
 
 describe Spree::Core::ControllerHelpers::Store, type: :controller do
+  use_record_fixtures
+
   controller(FakesController) {}
 
   describe '#current_store' do
     let!(:store) { @default_store }
-    let!(:store_2) { create :store, url: 'another.com' }
+    let!(:store_2) do
+      Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        url: 'another.com'
+      )
+    end
 
     context 'default store' do
       it 'returns current store' do
@@ -20,13 +31,13 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
 
   describe '#ensure_current_store' do
     let!(:store) { @default_store }
-    let!(:store_2) { create :store }
+    let!(:store_2) { spree_stores(:other) }
 
     context 'on a single-store object (payment method)' do
       before { allow(controller).to receive(:current_store).and_return(store) }
 
       context 'when the object has no store associated' do
-        let(:object) { build(:payment_method, store: nil) }
+        let(:object) { Spree::PaymentMethod.new(name: 'Test 1', store: nil) }
 
         it 'associates the object with the current_store' do
           controller.ensure_current_store(object)
@@ -36,7 +47,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
       end
 
       context 'when the object has a different store pre assigned' do
-        let(:object) { create(:payment_method, store: store_2) }
+        let(:object) { Spree::PaymentMethod.create!(name: 'Test 2', store: store_2) }
 
         it 'raises an exception' do
           expect { controller.ensure_current_store(object) }.to raise_error('Store is already set')
@@ -44,7 +55,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
       end
 
       context 'when the object already has the current store assigned' do
-        let(:object) { create(:payment_method, store: store) }
+        let(:object) { Spree::PaymentMethod.create!(name: 'Test 3', store: store) }
 
         it 'object is not changed' do
           controller.ensure_current_store(object)
@@ -106,7 +117,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
     after { Spree::Current.reset }
 
     context 'without a current order' do
-      let(:browsing_country) { create(:country) }
+      let(:browsing_country) { Spree::Country.by_iso('FR') }
 
       it 'falls back to the browsing context' do
         Spree::Current.tax_country = browsing_country
@@ -129,7 +140,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
     end
 
     context 'with a current order' do
-      let(:order_country) { create(:country) }
+      let(:order_country) { Spree::Country.by_iso('DE') }
       let(:current_order) { Spree::Order.new }
 
       before do
@@ -148,7 +159,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
   end
 
   describe '#raise_record_not_found_if_store_is_not_found' do
-    let(:store) { create :store }
+    let(:store) { spree_stores(:other) }
 
     context 'when the store is not found' do
       before do

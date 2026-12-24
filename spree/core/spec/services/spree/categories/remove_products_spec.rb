@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   describe Categories::RemoveProducts do
+    use_record_fixtures :catalog
+
     let(:service) { described_class }
-    let(:categories) { create_list(:category, 2) }
-    let(:products) { create_list(:product, 3) }
+    let(:categories) { Array.new(2) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}") } }
+    let(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
 
     def events_named(name)
       published = []
@@ -27,7 +29,7 @@ module Spree
       end
 
       it 'resets the position for remaining product categories' do
-        other_product = create(:product)
+        other_product = spree_products(:scarf)
         Spree::Categories::AddProducts.call(categories: categories, products: [other_product])
 
         subject
@@ -83,7 +85,7 @@ module Spree
         end
 
         it 'says nothing about a product that was in none of the categories' do
-          outsider = create(:product)
+          outsider = spree_products(:scarf)
 
           published = events_named('product_category.deleted') do
             service.call(categories: categories, products: [outsider])

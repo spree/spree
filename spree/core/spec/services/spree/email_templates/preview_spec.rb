@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::EmailTemplates::Preview do
+  use_record_fixtures
+
   include_context 'with an editable email template'
 
   let(:store) { @default_store }
@@ -58,7 +60,7 @@ describe Spree::EmailTemplates::Preview do
     end
 
     it 'shows the email without the logo once it is removed' do
-      store = create(:store)
+      store = spree_stores(:other)
       store.mailer_logo.attach(blob)
       preview = described_class.new(store: store, key: editable_key, mailer_logo_cleared: true)
       preview.call

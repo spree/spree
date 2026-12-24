@@ -1,15 +1,24 @@
 require 'spec_helper'
 
 describe Spree::DataFeedFile, type: :model do
-  let(:store) { create(:store) }
-  let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
   let(:market) { store.default_market }
-  let(:feed_file) { create(:data_feed_file, data_feed: data_feed, market: market, locale: market.default_locale) }
+  let(:feed_file) { described_class.create!(data_feed: data_feed, market: market, locale: market.default_locale) }
 
   before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
 
+  def create_generated_file
+    described_class.create!(
+      data_feed: data_feed, market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
+
   it 'is unique per feed, market and language' do
-    duplicate = build(:data_feed_file, data_feed: data_feed, market: market, locale: feed_file.locale)
+    duplicate = described_class.new(data_feed: data_feed, market: market, locale: feed_file.locale)
 
     expect(duplicate).not_to be_valid
   end
@@ -47,10 +56,16 @@ describe Spree::DataFeedFile, type: :model do
 
     context 'in a market other than the default' do
       let(:market) do
-        create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
-                        default_locale: 'de', supported_locales: %w[de fr])
+        Spree::Market.create!(
+          store: store,
+          name: 'Europe',
+          currency: 'EUR',
+          countries: [Spree::Country.by_iso('DE')],
+          default_locale: 'de',
+          supported_locales: %w[de fr]
+        )
       end
-      let(:feed_file) { create(:data_feed_file, data_feed: data_feed, market: market, locale: 'fr') }
+      let(:feed_file) { described_class.create!(data_feed: data_feed, market: market, locale: 'fr') }
 
       it 'builds the file in its market and language, and leaves Spree::Current as it was' do
         presenter = instance_double(Spree::DataFeeds::GooglePresenter, item_count: 0)
@@ -78,7 +93,7 @@ describe Spree::DataFeedFile, type: :model do
       end
 
       it 'removes a file written before, whose links point at the old address' do
-        generated = create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale)
+        generated = create_generated_file
 
         expect { generated.generate }.to have_enqueued_job(ActiveStorage::PurgeJob).once
 
@@ -88,7 +103,7 @@ describe Spree::DataFeedFile, type: :model do
     end
 
     context 'when a run that started later attaches its file first' do
-      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+      let(:feed_file) { create_generated_file }
 
       it 'keeps the newer file' do
         newer_blob = feed_file.file.blob
@@ -140,7 +155,7 @@ describe Spree::DataFeedFile, type: :model do
     end
 
     context 'when uploading the file fails' do
-      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+      let(:feed_file) { create_generated_file }
 
       before do
         feed_file
@@ -158,7 +173,7 @@ describe Spree::DataFeedFile, type: :model do
     end
 
     context 'when saving the new file fails' do
-      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+      let(:feed_file) { create_generated_file }
 
       it 'keeps the last good file and purges the new one' do
         blob = feed_file.file.blob
@@ -172,7 +187,7 @@ describe Spree::DataFeedFile, type: :model do
     end
 
     context 'when building the file fails' do
-      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+      let(:feed_file) { create_generated_file }
 
       before { allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_raise(StandardError, 'boom') }
 

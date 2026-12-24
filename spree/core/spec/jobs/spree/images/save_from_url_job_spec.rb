@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
-  let!(:variant) { create(:variant) }
+  use_record_fixtures :catalog
+
+  let!(:variant) { spree_variants(:large_mug) }
   let(:external_url) { "https://cdn.example.com/foo/Bar_Image.png" }
   let(:position) { nil }
   let(:external_id) { nil }
@@ -50,7 +52,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
     end
 
     context "when image already exists with the given external_url" do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before do
         image.external_url = external_url.strip
@@ -65,7 +67,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
 
     # A store that has not run the 6.1 upgrade step yet.
     context 'when the existing image keeps its URL in the pre-6.1 custom field' do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before { image.set_custom_field('external.url', external_url.strip) }
 
@@ -121,7 +123,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
         image.save!
       end
 
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it "does not download the image" do
         expect(SsrfFilter).not_to receive(:get)
@@ -291,8 +293,14 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
     end
 
     context 'when link_variant_id is provided for a product-level upload' do
-      let(:product) { create(:product) }
-      let!(:linked_variant) { create(:variant, product: product) }
+      let(:product) { spree_products(:shirt) }
+      let!(:linked_variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product
+        )
+      end
       let(:viewable_id) { product.id }
       let(:viewable_type) { 'Spree::Product' }
 
@@ -315,7 +323,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
     end
 
     context 'when link_variant_id is provided but the upload targets a Variant (legacy)' do
-      let!(:linked_variant) { create(:variant) }
+      let!(:linked_variant) { spree_variants(:large_hoodie) }
 
       subject { described_class.new(variant.id, 'Spree::Variant', external_url, external_id, position, linked_variant.id).perform_now }
 

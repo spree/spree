@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe 'seller requirement kinds', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, store: store) }
+  let(:seller) { spree_sellers(:newcomer) }
 
   describe Spree::SellerRequirements::AcceptTerms do
-    let(:requirement) { create(:accept_terms_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::AcceptTerms.create!(store: store) }
     let(:terms_policy) do
       store.policies.with_matching_name(I18n.t('spree.terms_of_service')).first ||
         store.policies.create!(name: I18n.t('spree.terms_of_service'))
@@ -163,7 +165,7 @@ RSpec.describe 'seller requirement kinds', type: :model do
   end
 
   describe Spree::SellerRequirements::CompleteProfile do
-    let(:requirement) { create(:complete_profile_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::CompleteProfile.create!(store: store) }
 
     it 'asks for the fields the operator ticked' do
       requirement.update!(preferred_require_about: true, preferred_require_logo: false)
@@ -215,49 +217,52 @@ RSpec.describe 'seller requirement kinds', type: :model do
   end
 
   describe Spree::SellerRequirements::BillingAddress do
-    let(:requirement) { create(:billing_address_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::BillingAddress.create!(store: store) }
 
     it 'is met once an address is saved' do
       expect(requirement.satisfied?(seller)).to be false
 
-      seller.update!(billing_address: build(:business_address))
+      seller.update!(billing_address: Spree::Address.new(
+        company: 'Acme Industrial', address1: '1 Lovely Street', city: 'New York', postal_code: '10118',
+        phone: '555-555-0199', country_code: 'US', state_code: 'NY', owner: seller
+      ))
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
   end
 
   describe Spree::SellerRequirements::Policy do
-    let(:requirement) { create(:policy_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::Policy.create!(name: 'Returns Policy', store: store) }
 
     it 'is met once the seller publishes the document it names' do
       expect(requirement.satisfied?(seller)).to be false
 
-      create(:policy, owner: seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
+      Spree::Policy.create!(owner: seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'does not count a policy with nothing written in it' do
-      create(:policy, owner: seller, name: 'Returns Policy', body: '')
+      Spree::Policy.create!(owner: seller, name: 'Returns Policy', body: '')
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     it 'matches the name regardless of case or surrounding space' do
-      create(:policy, owner: seller, name: '  returns policy ', body: '<p>Send it back.</p>')
+      Spree::Policy.create!(owner: seller, name: '  returns policy ', body: '<p>Send it back.</p>')
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'ignores a policy that is not the one it asks for' do
-      create(:policy, owner: seller, name: 'Shipping Policy', body: '<p>Two days.</p>')
+      Spree::Policy.create!(owner: seller, name: 'Shipping Policy', body: '<p>Two days.</p>')
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     it 'ignores another seller’s policies' do
-      other_seller = create(:seller, store: store)
-      create(:policy, owner: other_seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
+      other_seller = spree_sellers(:other_newcomer)
+      Spree::Policy.create!(owner: other_seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
@@ -265,8 +270,8 @@ RSpec.describe 'seller requirement kinds', type: :model do
     # One row per document, so a marketplace asking for two tracks them apart
     # and a seller who has written one sees that line go green.
     it 'tracks each requested document separately' do
-      shipping = create(:policy_requirement, store: store, name: 'Shipping Policy')
-      create(:policy, owner: seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
+      shipping = Spree::SellerRequirements::Policy.create!(store: store, name: 'Shipping Policy')
+      Spree::Policy.create!(owner: seller, name: 'Returns Policy', body: '<p>Send it back.</p>')
       seller.reload
 
       expect(requirement.satisfied?(seller)).to be true
@@ -275,24 +280,24 @@ RSpec.describe 'seller requirement kinds', type: :model do
 
     it 'may be added more than once' do
       expect(described_class.allow_multiple?).to be true
-      expect { create(:policy_requirement, store: store, name: 'Shipping Policy') }.not_to raise_error
+      expect { Spree::SellerRequirements::Policy.create!(store: store, name: 'Shipping Policy') }.not_to raise_error
     end
   end
 
   describe Spree::SellerRequirements::MinimumProducts do
-    let(:requirement) { create(:minimum_products_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::MinimumProducts.create!(store: store) }
 
     it 'counts the seller’s own listings' do
       expect(requirement.satisfied?(seller)).to be false
 
-      create(:product, store: store, seller: seller)
+      spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'asks for as many as the operator configured' do
       requirement.update!(preferred_minimum_count: 2)
-      create(:product, store: store, seller: seller)
+      spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
@@ -305,32 +310,52 @@ RSpec.describe 'seller requirement kinds', type: :model do
   end
 
   describe Spree::SellerRequirements::DeliveryMethod do
-    let(:requirement) { create(:delivery_method_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::DeliveryMethod.create!(store: store) }
 
     it 'is unmet while nothing can ship the seller’s goods' do
       expect(requirement.satisfied?(seller)).to be false
     end
 
     it 'is met by a method the seller made themselves' do
-      create(:delivery_method, store: store, seller: seller)
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        seller: seller
+      )
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'is met by a marketplace method the operator shares with sellers' do
-      create(:delivery_method, store: store, available_to_sellers: true)
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 2',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        available_to_sellers: true
+      )
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'is not met by a marketplace method the operator keeps to themselves' do
-      create(:delivery_method, store: store)
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 3',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store
+      )
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     it 'is not met by a method a customer never sees' do
-      create(:delivery_method, store: store, seller: seller, storefront_visible: false)
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 4',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        seller: seller,
+        storefront_visible: false
+      )
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
@@ -339,20 +364,28 @@ RSpec.describe 'seller requirement kinds', type: :model do
   # Measurements, not merely a row: a default box with blank sides quotes the
   # goods alone (docs/plans/6.0-seller-package-types.md).
   describe Spree::SellerRequirements::PackageType do
-    let(:requirement) { create(:package_type_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::PackageType.create!(store: store) }
+
+    # Marked default, with every measurement the parcel quote needs.
+    def measured_box(**attributes)
+      Spree::PackageType.create!(
+        store: store, name: 'Box', kind: 'box', default: true, length: 30, width: 20, height: 15, weight: 0.4,
+        dimensions_unit: 'cm', weight_unit: 'kg', **attributes
+      )
+    end
 
     it 'is unmet while the seller has recorded no box' do
       expect(requirement.satisfied?(seller)).to be false
     end
 
     it 'is met by a fully measured default box of the seller’s own' do
-      create(:package_type, :measured_default_box, store: store, seller: seller)
+      measured_box(seller: seller)
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'is not met by a box the seller has not marked default' do
-      create(:package_type, :measured_default_box, store: store, seller: seller, default: false)
+      measured_box(seller: seller, default: false)
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
@@ -360,26 +393,26 @@ RSpec.describe 'seller requirement kinds', type: :model do
     # A seller quoting through the marketplace's shared rates still packs and
     # posts their own parcel, so the operator's box does not answer for them.
     it 'is not met by the marketplace’s own box' do
-      create(:package_type, :measured_default_box, store: store)
+      measured_box
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     it 'is not met by another seller’s box' do
-      create(:package_type, :measured_default_box, store: store, seller: create(:seller, store: store))
+      measured_box(seller: spree_sellers(:other_newcomer))
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     %i[length width height weight].each do |measurement|
       it "is not met while #{measurement} is blank" do
-        create(:package_type, :measured_default_box, store: store, seller: seller, measurement => nil)
+        measured_box(seller: seller, measurement => nil)
 
         expect(requirement.satisfied?(seller.reload)).to be false
       end
 
       it "is not met while #{measurement} is zero" do
-        create(:package_type, :measured_default_box, store: store, seller: seller, measurement => 0)
+        measured_box(seller: seller, measurement => 0)
 
         expect(requirement.satisfied?(seller.reload)).to be false
       end
@@ -387,15 +420,21 @@ RSpec.describe 'seller requirement kinds', type: :model do
   end
 
   describe Spree::SellerRequirements::RequiredCustomFields do
-    let(:requirement) { create(:required_custom_fields_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::RequiredCustomFields.create!(store: store) }
 
     it 'asks nothing while the operator has named no fields' do
       expect(requirement.satisfied?(seller)).to be true
     end
 
     it 'is unmet until the chosen field has a value' do
-      definition = create(:custom_field_definition, resource_type: 'Spree::Seller',
-                                                    namespace: 'compliance', key: 'vat_number')
+      definition = Spree::CustomFieldDefinition.create!(
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller',
+        namespace: 'compliance',
+        key: 'vat_number'
+      )
       requirement.update!(custom_field_definitions: [definition])
 
       expect(requirement.satisfied?(seller)).to be false
@@ -406,7 +445,14 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'refuses a field defined for something other than a seller' do
-      product_field = create(:custom_field_definition, resource_type: 'Spree::Product')
+      product_field = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_2',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Product'
+      )
 
       link = requirement.seller_requirement_custom_fields.new(custom_field_definition: product_field)
 
@@ -415,7 +461,15 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'refuses a field owned by another store' do
-      foreign_field = create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Seller')
+      foreign_field = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_3',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: spree_stores(:other),
+        resource_type: 'Spree::Seller'
+      )
 
       link = requirement.seller_requirement_custom_fields.new(custom_field_definition: foreign_field)
 
@@ -424,7 +478,14 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'forgets a field the operator deleted rather than asking for it forever' do
-      definition = create(:custom_field_definition, resource_type: 'Spree::Seller')
+      definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_4',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller'
+      )
       requirement.update!(custom_field_definitions: [definition])
 
       definition.destroy
@@ -435,28 +496,44 @@ RSpec.describe 'seller requirement kinds', type: :model do
   end
 
   describe Spree::SellerRequirements::Document do
-    let(:requirement) { create(:document_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::Document.create!(name: 'Document 1', store: store) }
 
     it 'is not met by an accepted submission carrying no file' do
-      create(:seller_requirement_submission, :accepted, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'accepted',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement
+      )
 
       expect(requirement.satisfied?(seller)).to be false
     end
 
     it 'is met by an accepted submission with a file' do
-      create(:seller_requirement_submission, :accepted, :with_file, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'accepted',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement,
+        file: attachable_fixture('thinking-cat.jpg')
+      )
 
       expect(requirement.satisfied?(seller)).to be true
     end
 
     it 'is met by a waiver, which is the point of one' do
-      create(:seller_requirement_submission, :waived, seller: seller, requirement: requirement)
+      Spree::SellerRequirementSubmission.create!(
+        status: 'waived',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement
+      )
 
       expect(requirement.satisfied?(seller)).to be true
     end
   end
   describe Spree::SellerRequirements::ReturnsAddress do
-    let(:requirement) { create(:returns_address_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::ReturnsAddress.create!(store: store) }
 
     # A location with no address on it tells a shopper nothing about where to
     # post the parcel, so having the row is not the same as being ready.

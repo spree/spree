@@ -1,7 +1,42 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Reporting::Query do
+  use_record_fixtures
+
   let(:store) { @default_store }
+
+  # The fixture orders were completed an hour ago and some are paid, which most
+  # reports would count. They are long past here; an example sells its own.
+  before do
+    Spree::Order.complete.update_all(completed_at: 10.years.ago)
+    Spree::Payment.update_all(created_at: 10.years.ago)
+  end
+
+  def sell(name, completed_at:, **attributes)
+    spree_orders(name).tap { |order| order.update!(completed_at: completed_at, **attributes) }
+  end
+
+  def pay(order, amount: order.total, **attributes)
+    Spree::Payment.create!(
+      order: order,
+      amount: amount,
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      **attributes
+    )
+  end
+
+  def refund(order, amount:, **attributes)
+    Spree::Refund.create!(
+      order: order,
+      payment: pay(order),
+      reason: Spree::RefundReason.create!(name: 'Goodwill'),
+      transaction_id: 'refund-1',
+      status: 'completed',
+      amount: amount,
+      **attributes
+    )
+  end
 
   def run(params)
     described_class.new(store: store, params: params).execute
@@ -45,7 +80,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'raises on a channel filter from another store' do
-      foreign_channel = create(:channel, store: create(:store))
+      foreign_channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: spree_stores(:other))
       expect { run(metrics: %w[orders], filters: [{ dimension: 'channel', op: 'eq', value: foreign_channel.prefixed_id }]) }
         .to raise_error(ActiveRecord::RecordNotFound)
     end
@@ -95,7 +130,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'widens a date-only until to the end of that day' do
-      create(:completed_order_with_totals, store: store, completed_at: 1.hour.ago)
+      sell(:placed, completed_at: 1.hour.ago)
       result = run(metrics: %w[orders], time_range: { since: 2.days.ago.to_date.to_s, until: Date.current.to_s })
       expect(result.totals[:orders][:value]).to eq(1)
     end
@@ -144,7 +179,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'week grain' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
 
     it 'buckets by ISO week start and zero-fills the range' do
       result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'week' }],
@@ -158,7 +193,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'extended vocabulary' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
 
     it 'groups by shipping country from the line-items base too' do
       by_orders = run(metrics: %w[orders], dimensions: %w[country])
@@ -182,7 +217,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'the sales chain' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
 
     it 'derives gross sales from the line prices before discounts' do
       line = order.line_items.first
@@ -194,7 +229,7 @@ RSpec.describe Spree::Reporting::Query do
       before_refund = run(metrics: %w[net_sales total_sales returns])
       expect(before_refund.totals[:returns][:value]).to eq(0.0)
 
-      create(:refund, amount: 5, payment: create(:payment, order: order, amount: order.total), order: order)
+      refund(order, amount: 5)
 
       after_refund = run(metrics: %w[net_sales total_sales returns])
       expect(after_refund.totals[:returns][:value]).to eq(5.0)
@@ -203,11 +238,12 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'apportions a refund across every line so net sales drops by the whole amount' do
-      create(:line_item, order: order, price: 30, quantity: 1)
+      Spree::LineItem.create!(order: order, variant: spree_variants(:shirt), price: 30, quantity: 1)
+      order.line_items.reload
       order.line_items.each { |line| line.update_columns(pre_tax_amount: line.price * line.quantity) }
       before_refund = run(metrics: %w[net_sales])
 
-      create(:refund, amount: 12, payment: create(:payment, order: order, amount: order.total), order: order)
+      refund(order, amount: 12)
 
       after_refund = run(metrics: %w[net_sales])
       expect(after_refund.totals[:net_sales][:value]).to eq((before_refund.totals[:net_sales][:value] - 12).round(2))
@@ -220,7 +256,7 @@ RSpec.describe Spree::Reporting::Query do
       metrics = %w[net_sales taxes returns total_sales]
       before_refund = run(metrics: metrics).totals.transform_values { |total| total[:value] }
 
-      create(:refund, amount: 11, tax_amount: 1, payment: create(:payment, order: order, amount: order.total), order: order)
+      refund(order, amount: 11, tax_amount: 1)
 
       after_refund = run(metrics: metrics).totals.transform_values { |total| total[:value] }
       expect(after_refund[:net_sales]).to eq((before_refund[:net_sales] - 10).round(2))
@@ -230,8 +266,17 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'counts an order once however many refunds it carries' do
-      payment = create(:payment, order: order, amount: order.total)
-      2.times { create(:refund, amount: 4, payment: payment, order: order) }
+      payment = pay(order)
+      2.times do
+        Spree::Refund.create!(
+          transaction_id: "refund-#{SecureRandom.hex(3)}",
+          reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
+          status: 'completed',
+          amount: 4,
+          payment: payment,
+          order: order
+        )
+      end
 
       result = run(metrics: %w[returns orders])
       expect(result.totals[:returns][:value]).to eq(8.0)
@@ -239,8 +284,8 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'reports a duty as a duty and does not count it again as a fee' do
-      create(:fee, order: order, kind: 'duty', amount: 7)
-      create(:fee, order: order, kind: 'handling', amount: 3)
+      Spree::Fee.create!(label: 'Handling fee', order: order, kind: 'duty', amount: 7)
+      Spree::Fee.create!(label: 'Handling fee', order: order, kind: 'handling', amount: 3)
       order.update_columns(fee_total: 10)
 
       result = run(metrics: %w[duties fees])
@@ -259,9 +304,16 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'customer type' do
-    let(:customer) { create(:user) }
-    let!(:first) { create(:completed_order_with_totals, store: store, customer: customer, completed_at: 10.days.ago) }
-    let!(:second) { create(:completed_order_with_totals, store: store, customer: customer, completed_at: 3.days.ago) }
+    let(:customer) do
+      Spree.customer_class.create!(
+        email: 'customer1@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe'
+      )
+    end
+    let!(:first) { sell(:placed, customer: customer, email: customer.email, completed_at: 10.days.ago) }
+    let!(:second) { sell(:other_placed, customer: customer, email: customer.email, completed_at: 3.days.ago) }
 
     it 'calls an order returning when the same buyer completed an earlier one' do
       result = run(metrics: %w[orders], dimensions: %w[customer_type],
@@ -274,8 +326,8 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'company breakdown' do
-    let!(:company) { create(:company, store: store) }
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
 
     before { order.update_columns(company_id: company.id) }
 
@@ -295,14 +347,14 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'seller payout' do
-    let!(:seller) { create(:seller, :approved, store: store) }
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'approved', terms_accepted_at: Time.current, store: store) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
     let(:line_item) { order.line_items.first }
 
     before do
       line_item.update_columns(seller_id: seller.id)
-      create(:commission_line, order: order, line_item: line_item, seller: seller,
-                               amount: 2, total: 2, currency: order.currency)
+      Spree::CommissionLine.create!(order: order, line_item: line_item, seller: seller, kind: 'percentage', rate: 10,
+                                    amount: 2, total: 2, currency: order.currency)
     end
 
     it 'pays the seller what is left of their lines after the commission' do
@@ -319,10 +371,8 @@ RSpec.describe Spree::Reporting::Query do
   # metric answers in one currency. A count is not money — scoping it would
   # answer "how many orders did we take" with only part of the trade.
   describe 'currency scope' do
-    let!(:usd_order) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
-    let!(:eur_order) do
-      create(:completed_order_with_totals, store: store, currency: 'EUR', completed_at: 2.days.ago)
-    end
+    let!(:usd_order) { sell(:placed, completed_at: 2.days.ago) }
+    let!(:eur_order) { sell(:other_placed, currency: 'EUR', completed_at: 2.days.ago) }
 
     it 'counts every currency when nothing in the question is money' do
       result = run(metrics: %w[orders])
@@ -368,8 +418,8 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'the payments family' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
-    let!(:payment) { create(:payment, order: order, amount: 30, status: 'completed') }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
+    let!(:payment) { pay(order, amount: 30, status: 'completed') }
 
     it 'counts what was taken, net of what went back through the same instrument' do
       result = run(metrics: %w[payments_received payments_refunded net_payments payments_count])
@@ -377,7 +427,14 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:net_payments][:value]).to eq(30.0)
       expect(result.totals[:payments_count][:value]).to eq(1)
 
-      create(:refund, amount: 12, payment: payment, order: order)
+      Spree::Refund.create!(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        status: 'completed',
+        amount: 12,
+        payment: payment,
+        order: order
+      )
 
       after = run(metrics: %w[payments_received payments_refunded net_payments])
       expect(after.totals[:payments_refunded][:value]).to eq(12.0)
@@ -387,8 +444,8 @@ RSpec.describe Spree::Reporting::Query do
     # The currency lives on the order, and the totals are formatted in one
     # currency — so a payment taken in another must not be added into them.
     it 'counts only payments taken in the currency asked for' do
-      other = create(:completed_order_with_totals, store: store, currency: 'EUR', completed_at: 3.days.ago)
-      create(:payment, order: other, amount: 99, status: 'completed')
+      other = sell(:other_placed, currency: 'EUR', completed_at: 3.days.ago)
+      pay(other, amount: 99, status: 'completed')
 
       result = run(metrics: %w[payments_received payments_count])
       expect(result.totals[:payments_received][:value]).to eq(30.0)
@@ -401,7 +458,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'leaves a failed charge out of the money but counts it as a failure' do
-      create(:payment, order: order, amount: 99, status: 'failed')
+      pay(order, amount: 99, status: 'failed')
 
       result = run(metrics: %w[payments_received payments_failed])
       expect(result.totals[:payments_received][:value]).to eq(30.0)
@@ -410,10 +467,10 @@ RSpec.describe Spree::Reporting::Query do
 
     describe 'by failure reason' do
       before do
-        create_list(:payment, 2, order: order, amount: 5, status: 'failed', failure_kind: 'declined')
-        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'source_invalid')
+        2.times { pay(order, amount: 5, status: 'failed', failure_kind: 'declined') }
+        pay(order, amount: 5, status: 'failed', failure_kind: 'source_invalid')
         # Failed before gateways classified failures.
-        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: nil)
+        pay(order, amount: 5, status: 'failed', failure_kind: nil)
       end
 
       def failures_by_reason(filters)
@@ -440,8 +497,8 @@ RSpec.describe Spree::Reporting::Query do
 
       describe 'by category' do
         before do
-          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
-          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'expired_card')
+          pay(order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
+          pay(order, amount: 5, status: 'failed', failure_kind: 'expired_card')
         end
 
         def failures_by_general_kind(filters = [])
@@ -474,7 +531,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'the inventory family' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:stock_level) { variant.stock_levels.first }
 
     before do
@@ -499,17 +556,17 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'leaves another store\'s movements out' do
-      other = create(:variant, product: create(:product, store: create(:store)))
-      other.stock_levels.first.stock_movements.create!(quantity: 500, kind: 'received')
+      other = spree_stock_locations(:shop).stock_level_or_create(spree_variants(:elsewhere))
+      other.stock_movements.create!(quantity: 500, kind: 'received')
 
       expect(inventory(metrics: %w[units_received]).totals[:units_received][:value]).to eq(40)
     end
   end
 
   describe 'joins that are not one-to-one' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
     let(:product) { order.line_items.first.variant.product }
-    let!(:categories) { create_list(:category, 2).each { |category| product.categories << category } }
+    let!(:categories) { Array.new(2) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}") }.each { |category| product.categories << category } }
 
     it 'keeps the totals on the base rows while grouping still fans out per category' do
       result = run(metrics: %w[net_sales units_sold], dimensions: %w[category])
@@ -524,8 +581,7 @@ RSpec.describe Spree::Reporting::Query do
       # A digital order has no shipping address. An inner join would drop it
       # from the country breakdown while the Total still counted it, so the
       # rows would silently fail to add up.
-      create(:completed_order_with_totals, store: store, completed_at: 2.days.ago).
-        update_columns(ship_address_id: nil)
+      sell(:other_placed, completed_at: 2.days.ago).update_columns(ship_address_id: nil)
 
       grouped = run(metrics: %w[orders], dimensions: %w[country])
       ungrouped = run(metrics: %w[orders])
@@ -543,7 +599,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'customer filter' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
 
     it 'resolves a prefixed customer id to the order email key' do
       customer = order.customer
@@ -552,7 +608,12 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'accepts a customer with no orders in this store as an empty filter' do
-      stranger = create(:user)
+      stranger = Spree.customer_class.create!(
+        email: 'stranger@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe'
+      )
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: stranger.prefixed_id }])
       expect(result.totals[:orders][:value]).to eq(0)
     end
@@ -562,7 +623,7 @@ RSpec.describe Spree::Reporting::Query do
       # index can't hold such accounts, and the case cannot arise there.
       skip 'the email index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
 
-      other = create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
+      other = sell(:other_placed, completed_at: 2.days.ago)
       twin_email = order.customer.email.upcase
       other.customer.class.where(id: other.customer.id).update_all(email: twin_email)
       Spree::Order.where(id: other.id).update_all(email: twin_email)
@@ -635,7 +696,7 @@ RSpec.describe Spree::Reporting::Query do
       end
 
       it 'still counts orders stored before encryption when filtering by customer' do
-        legacy = create(:completed_order_with_totals, store: store, customer: order.customer, completed_at: 2.days.ago)
+        legacy = sell(:other_placed, customer: order.customer, completed_at: 2.days.ago)
         Spree::Order.where(id: legacy.id).update_all(email: order.customer.email)
 
         result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
@@ -680,6 +741,8 @@ RSpec.describe Spree::Reporting::Query do
 
   describe 'execution' do
     context 'with no orders' do
+      without_record_fixtures
+
       it 'returns zero totals and zero-filled day rows' do
         result = run(metrics: %w[total_sales orders average_order_value], dimensions: [{ name: 'completed_at', grain: 'day' }])
 
@@ -693,8 +756,12 @@ RSpec.describe Spree::Reporting::Query do
 
     context 'with completed orders' do
       # Distinct line item prices keep ranking expectations deterministic.
-      let!(:order1) { create(:completed_order_with_totals, store: store, completed_at: 5.days.ago, line_items_price: 25) }
-      let!(:order2) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
+      let!(:order1) do
+        sell(:placed, completed_at: 5.days.ago, item_total: 25, total: 125).tap do |order|
+          order.line_items.first.update_columns(price: 25, pre_tax_amount: 25)
+        end
+      end
+      let!(:order2) { sell(:other_placed, completed_at: 2.days.ago) }
 
       it 'computes whole-period totals' do
         result = run(metrics: %w[total_sales orders units_sold customers average_order_value])
@@ -740,8 +807,11 @@ RSpec.describe Spree::Reporting::Query do
       end
 
       it 'filters by channel' do
-        channel = create(:channel, store: store)
-        create(:completed_order_with_totals, store: store, channel: channel, completed_at: 3.days.ago)
+        channel = Spree::Channel.create!(
+          name: 'Wholesale', code: 'wholesale',
+          store: store
+        )
+        sell(:third_placed, channel: channel, completed_at: 3.days.ago)
 
         result = run(metrics: %w[orders], filters: [{ dimension: 'channel', op: 'eq', value: channel.prefixed_id }])
         expect(result.totals[:orders][:value]).to eq(1)
@@ -770,7 +840,7 @@ RSpec.describe Spree::Reporting::Query do
       end
 
       it 'ranks categories by net revenue' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Lamps')
         order1.products.each { |product| product.categories << category }
 
         result = run(metrics: %w[net_sales units_sold], dimensions: %w[category], sort: '-net_sales')
@@ -789,8 +859,8 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     context 'with orders in both periods' do
-      let!(:recent_order) { create(:completed_order_with_totals, store: store, completed_at: 5.days.ago) }
-      let!(:older_order) { create(:completed_order_with_totals, store: store, completed_at: 35.days.ago) }
+      let!(:recent_order) { spree_orders(:placed).tap { |order| order.update!(completed_at: 5.days.ago) } }
+      let!(:older_order) { spree_orders(:other_placed).tap { |order| order.update!(completed_at: 35.days.ago) } }
 
       it 'computes numeric growth against the previous period' do
         result = run(metrics: %w[total_sales orders], compare: 'previous_period')
@@ -802,7 +872,7 @@ RSpec.describe Spree::Reporting::Query do
       it 'aligns previous buckets when a value dimension sits beside the time dimension' do
         # Exactly one range length (31 days) before recent_order — without
         # zero-filled buckets only the observed keys can carry a previous value.
-        create(:completed_order_with_totals, store: store, completed_at: 36.days.ago)
+        spree_orders(:third_placed).tap { |order| order.update!(completed_at: 36.days.ago) }
         result = run(metrics: %w[orders],
                      dimensions: [{ name: 'completed_at', grain: 'day' }, 'channel'],
                      compare: 'previous_period')
@@ -821,8 +891,8 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     context 'with a canceled order' do
-      let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
-      let!(:canceled) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
+      let!(:order) { sell(:placed, completed_at: 3.days.ago) }
+      let!(:canceled) { sell(:other_placed, completed_at: 2.days.ago) }
 
       before { canceled.update_columns(status: 'canceled') }
 
@@ -838,8 +908,8 @@ RSpec.describe Spree::Reporting::Query do
       # Aug 5 – Sep 3 is 30 days: the first week bucket starts Aug 3, before
       # the range. Its counterpart must be the previous period's first bucket,
       # not that Monday shifted back 30 days (which falls outside the window).
-      let!(:recent_order) { create(:completed_order_with_totals, store: store, completed_at: '2026-08-06 12:00'.in_time_zone) }
-      let!(:previous_order) { create(:completed_order_with_totals, store: store, completed_at: '2026-07-07 12:00'.in_time_zone) }
+      let!(:recent_order) { spree_orders(:placed).tap { |order| order.update!(completed_at: '2026-08-06 12:00'.in_time_zone) } }
+      let!(:previous_order) { spree_orders(:other_placed).tap { |order| order.update!(completed_at: '2026-07-07 12:00'.in_time_zone) } }
 
       it 'pairs week buckets by position so no counterpart falls outside the previous period' do
         result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'week' }],
@@ -853,8 +923,8 @@ RSpec.describe Spree::Reporting::Query do
       it 'pairs month buckets by position on a rolling range that starts on the 1st' do
         # Sep 1 – Oct 1 is 31 days, so the previous period is Aug 1 – Aug 31:
         # September must compare with August, never with a July outside it.
-        create(:completed_order_with_totals, store: store, completed_at: '2026-09-15 12:00'.in_time_zone)
-        create(:completed_order_with_totals, store: store, completed_at: '2026-08-15 12:00'.in_time_zone)
+        spree_orders(:third_placed).tap { |order| order.update!(completed_at: '2026-09-15 12:00'.in_time_zone) }
+        spree_orders(:placed).tap { |order| order.update!(completed_at: '2026-08-15 12:00'.in_time_zone) }
 
         result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'month' }],
                      compare: 'previous_period', time_range: { since: '2026-09-01', until: '2026-10-01' })
@@ -872,8 +942,8 @@ RSpec.describe Spree::Reporting::Query do
       # the range); the previous period, Jul 3 – Aug 1, spans five. Pairing
       # runs from the start, and the trailing bucket with no counterpart must
       # not wrap around to the newest previous one.
-      let!(:recent_order) { create(:completed_order_with_totals, store: store, completed_at: '2026-08-04 12:00'.in_time_zone) }
-      let!(:previous_order) { create(:completed_order_with_totals, store: store, completed_at: '2026-07-07 12:00'.in_time_zone) }
+      let!(:recent_order) { spree_orders(:placed).tap { |order| order.update!(completed_at: '2026-08-04 12:00'.in_time_zone) } }
+      let!(:previous_order) { spree_orders(:other_placed).tap { |order| order.update!(completed_at: '2026-07-07 12:00'.in_time_zone) } }
 
       it 'pairs from the start and leaves the trailing bucket unpaired' do
         result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'week' }],
@@ -897,8 +967,10 @@ RSpec.describe Spree::Reporting::Query do
       around { |example| travel_to(Time.zone.parse('2026-09-30 12:00')) { example.run } }
 
       let(:from) { 2.months.ago.beginning_of_month.to_date }
-      let!(:recent_order) { create(:completed_order_with_totals, store: store, completed_at: (from + 45).in_time_zone.change(hour: 12)) }
-      let!(:previous_order) { create(:completed_order_with_totals, store: store, completed_at: ((from + 45) << 3).in_time_zone.change(hour: 12)) }
+      let!(:recent_order) { spree_orders(:placed).tap { |order| order.update!(completed_at: (from + 45).in_time_zone.change(hour: 12)) } }
+      let!(:previous_order) do
+        spree_orders(:other_placed).tap { |order| order.update!(completed_at: ((from + 45) << 3).in_time_zone.change(hour: 12)) }
+      end
 
       it 'compares each month with the month one period earlier, never a neighbour' do
         result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'month' }],
@@ -911,8 +983,8 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     context 'with a range that is not whole weeks' do
-      let!(:recent_order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
-      let!(:previous_order) { create(:completed_order_with_totals, store: store, completed_at: 10.days.ago) }
+      let!(:recent_order) { spree_orders(:placed).tap { |order| order.update!(completed_at: 3.days.ago) } }
+      let!(:previous_order) { spree_orders(:other_placed).tap { |order| order.update!(completed_at: 10.days.ago) } }
 
       it 'aligns week buckets by the exact range length snapped to the week start' do
         result = run(metrics: %w[orders], dimensions: [{ name: 'completed_at', grain: 'week' }],
@@ -925,19 +997,11 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     context 'scoping' do
-      # Reassigned after creation: the factory pipeline needs a fully configured
-      # store (delivery setup, prices in currency) and only the stored store_id /
-      # currency columns matter for scoping.
+      # Only the stored store_id / currency columns matter for scoping.
       let!(:foreign_order) do
-        create(:completed_order_with_totals, store: store, completed_at: 3.days.ago).tap do |order|
-          order.update_columns(store_id: create(:store).id)
-        end
+        sell(:placed, completed_at: 3.days.ago).tap { |order| order.update_columns(store_id: spree_stores(:other).id) }
       end
-      let!(:other_currency_order) do
-        create(:completed_order_with_totals, store: store, completed_at: 3.days.ago).tap do |order|
-          order.update_columns(currency: 'EUR')
-        end
-      end
+      let!(:other_currency_order) { sell(:other_placed, completed_at: 3.days.ago, currency: 'EUR') }
 
       it 'never counts other stores or other currencies' do
         result = run(metrics: %w[orders total_sales])
@@ -953,7 +1017,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'metric filters' do
-    let!(:sold) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+    let!(:sold) { spree_orders(:placed).tap { |order| order.update!(completed_at: 3.days.ago) } }
 
     it 'filters grouped rows on an aggregate value' do
       result = run(metrics: %w[units_sold], dimensions: %w[product],
@@ -1012,14 +1076,24 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'include_empty' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
-    let!(:never_sold) { create(:product, store: store, name: 'Never Sold') }
+    without_record_fixtures
+
+    let!(:order) do
+      Spree::Order.create!(store: store, email: 'buyer@example.com', status: 'placed', completed_at: 3.days.ago)
+    end
+    let(:sold) { new_product('Sold') }
+    let!(:never_sold) { new_product('Never Sold') }
+
+    def new_product(name)
+      Spree::Product.create!(name: name, status: 'active', store: store, track_inventory: false)
+    end
+
+    before { Spree::LineItem.create!(order: order, variant: sold.default_variant, price: 10, quantity: 1) }
 
     # The bestseller must be absent, not merely present-and-zero: HAVING drops
     # it from the grouped SQL, and merging the population back in would
     # otherwise reintroduce it as a zero and call it unsold.
     it 'answers which products never sold' do
-      sold = order.line_items.first.variant.product
       result = run(metrics: %w[units_sold],
                    dimensions: [{ name: 'product', include_empty: true }],
                    metric_filters: [{ metric: 'units_sold', op: 'eq', value: 0 }])
@@ -1037,7 +1111,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'lists every unsold product, not just the first page' do
-      create_list(:product, 3, store: store)
+      %w[Lamp Chair Table].each { |name| new_product(name) }
 
       result = run(metrics: %w[units_sold],
                    dimensions: [{ name: 'product', include_empty: true }],
@@ -1053,7 +1127,7 @@ RSpec.describe Spree::Reporting::Query do
     # would list every unsold product in the store rather than every unsold
     # product in that category.
     it 'refuses a filter on another dimension' do
-      category = create(:category, store: store)
+      category = Spree::Category.create!(name: 'Lamps', store: store)
 
       expect do
         run(metrics: %w[units_sold],
@@ -1078,7 +1152,7 @@ RSpec.describe Spree::Reporting::Query do
     # Pinned to midday: `3.hours.ago` run between midnight and 03:00 falls on
     # the previous day, which the `today` preset would then exclude.
     let(:midday) { Time.current.in_time_zone(store.preferred_timezone).change(hour: 12) }
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: midday) }
+    let!(:order) { sell(:placed, completed_at: midday) }
 
     it 'buckets sales by hour in the store timezone' do
       result = travel_to(midday + 1.hour) do
@@ -1100,8 +1174,8 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'year-over-year comparison' do
-    let!(:this_year) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
-    let!(:last_year) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago - 1.year) }
+    let!(:this_year) { sell(:placed, completed_at: 2.days.ago) }
+    let!(:last_year) { sell(:other_placed, completed_at: 2.days.ago - 1.year) }
 
     it 'compares against the same range a calendar year earlier' do
       result = run(metrics: %w[orders], time_range: { preset: 'last_7_days' }, compare: 'previous_year')
@@ -1118,12 +1192,19 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'lifetime metrics' do
-    let(:customer) { create(:user, email: 'repeat@example.com') }
+    let(:customer) do
+      Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'repeat@example.com'
+      )
+    end
     let!(:old_order) do
-      create(:completed_order_with_totals, store: store, customer: customer, completed_at: 300.days.ago)
+      spree_orders(:placed).tap { |order| order.update!(customer: customer, email: customer.email, completed_at: 300.days.ago) }
     end
     let!(:recent_order) do
-      create(:completed_order_with_totals, store: store, customer: customer, completed_at: 2.days.ago)
+      spree_orders(:other_placed).tap { |order| order.update!(customer: customer, email: customer.email, completed_at: 2.days.ago) }
     end
 
     it 'counts history outside the report range' do
@@ -1150,13 +1231,15 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'the carts family' do
+    without_record_fixtures
+
     let!(:abandoned) do
-      create(:cart, store: store).tap do |cart|
+      Spree::Cart.create!(currency: 'USD', store: store).tap do |cart|
         cart.update_columns(created_at: 3.days.ago, updated_at: 3.days.ago, total: 50)
       end
     end
     let!(:active) do
-      create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, total: 20) }
+      Spree::Cart.create!(currency: 'USD', store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, total: 20) }
     end
 
     it 'counts started and abandoned carts, and what the abandoned ones were worth' do
@@ -1179,10 +1262,13 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'counts a cart checked out across several sellers as one conversion' do
-      split = create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, completed_at: 2.days.ago) }
-      group = create(:order_group, store: store, cart: split)
-      create_list(:completed_order_with_totals, 2, store: store, completed_at: 2.days.ago).each do |order|
-        order.update_columns(order_group_id: group.id, cart_id: nil)
+      split = Spree::Cart.create!(
+        currency: 'USD',
+        store: store
+      ).tap { |cart| cart.update_columns(created_at: 2.days.ago, completed_at: 2.days.ago) }
+      group = Spree::OrderGroup.create!(store: store, cart: split, currency: 'USD')
+      2.times do
+        Spree::Order.create!(store: store, email: 'buyer@example.com', status: 'placed', completed_at: 2.days.ago, order_group: group)
       end
 
       result = run(metrics: %w[carts_started carts_converted])
@@ -1216,8 +1302,15 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'promotion attribution' do
-    let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
-    let!(:promotion) { create(:promotion, store: store, name: 'Spring Sale') }
+    let!(:order) { sell(:placed, completed_at: 3.days.ago) }
+    let!(:promotion) do
+      Spree::Promotion.create!(
+        code: "CODE-#{SecureRandom.hex(3)}",
+        starts_at: 1.hour.ago,
+        store: store,
+        name: 'Spring Sale'
+      )
+    end
     let!(:discount) do
       Spree::Discount.create!(order: order, line_item: order.line_items.first, promotion: promotion,
                               kind: 'promotion', label: 'Spring Sale', amount: -5, code: 'SPRING')
@@ -1259,7 +1352,14 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     context 'with a line carrying two promotions' do
-      let!(:second) { create(:promotion, store: store, name: 'Summer Sale') }
+      let!(:second) do
+        Spree::Promotion.create!(
+          code: "CODE-#{SecureRandom.hex(3)}",
+          starts_at: 1.hour.ago,
+          store: store,
+          name: 'Summer Sale'
+        )
+      end
 
       before do
         Spree::Discount.create!(order: order, line_item: order.line_items.first, promotion: second,
@@ -1315,7 +1415,7 @@ RSpec.describe Spree::Reporting::Query do
       # The product dimension joins the variant, the first hop of the category
       # path; the category's own table must not be assumed joined from that.
       it 'filters by category while grouped by product' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Lamps')
         order.line_items.first.product.categories << category
 
         result = run(metrics: %w[promotion_discounts net_sales], dimensions: %w[product],
@@ -1364,7 +1464,12 @@ RSpec.describe Spree::Reporting::Query do
     # A per-line subquery would credit each promotion with the line's combined
     # discount, so the two rows would sum to double what was taken off.
     it 'splits a line carrying two promotions between them' do
-      second = create(:promotion, store: store, name: 'Summer Sale')
+      second = Spree::Promotion.create!(
+        code: "CODE-#{SecureRandom.hex(3)}",
+        starts_at: 1.hour.ago,
+        store: store,
+        name: 'Summer Sale'
+      )
       Spree::Discount.create!(order: order, line_item: order.line_items.first, promotion: second,
                               kind: 'promotion', label: 'Summer Sale', amount: -2)
 
@@ -1377,7 +1482,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'counts only checkouts that actually used a promotion' do
-      create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
+      sell(:other_placed, completed_at: 2.days.ago)
 
       expect(run(metrics: %w[promotion_redemptions]).totals[:promotion_redemptions][:value]).to eq(1)
     end

@@ -1,12 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerBalance, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, currency: 'USD', status: 'completed')
-    create(:seller_transfer, seller: seller, currency: currency, amount: amount, status: status,
-                             order: create(:order, store: store, seller: seller, currency: currency))
+    Spree::SellerTransfer.create!(
+      seller: seller, currency: currency, amount: amount, status: status, kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      order: Spree::Order.create!(store: store, seller: seller, currency: currency, email: 'buyer@example.com')
+    )
   end
 
   describe '.for' do
@@ -17,9 +22,15 @@ RSpec.describe Spree::SellerBalance, type: :model do
       earn(25, status: 'pending')
       earn(10, status: 'unresolved')
       earn(7, status: 'failed')
-      settled = create(:seller_payout, :completed, seller: seller, amount: 50)
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 50
+      )
       earn(50).update!(payout: settled)
-      create(:seller_payout, seller: seller, amount: 15)
+      Spree::SellerPayout.create!(currency: 'USD', provider: 'Spree::PayoutProvider::System', seller: seller, amount: 15)
 
       balance = described_class.for(seller, 'USD')
 
@@ -32,7 +43,13 @@ RSpec.describe Spree::SellerBalance, type: :model do
 
     it 'answers what Seller#balance answers' do
       earn(40)
-      settled = create(:seller_payout, :completed, seller: seller, amount: 10)
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 10
+      )
       earn(10).update!(payout: settled)
 
       expect(described_class.for(seller, 'USD').balance).to eq(seller.balance('USD'))

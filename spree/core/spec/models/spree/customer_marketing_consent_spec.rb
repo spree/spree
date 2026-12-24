@@ -1,7 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Customer marketing consent' do
-  let(:customer) { create(:customer, accepts_email_marketing: false) }
+  let(:customer) do
+    Spree.customer_class.create!(
+      email: 'customer1@example.com',
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      accepts_email_marketing: false
+    )
+  end
 
   it 'records when consent was given' do
     stamped_at = customer.email_marketing_consent_updated_at

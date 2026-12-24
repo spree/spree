@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Calculator::Shipping::FlatRate, type: :model do
+  use_record_fixtures
+
   describe 'per-currency amounts' do
     subject { described_class.new(preferred_amount: 5, preferred_currency: 'USD') }
 
@@ -41,17 +43,33 @@ RSpec.describe Spree::Calculator::Shipping::FlatRate, type: :model do
     end
   end
 
-  let(:variant1) { create(:variant, price: 10, weight: 0.75) }
-  let(:variant2) { create(:variant, price: 15, weight: 2.5) }
+  let(:variant1) do
+    Spree::Variant.create!(
+      product: spree_products(:shirt),
+      sku: 'SKU-1',
+      prices: [{ currency: 'USD', amount: 10 }],
+      weight: 0.75
+    )
+  end
+  let(:variant2) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 15 }], weight: 2.5) } }
 
-  let(:line_item1) { build(:line_item, variant: variant1, price: 10) }
-  let(:line_item2) { build(:line_item, variant: variant2, price: 15) }
+  let(:line_item1) { Spree::LineItem.new(order: spree_orders(:empty), quantity: 1, variant: variant1, price: 10) }
+  let(:line_item2) { Spree::LineItem.new(order: spree_orders(:other_empty), quantity: 1, variant: variant2, price: 15) }
 
-  let(:inventory_unit1) { build(:fulfillment_item, quantity: 2, variant: variant1, line_item: line_item1) }
-  let(:inventory_unit2) { build(:fulfillment_item, quantity: 1, variant: variant2, line_item: line_item2) }
+  let(:inventory_unit1) do
+    Spree::FulfillmentItem.new(
+      order: spree_orders(:third_empty),
+      fulfillment: spree_fulfillments(:empty_parcel),
+      status: 'on_hand',
+      quantity: 2,
+      variant: variant1,
+      line_item: line_item1
+    )
+  end
+  let(:inventory_unit2) { Spree::FulfillmentItem.new(status: 'on_hand', quantity: 1, variant: variant2, line_item: line_item2) }
   let(:inventory_units) { [inventory_unit1, inventory_unit2] }
 
-  let(:package) { build(:stock_package, contents: inventory_units.map { |iu| ::Spree::Stock::ContentItem.new(iu) }) }
+  let(:package) { Spree::Stock::Package.new(spree_stock_locations(:warehouse), inventory_units.map { |iu| Spree::Stock::ContentItem.new(iu) }) }
 
   context 'without any constraints' do
     let(:calculator) { described_class.new(preferred_amount: 5) }

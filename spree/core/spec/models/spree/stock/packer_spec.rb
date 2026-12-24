@@ -3,10 +3,21 @@ require 'spec_helper'
 module Spree
   module Stock
     describe Packer, type: :model do
+      use_record_fixtures
+
       subject { Packer.new(stock_location, inventory_units) }
 
-      let(:inventory_units) { [FulfillmentItem.new(variant: create(:variant))] }
-      let(:stock_location) { create(:stock_location) }
+      let(:inventory_units) { [FulfillmentItem.new(variant: spree_variants(:large_mug))] }
+      let(:stock_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
 
       context 'packages' do
         it 'builds an array of packages' do
@@ -23,7 +34,15 @@ module Spree
       end
 
       context 'default_package' do
-        let!(:inventory_units) { Array.new(2) { FulfillmentItem.new variant: create(:variant) } }
+        let!(:inventory_units) do
+          Array.new(2) do
+            FulfillmentItem.new variant: Spree::Variant.create!(
+              product: spree_products(:shirt),
+              sku: "SKU-#{SecureRandom.hex(3)}",
+              prices: [{ currency: 'USD', amount: 19.99 }]
+            )
+          end
+        end
 
         it 'contains all the items' do
           inventory_units.each do |inventory_unit|
@@ -47,7 +66,7 @@ module Spree
         end
 
         context 'two lines of one variant' do
-          let(:variant) { create(:variant) }
+          let(:variant) { spree_variants(:large_hoodie) }
           let(:inventory_units) { Array.new(2) { FulfillmentItem.new(variant: variant, quantity: 3) } }
 
           it 'splits the shelf between them rather than offering it to each in full' do
@@ -61,8 +80,17 @@ module Spree
         end
 
         context "location doesn't have order items in stock" do
-          let(:stock_location) { create(:stock_location, propagate_all_variants: false) }
-          let(:inventory_units) { [FulfillmentItem.new(variant: create(:variant))] }
+          let(:stock_location) do
+            Spree::StockLocation.create!(
+              name: 'Location 2',
+              country_code: 'US',
+              state_code: 'NY',
+              active: true,
+              backorderable_default: true,
+              propagate_all_variants: false
+            )
+          end
+          let(:inventory_units) { [FulfillmentItem.new(variant: spree_variants(:large_hoodie))] }
           let(:packer) { Packer.new(stock_location, inventory_units) }
 
           it 'builds an empty package' do
@@ -71,7 +99,15 @@ module Spree
         end
 
         context "doesn't track inventory levels" do
-          let(:inventory_units) { Array.new(2) { FulfillmentItem.new(variant: create(:variant)) } }
+          let(:inventory_units) do
+            Array.new(2) do
+              FulfillmentItem.new(variant: Spree::Variant.create!(
+                product: spree_products(:cap),
+                sku: "SKU-#{SecureRandom.hex(3)}",
+                prices: [{ currency: 'USD', amount: 19.99 }]
+              ))
+            end
+          end
 
           before { stub_store_preferences(track_inventory_levels: false) }
 

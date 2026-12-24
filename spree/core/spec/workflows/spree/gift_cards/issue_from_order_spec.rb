@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCards::IssueFromOrder do
+  use_record_fixtures
+
   subject { described_class.call(order: order, paid: true) }
 
   let(:store) { Spree::Store.default }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:product) { create(:gift_card_product, store: store) }
-  let!(:line_item) { create(:line_item, order: order, product: product, quantity: 2, price: 50) }
+  let(:order) { spree_orders(:placed) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(gift_card: true) } }
+  let!(:line_item) { Spree::LineItem.create!(order: order, variant: product.default_variant, quantity: 2, price: 50) }
 
   before { order.update_columns(payment_status: 'paid') }
 
@@ -30,7 +32,7 @@ RSpec.describe Spree::GiftCards::IssueFromOrder do
   end
 
   it 'tops a line up to its quantity' do
-    create(:gift_card, line_item: line_item, store: store, amount: 50)
+    Spree::GiftCard.create!(line_item: line_item, store: store, amount: 50)
 
     expect { subject }.to change(Spree::GiftCard, :count).by(1)
   end
@@ -89,7 +91,14 @@ RSpec.describe Spree::GiftCards::IssueFromOrder do
     end
 
     it 'issues once completed payments cover the total' do
-      create(:payment, order: order, amount: order.reload.total, status: 'completed')
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        order: order,
+        amount: order.reload.total,
+        status: 'completed'
+      )
 
       expect { subject }.to change(Spree::GiftCard, :count).by(2)
     end

@@ -2,7 +2,13 @@ require 'spec_helper'
 
 RSpec.describe Spree::DeliveryRateProvider::Base do
   let(:store) { @default_store }
-  let(:delivery_method) { create(:delivery_method, store: store) }
+  let(:delivery_method) do
+    Spree::DeliveryMethod.create!(
+      name: 'UPS Ground 1',
+      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+      store: store
+    )
+  end
 
   describe 'the contract' do
     it 'requires subclasses to implement estimate' do
@@ -28,13 +34,13 @@ RSpec.describe Spree::DeliveryRateProvider::Base do
     before { stub_const('TestRateProvider', provider_class) }
 
     it 'resolves the active integration from the method store' do
-      integration = create(:integration, store: store, active: true)
+      integration = Spree::Integration.create!(type: 'Spree::Integration', store: store, active: true)
 
       expect(TestRateProvider.new(delivery_method).resolved_integration).to eq(integration)
     end
 
     it 'ignores inactive integrations' do
-      create(:integration, store: store, active: false)
+      Spree::Integration.create!(type: 'Spree::Integration', store: store, active: false)
 
       expect(TestRateProvider.new(delivery_method).resolved_integration).to be_nil
     end
@@ -46,13 +52,13 @@ RSpec.describe Spree::DeliveryRateProvider::Base do
       it 'follows the connected integration' do
         expect(TestRateProvider.available_for_store?(store)).to be(false)
 
-        create(:integration, store: store, active: true)
+        Spree::Integration.create!(type: 'Spree::Integration', store: store, active: true)
 
         expect(TestRateProvider.available_for_store?(store)).to be(true)
       end
 
       it 'ignores inactive integrations' do
-        create(:integration, store: store, active: false)
+        Spree::Integration.create!(type: 'Spree::Integration', store: store, active: false)
 
         expect(TestRateProvider.available_for_store?(store)).to be(false)
       end

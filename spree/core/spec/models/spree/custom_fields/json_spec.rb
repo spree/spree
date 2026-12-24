@@ -1,8 +1,19 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Json, type: :model do
-  let(:product) { create(:product) }
-  let(:custom_field_definition) { create(:custom_field_definition, field_type: 'Spree::CustomFields::Json') }
+  use_record_fixtures :catalog
+
+  let(:product) { spree_products(:shirt) }
+  let(:custom_field_definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      key: 'custom_field_1',
+      label: 'Custom Field',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::Json'
+    )
+  end
   let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '{"key": "value"}', resource: product) }
 
   describe 'Validations' do

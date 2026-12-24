@@ -1,18 +1,33 @@
 require 'spec_helper'
 
 describe Spree::StoreCredits::Remove, type: :service do
+  use_record_fixtures
+
   describe '#call' do
     subject { described_class.call(order: order) }
 
     let(:store) { @default_store }
     let(:order_total) { 500.00 }
-    let(:order) { create(:order, customer: store_credit.customer, total: order_total, store: store) }
+    let(:order) do
+      spree_orders(:empty).tap do |order|
+        order.update!(customer: store_credit.customer)
+        order.update_column(:total, order_total)
+      end
+    end
 
     context 'when order is not complete' do
-      let(:store_credit) { create(:store_credit, amount: order_total - 1, store: store) }
+      let(:store_credit) do
+        Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount: order_total - 1,
+          store: store
+        )
+      end
 
       before do
-        create(:store_credit_payment_method)
+        Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true)
         Spree::StoreCredits::Apply.call(order: order)
       end
 
@@ -21,7 +36,22 @@ describe Spree::StoreCredits::Remove, type: :service do
     end
 
     context 'when order is complete' do
-      let(:order) { create(:completed_order_with_store_credit_payment) }
+      let(:order) do
+        spree_orders(:placed).tap do |order|
+          Spree::Payment.create!(
+            order: order,
+            amount: order.total,
+            payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true),
+            source: Spree::StoreCredit.create!(
+              customer: order.customer,
+              currency: 'USD',
+              created_by: spree_admin_users(:admin),
+              amount: order.total,
+              store: store
+            )
+          )
+        end
+      end
       let(:store_credit_payments) { order.payments.checkout.store_credits }
 
       before do

@@ -1,13 +1,14 @@
 require 'spec_helper'
 
 describe Spree::Product::Slugs, type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
 
-  let(:product) { create(:product, slug: product_slug) }
-  let(:product_slug) { nil }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(slug: nil) } }
 
   context 'with not normalized slug' do
-    let(:product_slug) { 'hey//joe' }
+    before { product.slug = 'hey//joe' }
 
     it 'normalizes slug on update validation' do
       expect { product.valid? }.to change(product, :slug).to('hey-joe')
@@ -38,8 +39,15 @@ describe Spree::Product::Slugs, type: :model do
   end
 
   describe 'ability to retake a slug of deleted record with the same name' do
-    let(:another_product) { create(:product, name: name) }
-    let(:product) { build(:product, name: name) }
+    let(:another_product) { spree_products(:cap).tap { |product| product.update!(name: name, slug: nil) } }
+    let(:product) do
+      Spree::Product.new(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: name
+      )
+    end
 
     let(:name) { 'product-name' }
 
@@ -52,7 +60,12 @@ describe Spree::Product::Slugs, type: :model do
       expect(product.slug).to eq(name)
       product.destroy!
 
-      new_product = build(:product, name: name)
+      new_product = Spree::Product.new(
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        name: name
+      )
       expect(new_product.save!).to eq(true)
 
       expect(new_product.slug).to eq(name)
@@ -71,7 +84,7 @@ describe Spree::Product::Slugs, type: :model do
   context 'when product destroyed' do
     it 'renames slug' do
       product.destroy!
-      expect(product.slug).to match(/deleted-product-[0-9]+-.+/)
+      expect(product.slug).to match(/deleted-shirt-.+/)
     end
 
     context 'when more than one translation exists' do
@@ -83,14 +96,14 @@ describe Spree::Product::Slugs, type: :model do
       it 'renames slug for all translations' do
         product.destroy!
 
-        expect(product.slug).to match(/deleted-product-[0-9]+-.+/)
+        expect(product.slug).to match(/deleted-shirt-.+/)
         expect(product.translations.with_deleted.where(locale: :fr).first.slug).to match(/deleted-french-slug-.+/)
       end
     end
 
     context 'when using translations' do
       let(:product) do
-        I18n.with_locale(:en) { create(:product, slug: product_slug) }
+        I18n.with_locale(:en) { spree_products(:cap).tap { |product| product.update!(slug: nil) } }
       end
 
       before { I18n.locale = :fr }
@@ -135,12 +148,22 @@ describe Spree::Product::Slugs, type: :model do
   end
 
   it "falls back to 'name-sku' for slug if regular name-based slug already in use" do
-    product1 = build(:product)
+    product1 = Spree::Product.new(
+      name: 'Product 3',
+      sku: 'PRODUCT-3',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }]
+    )
     product1.name = 'test'
     product1.sku = '123'
     product1.save!
 
-    product2 = build(:product)
+    product2 = Spree::Product.new(
+      name: 'Product 4',
+      sku: 'PRODUCT-4',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }]
+    )
     product2.name = 'test'
     product2.sku = '456'
     product2.save!
@@ -149,7 +172,7 @@ describe Spree::Product::Slugs, type: :model do
   end
 
   context 'history' do
-    let(:product) { create(:product, name: 'Product 67345') }
+    let(:product) { spree_products(:cap).tap { |product| product.update!(name: 'Product 67345') } }
 
     context 'when product is restored' do
       before do
@@ -171,8 +194,19 @@ describe Spree::Product::Slugs, type: :model do
   describe '#localized_slugs_for_store' do
     subject { product.localized_slugs_for_store(store) }
 
-    let(:store) { create(:store, default_locale: 'fr', supported_locales: 'en,pl,fr') }
-    let(:product) { create(:product, name: 'Test product', slug: 'test-slug-en') }
+    let(:store) do
+      Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        default_locale: 'fr',
+        supported_locales: 'en,pl,fr'
+      )
+    end
+    let(:product) { spree_products(:cap).tap { |record| record.update!(name: 'Test product', slug: 'test-slug-en') } }
     let!(:product_translation_fr) { product.translations.create(slug: 'test_slug_fr', locale: 'fr') }
 
     before { Spree::Locales::SetFallbackLocaleForStore.new.call(store: store) }
@@ -266,7 +300,7 @@ describe Spree::Product::Slugs, type: :model do
   end
 
   describe 'translated slugs' do
-    let(:product) { create(:product, name: 'Red shoes') }
+    let(:product) { spree_products(:cap).tap { |product| product.update!(name: 'Red shoes') } }
 
     describe 'generating slugs' do
       subject(:save_translation) { translation.save! }
@@ -302,7 +336,7 @@ describe Spree::Product::Slugs, type: :model do
     describe 'ensuring slug uniqueness' do
       subject(:save_translation) { translation.save! }
 
-      let!(:existing_product) { create(:product) }
+      let!(:existing_product) { spree_products(:belt) }
       let!(:existing_product_translation) { existing_product.translations.create!(locale: 'fr', slug: existing_slug) }
 
       context 'when the slug is unique in the same locale' do

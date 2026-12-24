@@ -2,11 +2,32 @@ require 'spec_helper'
 
 describe Spree::ApiKeyMailer, type: :mailer do
   let(:store) { @default_store }
-  let(:creator) { create(:admin_user, first_name: 'Damian', last_name: 'Smith') }
-  let(:admin_user) { create(:admin_user, email: 'owner@example.com', first_name: 'Alex') }
+  let(:creator) do
+    Spree.admin_user_class.create!(
+      email: 'admin1@example.com',
+      password: 'secret123',
+      first_name: 'Damian',
+      last_name: 'Smith'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
+  let(:admin_user) do
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      last_name: 'Admin',
+      email: 'owner@example.com',
+      first_name: 'Alex'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
   let(:api_key) do
-    create(:api_key, :secret, store: store, name: 'Mac Mini', scopes: %w[read_orders],
-                              created_by: creator, created_by_ip_address: '203.0.113.7')
+    Spree::ApiKey.create!(
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      name: 'Mac Mini',
+      scopes: %w[read_orders],
+      created_by: creator,
+      created_by_ip_address: '203.0.113.7'
+    )
   end
 
   describe '#secret_key_created' do
@@ -38,8 +59,23 @@ describe Spree::ApiKeyMailer, type: :mailer do
     end
 
     it "shows the creation time in the store's time zone" do
-      la_store = create(:store, preferred_timezone: 'America/Los_Angeles')
-      key = create(:api_key, :secret, store: la_store, name: 'LA key', created_at: Time.utc(2026, 11, 23, 1, 30))
+      la_store = Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        preferred_timezone: 'America/Los_Angeles'
+      )
+      key = Spree::ApiKey.create!(
+        server_side: false,
+        key_type: 'secret',
+        scopes: ['write_all'],
+        store: la_store,
+        name: 'LA key',
+        created_at: Time.utc(2026, 11, 23, 1, 30)
+      )
 
       expect(email_body(described_class.secret_key_created(la_store, described_class.notice_for(key), admin_user))).to include('2026-11-22 17:30 PST')
     end
@@ -56,7 +92,14 @@ describe Spree::ApiKeyMailer, type: :mailer do
 
   describe '#server_side_key_created' do
     let(:api_key) do
-      create(:api_key, :server_side, store: store, name: 'Storefront', created_by: creator, created_by_ip_address: '203.0.113.7')
+      Spree::ApiKey.create!(
+        key_type: 'publishable',
+        server_side: true,
+        store: store,
+        name: 'Storefront',
+        created_by: creator,
+        created_by_ip_address: '203.0.113.7'
+      )
     end
     let(:message) { described_class.server_side_key_created(store, described_class.notice_for(api_key), admin_user) }
 
@@ -73,7 +116,7 @@ describe Spree::ApiKeyMailer, type: :mailer do
   end
 
   describe '#server_side_key_enabled' do
-    let(:api_key) { create(:api_key, :server_side, store: store, name: 'Storefront') }
+    let(:api_key) { Spree::ApiKey.create!(key_type: 'publishable', server_side: true, store: store, name: 'Storefront') }
     let(:message) { described_class.server_side_key_enabled(store, described_class.notice_for(api_key), admin_user) }
 
     it 'names the key and says it was made server-side' do

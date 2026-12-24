@@ -1,12 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
-  let(:product_type) { create(:product_type) }
+  use_record_fixtures
+
+  let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1') }
 
   describe 'validations' do
     it 'rejects a definition scoped to another resource' do
-      order_definition = create(:custom_field_definition, :for_order)
-      join = build(:product_type_custom_field_definition, product_type: product_type, custom_field_definition: order_definition)
+      order_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Order',
+        key: 'order_notes',
+        label: 'Order Notes'
+      )
+      join = Spree::ProductTypeCustomFieldDefinition.new(product_type: product_type, custom_field_definition: order_definition)
 
       expect(join).not_to be_valid
       expect(join.errors[:custom_field_definition]).
@@ -14,17 +23,38 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
     end
 
     it "touches the type's products when a line item field joins or leaves it" do
-      product = create(:product, product_type: product_type)
+      product = spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
       product.update_columns(updated_at: 1.day.ago)
-      line_item_definition = create(:custom_field_definition, :for_line_item, store: product_type.store)
+      line_item_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: product_type.store
+      )
 
       expect { product_type.product_type_custom_field_definitions.create!(custom_field_definition: line_item_definition) }.
         to(change { product.reload.updated_at })
     end
 
     it 'takes a line item field customers fill in, and no other line item field' do
-      line_item_definition = create(:custom_field_definition, :for_line_item, store: product_type.store)
-      join = build(:product_type_custom_field_definition, product_type: product_type, custom_field_definition: line_item_definition)
+      line_item_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: product_type.store
+      )
+      join = Spree::ProductTypeCustomFieldDefinition.new(
+        product_type: product_type,
+        custom_field_definition: line_item_definition
+      )
 
       expect(join).to be_valid
       expect(join).to be_line_item_field
@@ -34,8 +64,16 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
     end
 
     it 'rejects a definition owned by another store' do
-      foreign = create(:custom_field_definition, store: create(:store))
-      join = build(:product_type_custom_field_definition, product_type: product_type, custom_field_definition: foreign)
+      foreign = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_4',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        store: spree_stores(:other)
+      )
+      join = Spree::ProductTypeCustomFieldDefinition.new(product_type: product_type, custom_field_definition: foreign)
 
       expect(join).not_to be_valid
       expect(join.errors[:custom_field_definition]).to include('must belong to the same store')
@@ -44,15 +82,38 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
 
   describe 'scopes' do
     it '.required returns only required rows' do
-      required = create(:product_type_custom_field_definition, :required, product_type: product_type)
-      create(:product_type_custom_field_definition, product_type: product_type)
+      required = Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_4', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type,
+        required: true
+      )
+      Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_5', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type
+      )
 
       expect(described_class.required).to eq([required])
     end
 
     it '.ordered sorts by sort_order' do
-      second = create(:product_type_custom_field_definition, product_type: product_type, sort_order: 2)
-      first = create(:product_type_custom_field_definition, product_type: product_type, sort_order: 1)
+      second = Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_6', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type,
+        sort_order: 2
+      )
+      first = Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_7', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type,
+        sort_order: 1
+      )
 
       expect(described_class.ordered).to eq([first, second])
     end
@@ -60,8 +121,20 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
 
   describe 'association from the product type' do
     it 'returns definitions in sort order' do
-      later = create(:product_type_custom_field_definition, product_type: product_type, sort_order: 5)
-      earlier = create(:product_type_custom_field_definition, product_type: product_type, sort_order: 1)
+      later = Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_8', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type,
+        sort_order: 5
+      )
+      earlier = Spree::ProductTypeCustomFieldDefinition.create!(
+        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_9', label: 'Custom Field',
+                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
+                                                                      storefront_visible: true),
+        product_type: product_type,
+        sort_order: 1
+      )
 
       expect(product_type.reload.custom_field_definitions).to eq(
         [earlier.custom_field_definition, later.custom_field_definition]

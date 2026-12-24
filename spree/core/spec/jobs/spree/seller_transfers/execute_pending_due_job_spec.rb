@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def enqueued_seller_ids
     enqueued_jobs.
@@ -12,8 +14,16 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   def earning(status:, owner: nil)
     owner ||= seller
-    create(:seller_transfer, seller: owner, amount: 40, status: status,
-                             order: create(:order, store: owner.store, seller: owner))
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      seller: owner,
+      store: owner.store,
+      amount: 40,
+      status: status,
+      order: Spree::Order.create!(email: 'buyer@example.com', store: owner.store, seller: owner)
+    )
   end
 
   # An earning the provider never accepted is counted in no balance and
@@ -59,8 +69,16 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   it 'hands over a seller whose reversal the provider refused' do
     original = earning(status: 'completed')
-    create(:seller_transfer, :reversal, seller: seller, order: original.order, reversed_from: original,
-                                        status: 'processing')
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      kind: 'refund_reversal',
+      amount: -5,
+      seller: seller,
+      order: original.order,
+      reversed_from: original,
+      status: 'processing'
+    )
 
     described_class.perform_now
 
@@ -69,8 +87,16 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   it 'hands over a seller who is no longer approved when a reversal is owed' do
     original = earning(status: 'completed')
-    create(:seller_transfer, :reversal, seller: seller, order: original.order, reversed_from: original,
-                                        status: 'processing')
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      kind: 'refund_reversal',
+      amount: -5,
+      seller: seller,
+      order: original.order,
+      reversed_from: original,
+      status: 'processing'
+    )
     seller.update!(status: 'suspended')
 
     described_class.perform_now
@@ -81,8 +107,16 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
   # Nothing can be taken back until a person settles what the earning did.
   it 'leaves a reversal of an earning nobody can account for alone' do
     original = earning(status: 'unresolved')
-    create(:seller_transfer, :reversal, seller: seller, order: original.order, reversed_from: original,
-                                        status: 'processing')
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      kind: 'refund_reversal',
+      amount: -5,
+      seller: seller,
+      order: original.order,
+      reversed_from: original,
+      status: 'processing'
+    )
 
     described_class.perform_now
 
@@ -100,7 +134,12 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
   # A settlement has already claimed it, so it is not the provider that is
   # owed a call.
   it 'ignores an earning a settlement holds' do
-    earning(status: 'pending').update!(payout: create(:seller_payout, seller: seller))
+    earning(status: 'pending').update!(payout: Spree::SellerPayout.create!(
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller
+    ))
 
     described_class.perform_now
 
@@ -108,7 +147,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
   end
 
   it 'ignores a seller who is not approved' do
-    pending_seller = create(:seller, store: store, status: 'pending')
+    pending_seller = Spree::Seller.create!(name: 'Seller 1', store: store, status: 'pending')
     earning(status: 'processing', owner: pending_seller)
 
     described_class.perform_now
@@ -118,7 +157,12 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   it 'reaches sellers across every store' do
     earning(status: 'processing')
-    other_seller = create(:seller, :approved, store: create(:store))
+    other_seller = Spree::Seller.create!(
+      name: 'Seller 2',
+      status: 'approved',
+      terms_accepted_at: Time.current,
+      store: spree_stores(:other)
+    )
     earning(status: 'processing', owner: other_seller)
 
     described_class.perform_now

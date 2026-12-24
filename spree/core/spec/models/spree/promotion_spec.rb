@@ -1,17 +1,35 @@
 require 'spec_helper'
 
 describe Spree::Promotion, type: :model do
+  use_record_fixtures
+
+  let(:new_record) { Spree::Promotion.new(name: 'Spring sale', kind: 'automatic') }
+
   it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion, kind: :automatic) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, kind: :automatic) }
+
+  def item_level_promotion(amount:, **attributes)
+    promotion_with(Spree::Promotion::Actions::CreateItemAdjustments, amount, attributes)
+  end
+
+  def order_level_promotion(amount: 10, **attributes)
+    promotion_with(Spree::Promotion::Actions::CreateAdjustment, amount, attributes)
+  end
+
+  def promotion_with(action_class, amount, attributes)
+    Spree::Promotion.create!(name: 'Promo', code: 'CODE-30', starts_at: 1.hour.ago, **attributes).tap do |promotion|
+      action_class.create!(promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount))
+    end
+  end
 
   describe 'Validations' do
-    let!(:valid_promotion) { build(:promotion, name: 'A promotion', kind: :automatic) }
+    let!(:valid_promotion) { Spree::Promotion.new(code: 'CODE-2', starts_at: 1.hour.ago, name: 'A promotion', kind: :automatic) }
 
     it 'can create multiple promos with the same code' do
-      create(:promotion, code: 'ABC')
+      Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'ABC')
       valid_promotion.code = 'ABC'
       expect(valid_promotion).to be_valid
     end
@@ -55,7 +73,15 @@ describe Spree::Promotion, type: :model do
 
   describe 'Callbacks' do
     describe '#set_usage_limit_to_nil' do
-      let(:promotion) { create(:promotion, kind: :coupon_code, usage_limit: 100) }
+      let(:promotion) do
+        Spree::Promotion.create!(
+          name: 'Promo',
+          code: 'CODE-4',
+          starts_at: 1.hour.ago,
+          kind: :coupon_code,
+          usage_limit: 100
+        )
+      end
 
       context 'when promo has one code for all customers' do
         it 'does not change usage_limit' do
@@ -75,7 +101,16 @@ describe Spree::Promotion, type: :model do
     end
 
     describe '#remove_coupons' do
-      let!(:promotion) { create(:promotion, kind: :coupon_code, multi_codes: true, number_of_codes: 1) }
+      let!(:promotion) do
+        Spree::Promotion.create!(
+          name: 'Promo',
+          code: 'CODE-5',
+          starts_at: 1.hour.ago,
+          kind: :coupon_code,
+          multi_codes: true,
+          number_of_codes: 1
+        )
+      end
 
       it 'removes the coupons' do
         expect { promotion.update!(kind: :automatic) }.to change { promotion.coupon_codes.count }.from(1).to(0)
@@ -87,8 +122,8 @@ describe Spree::Promotion, type: :model do
     describe '.coupons' do
       subject { described_class.coupons }
 
-      let!(:promotion_without_code) { create :promotion,  name: 'test', code: nil, kind: :automatic }
-      let!(:promotion_with_code) { create :promotion,  name: 'test1', code: 'code' }
+      let!(:promotion_without_code) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'test', code: nil, kind: :automatic) }
+      let!(:promotion_with_code) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'test1', code: 'code') }
 
       it 'is expected to not include promotion without code' do
         expect(subject).not_to include(promotion_without_code)
@@ -102,10 +137,17 @@ describe Spree::Promotion, type: :model do
     describe '.applied' do
       subject { described_class.applied }
 
-      let!(:promotion_not_applied) { create :promotion,  name: 'test', kind: :automatic }
-      let(:order) { create(:order) }
+      let!(:promotion_not_applied) do
+        Spree::Promotion.create!(
+          code: 'CODE-8',
+          starts_at: 1.hour.ago,
+          name: 'test',
+          kind: :automatic
+        )
+      end
+      let(:order) { spree_orders(:empty) }
       let!(:promotion_applied) do
-        promotion = create(:promotion, name: 'test1', kind: :automatic)
+        promotion = Spree::Promotion.create!(code: 'CODE-9', starts_at: 1.hour.ago, name: 'test1', kind: :automatic)
         promotion.orders << order
         promotion
       end
@@ -122,8 +164,24 @@ describe Spree::Promotion, type: :model do
     describe '.advertised' do
       subject { described_class.advertised }
 
-      let!(:promotion_not_advertised) { create :promotion,  name: 'test', advertise: false, kind: :automatic }
-      let!(:promotion_advertised) { create :promotion,  name: 'test1', advertise: true, kind: :automatic }
+      let!(:promotion_not_advertised) do
+        Spree::Promotion.create!(
+          code: 'CODE-10',
+          starts_at: 1.hour.ago,
+          name: 'test',
+          advertise: false,
+          kind: :automatic
+        )
+      end
+      let!(:promotion_advertised) do
+        Spree::Promotion.create!(
+          code: 'CODE-11',
+          starts_at: 1.hour.ago,
+          name: 'test1',
+          advertise: true,
+          kind: :automatic
+        )
+      end
 
       it 'is expected to not include promotion not advertised' do
         expect(subject).not_to include(promotion_not_advertised)
@@ -138,8 +196,8 @@ describe Spree::Promotion, type: :model do
   describe 'Ransack' do
     # `name` backs the admin global search's `name_or_code_cont` predicate.
     it 'allows filtering by name' do
-      summer = create(:promotion, name: 'Summer Sale', code: 'SUMMER10')
-      winter = create(:promotion, name: 'Winter Sale', code: 'WINTER20')
+      summer = Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Summer Sale', code: 'SUMMER10')
+      winter = Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Winter Sale', code: 'WINTER20')
 
       result = described_class.ransack('name_or_code_cont' => 'summer').result
 
@@ -149,7 +207,7 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#destroy' do
-    let(:promotion) { create(:promotion, name: 'delete me', kind: :automatic) }
+    let(:promotion) { Spree::Promotion.create!(code: 'CODE-14', starts_at: 1.hour.ago, name: 'delete me', kind: :automatic) }
 
     before do
       promotion.actions << Spree::Promotion::Actions::CreateAdjustment.new
@@ -159,7 +217,7 @@ describe Spree::Promotion, type: :model do
 
     context 'if promotion was already used' do
       it 'does not destroy the promotion' do
-        promotion.orders << create(:order)
+        promotion.orders << spree_orders(:empty)
         promotion.destroy
 
         expect(promotion.reload.errors).to be_present
@@ -169,7 +227,7 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#save' do
-    let(:promotion) { create(:promotion, name: 'delete me', kind: :automatic) }
+    let(:promotion) { Spree::Promotion.create!(code: 'CODE-15', starts_at: 1.hour.ago, name: 'delete me', kind: :automatic) }
 
     before do
       promotion.actions << Spree::Promotion::Actions::CreateAdjustment.new
@@ -180,7 +238,7 @@ describe Spree::Promotion, type: :model do
     it 'deeply autosaves records and preferences' do
       promotion.actions[0].calculator.preferred_flat_percent = 10
       promotion.save!
-      expect(Spree::Calculator.first.preferred_flat_percent).to eq(10)
+      expect(Spree::Calculator.find(promotion.actions[0].calculator.id).preferred_flat_percent).to eq(10)
     end
 
     it 'allows to change promotion type from automatic to single discount code' do
@@ -208,7 +266,13 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'allows to change promotion type from single discount code to automatic' do
-      promotion = create(:promotion, code: 'ABC', multi_codes: false, kind: :coupon_code)
+      promotion = Spree::Promotion.create!(
+        name: 'Promo',
+        starts_at: 1.hour.ago,
+        code: 'ABC',
+        multi_codes: false,
+        kind: :coupon_code
+      )
 
       promotion.kind = :automatic
       promotion.save!
@@ -217,7 +281,14 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'allows to change promotion type from multiple discount codes to automatic' do
-      promotion = create(:promotion, multi_codes: true, number_of_codes: 10, kind: :coupon_code)
+      promotion = Spree::Promotion.create!(
+        name: 'Promo',
+        code: 'CODE-17',
+        starts_at: 1.hour.ago,
+        multi_codes: true,
+        number_of_codes: 10,
+        kind: :coupon_code
+      )
 
       promotion.kind = :automatic
       promotion.save!
@@ -229,8 +300,8 @@ describe Spree::Promotion, type: :model do
   describe '#activate' do
     let(:action1) { Spree::Promotion::Actions::CreateAdjustment.create!(promotion: promotion) }
     let(:action2) { Spree::Promotion::Actions::CreateAdjustment.create!(promotion: promotion) }
-    let(:user) { create(:user) }
-    let(:order) { create(:order, customer: user) }
+    let(:user) { spree_customers(:jane) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
     let(:payload) { { order: order, user: user } }
 
     before do
@@ -299,7 +370,6 @@ describe Spree::Promotion, type: :model do
     end
   end
 
-
   context '#expired' do
     it 'is not exipired' do
       expect(promotion).not_to be_expired
@@ -333,7 +403,7 @@ describe Spree::Promotion, type: :model do
   end
 
   context '#credits_count' do
-    let!(:promotion) { create(:promotion, name: 'Foo', code: 'XXX') }
+    let!(:promotion) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Foo', code: 'XXX') }
 
     let!(:action) do
       calculator = Spree::Calculator::FlatRate.new
@@ -342,17 +412,18 @@ describe Spree::Promotion, type: :model do
       action
     end
 
-    let(:order) { create(:order_with_line_items, line_items_count: 1, state: 'complete') }
+    let(:order) { spree_orders(:placed) }
 
     let!(:discount) do
-      create(:discount,
-             order: order,
-             line_item: order.line_items.first,
-             promotion_action: action,
-             promotion: promotion,
-             kind: 'promotion',
-             amount: -10,
-             label: 'Promotional discount')
+      Spree::Discount.create!(
+        order: order,
+        line_item: order.line_items.first,
+        promotion_action: action,
+        promotion: promotion,
+        kind: 'promotion',
+        amount: -10,
+        label: 'Promotional discount'
+      )
     end
 
     it 'counts applied discounts' do
@@ -371,7 +442,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'counts a draft a checkout created and is still completing' do
-      order.update_columns(status: 'draft', completed_at: nil, cart_id: create(:cart).id)
+      order.update_columns(status: 'draft', completed_at: nil, cart_id: spree_carts(:empty).id)
 
       expect(promotion.credits_count).to eq(1)
     end
@@ -392,14 +463,15 @@ describe Spree::Promotion, type: :model do
       end
 
       before do
-        create(:discount,
-               order: order,
-               line_item: order.line_items.first,
-               promotion_action: second_action,
-               promotion: promotion,
-               kind: 'promotion',
-               amount: -5,
-               label: 'Second promotional discount')
+        Spree::Discount.create!(
+          order: order,
+          line_item: order.line_items.first,
+          promotion_action: second_action,
+          promotion: promotion,
+          kind: 'promotion',
+          amount: -5,
+          label: 'Second promotional discount'
+        )
       end
 
       it 'counts unique orders, not individual discounts' do
@@ -409,17 +481,18 @@ describe Spree::Promotion, type: :model do
 
     # Regression test for #11879
     context 'with the same action applied to multiple orders' do
-      let!(:second_order) { create(:order_with_line_items, line_items_count: 1) }
+      let!(:second_order) { spree_orders(:draft) }
 
       before do
-        create(:discount,
-               order: second_order,
-               line_item: second_order.line_items.first,
-               promotion_action: action,
-               promotion: promotion,
-               kind: 'promotion',
-               amount: -10,
-               label: 'Promotional discount')
+        Spree::Discount.create!(
+          order: second_order,
+          line_item: second_order.line_items.first,
+          promotion_action: action,
+          promotion: promotion,
+          kind: 'promotion',
+          amount: -10,
+          label: 'Promotional discount'
+        )
       end
 
       it 'counts each order separately' do
@@ -431,9 +504,9 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#adjusted_credits_count' do
-    let(:order) { create :order, state: 'complete' }
-    let(:line_item) { create :line_item, order: order }
-    let(:promotion) { create(:promotion, name: 'promo', code: '10off') }
+    let(:order) { spree_orders(:placed) }
+    let(:line_item) { order.line_items.first }
+    let(:promotion) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'promo', code: '10off') }
     let(:order_action) do
       action = Spree::Promotion::Actions::CreateAdjustment.create(calculator: Spree::Calculator::FlatPercentItemTotal.new)
       promotion.actions << action
@@ -445,24 +518,26 @@ describe Spree::Promotion, type: :model do
       action
     end
     let(:order_discount) do
-      create(:discount,
-             order: order,
-             line_item: line_item,
-             promotion_action: order_action,
-             promotion: promotion,
-             kind: 'promotion',
-             amount: -10,
-             label: 'Promotional discount')
+      Spree::Discount.create!(
+        order: order,
+        line_item: line_item,
+        promotion_action: order_action,
+        promotion: promotion,
+        kind: 'promotion',
+        amount: -10,
+        label: 'Promotional discount'
+      )
     end
     let(:item_discount) do
-      create(:discount,
-             order: order,
-             line_item: line_item,
-             promotion_action: item_action,
-             promotion: promotion,
-             kind: 'promotion',
-             amount: -10,
-             label: 'Promotional discount')
+      Spree::Discount.create!(
+        order: order,
+        line_item: line_item,
+        promotion_action: item_action,
+        promotion: promotion,
+        kind: 'promotion',
+        amount: -10,
+        label: 'Promotional discount'
+      )
     end
 
     it 'does not count the current order against its own limit (order-level action)' do
@@ -478,77 +553,99 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'across carts and orders' do
-    let(:promotion) { create(:promotion_with_item_adjustment, store: @default_store, usage_limit: 1) }
-        let(:action) { promotion.promotion_actions.first }
-        let!(:consuming_order) { create(:order_with_line_items, store: @default_store, line_items_count: 1, state: 'complete') }
+      let(:promotion) { item_level_promotion(amount: 10, usage_limit: 1) }
+      let(:action) { promotion.promotion_actions.first }
+      let!(:consuming_order) { spree_orders(:other_placed) }
+
+      before do
+        Spree::Discount.create!(
+          label: 'Discount',
+          order: consuming_order,
+          line_item: consuming_order.line_items.first,
+          promotion: promotion,
+          promotion_action: action,
+          kind: 'promotion',
+          amount: -1
+        )
+      end
+
+      it 'counts only order-side credits — carts never consume usage' do
+        cart = spree_carts(:filled)
+        Spree::Discount.create!(
+          label: 'Discount',
+          order: nil,
+          cart: cart,
+          line_item: cart.line_items.first,
+          promotion: promotion,
+          promotion_action: action,
+          kind: 'promotion',
+          amount: -1
+        )
+
+        expect(promotion.credits_count).to eq(1)
+        expect(promotion.usage_limit_exceeded?(cart)).to be true
+      end
+
+      it 'does not subtract another order credit on a cart/line-item id collision' do
+        # A cart whose id collides with the consuming order's line item id used
+        # to fall into the LineItem branch and subtract that order's credit,
+        # letting the cart bypass the usage limit.
+        cart = spree_carts(:filled)
+        cart.update_columns(id: consuming_order.line_items.first.id) if Spree::Cart.where(id: consuming_order.line_items.first.id).none?
+
+        expect(promotion.adjusted_credits_count(Spree::Cart.find(cart.reload.id))).to eq(1)
+      end
+
+      it 'subtracts the order own credit when checking that order' do
+        expect(promotion.adjusted_credits_count(consuming_order)).to eq(0)
+      end
+
+      context 'when a staff draft holds the code' do
+        let!(:staff_draft) { spree_orders(:draft) }
 
         before do
-          create(:discount, order: consuming_order, line_item: consuming_order.line_items.first,
-                            promotion: promotion, promotion_action: action, kind: 'promotion', amount: -1)
+          Spree::Discount.create!(
+            label: 'Discount',
+            order: staff_draft,
+            line_item: staff_draft.line_items.first,
+            promotion: promotion,
+            promotion_action: action,
+            kind: 'promotion',
+            amount: -1
+          )
         end
 
-        it 'counts only order-side credits — carts never consume usage' do
-          cart = create(:cart_with_line_items, store: @default_store)
-          create(:discount, order: nil, cart: cart, line_item: cart.line_items.first,
-                            promotion: promotion, promotion_action: action, kind: 'promotion', amount: -1)
+        it 'leaves the code to a cart while the draft is unplaced' do
+          consuming_order.discounts.delete_all
+          cart = spree_carts(:filled)
 
-          expect(promotion.credits_count).to eq(1)
+          expect(promotion.credits_count).to eq(0)
+          expect(promotion.usage_limit_exceeded?(cart)).to be false
+        end
+
+        it 'counts only other placed orders when the draft itself is checked' do
+          expect(promotion.adjusted_credits_count(staff_draft)).to eq(1)
+          expect(promotion.usage_limit_exceeded?(staff_draft)).to be true
+        end
+
+        it 'counts the draft once it is placed' do
+          consuming_order.discounts.delete_all
+          staff_draft.update_columns(status: 'placed', completed_at: Time.current)
+          cart = spree_carts(:filled)
+
           expect(promotion.usage_limit_exceeded?(cart)).to be true
+          expect(promotion.adjusted_credits_count(staff_draft)).to eq(0)
         end
-
-        it 'does not subtract another order credit on a cart/line-item id collision' do
-          # A cart whose id collides with the consuming order's line item id used
-          # to fall into the LineItem branch and subtract that order's credit,
-          # letting the cart bypass the usage limit.
-          cart = create(:cart_with_line_items, store: @default_store)
-          cart.update_columns(id: consuming_order.line_items.first.id) if Spree::Cart.where(id: consuming_order.line_items.first.id).none?
-
-          expect(promotion.adjusted_credits_count(Spree::Cart.find(cart.reload.id))).to eq(1)
-        end
-
-        it 'subtracts the order own credit when checking that order' do
-          expect(promotion.adjusted_credits_count(consuming_order)).to eq(0)
-        end
-
-        context 'when a staff draft holds the code' do
-          let!(:staff_draft) { create(:order_with_line_items, store: @default_store, line_items_count: 1) }
-
-          before do
-            create(:discount, order: staff_draft, line_item: staff_draft.line_items.first,
-                              promotion: promotion, promotion_action: action, kind: 'promotion', amount: -1)
-          end
-
-          it 'leaves the code to a cart while the draft is unplaced' do
-            consuming_order.discounts.delete_all
-            cart = create(:cart_with_line_items, store: @default_store)
-
-            expect(promotion.credits_count).to eq(0)
-            expect(promotion.usage_limit_exceeded?(cart)).to be false
-          end
-
-          it 'counts only other placed orders when the draft itself is checked' do
-            expect(promotion.adjusted_credits_count(staff_draft)).to eq(1)
-            expect(promotion.usage_limit_exceeded?(staff_draft)).to be true
-          end
-
-          it 'counts the draft once it is placed' do
-            consuming_order.discounts.delete_all
-            staff_draft.update_columns(status: 'placed', completed_at: Time.current)
-            cart = create(:cart_with_line_items, store: @default_store)
-
-            expect(promotion.usage_limit_exceeded?(cart)).to be true
-            expect(promotion.adjusted_credits_count(staff_draft)).to eq(0)
-          end
-        end
+      end
     end
   end
 
   context '#products' do
-    let(:product) { create(:product) }
-    let(:promotion) { create(:promotion, kind: :automatic) }
+    let(:product) { spree_products(:shirt) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-20', starts_at: 1.hour.ago, kind: :automatic) }
 
     context 'when it has product rules with products associated' do
-      let(:promotion_rule) { create(:promotion_rule, promotion: promotion, type: 'Spree::Promotion::Rules::Product') }
+      let(:promotion_rule) { Spree::Promotion::Rules::Product.create!(promotion: promotion) }
 
       before do
         promotion.promotion_rules << promotion_rule
@@ -570,7 +667,7 @@ describe Spree::Promotion, type: :model do
   context '#eligible?' do
     subject { promotion.eligible?(promotable) }
 
-    let(:promotable) { create :order }
+    let(:promotable) { spree_orders(:empty) }
 
     context 'when promotion is expired' do
       before { promotion.expires_at = Time.current - 10.days }
@@ -579,7 +676,7 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'when promotable is a Spree::LineItem' do
-      let(:promotable) { create :line_item }
+      let(:promotable) { spree_line_items(:unpacked) }
       let(:product) { promotable.product }
 
       before do
@@ -600,14 +697,14 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'when promotable is a Spree::Order' do
-      let(:promotable) { create :order }
+      let(:promotable) { spree_orders(:other_empty) }
 
       context 'and it is empty' do
         it { is_expected.to be true }
       end
 
       context 'and it contains items' do
-        let!(:line_item) { create(:line_item, order: promotable) }
+        let!(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: promotable) }
 
         context 'and the items are all non-promotionable' do
           before do
@@ -634,7 +731,7 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'when there are no aplicable rules' do
-      let!(:promotion_rule) { create(:promotion_rule, promotion: promotion) }
+      let!(:promotion_rule) { Spree::PromotionRule.create!(promotion: promotion) }
 
       before do
         allow(promotion_rule).to receive_messages eligible?: true, applicable?: false
@@ -694,7 +791,15 @@ describe Spree::Promotion, type: :model do
     end
 
     context "with 'any' match policy" do
-      let(:promotion) { create(:promotion, name: 'Promo', match_policy: 'any', kind: :automatic) }
+      let(:promotion) do
+        Spree::Promotion.create!(
+          code: 'CODE-21',
+          starts_at: 1.hour.ago,
+          name: 'Promo',
+          match_policy: 'any',
+          kind: :automatic
+        )
+      end
       let(:promotable) { double('Promotable') }
 
       it 'has eligible rules if any of the rules are eligible' do
@@ -802,7 +907,7 @@ describe Spree::Promotion, type: :model do
   # admin form posts the code and path as empty string
   describe 'normalize blank values for code & path' do
     it 'will save blank value as nil value instead' do
-      promotion = create(:promotion, name: 'A promotion', code: '', path: '', kind: :automatic)
+      promotion = Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'A promotion', code: '', path: '', kind: :automatic)
       expect(promotion.code).to be_nil
       expect(promotion.path).to be_nil
     end
@@ -811,7 +916,7 @@ describe Spree::Promotion, type: :model do
   # Regression test for #4081
   describe '#with_coupon_code' do
     context 'and code stored in uppercase' do
-      let!(:promotion) { create(:promotion, :with_order_adjustment, code: 'MY-COUPON-123') }
+      let!(:promotion) { order_level_promotion(code: 'MY-COUPON-123') }
 
       it 'finds the code with lowercase' do
         expect(described_class.with_coupon_code('my-coupon-123')).to eql promotion
@@ -819,22 +924,22 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'when promotion has no actions' do
-      let!(:promotion_without_actions) { create(:promotion, code: 'MY-COUPON-123') }
-      let!(:promotion_with_actions) { create(:promotion_with_order_adjustment, code: 'MY-COUPON-123') }
+      let!(:promotion_without_actions) { Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'MY-COUPON-123') }
+      let!(:promotion_with_actions) { order_level_promotion(code: 'MY-COUPON-123') }
 
       it 'then returns the one with an action' do
         expect(described_class.with_coupon_code('MY-COUPON-123')).to eq(promotion_with_actions)
       end
 
       it 'return the last one created' do
-        promotion_with_actions_2 = create(:promotion_with_order_adjustment, code: 'MY-COUPON-123')
+        promotion_with_actions_2 = order_level_promotion(code: 'MY-COUPON-123')
         expect(described_class.with_coupon_code('MY-COUPON-123')).to eq(promotion_with_actions_2)
       end
     end
 
     context 'coupon from coupon code batch' do
       let(:coupon_code) { promotion.coupon_codes.first }
-      let(:promotion) { create(:promotion, :with_order_adjustment, code: nil, multi_codes: true, number_of_codes: 1) }
+      let(:promotion) { order_level_promotion(code: nil, multi_codes: true, number_of_codes: 1) }
 
       it 'finds the code with lowercase' do
         expect(described_class.with_coupon_code(coupon_code.code.downcase)).to eql promotion
@@ -848,7 +953,7 @@ describe Spree::Promotion, type: :model do
 
   describe '.lock_redemptions_for' do
     def discounted_by(promotion)
-      create(:order_with_line_items, customer: create(:user)).tap do |order|
+      spree_orders(:draft).tap { |order| order.update!(customer: spree_customers(:jane)) }.tap do |order|
         promotion.activate(order: order)
         order.recalculate_totals!
         expect(order.discounts.promotion.pluck(:promotion_id)).to eq([promotion.id])
@@ -856,27 +961,27 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'returns a promotion with a usage limit' do
-      promotion = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5)
+      promotion = order_level_promotion(kind: :automatic, usage_limit: 5)
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
     end
 
     it 'returns a promotion allowing one redemption per customer' do
-      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      promotion = order_level_promotion(kind: :automatic)
       promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
     end
 
     it "also returns the store's running automatic limited promotions, which a recalculation may bring in" do
-      order = create(:order_with_line_items, customer: create(:user))
-      running = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store)
-      create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store, expires_at: 1.day.ago, starts_at: 2.days.ago)
+      order = spree_orders(:other_draft).tap { |order| order.update!(customer: spree_customers(:sam)) }
+      running = order_level_promotion(kind: :automatic, usage_limit: 5, store: order.store)
+      order_level_promotion(kind: :automatic, usage_limit: 5, store: order.store, expires_at: 1.day.ago, starts_at: 2.days.ago)
 
       expect(described_class.lock_redemptions_for(order)).to eq([running.id])
     end
 
     it 'also returns a limited promotion the order holds while a better one discounts it' do
-      winning = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 3)
-      beaten = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 2)
+      winning = order_level_promotion(kind: :coupon_code, usage_limit: 5, amount: 3)
+      beaten = order_level_promotion(kind: :coupon_code, usage_limit: 5, amount: 2)
       order = discounted_by(winning)
       beaten.activate(order: order)
       order.recalculate_totals!
@@ -886,18 +991,18 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'leaves out a promotion nothing rations' do
-      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      promotion = order_level_promotion(kind: :automatic)
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty
     end
   end
 
   describe '#redemption_limit_reached?' do
-    let(:customer) { create(:user) }
-    let(:order) { create(:order_with_line_items, customer: customer) }
-    let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, match_policy: match_policy) }
+    let(:customer) { spree_customers(:jane) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+    let(:promotion) { order_level_promotion(kind: :automatic, match_policy: match_policy) }
 
     before do
-      create(:completed_order_with_totals, customer: customer, store: order.store)
+      spree_orders(:placed).update!(customer: customer)
       promotion.rules << Spree::Promotion::Rules::FirstOrder.new
       promotion.rules << Spree::Promotion::Rules::ItemTotal.new(preferred_amount_min: 0, preferred_operator_min: 'gte')
     end
@@ -922,10 +1027,10 @@ describe Spree::Promotion, type: :model do
   describe '#used_by?' do
     subject { promotion.used_by? user, [excluded_order] }
 
-    let(:promotion) { create :promotion, :with_order_adjustment, kind: :automatic }
-    let(:user) { create :user }
-    let(:order) { create :order_with_line_items, customer: user }
-    let(:excluded_order) { create :order_with_line_items, customer: user }
+    let(:promotion) { order_level_promotion(kind: :automatic) }
+    let(:user) { spree_customers(:jane) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: user) } }
+    let(:excluded_order) { spree_orders(:other_draft).tap { |order| order.update!(customer: user) } }
 
     before do
       order.customer_id = user.id
@@ -959,14 +1064,17 @@ describe Spree::Promotion, type: :model do
       end
 
       context 'when the order is not complete' do
-        let(:order) { create :order, customer: user }
+        let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
 
         it { is_expected.to be false }
       end
 
       context 'when the order is a checkout still being completed' do
         before do
-          order.update_columns(cart_id: create(:cart, store: order.store).id, status: 'draft', completed_at: nil)
+          order.update_columns(cart_id: Spree::Cart.create!(
+            currency: 'USD',
+            store: order.store
+          ).id, status: 'draft', completed_at: nil)
         end
 
         it 'counts it only for a caller that includes checkouts' do
@@ -982,10 +1090,10 @@ describe Spree::Promotion, type: :model do
   end
 
   describe 'adding items to the cart' do
-    let(:order) { create :order }
-    let(:line_item) { create :line_item, order: order }
-    let(:promo) { create :promotion_with_item_adjustment, adjustment_rate: 5, code: 'promo' }
-    let(:variant) { create :variant }
+    let(:order) { spree_orders(:empty) }
+    let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: order) }
+    let(:promo) { item_level_promotion(amount: 5, code: 'promo') }
+    let(:variant) { spree_variants(:large_mug) }
 
     it 'updates the promotions for new line items' do
       expect(line_item.discounts).to be_empty
@@ -1008,7 +1116,7 @@ describe Spree::Promotion, type: :model do
 
   # this is a legacy method
   describe '#generate_code' do
-    let(:promotion) { create(:promotion, code: 'spree123') }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'spree123') }
 
     context 'with generate_code' do
       it 'has a generated code' do
@@ -1019,7 +1127,15 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#generate_coupon_codes' do
-    let(:promotion) { create(:promotion, code: nil, multi_codes: true, number_of_codes: 1) }
+    let(:promotion) do
+      Spree::Promotion.create!(
+        name: 'Promo',
+        starts_at: 1.hour.ago,
+        code: nil,
+        multi_codes: true,
+        number_of_codes: 1
+      )
+    end
 
     it 'has a generated code' do
       expect(promotion.coupon_codes.count).to eq 1
@@ -1031,7 +1147,16 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'with prefix' do
-      let(:promotion) { create(:promotion, code: nil, multi_codes: true, number_of_codes: 1, code_prefix: 'ABC') }
+      let(:promotion) do
+        Spree::Promotion.create!(
+          name: 'Promo',
+          starts_at: 1.hour.ago,
+          code: nil,
+          multi_codes: true,
+          number_of_codes: 1,
+          code_prefix: 'ABC'
+        )
+      end
 
       it 'has a generated code with prefix' do
         expect(promotion.coupon_codes.first.display_code).to start_with('ABC')
@@ -1039,7 +1164,15 @@ describe Spree::Promotion, type: :model do
     end
 
     context 'when number of codes is greater than the web limit', :job do
-      let(:promotion) { create(:promotion, code: nil, multi_codes: true, number_of_codes: 10) }
+      let(:promotion) do
+        Spree::Promotion.create!(
+          name: 'Promo',
+          starts_at: 1.hour.ago,
+          code: nil,
+          multi_codes: true,
+          number_of_codes: 10
+        )
+      end
 
       it 'generates the codes in a background job' do
         expect {
@@ -1050,10 +1183,10 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#rules=' do
-    let(:promotion) { create(:promotion) }
-    let(:product) { create(:product) }
-    let(:other_product) { create(:product) }
-    let(:category) { create(:category) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-28', starts_at: 1.hour.ago) }
+    let(:product) { spree_products(:shirt) }
+    let(:other_product) { spree_products(:cap) }
+    let(:category) { Spree::Category.create!(name: 'Category 1') }
 
     it 'builds a rule from a {type, preferences} hash' do
       promotion.rules = [{ type: 'item_total', preferences: { amount_min: '50' } }]
@@ -1151,7 +1284,7 @@ describe Spree::Promotion, type: :model do
     # any key ending in `_ids` on a new record — not just keys that match
     # an association name.
     it 'builds a Taxon rule on a new promotion using category_ids (custom setter)' do
-      fresh = build(:promotion)
+      fresh = Spree::Promotion.new(name: 'Promo', code: 'CODE-29', starts_at: 1.hour.ago)
       fresh.rules = [{ type: 'category', category_ids: [category.id] }]
       fresh.save!
 
@@ -1161,7 +1294,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'defers application until after_save on a new promotion record' do
-      promotion = build(:promotion)
+      promotion = Spree::Promotion.new(name: 'Promo', code: 'CODE-30', starts_at: 1.hour.ago)
       promotion.rules = [{ type: 'item_total', preferences: { amount_min: '25' } }]
 
       expect(promotion).to be_pending_rules_or_actions
@@ -1201,7 +1334,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'saves nothing of a new promotion whose rows carry an unknown type' do
-      fresh = build(:promotion, name: 'Unsaved')
+      fresh = Spree::Promotion.new(code: 'CODE-31', starts_at: 1.hour.ago, name: 'Unsaved')
       fresh.rules = [{ type: 'Spree::Promotion::Rules::ItemTotal' }]
 
       expect { fresh.save! }.to raise_error(Spree::Preferences::InvalidPreferences)
@@ -1213,7 +1346,7 @@ describe Spree::Promotion, type: :model do
     # The rules write before the actions; a refused action rolls them back,
     # so a retry that corrects only the actions has to bring the rules too.
     it 'keeps every pending list when a later one is refused' do
-      fresh = build(:promotion, name: 'Retried')
+      fresh = Spree::Promotion.new(code: 'CODE-32', starts_at: 1.hour.ago, name: 'Retried')
       fresh.rules = [{ type: 'first_order' }]
       fresh.actions = [{ type: 'NotARealAction' }]
 
@@ -1235,7 +1368,7 @@ describe Spree::Promotion, type: :model do
   end
 
   describe '#actions=' do
-    let(:promotion) { create(:promotion) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-33', starts_at: 1.hour.ago) }
 
     it 'builds a CreateAdjustment action with a calculator hash' do
       promotion.actions = [{
@@ -1298,7 +1431,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'defers application until after_save on a new promotion record' do
-      promotion = build(:promotion)
+      promotion = Spree::Promotion.new(name: 'Promo', code: 'CODE-34', starts_at: 1.hour.ago)
       promotion.actions = [{ type: 'free_shipping' }]
 
       expect(promotion).to be_pending_rules_or_actions
@@ -1311,7 +1444,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'reports an invalid action on the new promotion it was assigned to' do
-      promotion = build(:promotion)
+      promotion = Spree::Promotion.new(name: 'Promo', code: 'CODE-35', starts_at: 1.hour.ago)
       promotion.actions = [{
         type: 'create_adjustment',
         calculator: { type: 'tiered_percent', preferences: { tiers: [{ threshold: '100', value: '150' }] } }
@@ -1324,7 +1457,7 @@ describe Spree::Promotion, type: :model do
   end
 
   describe 'rules and actions' do
-    let(:promotion) { create(:promotion) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-36', starts_at: 1.hour.ago) }
 
     # PostgreSQL returns unordered rows in heap order, and an update moves the
     # row to the end of it.

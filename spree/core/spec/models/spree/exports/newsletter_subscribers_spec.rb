@@ -22,10 +22,14 @@ RSpec.describe Spree::Exports::NewsletterSubscribers, type: :model do
 
     context 'when custom_fields exist' do
       let!(:custom_field_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::NewsletterSubscriber',
-               namespace: 'custom',
-               key: 'subscription_source')
+        Spree::CustomFieldDefinition.create!(
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::NewsletterSubscriber',
+          namespace: 'custom',
+          key: 'subscription_source'
+        )
       end
 
       it 'includes custom_field headers' do

@@ -2,22 +2,27 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::Create do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:user) { create(:user) }
+    let(:user) { spree_customers(:jane) }
 
     # Real shipping setup so Stock::Coordinator actually produces shipments.
     let(:country) { @default_country }
-    let(:state)   { country.states.first || create(:state, country: country) }
-    let!(:zone)   { create(:zone) }
+    let(:state)   { country.states.first }
+    let!(:zone)   { Spree::Zone.create!(name: 'Zone 1') }
     let!(:shipping_method) do
-      create(:delivery_method).tap do |sm|
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+      ).tap do |sm|
         sm.calculator.preferred_amount = 5
         sm.calculator.save
       end
     end
-    let!(:stock_location) { Spree::StockLocation.first || create(:stock_location, country: country, state: state) }
+    let!(:stock_location) { spree_stock_locations(:shop) }
 
-    let(:product) { create(:product_in_stock) }
+    let(:product) { spree_products(:lamp) }
     let(:variant) { product.default_variant }
 
     let(:address_attrs) do
@@ -41,7 +46,7 @@ module Spree
       end
 
       context 'with a creating staff member' do
-        let(:admin) { create(:admin_user) }
+        let(:admin) { spree_admin_users(:admin) }
         let(:params) { { email: 'new@example.com' } }
 
         it 'stamps created_by' do
@@ -66,7 +71,16 @@ module Spree
       end
 
       context 'with a market' do
-        let(:market) { create(:market, :eu, store: store) }
+        let(:market) do
+          Spree::Market.create!(
+            countries: [Spree::Country.by_iso('FR')],
+            name: 'Europe',
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store
+          )
+        end
         let(:params) { { email: 'new@example.com', market_id: market.prefixed_id } }
 
         it "takes the market's currency and default locale" do
@@ -213,7 +227,8 @@ module Spree
 
       context 'with a free-shipping coupon code' do
         let!(:promotion) do
-          create(:free_shipping_promotion, code: 'SHIP10')
+          Spree::Promotion.create!(name: 'Free shipping', code: 'SHIP10', starts_at: 1.hour.ago, store: store).
+            tap { |promotion| Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion) }
         end
 
         let(:params) do
@@ -249,9 +264,19 @@ module Spree
 
       context 'with a batch coupon code the order does not qualify for yet' do
         let!(:promotion) do
-          create(:promotion_with_item_total_rule, :with_order_adjustment,
-                 code: nil, multi_codes: true, number_of_codes: 1, kind: :coupon_code, store: store,
-                 item_total_threshold_amount: 1_000)
+          Spree::Promotion.create!(
+            name: 'Ten off a thousand', multi_codes: true, number_of_codes: 1, kind: :coupon_code,
+            starts_at: 1.hour.ago, store: store
+          ).tap do |promotion|
+            Spree::Promotion::Rules::ItemTotal.create!(
+              promotion: promotion,
+              preferred_operator_min: 'gte', preferred_amount_min: 1_000,
+              preferred_operator_max: 'lte', preferred_amount_max: 1_100
+            )
+            Spree::Promotion::Actions::CreateAdjustment.create!(
+              promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+            )
+          end
         end
         let(:coupon_code) { promotion.coupon_codes.first }
 
@@ -272,7 +297,8 @@ module Spree
 
       context 'with an automatic free-shipping promotion (no coupon code)' do
         let!(:promotion) do
-          create(:free_shipping_promotion, kind: :automatic)
+          Spree::Promotion.create!(name: 'Free shipping', kind: :automatic, starts_at: 1.hour.ago, store: store).
+            tap { |promotion| Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion) }
         end
 
         let(:params) do
@@ -297,7 +323,7 @@ module Spree
 
       context 'with an item not published on the channel' do
         let(:unpublished_product) do
-          create(:product_in_stock).tap { |p| p.product_publications.destroy_all }
+          spree_products(:chair).tap { |p| p.product_publications.destroy_all }
         end
         let(:params) do
           {
@@ -362,11 +388,10 @@ module Spree
       end
 
       context 'when add_items fails because the variant is out of stock' do
-        # Product factory propagates stock items as +backorderable: true+ by
-        # default. Strip both so the LineItem +quantity_available+ validation
+        # The product's stock levels are +backorderable: true+ by default. Strip both so the LineItem +quantity_available+ validation
         # fires and UpsertItems returns a failing line_item.
         let(:out_of_stock_product) do
-          create(:product).tap do |p|
+          spree_products(:shirt).tap do |p|
             p.default_variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
           end
         end
@@ -394,9 +419,21 @@ module Spree
     end
 
     describe 'addresses on an order for a company' do
-      let(:company) { create(:company, store: store) }
-      let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-      let(:headquarters) { create(:company_address, owner: company) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
+      let(:headquarters) do
+        Spree::Address.create!(
+          address1: '1 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 1',
+          owner: company
+        )
+      end
 
       it 'accepts a site from the company address book' do
         result = described_class.call(
@@ -419,7 +456,17 @@ module Spree
       end
 
       it 'refuses a site belonging to another company' do
-        outsider = create(:company_address, owner: create(:company, store: store))
+        outsider = Spree::Address.create!(
+          address1: '2 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 2',
+          owner: Spree::Company.create!(name: 'Acme Corp 3', store: store)
+        )
 
         result = described_class.call(
           store: store, customer: user,
@@ -430,7 +477,7 @@ module Spree
         expect(result.value.ship_address_id).to be_nil
       end
 
-      # Deliberately left on the factory's nameless company site: a company
+      # Deliberately a company site without a person's name: a company
       # address names the business and not a person, which is what broke the
       # copy the order keeps of it.
       describe 'use_customer_default_address' do
@@ -439,7 +486,29 @@ module Spree
         end
 
         it 'copies the company defaults rather than the buyer\'s own' do
-          user.update!(bill_address: create(:address, customer: user), ship_address: create(:address, customer: user))
+          user.update!(bill_address: Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '3 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          ), ship_address: Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '4 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          ))
 
           result = described_class.call(
             store: store, customer: user,
@@ -475,7 +544,18 @@ module Spree
 
         it 'leaves the slots empty rather than falling back to the buyer' do
           company.update!(default_bill_address: nil, default_ship_address: nil)
-          user.update!(bill_address: create(:address, customer: user))
+          user.update!(bill_address: Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '5 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          ))
 
           result = described_class.call(
             store: store, customer: user,
@@ -487,8 +567,19 @@ module Spree
         end
 
         it 'uses the buyer\'s own defaults when no company is named' do
-          create(:company_membership, company: company, customer: user)
-          own_address = create(:address, customer: user)
+          Spree::CompanyMembership.create!(company: company, customer: user)
+          own_address = Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '6 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: user
+          )
           user.update!(bill_address: own_address, ship_address: own_address)
 
           result = described_class.call(

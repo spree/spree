@@ -3,10 +3,30 @@ require 'spec_helper'
 # Buying stock in: nothing counts toward availability until units actually
 # land, and what they cost is recorded on the movement that lands them.
 describe 'purchase order lifecycle', type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:supplier) { create(:supplier, store: store) }
-  let(:destination) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:supplier) do
+    Spree::Supplier.create!(
+      name: 'Supplier 1',
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store
+    )
+  end
+  let(:destination) do
+    Spree::StockLocation.create!(
+      name: 'Location 1',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store
+    )
+  end
+  let(:variant) { spree_variants(:large_mug) }
 
   let(:purchase_order) do
     Spree::PurchaseOrders::Create.call(
@@ -16,6 +36,14 @@ describe 'purchase order lifecycle', type: :model do
       expected_at: 2.weeks.from_now.to_date,
       items: [{ variant: variant, quantity_ordered: 100, unit_cost: 12.5 }]
     ).value
+  end
+
+  def draft_order(items: [])
+    Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: destination, items: items)
+  end
+
+  def ordered_item
+    Spree::PurchaseOrderItem.new(variant: spree_variants(:large_hoodie), quantity_ordered: 10, unit_cost: 12.5)
   end
 
   def on_hand
@@ -220,8 +248,8 @@ describe 'purchase order lifecycle', type: :model do
     # Over-receipt closes the order, so a line still short of its promise is
     # no longer awaited: nothing will be delivered against a closed order.
     it 'stops expecting a short line once an over-shipment on another line closes the order' do
-      over_variant = create(:variant)
-      short_variant = create(:variant)
+      over_variant = spree_variants(:large_hoodie)
+      short_variant = spree_variants(:large_jacket)
       order = Spree::PurchaseOrders::Create.call(
         store: store, supplier: supplier, destination_location: destination,
         items: [{ variant: over_variant, quantity_ordered: 10, unit_cost: 5 }, { variant: short_variant, quantity_ordered: 10, unit_cost: 5 }]
@@ -245,8 +273,8 @@ describe 'purchase order lifecycle', type: :model do
     # Lines the closing delivery did not mention are released too, and their
     # levels are read with the rest rather than one by one.
     it 'releases the lines a closing delivery did not mention' do
-      over_variant = create(:variant)
-      untouched = create_list(:variant, 2)
+      over_variant = spree_variants(:large_hoodie)
+      untouched = [spree_variants(:large_jacket), spree_variants(:large_blanket)]
       order = Spree::PurchaseOrders::Create.call(
         store: store, supplier: supplier, destination_location: destination,
         items: [over_variant, *untouched].map { |variant| { variant: variant, quantity_ordered: 5, unit_cost: 5 } }
@@ -303,7 +331,7 @@ describe 'purchase order lifecycle', type: :model do
     end
 
     it 'refuses a line belonging to another order' do
-      other_item = create(:purchase_order, store: store).items.first
+      other_item = draft_order(items: [ordered_item]).items.first
 
       result = receive([{ item: other_item, quantity_accepted: 1 }])
 
@@ -322,7 +350,7 @@ describe 'purchase order lifecycle', type: :model do
     end
 
     it 'refuses an order that has not been placed' do
-      draft = create(:purchase_order, store: store)
+      draft = draft_order(items: [ordered_item])
 
       result = Spree::PurchaseOrders::Receive.call(purchase_order: draft)
 
@@ -422,7 +450,7 @@ describe 'purchase order lifecycle', type: :model do
     end
 
     it 'cancels a draft that never got any lines' do
-      empty = create(:purchase_order, store: store, quantity: 0)
+      empty = draft_order
 
       result = Spree::PurchaseOrders::Cancel.call(purchase_order: empty)
 
@@ -443,7 +471,7 @@ describe 'purchase order lifecycle', type: :model do
 
   describe 'editing' do
     it 'replaces the lines of a draft' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
 
       result = Spree::PurchaseOrders::Update.call(
         purchase_order: purchase_order,
