@@ -19,7 +19,7 @@ RSpec.describe 'OAuth store resource', type: :request do
 
   before do
     host! 'localhost:3000'
-    store.update!(preferred_storefront_url: 'https://shop.example')
+    stub_store_preferences(storefront_url: 'https://shop.example')
   end
 
   def code_for(owner, resource:, scopes: scope)
@@ -61,8 +61,20 @@ RSpec.describe 'OAuth store resource', type: :request do
       expect(response.parsed_body['resource']).to eq(resource)
     end
 
+    it 'never names the host asked as the authorization server' do
+      allow(Doorkeeper.config).to receive(:issuer).and_return(nil)
+      host! 'attacker.example'
+
+      get '/api/v3/oauth/protected-resource/store'
+      expect(response.parsed_body['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
+
+      allow(Spree::Api::Oauth).to receive(:application_origins).and_return([])
+      get '/api/v3/oauth/protected-resource/store'
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'is not found while the store has no storefront URL, whatever origins it allows' do
-      store.update!(preferred_storefront_url: nil)
+      stub_store_preferences(storefront_url: nil)
       store.allowed_origins.create!(origin: 'https://other.example')
 
       get '/api/v3/oauth/protected-resource/store'
