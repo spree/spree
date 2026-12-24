@@ -107,18 +107,13 @@ module Spree
       # PostgreSQL does not count rows inserted with an id of their own, so the
       # next record would get a lower id than the fixtures and Model.last would
       # find one of those. SQLite and MySQL go on from the highest id by themselves.
+      # The fixtures' ids never change, so once per table is enough.
       def self.advance_sequences(table_names)
-        return unless connection.respond_to?(:pk_and_sequence_for)
+        return unless connection.respond_to?(:reset_pk_sequence!)
 
-        @sequences ||= {}
-        calls = table_names.filter_map do |table|
-          primary_key, sequence = @sequences[table] ||= connection.pk_and_sequence_for(table) || []
-          next unless sequence
-
-          "setval(#{connection.quote(sequence.to_s)}, " \
-            "(SELECT MAX(#{connection.quote_column_name(primary_key)}) FROM #{connection.quote_table_name(table)}))"
-        end
-        connection.execute("SELECT #{calls.join(', ')}") if calls.any?
+        @advanced_tables ||= []
+        (table_names - @advanced_tables).each { |table| connection.reset_pk_sequence!(table) }
+        @advanced_tables |= table_names
       end
 
       def self.delete(names)
