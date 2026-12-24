@@ -24,6 +24,24 @@ module Spree
 
       attr_reader :seller_transfer
 
+      # Money a return, claim or exchange already gave back on an order, taken
+      # off its earning. Also run by the retry job before it sends an earning,
+      # in case the run that wrote the earning stopped before this.
+      #
+      # @param order [Spree::Order]
+      def self.reverse_money_already_given_back(order)
+        order.refunds.for_returned_items.includes(:payment).order(:id).each do |refund|
+          # The same refunds the reversal listener takes back, and no others.
+          next unless refund.completed? && !refund.payment.unapplied?
+
+          Spree.seller_transfer_reverse_workflow.call(order: order, amount: refund.amount, refund: refund)
+        end
+
+        order.store_credit_refunds.order(:id).each do |credit|
+          Spree.seller_transfer_reverse_workflow.call(order: order, amount: credit.amount, store_credit: credit)
+        end
+      end
+
       # @param order [Spree::Order] the seller's order, fully fulfilled
       # @return [Spree::ServiceModule::Result] value is the Spree::SellerTransfer,
       #   or the order when there is nothing to credit
@@ -83,16 +101,7 @@ module Spree
       # Before the earning is sent, so the reversal waits for it at a provider
       # that moves money and is sent after it.
       def reverse_money_already_given_back
-        order.refunds.for_returned_items.includes(:payment).order(:id).each do |refund|
-          # The same refunds the reversal listener takes back, and no others.
-          next unless refund.completed? && !refund.payment.unapplied?
-
-          Spree.seller_transfer_reverse_workflow.call(order: order, amount: refund.amount, refund: refund)
-        end
-
-        order.store_credit_refunds.order(:id).each do |credit|
-          Spree.seller_transfer_reverse_workflow.call(order: order, amount: credit.amount, store_credit: credit)
-        end
+        self.class.reverse_money_already_given_back(order)
       end
 
       # Outside any transaction: a provider that moves money makes a network

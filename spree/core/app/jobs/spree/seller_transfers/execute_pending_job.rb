@@ -49,7 +49,10 @@ module Spree
       def send_earnings(seller)
         provider = seller.store.payout_provider_instance
 
-        seller.seller_transfers.awaiting_provider.find_each do |transfer|
+        seller.seller_transfers.awaiting_provider.includes(:order).find_each do |transfer|
+          # A run that stopped after writing the earning still owes what was
+          # given back, and the earning must not go out without it.
+          Spree.seller_transfer_create_workflow.reverse_money_already_given_back(transfer.order)
           execute(transfer) { provider.transfer!(transfer) }
         end
       end

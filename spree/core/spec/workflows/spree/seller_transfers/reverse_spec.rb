@@ -231,6 +231,20 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(22 * ratio).round(2))
       end
+
+      # A fixed commission can exceed the line it is charged on, so the line
+      # earned less than nothing. A row whose running total is still below
+      # zero takes nothing, and the rows after it take what one refund would.
+      it 'takes the same when the lines earned less than nothing' do
+        Spree::CommissionLine.for_line_items.where(line_item: line_item).update_all(total: 27)
+        first = sibling(2, 20)
+        second = sibling(3, 20)
+
+        described_class.call(order: order, amount: 20, refund: first)
+        described_class.call(order: order, amount: 20, refund: second)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(-9 + (22 * ratio).round(2)))
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do

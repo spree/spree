@@ -109,10 +109,11 @@ module Spree
 
       # What a settlement of this size takes from the seller in total. Each row
       # is charged the change in it, so rows rounded one by one add up to the
-      # same cent as one refund would.
+      # same cent as one refund would. Never below zero: a fixed commission can
+      # exceed its line, and a row that takes nothing must not cancel the next.
       def settled_share(settled, gross, earned)
         within = settled.clamp(0, gross)
-        quantize(earned * within / gross) + blended_share(settled - within)
+        [quantize(earned * within / gross) + blended_share(settled - within), 0].max
       end
 
       # What the named lines are worth and what they earned the seller, or nil

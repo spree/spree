@@ -38,6 +38,21 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
     expect { described_class.perform_now(seller.id) }.to change { seller.balance('USD') }.from(0).to(40)
   end
 
+  # The run that wrote the earning can stop before taking off what a return
+  # or claim already gave back; the earning must not go out without it.
+  it 'takes off store credit already issued before sending the earning' do
+    transfer = pending_earning
+    transfer.order.update!(total: 40)
+    credit = create_store_credit(store: store, customer: spree_customers(:jane), refunded_order: transfer.order,
+                                 amount: 10)
+
+    described_class.perform_now(seller.id)
+
+    expect(transfer.reload).to be_completed
+    expect(seller.seller_transfers.reversals_only.sole).to have_attributes(store_credit: credit, amount: -10)
+    expect(seller.balance('USD')).to eq(30)
+  end
+
   it 'leaves an earning a settlement has already claimed' do
     transfer = pending_earning
     transfer.update!(payout: Spree::SellerPayout.create!(
