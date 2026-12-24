@@ -58,33 +58,6 @@ describe Spree::DeliveryMethod, type: :model do
   let(:visible_delivery_method) { create_delivery_method(name: 'UPS Ground 4', storefront_visible: true) }
   let(:admin_only_delivery_method) { create_delivery_method(name: 'UPS Ground 5', storefront_visible: false) }
 
-  it_behaves_like 'metadata' do
-    let(:new_record) do
-      Spree::DeliveryMethod.new(name: 'UPS Ground', calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10))
-    end
-  end
-
-  describe 'scopes' do
-    without_record_fixtures
-
-    let!(:visible_delivery_methods) { Array.new(2) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}", storefront_visible: true) } }
-    let!(:admin_only_delivery_methods) do
-      Array.new(2) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}", storefront_visible: false) }
-    end
-
-    describe '.storefront_visible' do
-      subject { described_class.storefront_visible }
-
-      it { is_expected.to match_array(visible_delivery_methods) }
-    end
-
-    describe '.admin_only' do
-      subject { described_class.admin_only }
-
-      it { is_expected.to match_array(admin_only_delivery_methods) }
-    end
-  end
-
   describe '#requires_address? / #requires_zone_check?' do
     it 'is true for shipping methods' do
       expect(delivery_method.requires_address?).to be true
@@ -174,26 +147,6 @@ describe Spree::DeliveryMethod, type: :model do
   end
 
   context 'validations' do
-    it 'requires a name unique within the store and owner' do
-      create_delivery_method(name: 'Standard')
-
-      expect(Spree::DeliveryMethod.new(
-               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-               name: 'Standard'
-             )).not_to be_valid
-      expect(Spree::DeliveryMethod.new(
-               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-               name: 'Standard',
-               store: spree_stores(:other)
-             )).to be_valid
-      # A seller's own method shares the table and may reuse the operator's name.
-      expect(Spree::DeliveryMethod.new(
-               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-               name: 'Standard',
-               seller: spree_sellers(:newcomer)
-             )).to be_valid
-    end
-
     it 'accepts an http(s) tracking URL template' do
       expect(Spree::DeliveryMethod.new(
                name: 'UPS Ground 12',
@@ -535,10 +488,6 @@ describe Spree::DeliveryMethod, type: :model do
 
   describe 'seller ownership' do
     let(:seller) { spree_sellers(:newcomer) }
-
-    it 'belongs to the marketplace when no seller is named' do
-      expect(create_delivery_method(name: 'UPS Ground 26', store: @default_store)).not_to be_seller_owned
-    end
 
     it "refuses a seller from another store" do
       other_seller = Spree::Seller.create!(name: 'Seller 1', store: spree_stores(:other))

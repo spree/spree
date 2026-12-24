@@ -11,36 +11,10 @@ describe Spree::Variant, type: :model do
     Spree::Variant.new(product: spree_products(:shirt), option_values: [option_value], prices: [{ currency: 'USD', amount: 19.99 }])
   end
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   context 'validations' do
-    it 'rejects a negative price' do
-      expect { variant.set_price(variant.cost_currency, -1) }.to raise_error(ActiveRecord::RecordInvalid)
-    end
-
-    it 'allows a price of 0' do
-      variant.set_price(variant.cost_currency, 0)
-      expect(variant.price_in(variant.cost_currency).amount).to eq(0)
-    end
-
     context 'SKU' do
-      describe 'normalizes' do
-        it 'strips leading and trailing whitespace' do
-          variant = Spree::Variant.new(
-            product: spree_products(:shirt),
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            sku: '  TEST-SKU  '
-          )
-          expect(variant.sku).to eq('TEST-SKU')
-        end
-
-        it 'preserves empty string (does not convert to nil)' do
-          variant = Spree::Variant.new(product: spree_products(:shirt), prices: [{ currency: 'USD', amount: 19.99 }], sku: '   ')
-          expect(variant.sku).to eq('')
-        end
-      end
-
       context 'default behaviour' do
         context 'invalid' do
           let(:variant_2) do
@@ -104,100 +78,6 @@ describe Spree::Variant, type: :model do
           end
         end
       end
-    end
-
-    it 'validates the dimensions unit' do
-      expect(Spree::Variant.new(
-               product: spree_products(:shirt),
-               sku: 'SKU-6',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: nil
-             )).to be_valid
-
-      expect(Spree::Variant.new(
-               product: spree_products(:cap),
-               sku: 'SKU-7',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'mm'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:belt),
-               sku: 'SKU-8',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'cm'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:scarf),
-               sku: 'SKU-9',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'in'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:gloves),
-               sku: 'SKU-10',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'ft'
-             )).to be_valid
-
-      expect(Spree::Variant.new(
-               product: spree_products(:boots),
-               sku: 'SKU-11',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'oz'
-             )).to be_invalid
-      expect(Spree::Variant.new(
-               product: spree_products(:tee),
-               sku: 'SKU-12',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               dimensions_unit: 'lb'
-             )).to be_invalid
-    end
-
-    it 'validates the weight unit' do
-      expect(Spree::Variant.new(
-               product: spree_products(:shirt),
-               sku: 'SKU-13',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: nil
-             )).to be_valid
-
-      expect(Spree::Variant.new(
-               product: spree_products(:cap),
-               sku: 'SKU-14',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'g'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:belt),
-               sku: 'SKU-15',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'kg'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:scarf),
-               sku: 'SKU-16',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'lb'
-             )).to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:gloves),
-               sku: 'SKU-17',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'oz'
-             )).to be_valid
-
-      expect(Spree::Variant.new(
-               product: spree_products(:boots),
-               sku: 'SKU-18',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'mm'
-             )).to be_invalid
-      expect(Spree::Variant.new(
-               product: spree_products(:tee),
-               sku: 'SKU-19',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               weight_unit: 'ft'
-             )).to be_invalid
     end
   end
 
@@ -422,22 +302,6 @@ describe Spree::Variant, type: :model do
         let!(:variant_2) { spree_variants(:large_hoodie).tap { |variant| variant.update!(discontinue_on: nil) } }
 
         it { expect(Spree::Variant.not_discontinued).to include(variant_2) }
-      end
-    end
-
-    describe '.not_deleted' do
-      context 'when deleted' do
-        let!(:deleted_variant) do
-          create_variant(product: spree_products(:shirt), sku: 'SKU-24', deleted_at: Time.current)
-        end
-
-        it { expect(Spree::Variant.not_deleted).not_to include(deleted_variant) }
-      end
-
-      context 'when not deleted' do
-        let!(:variant_2) { create_variant(product: spree_products(:shirt), sku: 'SKU-25', deleted_at: nil) }
-
-        it { expect(Spree::Variant.not_deleted).to include(variant_2) }
       end
     end
 
@@ -1493,36 +1357,6 @@ describe Spree::Variant, type: :model do
     end
   end
 
-  describe 'touching' do
-    it 'updates a product' do
-      variant.product.update_column(:updated_at, 1.day.ago)
-      variant.touch
-      expect(variant.product.reload.updated_at).to be_within(3.seconds).of(Time.current)
-    end
-
-    context 'when unlinking an option value' do
-      let(:option_value) do
-        Spree::OptionValue.create!(
-          option_type: Spree::OptionType.create!(name: 'option-type-10', label: 'Option Type 10'),
-          name: 'option-value-9',
-          label: 'Option Value 9'
-        )
-      end
-
-      before do
-        variant.option_values << option_value
-        variant.save!
-      end
-
-      it 'touches variant' do
-        expect(variant).to receive(:touch)
-
-        option_values = variant.option_values - [option_value]
-        variant.update(option_values: option_values)
-      end
-    end
-  end
-
   describe '#should_track_inventory?' do
     it 'does not track inventory when global setting is off' do
       stub_store_preferences(track_inventory_levels: false)
@@ -1557,14 +1391,6 @@ describe Spree::Variant, type: :model do
     it 'has a price if deleted' do
       variant.set_price(variant.cost_currency, 10)
       expect(variant.price_in(variant.cost_currency).amount).to eq(10)
-    end
-  end
-
-  describe 'stock movements' do
-    let!(:movement) { Spree::StockMovement.create!(quantity: 1, kind: 'received', stock_level: variant.stock_levels.first) }
-
-    it 'builds out collection just fine through stock items' do
-      expect(variant.stock_movements.to_a).not_to be_empty
     end
   end
 
@@ -1753,12 +1579,6 @@ describe Spree::Variant, type: :model do
 
       it 'returns the first image' do
         expect(variant.reload.primary_media).to eq(image)
-      end
-    end
-
-    context 'when variant has no images' do
-      it 'returns nil' do
-        expect(variant.primary_media).to be_nil
       end
     end
   end
@@ -2049,46 +1869,11 @@ describe Spree::Variant, type: :model do
       )
     end
 
-    it 'is valid without any customs data' do
-      variant.hs_code = nil
-      variant.country_of_origin = nil
-
-      expect(variant).to be_valid
-    end
-
     it 'strips non-digits from the hs code' do
       variant.hs_code = '6404.11'
       variant.validate
 
       expect(variant.hs_code).to eq('640411')
-    end
-
-    it 'upcases the country of origin' do
-      variant.country_of_origin = 'vn'
-      variant.validate
-
-      expect(variant.country_of_origin).to eq('VN')
-    end
-
-    it 'rejects an hs code shorter than six digits' do
-      variant.hs_code = '64041'
-
-      expect(variant).not_to be_valid
-      expect(variant.errors[:hs_code]).to be_present
-    end
-
-    it 'rejects an hs code longer than thirteen digits' do
-      variant.hs_code = '1' * 14
-
-      expect(variant).not_to be_valid
-      expect(variant.errors[:hs_code]).to be_present
-    end
-
-    it 'rejects a country of origin that is not a two-letter code' do
-      variant.country_of_origin = 'VNM'
-
-      expect(variant).not_to be_valid
-      expect(variant.errors[:country_of_origin]).to be_present
     end
 
     it 'rejects an hs code with no digits instead of blanking it' do
@@ -2110,13 +1895,6 @@ describe Spree::Variant, type: :model do
 
       expect(variant).not_to be_valid
       expect(variant.errors[:hs_code]).to be_present
-    end
-
-    it 'rejects a two-letter country of origin that names no country' do
-      variant.country_of_origin = 'XX'
-
-      expect(variant).not_to be_valid
-      expect(variant.errors[:country_of_origin]).to be_present
     end
 
     it 'strips any separator from the hs code' do

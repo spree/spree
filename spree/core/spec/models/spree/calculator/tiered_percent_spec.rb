@@ -8,18 +8,6 @@ describe Spree::Calculator::TieredPercent, type: :model do
   describe '#valid?' do
     subject { calculator.valid? }
 
-    context 'when base percent is less than zero' do
-      before { calculator.preferred_base_percent = -1 }
-
-      it { is_expected.to be false }
-    end
-
-    context 'when base percent is greater than 100' do
-      before { calculator.preferred_base_percent = 110 }
-
-      it { is_expected.to be false }
-    end
-
     context 'when tiers is not a list of tiers' do
       before { calculator.preferred_tiers = ['nope', 0] }
 

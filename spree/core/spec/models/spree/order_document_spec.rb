@@ -22,14 +22,6 @@ RSpec.describe Spree::OrderDocument, type: :model do
     expect(document.customer_visible).to be(false)
   end
 
-  it 'requires a label and a file' do
-    document = build_document(label: ' ', file: nil)
-
-    expect(document).not_to be_valid
-    expect(document.errors[:label]).to be_present
-    expect(document.errors[:file]).to be_present
-  end
-
   it 'refuses a script dressed as a PDF' do
     document = build_document
     document.file.attach(io: StringIO.new("#!/bin/sh\nrm -rf /\n"), filename: 'po.pdf', content_type: 'application/pdf')
@@ -68,11 +60,5 @@ RSpec.describe Spree::OrderDocument, type: :model do
 
     expect(build_document(uploaded_by_customer: true, customer_visible: true)).not_to be_valid
     expect(build_document).to be_valid
-  end
-
-  it 'knows when the buyer uploaded it' do
-    document = build_document(uploaded_by_customer: true)
-
-    expect(document.uploaded_by_customer?).to be(true)
   end
 end

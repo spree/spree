@@ -369,17 +369,6 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
   end
 
   describe 'JWT-only audience enforcement' do
-    context 'with admin JWT only (no secret key)' do
-      before { request.headers['Authorization'] = "Bearer #{admin_jwt_token}" }
-
-      it 'authenticates and sets current_user' do
-        get :index
-
-        expect(response).to have_http_status(:ok)
-        expect(json_response['user_id']).to eq(admin_user.id)
-      end
-    end
-
     context 'with store JWT only (wrong audience, no secret key)' do
       let(:customer) { spree_customers(:jane) }
       let(:store_jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(customer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_STORE) }

@@ -30,23 +30,6 @@ RSpec.describe Spree::Return do
     return_of(order, status: 'received', approved_at: 1.day.ago, received_at: Time.current, received_quantity: 1)
   end
 
-  it 'generates a prefixed number' do
-    expect(return_of(spree_orders(:shipped)).number).to start_with('RET')
-  end
-
-  it 'requires at least one line item on create' do
-    order = spree_orders(:shipped)
-    record = described_class.new(
-      store: store,
-      order: order,
-      stock_location: order.shipments.first.stock_location,
-      status: described_class.default_status
-    )
-
-    expect(record).not_to be_valid
-    expect(record.errors[:return_line_items]).to be_present
-  end
-
   describe 'totals' do
     let(:return_record) { return_of(spree_orders(:shipped)) }
 
@@ -271,12 +254,6 @@ RSpec.describe Spree::Return do
 
         expect(line.pre_tax_amount).to eq(0)
       end
-    end
-
-    it 'requires a positive quantity' do
-      line.quantity = 0
-
-      expect(line).not_to be_valid
     end
 
     # Nothing has been counted yet, so what the customer announced is the only

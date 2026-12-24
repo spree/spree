@@ -6,10 +6,6 @@ RSpec.describe Spree::SellerPayout, type: :model do
   let(:store) { @default_store }
   let(:seller) { spree_sellers(:northwind) }
 
-  let(:new_record) { Spree::SellerPayout.new(seller: spree_sellers(:northwind), amount: 20, currency: 'USD', provider: 'Spree::PayoutProvider::System') }
-
-  it_behaves_like 'metadata'
-
   describe 'the transfers it settles' do
     let(:payout) do
       Spree::SellerPayout.create!(

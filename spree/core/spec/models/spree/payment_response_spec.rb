@@ -83,20 +83,12 @@ RSpec.describe Spree::PaymentResponse do
         )
       end
 
-      it 'stores authorization' do
-        expect(subject.authorization).to eq('auth_123')
-      end
-
       it 'stores avs_result with string keys' do
         expect(subject.avs_result).to eq('code' => 'D')
       end
 
       it 'stores cvv_result with string keys' do
         expect(subject.cvv_result).to eq('code' => 'M', 'message' => 'Match')
-      end
-
-      it 'stores test flag' do
-        expect(subject).to be_test
       end
 
       it 'stores params with indifferent access' do

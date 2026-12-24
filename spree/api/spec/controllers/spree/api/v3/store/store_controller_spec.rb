@@ -32,12 +32,20 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
   after { I18n.locale = :en }
 
   describe 'GET #show' do
-    it 'returns the current store with its default-locale SEO values' do
+    it 'returns the current store with its branding and default-locale SEO values', :aggregate_failures do
       get :show
 
       expect(response).to have_http_status(:ok)
       expect(json_response['id']).to eq(store.prefixed_id)
       expect(json_response['name']).to eq('Coffee Shop')
+      expect(json_response).to include(
+        'facebook' => 'https://facebook.com/coffeeshop',
+        'twitter' => 'coffeeshop',
+        'instagram' => 'coffeeshop.beans',
+        'customer_support_email' => 'help@coffee.example',
+        'logo_url' => nil
+      )
+
       expect(json_response['seo_title']).to eq('Coffee Shop — Fresh Beans')
       expect(json_response['meta_description']).to eq('Freshly roasted coffee')
       expect(json_response['meta_keywords']).to eq('coffee, beans')
@@ -85,18 +93,6 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       end
     end
 
-    it 'returns the branding, social accounts and support email' do
-      get :show
-
-      expect(json_response).to include(
-        'facebook' => 'https://facebook.com/coffeeshop',
-        'twitter' => 'coffeeshop',
-        'instagram' => 'coffeeshop.beans',
-        'customer_support_email' => 'help@coffee.example',
-        'logo_url' => nil
-      )
-    end
-
     it 'returns the logo as a full URL' do
       store.logo.attach(io: File.open(Spree::Core::Engine.root.join('spec/fixtures/thinking-cat.jpg')), filename: 'logo.jpg')
 
@@ -105,20 +101,13 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       expect(json_response['logo_url']).to start_with('http').and include('logo.jpg')
     end
 
-    it 'returns the translation for the requested locale' do
+    it 'translates to the requested locale, falling back to the default for untranslated fields', :aggregate_failures do
       request.headers['x-spree-locale'] = 'de'
 
       get :show
 
       expect(json_response['seo_title']).to eq('Kaffeeladen — Frische Bohnen')
       expect(json_response['meta_keywords']).to eq('Kaffee, Bohnen')
-    end
-
-    it 'falls back to the default locale for a field without a translation' do
-      request.headers['x-spree-locale'] = 'de'
-
-      get :show
-
       expect(json_response['meta_description']).to eq('Freshly roasted coffee')
     end
 

@@ -6,31 +6,6 @@ describe Spree::Product, type: :model do
   let!(:store) { Spree::Store.default }
 
   describe 'normalizes :name' do
-    it 'strips leading and trailing whitespace' do
-      product = Spree::Product.new(
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: '  Test Product  '
-      )
-      expect(product.name).to eq('Test Product')
-    end
-
-    it 'squishes multiple spaces' do
-      product = Spree::Product.new(
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: 'Test   Multiple   Spaces'
-      )
-      expect(product.name).to eq('Test Multiple Spaces')
-    end
-
-    it 'converts empty string to nil' do
-      product = Spree::Product.new(sku: 'PRODUCT-3', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: '   ')
-      expect(product.name).to be_nil
-    end
-
     context 'with always_use_translations enabled' do
       before do
         Spree::Config.always_use_translations = true

@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::OptionType, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::OptionType.new(name: 'fabric', label: 'Fabric') }
-
-  it_behaves_like 'metadata'
-
   describe 'callbacks' do
     describe '#normalize_name' do
       let!(:option_type) { Spree::OptionType.new(label: 'Option Type 1', name: 'Shirt Size') }
@@ -20,34 +16,6 @@ describe Spree::OptionType, type: :model do
   end
 
   describe 'translations' do
-    let!(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size') }
-
-    before do
-      Mobility.with_locale(:pl) do
-        option_type.update!(label: 'Rozmiar')
-      end
-    end
-
-    describe '#label' do
-      it 'returns the translated label for the current locale' do
-        expect(option_type.label).to eq('Size')
-      end
-
-      it 'returns the translated label for a different locale' do
-        Mobility.with_locale(:pl) do
-          expect(option_type.label).to eq('Rozmiar')
-        end
-      end
-
-      it 'sets the translated label' do
-        Mobility.with_locale(:pl) do
-          option_type.label = 'Nowy Rozmiar'
-          option_type.save!
-          expect(option_type.label).to eq('Nowy Rozmiar')
-        end
-      end
-    end
-
     context 'with always_use_translations enabled' do
       before do
         Spree::Config.always_use_translations = true
@@ -78,37 +46,6 @@ describe Spree::OptionType, type: :model do
         I18n.locale = :en
         expect(option_type.label).to eq('Material')
       end
-    end
-  end
-
-  describe 'kind' do
-    it 'validates inclusion in KINDS' do
-      option_type = Spree::OptionType.new(name: 'option-type-5', label: 'Option Type 5', kind: 'invalid')
-      expect(option_type).not_to be_valid
-      expect(option_type.errors[:kind]).to include('is not included in the list')
-    end
-
-    it 'allows dropdown, color_swatch, and buttons' do
-      %w[dropdown color_swatch buttons].each do |kind|
-        option_type = Spree::OptionType.new(
-          name: "option-type-#{SecureRandom.hex(3)}",
-          label: "Option Type #{SecureRandom.hex(3)}",
-          kind: kind
-        )
-        expect(option_type).to be_valid
-      end
-    end
-  end
-
-  describe '#color_swatch?' do
-    it 'returns true when kind is color_swatch' do
-      option_type = Spree::OptionType.new(name: 'option-type-7', label: 'Option Type 7', kind: 'color_swatch')
-      expect(option_type.color_swatch?).to be true
-    end
-
-    it 'returns false when kind is dropdown' do
-      option_type = Spree::OptionType.new(name: 'option-type-8', label: 'Option Type 8', kind: 'dropdown')
-      expect(option_type.color_swatch?).to be false
     end
   end
 

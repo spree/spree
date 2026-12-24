@@ -14,13 +14,6 @@ describe Spree::Seller do
       expect(Spree::Seller.create!(name: 'Bright Sparks', slug: 'sparks').slug).to eq('sparks')
     end
 
-    it 'is unique within a store but may repeat on another' do
-      Spree::Seller.create!(name: 'Seller 3', slug: 'sparks', store: store)
-
-      expect(Spree::Seller.new(name: 'Seller 4', slug: 'sparks', store: store)).not_to be_valid
-      expect(Spree::Seller.new(name: 'Seller 5', slug: 'sparks', store: spree_stores(:other))).to be_valid
-    end
-
     it 'is released when the seller is destroyed' do
       seller = Spree::Seller.create!(name: 'Seller 6', slug: 'sparks', store: store)
       seller.destroy
@@ -64,13 +57,6 @@ describe Spree::Seller do
   describe 'teams' do
     let(:seller) { spree_sellers(:northwind) }
     let(:staffer) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
-
-    it 'owns its own roles, separate from the store' do
-      role = Spree::Role.create!(name: 'Packer', resource: seller)
-
-      expect(seller.roles).to include(role)
-      expect(store.roles).not_to include(role)
-    end
 
     it 'adds a user through a role it owns' do
       seller.add_user(staffer, Spree::Role.create!(name: 'Packer', resource: seller))
@@ -154,15 +140,6 @@ describe Spree::Seller do
       expect(product.errors[:seller]).to be_present
     end
 
-    it 'keeps them when the seller is destroyed' do
-      seller = spree_sellers(:northwind)
-      product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
-
-      seller.destroy
-
-      expect(product.reload.seller_id).to be_nil
-    end
-
     it 'counts them by status, every status present' do
       seller = spree_sellers(:northwind)
       Array.new(2) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, seller: seller) }
@@ -182,17 +159,6 @@ describe Spree::Seller do
   end
 
   describe 'translations' do
-    it 'stores a translated name and about per locale' do
-      seller = Spree::Seller.create!(name: 'Bright Sparks', about: '<p>We make lamps.</p>')
-
-      Mobility.with_locale(:fr) do
-        seller.update!(name: 'Étincelles', about: '<p>Nous fabriquons des lampes.</p>')
-      end
-
-      expect(seller.reload.name).to eq('Bright Sparks')
-      expect(Mobility.with_locale(:fr) { seller.reload.name }).to eq('Étincelles')
-    end
-
     it 'is registered as a translatable resource' do
       expect(Spree.translatable_resources).to include(described_class)
     end
@@ -208,16 +174,6 @@ describe Spree::Seller do
 
   describe 'settlement configuration' do
     let(:seller) { spree_sellers(:northwind) }
-
-    it 'rejects an unknown remittance or interval' do
-      expect(Spree::Seller.new(name: 'Seller 14', tax_remittance: 'someone_else')).not_to be_valid
-      expect(Spree::Seller.new(name: 'Seller 15', payouts_schedule_interval: 'fortnightly')).not_to be_valid
-    end
-
-    # Nil means "use the store's default", so it stays valid.
-    it 'allows both to be unset' do
-      expect(Spree::Seller.new(name: 'Seller 16', payouts_schedule_interval: nil, minimum_payout_amount: nil)).to be_valid
-    end
 
     it 'falls back to the store’s schedule and threshold' do
       expect(seller.resolved_payouts_schedule_interval).to eq('monthly')

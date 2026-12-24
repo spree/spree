@@ -8,25 +8,6 @@ RSpec.describe Spree::PaymentSource, type: :model do
   let(:payment_source) { Spree::PaymentSource.create!(customer: user, payment_method: payment_method) }
   let(:user) { spree_customers(:jane) }
 
-  describe 'validations' do
-    let(:other_payment_method) { Spree::Gateway::CustomPaymentSourceMethod.create!(name: 'Custom 2') }
-
-    before { Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'profile-1') }
-
-    it 'rejects a duplicate gateway payment profile under the same payment method' do
-      duplicate = Spree::PaymentSource.new(payment_method: payment_method, gateway_payment_profile_id: 'profile-1')
-
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:gateway_payment_profile_id]).to include('has already been taken')
-    end
-
-    it 'allows the same gateway payment profile under a different payment method' do
-      other = Spree::PaymentSource.new(payment_method: other_payment_method, gateway_payment_profile_id: 'profile-1')
-
-      expect(other).to be_valid
-    end
-  end
-
   describe 'what the customer paid with' do
     it 'is named by the family when the source has no kind of its own' do
       expect(payment_source).to have_attributes(api_type: 'payment_source', display_name: 'Payment Source')

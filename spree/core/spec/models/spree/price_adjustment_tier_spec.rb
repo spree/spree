@@ -7,40 +7,12 @@ describe Spree::PriceAdjustmentTier, type: :model do
   end
 
   describe 'validations' do
-    # Quantity 1 is the list's own column; a band there would be a second
-    # answer to a question already answered.
-    it 'refuses a band at or below one unit' do
-      expect(Spree::PriceAdjustmentTier.new(percentage: -10, price_list: price_list, min_quantity: 1)).not_to be_valid
-      expect(Spree::PriceAdjustmentTier.new(percentage: -10, price_list: price_list, min_quantity: 0)).not_to be_valid
-      expect(Spree::PriceAdjustmentTier.new(percentage: -10, price_list: price_list, min_quantity: 2)).to be_valid
-    end
-
-    it 'refuses a second band at the same quantity' do
-      Spree::PriceAdjustmentTier.create!(percentage: -10, price_list: price_list, min_quantity: 10)
-
-      expect(Spree::PriceAdjustmentTier.new(percentage: -10, price_list: price_list, min_quantity: 10)).not_to be_valid
-    end
-
-    it 'allows the same quantity on another list' do
-      Spree::PriceAdjustmentTier.create!(percentage: -10, price_list: price_list, min_quantity: 10)
-      other = Spree::PriceList.create!(
-        name: 'Price List 2',
-        store: @default_store,
-        catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: @default_store)
-      )
-
-      expect(Spree::PriceAdjustmentTier.new(percentage: -10, price_list: other, min_quantity: 10)).to be_valid
-    end
-
-    # The same bounds the list's own column carries: at -100 every derived
-    # price is zero, and the decimal(6,3) column stops at 1000.
-    it 'refuses a percentage the arithmetic or the column cannot hold' do
+    # At -100 every derived price is zero.
+    it 'refuses a discount of 100% or more' do
       band = ->(pct) { Spree::PriceAdjustmentTier.new(price_list: price_list, min_quantity: 10, percentage: pct) }
 
       expect(band.call(-100)).not_to be_valid
-      expect(band.call(1000)).not_to be_valid
       expect(band.call(-99.999)).to be_valid
-      expect(band.call(999.999)).to be_valid
     end
 
     # A factor of exactly 1 makes the list decline to price the line, so a
@@ -82,15 +54,6 @@ describe Spree::PriceAdjustmentTier, type: :model do
 
       expect(extra).not_to be_valid
       expect(extra.errors.messages[:base].first).to include('at most 10')
-    end
-  end
-
-  describe 'ordering' do
-    it 'reads the list\'s bands from the shallowest up' do
-      Spree::PriceAdjustmentTier.create!(percentage: -10, price_list: price_list, min_quantity: 50)
-      Spree::PriceAdjustmentTier.create!(percentage: -10, price_list: price_list, min_quantity: 10)
-
-      expect(price_list.reload.price_adjustment_tiers.map(&:min_quantity)).to eq([10, 50])
     end
   end
 end

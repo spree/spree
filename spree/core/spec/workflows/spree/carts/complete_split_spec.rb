@@ -54,36 +54,26 @@ module Spree
     end
 
     describe 'the gate' do
-      it 'leaves an all-first-party cart as a bare order' do
+      it 'leaves an all-first-party cart as a bare order with no seller', :aggregate_failures do
         result = described_class.call(cart: cart_for(nil, nil))
 
         expect(result).to be_success
         expect(result.value).to be_a(Spree::Order)
         expect(result.value.order_group).to be_nil
+        expect(result.value.seller_id).to be_nil
         expect(Spree::OrderGroup.count).to eq(0)
       end
 
-      it 'leaves a single-seller cart as a bare order carrying the seller' do
+      # Nothing to divide, but the sale is still that seller's — and their own
+      # order list reads the column, not the line items.
+      it 'leaves a single-seller cart as a bare order of that seller', :aggregate_failures do
         result = described_class.call(cart: cart_for(seller, seller))
 
         expect(result.value).to be_a(Spree::Order)
         expect(Spree::OrderGroup.count).to eq(0)
         expect(result.value.line_items.map(&:seller_id).uniq).to eq([seller.id])
-      end
-
-      # Nothing to divide, but the sale is still that seller's — and their own
-      # order list reads the column, not the line items.
-      it 'stamps a single-seller order with its seller' do
-        result = described_class.call(cart: cart_for(seller, seller))
-
         expect(result.value.seller).to eq(seller)
         expect(seller.orders).to include(result.value)
-      end
-
-      it 'leaves an all-first-party order with no seller' do
-        result = described_class.call(cart: cart_for(nil, nil))
-
-        expect(result.value.seller_id).to be_nil
       end
 
       it 'splits a cart holding two sellers' do
@@ -117,22 +107,35 @@ module Spree
       let(:cart) { cart_for(nil, seller, other_seller) }
       let(:group) { described_class.call(cart: cart).value }
 
-      it 'gives every child only its own seller’s items' do
+      it 'gives every child only its own seller’s items, each exactly once', :aggregate_failures do
         group.orders.each do |order|
           expect(order.line_items.map(&:seller_id).uniq).to eq([order.seller_id])
           expect(order.line_items).to be_present
         end
-      end
 
-      it 'accounts for every line item exactly once' do
         moved = group.orders.flat_map { |order| order.line_items.map(&:id) }
 
         expect(moved.size).to eq(cart.line_items.count)
         expect(moved.uniq.size).to eq(moved.size)
       end
 
-      # The buyer's reference and the paperwork behind it have to travel
-      # together: the reference on every order with the document on only one
+      it 'places every child as an order of its own', :aggregate_failures do
+        expect(group.orders.map(&:status).uniq).to eq(['placed'])
+        expect(group.orders.map(&:number)).to match_array(
+          [1, 2, 3].map { |index| "#{group.number}-#{index}" }
+        )
+
+        # Addresses are copied, not shared.
+        address_ids = group.orders.map(&:ship_address_id)
+        expect(address_ids.compact.uniq.size).to eq(address_ids.size)
+
+        # Totals come from the order's own rows.
+        group.orders.each do |order|
+          expect(order.total).to be_positive
+          expect(order.item_total).to eq(order.line_items.sum(&:amount))
+        end
+      end
+
       # Each child pins claims of its own through Orders::Complete either way.
       # What the split must hand on is the *cart's* snapshot: resolving again
       # takes the resolver's cart-side override ids, which match nothing the
@@ -153,13 +156,11 @@ module Spree
                                        call: Spree::ServiceModule::Result.new(true, [claim], nil)))
         end
 
-        it 'hands every child the claims the cart was priced with' do
+        it 'hands every child the cart’s claims, the carve-out naming a line its own order holds', :aggregate_failures do
           group.orders.each do |order|
             expect(order.applied_tax_exemptions&.sole).to include('certificate_number' => 'C-1')
           end
-        end
 
-        it 'leaves the carve-out naming a line its own order holds' do
           # Completion copies line items, so the id no longer matches.
           owning = group.orders.find { |order| order.line_items.any? { |item| item.variant_id == carved_out.variant_id } }
           line_item = owning.line_items.find { |item| item.variant_id == carved_out.variant_id }
@@ -171,6 +172,8 @@ module Spree
         end
       end
 
+      # The buyer's reference and the paperwork behind it have to travel
+      # together: the reference on every order with the document on only one
       # is the reconciliation problem the field exists to solve.
       context 'when the buyer supplied a purchase order' do
         before do
@@ -182,32 +185,26 @@ module Spree
           )
         end
 
-        it 'carries the reference and the document onto every child order' do
+        it 'carries the reference and the one uploaded document onto every child order', :aggregate_failures do
           group.orders.each do |order|
             expect(order.po_number).to eq('PO-4471')
             expect(order.po_document).to be_attached
           end
-        end
 
-        it 'shares one blob rather than duplicating the upload' do
-          blob_ids = group.orders.map { |order| order.po_document.blob_id }
-
-          expect(blob_ids.uniq.size).to eq(1)
+          # One blob is shared rather than the upload duplicated.
+          expect(group.orders.map { |order| order.po_document.blob_id }.uniq.size).to eq(1)
         end
       end
 
       context 'when the cart carries metadata' do
         before { cart.update!(metadata: { 'gift_message' => 'Happy birthday' }) }
 
-        it 'carries it onto every child order' do
+        it 'carries it onto the group and every child order', :aggregate_failures do
+          expect(group.reload.metadata).to eq('gift_message' => 'Happy birthday')
           expect(group.orders.size).to eq(3)
           group.orders.each do |order|
             expect(order.reload.metadata).to eq('gift_message' => 'Happy birthday')
           end
-        end
-
-        it 'carries it onto the group' do
-          expect(group.reload.metadata).to eq('gift_message' => 'Happy birthday')
         end
       end
 
@@ -250,29 +247,6 @@ module Spree
           end
         end
       end
-
-      it 'computes each child’s totals from its own rows' do
-        group.orders.each do |order|
-          expect(order.total).to be > 0
-          expect(order.item_total).to eq(order.line_items.sum(&:amount))
-        end
-      end
-
-      it 'places every child' do
-        expect(group.orders.map(&:status).uniq).to eq(['placed'])
-      end
-
-      it 'numbers the children off the group' do
-        expect(group.orders.map(&:number)).to match_array(
-          [1, 2, 3].map { |index| "#{group.number}-#{index}" }
-        )
-      end
-
-      it 'gives each child its own addresses rather than sharing rows' do
-        address_ids = group.orders.map(&:ship_address_id)
-
-        expect(address_ids.compact.uniq.size).to eq(address_ids.size)
-      end
     end
 
     # The hardest case: the cart packed everything into one parcel, so the
@@ -282,50 +256,41 @@ module Spree
       let(:cart) { cart_for(nil, seller, seller) }
       let(:group) { described_class.call(cart: cart).value }
 
-      it 'gives each child its own parcel' do
+      it 'gives each child its own parcel, holding only its own items', :aggregate_failures do
         expect(cart.fulfillments.count).to eq(1)
         expect(group.orders.map { |order| order.fulfillments.count }).to all(eq(1))
-      end
 
-      it 'divides the delivery charge rather than duplicating it' do
-        expect(group.orders.sum(&:delivery_total)).to eq(cart.reload.delivery_total)
-      end
-
-      it 'keeps the customer’s total exactly what they paid' do
-        expect(group.total).to eq(cart.reload.total)
-        expect(group.total).to eq(group.payments.sum(:amount))
-      end
-
-      it 'carries the chosen delivery rate onto both parcels' do
-        rates = group.orders.flat_map { |order| order.fulfillments.map(&:selected_delivery_rate) }
-
-        expect(rates).to all(be_present)
-      end
-
-      # Scoped to the orders' own rows rather than the whole table: completion
-      # leaves the cart's fulfillment items where they are, as it does its line
-      # items, and those still name the order they were copied to.
-      it 'leaves every moved row on the order that owns it' do
+        # Scoped to the orders' own rows rather than the whole table: completion
+        # leaves the cart's fulfillment items where they are, as it does its line
+        # items, and those still name the order they were copied to.
         group.orders.each do |order|
           order.fulfillments.each do |fulfillment|
             expect(fulfillment.fulfillment_items.map(&:order_id).uniq).to eq([order.id])
           end
         end
-      end
-
-      it 'leaves no line item stranded between owners' do
         expect(Spree::LineItem.where(order_id: nil, cart_id: nil)).to be_empty
+
+        # Reservations are released by order, so a line item's hold has to travel
+        # with it — otherwise one child releases everyone's and the siblings hold
+        # stock until it expires.
+        group.orders.each do |order|
+          reserved_line_item_ids = Spree::StockReservation.where(order_id: order.id).pluck(:line_item_id).compact
+
+          expect(reserved_line_item_ids - order.line_items.ids).to be_empty
+        end
       end
 
-      # A fulfillment restates its cost from its selected rate whenever its
-      # amounts refresh, so a rate left at the undivided figure would quietly
-      # restore the full delivery charge on both halves.
-      it 'writes the divided cost down onto the rate as well' do
-        group.orders.each do |order|
-          order.fulfillments.each do |fulfillment|
-            expect(fulfillment.selected_delivery_rate.cost).to eq(fulfillment.cost)
-          end
-        end
+      it 'divides the delivery charge, keeping the customer’s total exactly what they paid', :aggregate_failures do
+        expect(group.orders.sum(&:delivery_total)).to eq(cart.reload.delivery_total)
+        expect(group.total).to eq(cart.reload.total)
+        expect(group.total).to eq(group.payments.sum(:amount))
+
+        # A fulfillment restates its cost from its selected rate whenever its
+        # amounts refresh, so a rate left at the undivided figure would quietly
+        # restore the full delivery charge on both halves.
+        fulfillments = group.orders.flat_map { |order| order.fulfillments.to_a }
+        expect(fulfillments.map(&:selected_delivery_rate)).to all(be_present)
+        fulfillments.each { |fulfillment| expect(fulfillment.selected_delivery_rate.cost).to eq(fulfillment.cost) }
       end
 
       # The delivery charge is divided between the two halves, so the tax
@@ -360,20 +325,15 @@ module Spree
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
 
-        it 'taxes the delivery in the first place' do
-          expect(cart.tax_lines.where.not(fulfillment_id: nil).sum(:amount)).to be > 0
-        end
-
-        it 'divides the delivery tax rather than charging it on both halves' do
+        it 'divides the delivery tax, each parcel’s share on the order that ships it', :aggregate_failures do
           charged = cart.tax_lines.where.not(fulfillment_id: nil).sum(:amount)
           delivery_tax = group.orders.sum do |order|
             order.tax_lines.where.not(fulfillment_id: nil).sum(:amount)
           end
 
+          expect(charged).to be_positive
           expect(delivery_tax).to eq(charged)
-        end
 
-        it 'leaves each parcel’s tax on the order that ships it' do
           group.orders.each do |order|
             order.tax_lines.where.not(fulfillment_id: nil).each do |tax_line|
               expect(order.fulfillments.ids).to include(tax_line.fulfillment_id)
@@ -387,17 +347,6 @@ module Spree
         group.orders.each { |order| order.fulfillments.each(&:update_amounts) }
 
         expect(group.orders.map(&:reload).sum(&:delivery_total)).to eq(before_total)
-      end
-
-      # Reservations are released by order, so a line item's hold has to travel
-      # with it — otherwise one child releases everyone's and the siblings hold
-      # stock until it expires.
-      it 'moves each line item’s stock reservation to the order that keeps it' do
-        group.orders.each do |order|
-          reserved_line_item_ids = Spree::StockReservation.where(order_id: order.id).pluck(:line_item_id).compact
-
-          expect(reserved_line_item_ids - order.line_items.ids).to be_empty
-        end
       end
     end
 
@@ -447,24 +396,14 @@ module Spree
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
 
-        it 'shares it out across the children rather than charging it once' do
-          group = described_class.call(cart: cart).value
-
-          expect(group.orders.sum(&:fee_total)).to eq(9)
-        end
-
-        it 'gives every child a share of it' do
+        it 'shares it out across the children, keeping the customer’s total exactly what they paid', :aggregate_failures do
+          paid = cart.total
           group = described_class.call(cart: cart).value
           order_level = group.orders.map { |order| order.fees.order_level.sum(:amount) }
 
+          expect(group.orders.sum(&:fee_total)).to eq(9)
           expect(order_level.size).to eq(3)
-          expect(order_level).to all(be > 0)
-        end
-
-        it 'keeps the customer’s total exactly what they paid' do
-          paid = cart.total
-          group = described_class.call(cart: cart).value
-
+          expect(order_level).to all(be_positive)
           expect(group.total).to eq(paid)
         end
       end
@@ -490,29 +429,19 @@ module Spree
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
 
-        it 'taxes the fee in the first place' do
-          fee = cart.fees.order_level.first
-
-          expect(cart.tax_lines.where(fee_id: fee.id).sum(:amount)).to be > 0
-        end
-
-        it 'sends each share of the tax to the order holding the fee it was charged on' do
+        it 'divides the tax, each share on the order holding the fee it was charged on', :aggregate_failures do
+          charged = cart.tax_lines.where(fee_id: cart.fees.order_level.first.id).sum(:amount)
           group = described_class.call(cart: cart).value
+          fee_tax = group.orders.sum { |order| order.tax_lines.where.not(fee_id: nil).sum(:amount) }
+
+          expect(charged).to be_positive
+          expect(fee_tax).to eq(charged)
 
           group.orders.each do |order|
             order.tax_lines.where.not(fee_id: nil).each do |tax_line|
               expect(order.fees.ids).to include(tax_line.fee_id)
             end
           end
-        end
-
-        it 'divides the fee’s tax rather than duplicating or dropping it' do
-          charged = cart.tax_lines.where.not(fee_id: nil).sum(:amount)
-          group = described_class.call(cart: cart).value
-          fee_tax = group.orders.sum { |order| order.tax_lines.where.not(fee_id: nil).sum(:amount) }
-
-          expect(charged).to be > 0
-          expect(fee_tax).to eq(charged)
         end
       end
 
@@ -543,7 +472,7 @@ module Spree
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
 
-        it 'moves the fee’s tax onto the order that took the fee' do
+        it 'moves the fee and its tax onto the child holding the item it was charged for', :aggregate_failures do
           group = described_class.call(cart: cart).value
 
           group.orders.each do |order|
@@ -551,10 +480,7 @@ module Spree
               expect(order.fees.ids).to include(tax_line.fee_id)
             end
           end
-        end
 
-        it 'leaves the tax on the child holding the item it was charged for' do
-          group = described_class.call(cart: cart).value
           taxed = group.orders.select { |order| order.tax_lines.where.not(fee_id: nil).any? }
 
           expect(taxed.size).to eq(1)
@@ -590,30 +516,15 @@ module Spree
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
 
-        it 'divides the fee across both halves' do
+        it 'divides the fee across both halves, each taxed on its own share', :aggregate_failures do
           group = described_class.call(cart: cart).value
           shares = group.orders.map { |order| order.fees.sum(:amount) }
-
-          expect(shares).to all(be > 0)
-          expect(shares.sum).to eq(10)
-        end
-
-        it 'divides the fee’s tax alongside the fee rather than leaving it whole' do
-          group = described_class.call(cart: cart).value
           taxes = group.orders.map { |order| order.tax_lines.where.not(fee_id: nil).sum(:amount) }
 
-          expect(taxes).to all(be > 0)
-        end
-
-        it 'keeps each child’s fee tax proportional to the fee it holds' do
-          group = described_class.call(cart: cart).value
-
-          group.orders.each do |order|
-            fee = order.fees.sum(:amount)
-            tax = order.tax_lines.where.not(fee_id: nil).sum(:amount)
-
-            expect(tax).to eq((fee * 0.2).round(2))
-          end
+          expect(shares).to all(be_positive)
+          expect(shares.sum).to eq(10)
+          expect(taxes).to all(be_positive)
+          expect(taxes).to eq(shares.map { |share| (share * 0.2).round(2) })
         end
       end
     end
@@ -622,43 +533,26 @@ module Spree
       let(:cart) { cart_for(nil, seller) }
       let(:group) { described_class.call(cart: cart).value }
 
-      it 'moves onto the group rather than any one order' do
+      it 'moves onto the group, shared out as exactly what each child came to', :aggregate_failures do
         expect(group.payments.count).to eq(1)
         expect(group.orders.flat_map(&:payments)).to be_empty
-      end
 
-      it 'records one share per child order' do
         expect(group.payment_splits.count).to eq(2)
-      end
-
-      it 'shares out exactly what was charged' do
-        payment = group.payments.first
-        shares = group.payment_splits.sum(:authorized_amount)
-
-        expect(shares).to eq(payment.amount)
-      end
-
-      it 'gives each child a share matching its own total' do
+        expect(group.payment_splits.sum(:authorized_amount)).to eq(group.payments.first.amount)
         group.orders.each do |order|
-          share = order.payment_splits.sum(:authorized_amount)
-          expect(share).to eq(order.total)
+          expect(order.payment_splits.sum(:authorized_amount)).to eq(order.total)
         end
       end
 
       # A share that recorded nothing captured would report every child of a
       # fully paid checkout as merely authorised — two unpaid-looking orders
       # for money that is already in the bank.
-      it 'records the share as captured when the payment already settled' do
+      it 'leaves each child paid when the payment already settled', :aggregate_failures do
         expect(group.payments.first).to be_completed
 
         group.orders.each do |order|
           expect(order.payment_splits.sum(:captured_amount)).to eq(order.total)
           expect(order.payment_status).to eq('paid')
-        end
-      end
-
-      it 'leaves each child reporting its share as paid' do
-        group.orders.each do |order|
           expect(order.reload.payment_total).to eq(order.total)
           expect(order.amount_due).to be_zero
           expect(order.outstanding_balance).to be_zero
@@ -702,24 +596,16 @@ module Spree
           built.reload
         end
 
-        it 'takes both payments onto the group' do
+        it 'divides every payment across both children, down to the last penny', :aggregate_failures do
           expect(group.payments.count).to be >= 2
           expect(group.orders.flat_map(&:payments)).to be_empty
-        end
 
-        it 'divides every payment across both children rather than one each' do
           group.payments.each do |payment|
             expect(payment.payment_splits.map(&:order_id).uniq).to match_array(group.orders.map(&:id))
           end
-        end
-
-        it 'gives each child shares across all payments adding up to its own total' do
           group.orders.each do |order|
             expect(order.payment_splits.sum(:authorized_amount)).to eq(order.total)
           end
-        end
-
-        it 'shares out every penny the customer paid, by whatever means' do
           expect(group.payment_splits.sum(:authorized_amount)).to eq(group.payments.sum(:amount))
         end
       end
@@ -817,15 +703,9 @@ module Spree
     describe 'the group' do
       let(:group) { described_class.call(cart: cart_for(nil, seller)).value }
 
-      it 'totals what the children came to' do
+      it 'totals its children, names their sellers and is the cart’s completion result', :aggregate_failures do
         expect(group.total).to eq(group.orders.sum(&:total))
-      end
-
-      it 'names the sellers it reached' do
         expect(group.sellers).to contain_exactly(seller)
-      end
-
-      it 'is the cart’s completion result' do
         expect(group.cart.order_group).to eq(group)
       end
     end

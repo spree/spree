@@ -12,27 +12,15 @@ describe 'Variant scopes', type: :model do
   let!(:variant_3) { create_variant(product: product_3, sku: 'third_variant_blue') }
 
   describe '#product_name_or_sku_cont' do
-    it 'returns variants based on products name' do
+    it 'finds variants by part of the product name', :aggregate_failures do
       expect(Spree::Variant.product_name_or_sku_cont('Second')).to include(variant_2)
-    end
-
-    it 'returns variants based on variant sku' do
-      expect(Spree::Variant.product_name_or_sku_cont('blue')).to include(variant_3)
-    end
-
-    it 'does not return variants of products that do not match name' do
       expect(Spree::Variant.product_name_or_sku_cont('First')).not_to include(variant_2, variant_3)
-    end
-
-    it 'does not return variants with not matching skus' do
-      expect(Spree::Variant.product_name_or_sku_cont('green')).not_to include(variant_1, variant_3)
-    end
-
-    it 'returns multiple variants based on products name' do
       expect(Spree::Variant.product_name_or_sku_cont('product')).to include(variant_1, variant_2, variant_3)
     end
 
-    it 'return multiple variants based on variants sku' do
+    it 'finds variants by part of the SKU', :aggregate_failures do
+      expect(Spree::Variant.product_name_or_sku_cont('blue')).to include(variant_3)
+      expect(Spree::Variant.product_name_or_sku_cont('green')).not_to include(variant_1, variant_3)
       expect(Spree::Variant.product_name_or_sku_cont('variant')).to include(variant_1, variant_2, variant_3)
     end
 
@@ -51,14 +39,9 @@ describe 'Variant scopes', type: :model do
         end
       end
 
-      it 'returns variants based on products translated name' do
+      it 'finds variants by the translated product name', :aggregate_failures do
         I18n.with_locale(:pl) do
           expect(Spree::Variant.product_name_or_sku_cont('Drugi')).to include(variant_2)
-        end
-      end
-
-      it 'does not return variants of products that do not match name' do
-        I18n.with_locale(:pl) do
           expect(Spree::Variant.product_name_or_sku_cont('Pierwszy')).not_to include(variant_2, variant_3)
         end
       end

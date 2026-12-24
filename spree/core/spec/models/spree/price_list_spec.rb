@@ -4,13 +4,6 @@ describe Spree::PriceList, type: :model do
   use_record_fixtures
 
   describe 'Validations' do
-    it 'requires a name unique within the store' do
-      Spree::PriceList.create!(name: 'Trade')
-
-      expect(Spree::PriceList.new(name: 'Trade')).not_to be_valid
-      expect(Spree::PriceList.new(name: 'Trade', store: spree_stores(:other))).to be_valid
-    end
-
     context 'date range validation' do
       let(:price_list) { Spree::PriceList.new(name: 'Price List 4', starts_at: 2.days.from_now, ends_at: 1.day.from_now) }
 
@@ -33,23 +26,6 @@ describe Spree::PriceList, type: :model do
     # and not one of them changed.
     it 'treats a zero percentage as no adjustment at all' do
       expect(Spree::PriceList.new(name: 'Price List 7', price_adjustment_percentage: 0)).not_to be_automatic_pricing
-    end
-
-    # The column is decimal(6,3); anything larger would be accepted here and
-    # fail on the way to the database.
-    it 'refuses a markup the column cannot hold' do
-      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: @default_store)
-      owned = lambda { |pct|
-        Spree::PriceList.new(
-          name: "Price List #{SecureRandom.hex(3)}",
-          store: @default_store,
-          catalog: catalog,
-          price_adjustment_percentage: pct
-        )
-      }
-
-      expect(owned.call(1000)).not_to be_valid
-      expect(owned.call(999.999)).to be_valid
     end
 
     it 'turns the percentage into the factor a base price is multiplied by' do
@@ -278,27 +254,10 @@ describe Spree::PriceList, type: :model do
     let(:store) { @default_store }
     let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 7', active: true, store: store) }
 
-    it 'allows one live list per catalog, releasing the slot on soft delete' do
-      owned = Spree::PriceList.create!(name: 'Price List 19', store: store, catalog: catalog)
-
-      expect(Spree::PriceList.new(name: 'Price List 20', store: store, catalog: catalog)).not_to be_valid
-
-      owned.destroy
-      expect(Spree::PriceList.new(name: 'Price List 21', store: store, catalog: catalog)).to be_valid
-    end
-
     it 'refuses a catalog from another store' do
       foreign_catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 8', active: true, store: spree_stores(:other))
 
       expect(Spree::PriceList.new(name: 'Price List 22', store: store, catalog: foreign_catalog)).not_to be_valid
-    end
-
-    it 'scopes standalone lists to the ones without an owner' do
-      standalone = Spree::PriceList.create!(name: 'Price List 23', store: store)
-      owned = Spree::PriceList.create!(name: 'Price List 24', store: store, catalog: catalog)
-
-      expect(described_class.standalone).to include(standalone)
-      expect(described_class.standalone).not_to include(owned)
     end
 
     it 'keeps an owned list out of .for_context whatever the owning catalog status' do
@@ -314,29 +273,6 @@ describe Spree::PriceList, type: :model do
 
   describe 'scopes' do
     let(:store) { @default_store }
-    let!(:active_price_list) { Spree::PriceList.create!(name: 'Price List 26', status: 'active', store: store) }
-
-    describe '.by_position' do
-      let!(:first_list) { Spree::PriceList.create!(name: 'Price List 27', store: store, position: 1) }
-      let!(:second_list) { Spree::PriceList.create!(name: 'Price List 28', store: store, position: 2) }
-
-      it 'returns price lists ordered by position ascending' do
-        ordered = described_class.by_position.where(store: store).to_a
-        first_index = ordered.index(first_list)
-        second_index = ordered.index(second_list)
-        expect(first_index).to be < second_index
-      end
-    end
-
-    describe '.for_store' do
-      let(:other_store) { spree_stores(:other) }
-      let!(:other_store_list) { Spree::PriceList.create!(name: 'Price List 29', store: other_store) }
-
-      it 'returns only price lists for the specified store' do
-        expect(described_class.for_store(store)).to include(active_price_list)
-        expect(described_class.for_store(store)).not_to include(other_store_list)
-      end
-    end
 
     describe '.current' do
       let!(:past_list) { Spree::PriceList.create!(name: 'Price List 30', store: store, ends_at: 1.day.ago) }

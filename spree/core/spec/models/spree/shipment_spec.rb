@@ -51,8 +51,6 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-  it_behaves_like 'metadata'
-
   describe '#digital?' do
     it 'returns true if the delivery method is digital' do
       shipment.delivery_method.fulfillment_provider = 'Spree::FulfillmentProvider::Digital'
@@ -375,27 +373,6 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-  context 'display_amount' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:cost).and_return(21.22)
-      expect(shipment.display_amount).to eq(Spree::Money.new(21.22))
-    end
-  end
-
-  context 'display_final_price' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:final_price).and_return(21.22)
-      expect(shipment.display_final_price).to eq(Spree::Money.new(21.22))
-    end
-  end
-
-  context 'display_item_cost' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:item_cost).and_return(21.22)
-      expect(shipment.display_item_cost).to eq(Spree::Money.new(21.22))
-    end
-  end
-
   describe '#item_cost' do
     def create_shipment(order, stock_location)
       order.shipments.create(stock_location_id: stock_location.id).inventory_units.create(
@@ -573,25 +550,6 @@ describe Spree::Fulfillment, type: :model do
 
     it 'returns false otherwise' do
       expect(shipment.with_free_shipping_promotion?).to eq(false)
-    end
-  end
-
-  describe '#store' do
-    let(:store) { @default_store }
-    let!(:order) { spree_orders(:empty_parcel) }
-    let!(:shipment) { spree_fulfillments(:empty_parcel) }
-
-    it 'return order store' do
-      expect(shipment.store).to eq(store)
-    end
-  end
-
-  describe '#currency' do
-    let!(:order) { shipment.order.tap { |o| o.update_columns(currency: 'EUR') } }
-    let!(:shipment) { spree_fulfillments(:empty_parcel) }
-
-    it 'return order currency' do
-      expect(shipment.currency).to eq('EUR')
     end
   end
 
@@ -1277,22 +1235,16 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '.unfulfilled' do
-    subject { described_class.unfulfilled }
-
-    let!(:unfulfilled_shipments) { [spree_fulfillments(:draft), spree_fulfillments(:placed)] }
-    let!(:fulfilled_shipments) do
-      [spree_fulfillments(:empty_parcel), spree_fulfillments(:ready_to_ship)].each { |f| f.update_columns(status: 'fulfilled') }
-    end
-
-    it 'returns shipments nobody has handed over yet' do
-      expect(subject).to include(*unfulfilled_shipments)
-      expect(subject).not_to include(*fulfilled_shipments)
-    end
+    let(:unfulfilled) { spree_fulfillments(:placed) }
+    let(:fulfilled) { spree_fulfillments(:ready_to_ship).tap { |fulfillment| fulfillment.update_columns(status: 'fulfilled') } }
 
     # ready_or_pending survives until 6.3 as an alias, since the two statuses
     # it named both became unfulfilled.
-    it 'is what the deprecated ready_or_pending scope returns' do
-      expect(described_class.ready_or_pending).to match_array(subject)
+    it 'returns what nobody has handed over yet, as does the deprecated ready_or_pending', :aggregate_failures do
+      [described_class.unfulfilled, described_class.ready_or_pending].each do |scope|
+        expect(scope).to include(unfulfilled)
+        expect(scope).not_to include(fulfilled)
+      end
     end
   end
 

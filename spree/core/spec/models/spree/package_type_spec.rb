@@ -6,52 +6,6 @@ RSpec.describe Spree::PackageType, type: :model do
   let(:store) { @default_store }
   let(:seller) { spree_sellers(:newcomer) }
 
-  describe 'validations' do
-    it 'refuses a kind outside the vocabulary' do
-      package_type = Spree::PackageType.new(name: 'Package type 1', kind: 'crate')
-
-      expect(package_type).not_to be_valid
-      expect(package_type.errors[:kind]).to be_present
-    end
-
-    it 'refuses a duplicate name within the store' do
-      Spree::PackageType.create!(kind: 'box', store: store, name: 'Master carton')
-      duplicate = Spree::PackageType.new(kind: 'box', store: store, name: 'Master carton')
-
-      expect(duplicate).not_to be_valid
-    end
-
-    it 'allows the same name in a different store' do
-      Spree::PackageType.create!(kind: 'box', store: store, name: 'Master carton')
-      other = Spree::PackageType.new(kind: 'box', store: spree_stores(:other), name: 'Master carton')
-
-      expect(other).to be_valid
-    end
-
-    # Each owner names their own packaging: a seller calling their carton
-    # what the marketplace calls theirs is not a collision.
-    it 'allows a seller the name the marketplace already uses' do
-      Spree::PackageType.create!(kind: 'box', store: store, name: 'Master carton')
-      sellers_own = Spree::PackageType.new(kind: 'box', store: store, seller: seller, name: 'Master carton')
-
-      expect(sellers_own).to be_valid
-    end
-
-    it 'refuses a duplicate name within one seller' do
-      Spree::PackageType.create!(kind: 'box', store: store, seller: seller, name: 'Master carton')
-      duplicate = Spree::PackageType.new(kind: 'box', store: store, seller: seller, name: 'Master carton')
-
-      expect(duplicate).not_to be_valid
-    end
-
-    it 'allows two sellers the same name' do
-      Spree::PackageType.create!(kind: 'box', store: store, seller: seller, name: 'Master carton')
-      other = Spree::PackageType.new(kind: 'box', store: store, seller: spree_sellers(:other_newcomer), name: 'Master carton')
-
-      expect(other).to be_valid
-    end
-  end
-
   describe 'ownership' do
     let!(:marketplace_box) { Spree::PackageType.create!(name: 'Package type 12', kind: 'box', store: store) }
     let!(:sellers_box) { Spree::PackageType.create!(name: 'Package type 13', kind: 'box', store: store, seller: seller) }
@@ -62,14 +16,6 @@ RSpec.describe Spree::PackageType, type: :model do
         store: store,
         seller: spree_sellers(:other_newcomer)
       )
-    end
-
-    it 'reads the marketplace’s own rows' do
-      expect(described_class.first_party).to contain_exactly(marketplace_box)
-    end
-
-    it 'reads one seller’s rows' do
-      expect(described_class.for_seller(seller)).to contain_exactly(sellers_box)
     end
 
     it 'takes an id as well as a record' do

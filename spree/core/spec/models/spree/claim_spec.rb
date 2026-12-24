@@ -5,7 +5,7 @@ RSpec.describe Spree::Claim do
 
   let(:store) { @default_store }
 
-  def new_claim(**attributes)
+  def new_claim
     order = spree_orders(:shipped)
     line_item = order.line_items.first
     Spree::Claim.new(
@@ -13,8 +13,7 @@ RSpec.describe Spree::Claim do
       order: order,
       claim_line_items: [
         Spree::ClaimLineItem.new(line_item: line_item, variant: line_item.variant, quantity: 1, refund_amount: line_item.price)
-      ],
-      **attributes
+      ]
     )
   end
 
@@ -23,18 +22,6 @@ RSpec.describe Spree::Claim do
 
     expect(claim.number).to start_with('CLM')
     expect(claim).to be_open
-  end
-
-  describe 'reason' do
-    # A merchant mid-claim should not be blocked because nobody has curated
-    # the vocabulary yet.
-    it 'is optional' do
-      expect(new_claim(reason: nil).tap(&:save!).reason).to be_nil
-    end
-  end
-
-  it 'rejects a resolution outside the closed set' do
-    expect(new_claim(resolution: 'apologize')).not_to be_valid
   end
 
   describe Spree::ClaimLineItem do

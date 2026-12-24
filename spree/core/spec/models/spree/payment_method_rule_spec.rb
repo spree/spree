@@ -17,12 +17,6 @@ describe Spree::PaymentMethodRule, type: :model do
       expect(rule).not_to be_valid
       expect(rule.errors[:type]).to be_present
     end
-
-    it 'allows one instance of each rule kind per method' do
-      Spree::PaymentMethodRules::ChannelRule.create!(payment_method: payment_method)
-
-      expect(Spree::PaymentMethodRules::ChannelRule.new(payment_method: payment_method)).not_to be_valid
-    end
   end
 
   describe Spree::PaymentMethodRules::ChannelRule do

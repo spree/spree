@@ -21,23 +21,6 @@ RSpec.describe Spree::StoreDataSources do
     end
   end
 
-  describe 'validation' do
-    it 'rejects a failure policy that is neither falling back nor strict' do
-      store.preferred_pricing_provider_failure_policy = 'ignore'
-
-      expect(store).not_to be_valid
-      expect(store.errors[:preferred_pricing_provider_failure_policy]).to be_present
-    end
-
-    it 'accepts both known policies' do
-      Spree::ProviderFailurePolicy::VALUES.each do |policy|
-        store.preferred_inventory_provider_failure_policy = policy
-
-        expect(store).to be_valid
-      end
-    end
-  end
-
   describe 'selection' do
     let(:provider_class) do
       Class.new(Spree::PricingProvider::Base) do

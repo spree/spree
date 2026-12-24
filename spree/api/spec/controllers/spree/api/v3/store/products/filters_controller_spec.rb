@@ -47,17 +47,25 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
   end
 
   describe 'GET #index' do
-    it 'returns filter metadata' do
+    it 'returns the filters, the sort options and the total product count', :aggregate_failures do
       get :index
 
       expect(response).to have_http_status(:ok)
       expect(json_response).to have_key('filters')
-      expect(json_response).to have_key('sort_options')
       expect(json_response).to have_key('default_sort')
+
       expect(json_response).to have_key('total_count')
+      expect(json_response['total_count']).to eq(3)
+
+      expect(json_response).to have_key('sort_options')
+      sort_ids = json_response['sort_options'].pluck('id')
+      expect(sort_ids).to include(
+        'manual', 'best_selling', 'price', '-price',
+        '-available_on', 'available_on', 'name', '-name'
+      )
     end
 
-    it 'returns price filter' do
+    it 'offers price and availability filters', :aggregate_failures do
       get :index
 
       price_filter = json_response['filters'].find { |f| f['type'] == 'price_range' }
@@ -66,6 +74,13 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       expect(price_filter).to have_key('min')
       expect(price_filter).to have_key('max')
       expect(price_filter).to have_key('currency')
+
+      availability_filter = json_response['filters'].find { |f| f['type'] == 'availability' }
+      expect(availability_filter).to be_present
+      expect(availability_filter['options']).to include(
+        hash_including('id' => 'in_stock'),
+        hash_including('id' => 'out_of_stock')
+      )
     end
 
     context 'on a channel that hides prices from guests' do
@@ -88,17 +103,6 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
 
         expect(json_response['filters'].pluck('type')).to include('price_range')
       end
-    end
-
-    it 'returns availability filter' do
-      get :index
-
-      availability_filter = json_response['filters'].find { |f| f['type'] == 'availability' }
-      expect(availability_filter).to be_present
-      expect(availability_filter['options']).to include(
-        hash_including('id' => 'in_stock'),
-        hash_including('id' => 'out_of_stock')
-      )
     end
 
     it 'returns option type filters with counts' do
@@ -243,16 +247,6 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
     end
 
-    it 'returns all sort options' do
-      get :index
-
-      sort_ids = json_response['sort_options'].map { |s| s['id'] }
-      expect(sort_ids).to include(
-        'manual', 'best_selling', 'price', '-price',
-        '-available_on', 'available_on', 'name', '-name'
-      )
-    end
-
     it 'invalidates cached sort options when a custom_field definition becomes sortable' do
       get :index
       expect(json_response['sort_options'].map { |s| s['id'] }).not_to include('cf_custom_weight')
@@ -268,12 +262,6 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       expect(json_response['sort_options'].map { |s| s['id'] }).to include(
         'cf_custom_weight', '-cf_custom_weight'
       )
-    end
-
-    it 'returns total product count' do
-      get :index
-
-      expect(json_response['total_count']).to eq(3)
     end
 
     context 'with category_id parameter' do
@@ -326,15 +314,10 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
 
       before { Spree::ProductCollection.create!(collection: collection, product: product1, source: 'manual') }
 
-      it 'scopes filters to the collection' do
+      it 'counts the collection\'s products and sorts them its way by default', :aggregate_failures do
         get :index, params: { collection_id: collection.prefixed_id }
 
         expect(json_response['total_count']).to eq(1)
-      end
-
-      it 'returns default_sort from the collection' do
-        get :index, params: { collection_id: collection.prefixed_id }
-
         expect(json_response['default_sort']).to eq('price')
       end
 

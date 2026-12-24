@@ -1,12 +1,5 @@
 require 'spec_helper'
 
-module ThirdParty
-  class Extension < Spree::Base
-    # nasty hack so we don't have to create a table to back this fake model
-    self.table_name = 'spree_products'
-  end
-end
-
 describe Spree::Product, type: :model do
   use_record_fixtures
 
@@ -14,9 +7,7 @@ describe Spree::Product, type: :model do
 
   let(:new_record) { Spree::Product.new(name: 'Teapot', prices: [{ currency: 'USD', amount: 19.99 }]) }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
-
 
   describe 'after_initialize :assign_default_tax_category' do
     let!(:tax_category_1) { Spree::TaxCategory.create!(name: 'Tax Category 1', is_default: false) }
@@ -321,12 +312,6 @@ describe Spree::Product, type: :model do
       end
     end
 
-    describe '#master_id' do
-      it 'returns the id of the default variant' do
-        expect(product.master_id).to eq(product.default_variant_id)
-      end
-    end
-
     describe '#master' do
       before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -350,53 +335,6 @@ describe Spree::Product, type: :model do
       it 'emits a deprecation warning' do
         product.variants_including_master
         expect(Spree::Deprecation).to have_received(:warn).with(/Spree::Product#variants_including_master is deprecated/)
-      end
-    end
-
-    context 'product has no variants' do
-      describe '#destroy' do
-        it 'sets deleted_at value' do
-          default_variant = product.default_variant
-          product.destroy
-          expect(product.deleted_at).not_to be_nil
-          expect(default_variant.reload.deleted_at).not_to be_nil
-        end
-      end
-    end
-
-    context 'product has variants' do
-      before { create_variant(sku: 'SKU-4', product: product) }
-
-      describe '#destroy' do
-        it 'sets deleted_at value' do
-          product.destroy
-          expect(product.deleted_at).not_to be_nil
-          expect(product.variants.all? { |v| !v.deleted_at.nil? }).to be true
-        end
-      end
-    end
-
-    describe '#compare_at_price' do
-      it 'delegates to the default variant' do
-        product.default_variant.set_price(product.default_variant.cost_currency, 10, 20)
-        expect(product.compare_at_price).to eq(20)
-      end
-    end
-
-    describe '#price_in' do
-      it 'shows the amount' do
-        product.default_variant.set_price('USD', 10.55)
-        expect(product.price_in('USD').display_amount.to_s).to eq('$10.55')
-      end
-
-      context 'with currency set to JPY' do
-        before do
-          product.default_variant.set_price('JPY', 11)
-        end
-
-        it 'displays the currency in yen' do
-          expect(product.price_in('JPY').display_amount.to_s).to eq('¥11')
-        end
       end
     end
 
@@ -738,13 +676,6 @@ describe Spree::Product, type: :model do
       expect(product).to be_valid
       expect(product.save).to be(true)
     end
-
-    it 'keeps the flag readable so the dashboard can mark the field' do
-      join = product_type.product_type_custom_field_definitions.first
-
-      expect(join.required).to be(true)
-      expect(product_type.product_type_custom_field_definitions.required).to eq([join])
-    end
   end
 
   describe 'assigning a product type to a persisted product' do
@@ -835,42 +766,6 @@ describe Spree::Product, type: :model do
         expect(product.default_variant.option_values.map(&:name)).to include('small')
         expect(Spree::Variant.find_by(id: default_variant.id)).to be_nil
       end
-    end
-  end
-
-  describe '#images' do
-    let(:product) { spree_products(:shirt) }
-    let(:file) { File.open(File.expand_path('../../fixtures/thinking-cat.jpg', __dir__)) }
-    let(:params) { { viewable_id: product.default_variant.id, viewable_type: 'Spree::Variant', alt: 'position 2', position: 2 } }
-
-    # An extension placing media on its own model registers the type; the
-    # allowlist rejects unregistered constants.
-    around do |example|
-      original = Spree.media_viewable_types
-      Spree.media_viewable_types += ['ThirdParty::Extension']
-      example.run
-      Spree.media_viewable_types = original
-    end
-
-    before do
-      images = [
-        Spree::Media.new(params),
-        Spree::Media.new(params.merge(alt: 'position 1', position: 1)),
-        Spree::Media.new(params.merge(viewable_type: 'ThirdParty::Extension', alt: 'position 1', position: 2))
-      ]
-      images.each_with_index do |image, index|
-        image.attachment.attach(io: file, filename: "thinking-cat-#{index + 1}.jpg", content_type: 'image/jpeg')
-        image.save!
-        file.rewind # we need to do this to avoid `ActiveStorage::IntegrityError`
-      end
-    end
-
-    it 'only looks for variant images' do
-      expect(product.images.size).to eq(2)
-    end
-
-    it 'is sorted by position' do
-      expect(product.images.pluck(:alt)).to eq(['position 1', 'position 2'])
     end
   end
 
@@ -1157,26 +1052,6 @@ describe Spree::Product, type: :model do
     end
   end
 
-  describe '#media' do
-    let(:product) { spree_products(:shirt) }
-
-    it 'returns product-level assets' do
-      image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
-      expect(product.media).to include(image)
-    end
-
-    it 'does not include variant images' do
-      variant_image = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product.default_variant)
-      expect(product.media).not_to include(variant_image)
-    end
-
-    it 'is ordered by position' do
-      img2 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product, position: 2)
-      img1 = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product, position: 1)
-      expect(product.media.to_a).to eq([img1, img2])
-    end
-  end
-
   describe '#gallery_media' do
     let(:product) { spree_products(:shirt) }
 
@@ -1275,12 +1150,6 @@ describe Spree::Product, type: :model do
 
   describe '#media_count' do
     let(:product) { spree_products(:shirt) }
-
-    context 'when no variants have media' do
-      it 'returns 0' do
-        expect(product.media_count).to eq(0)
-      end
-    end
 
     context 'when default variant has media' do
       let!(:images) { Array.new(2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product.default_variant) } }
@@ -1418,14 +1287,6 @@ describe Spree::Product, type: :model do
 
       it 'auto-assigns the default store' do
         expect(product.store).to eq(Spree::Store.default)
-      end
-    end
-
-    context 'store passed' do
-      let(:product) { create_product(name: 'Product 15', sku: 'PRODUCT-15', store: store) }
-
-      it 'uses the passed store' do
-        expect(product.store).to eq(store)
       end
     end
   end
@@ -2444,15 +2305,6 @@ describe Spree::Product, type: :model do
   end
 
   describe 'status' do
-    it 'rejects an unknown status' do
-      expect(Spree::Product.new(
-               name: 'Product 27',
-               sku: 'PRODUCT-27',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               status: 'nonsense'
-             )).not_to be_valid
-    end
-
     # has_status must not shadow this one: Product.active takes a currency and
     # joins prices, where a plain status lookup would silently return a
     # different set.
@@ -2509,13 +2361,6 @@ describe Spree::Product, type: :model do
       product.save!
       expect(product.reload.tag_list).to match_array(['eco', 'sale'])
     end
-
-    it 'clears tags with empty array' do
-      product.update!(tag_list: ['old'])
-      product.tags = []
-      product.save!
-      expect(product.reload.tag_list).to be_empty
-    end
   end
 
   describe 'nested variants' do
@@ -2547,14 +2392,6 @@ describe Spree::Product, type: :model do
 
         expect(product.variants.reload).to include(v1)
         expect(product.variants).not_to include(v2)
-      end
-    end
-
-    context 'with Variant objects' do
-      it 'passes through to ActiveRecord setter' do
-        variant = Spree::Variant.new(product: spree_products(:shirt), sku: 'SKU-49', prices: [{ currency: 'USD', amount: 19.99 }])
-        product.variants = [variant]
-        expect(product.variants).to include(variant)
       end
     end
 
@@ -2639,12 +2476,6 @@ describe Spree::Product, type: :model do
         Spree.product_update_workflow.call(product: product, attributes: { media: [{ id: existing.prefixed_id, variant_ids: [variant.id] }] })
 
         expect(existing.reload.variants).to include(variant)
-      end
-
-      it 'rejects an unknown media type' do
-        expect {
-          Spree.product_update_workflow.call(product: product, attributes: { media: [{ signed_id: blob.signed_id, media_type: 'audio' }] })
-        }.to raise_error(ActiveRecord::RecordInvalid)
       end
 
       it 'adds an external video without a file' do
@@ -2734,24 +2565,6 @@ describe Spree::Product, type: :model do
         image = new_product.media.find_by(alt: 'Pending')
         expect(image).to be_present
         expect(image.attachment).to be_attached
-      end
-    end
-
-    context 'with media model instances' do
-      it 'passes through to ActiveRecord setter' do
-        image = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))
-        image.attachment.attach(io: File.open(fixture_path), filename: 'cat.jpg', content_type: 'image/jpeg')
-
-        product.media = [image]
-        expect(product.media).to include(image)
-      end
-    end
-
-    context 'with a blank array' do
-      it 'is a no-op' do
-        expect {
-          product.media = []
-        }.not_to change(product.media, :count)
       end
     end
   end

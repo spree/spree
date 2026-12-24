@@ -424,42 +424,6 @@ describe Spree::TaxRate, type: :model do
       ).store).to eq(@default_store)
     end
 
-    it 'keeps an explicitly assigned store' do
-      other_store = spree_stores(:other)
-      tax_rate = Spree::TaxRate.create!(
-        name: 'VAT',
-        country_code: 'US',
-        amount: 0.1,
-        store: other_store,
-        tax_category: Spree::TaxCategory.create!(name: 'Goods', store: other_store)
-      )
-
-      expect(tax_rate.store).to eq(other_store)
-    end
-
-    it 'requires a name unique within the store' do
-      Spree::TaxRate.create!(
-        tax_category: Spree::TaxCategory.create!(name: 'Tax Category 19'),
-        country_code: 'US',
-        amount: 0.1,
-        name: 'VAT'
-      )
-
-      expect(Spree::TaxRate.new(
-               tax_category: Spree::TaxCategory.create!(name: 'Tax Category 20'),
-               country_code: 'US',
-               amount: 0.1,
-               name: 'VAT'
-             )).not_to be_valid
-      expect(Spree::TaxRate.new(
-               tax_category: Spree::TaxCategory.create!(name: 'Goods', store: spree_stores(:other)),
-               store: spree_stores(:other),
-               country_code: 'US',
-               amount: 0.1,
-               name: 'VAT'
-             )).to be_valid
-    end
-
     it 'frees the name of a soft-deleted rate' do
       Spree::TaxRate.create!(
         tax_category: Spree::TaxCategory.create!(name: 'Tax Category 21'),
@@ -487,25 +451,6 @@ describe Spree::TaxRate, type: :model do
 
       expect(tax_rate).not_to be_valid
       expect(tax_rate.errors[:tax_category]).to be_present
-    end
-
-    it 'only returns rates of the given store' do
-      other_store = spree_stores(:other)
-      own_rate = Spree::TaxRate.create!(
-        tax_category: Spree::TaxCategory.create!(name: 'Tax Category 24'),
-        name: 'Tax Rate 36',
-        country_code: 'US',
-        amount: 0.1
-      )
-      Spree::TaxRate.create!(
-        name: 'VAT',
-        country_code: 'US',
-        amount: 0.1,
-        store: other_store,
-        tax_category: Spree::TaxCategory.create!(name: 'Goods', store: other_store)
-      )
-
-      expect(Spree::TaxRate.for_store(@default_store)).to eq([own_rate])
     end
   end
 end

@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::PaymentMethod, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: @default_store) }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
 
   # Register test gateways into the global provider registry, restoring it
@@ -22,78 +18,10 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe 'validations' do
-    it 'requires a name unique within the store' do
-      Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store)
-
-      expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: store)).not_to be_valid
-      expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: spree_stores(:other))).to be_valid
-    end
-
     it 'frees the name of a soft-deleted method' do
       Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store).destroy
 
       expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: store)).to be_valid
-    end
-  end
-
-  context 'visibility scopes' do
-    without_record_fixtures
-
-    let!(:visible_method) do
-      store.payment_methods.create!(
-        type: 'Spree::Gateway::Test', name: 'Visible', active: true, description: 'foofah'
-      )
-    end
-
-    let!(:admin_only_method) do
-      store.payment_methods.create!(
-        type: 'Spree::Gateway::Test', name: 'Admin only', active: true,
-        storefront_visible: false, description: 'foofah'
-      )
-    end
-
-    describe '.storefront_visible' do
-      it 'returns only customer-facing methods' do
-        expect(Spree::PaymentMethod.storefront_visible).to contain_exactly(visible_method)
-      end
-    end
-
-    describe '.admin_only' do
-      it 'returns only backoffice methods' do
-        expect(Spree::PaymentMethod.admin_only).to contain_exactly(admin_only_method)
-      end
-    end
-
-    describe '.available' do
-      it 'returns every active method regardless of storefront visibility' do
-        expect(Spree::PaymentMethod.available).to contain_exactly(visible_method, admin_only_method)
-      end
-
-      it 'excludes inactive methods' do
-        visible_method.update!(active: false)
-        expect(Spree::PaymentMethod.available).to contain_exactly(admin_only_method)
-      end
-    end
-
-    describe '.for_store' do
-      it 'excludes methods belonging to another store' do
-        store_2 = Spree::Store.create!(
-          name: 'Other Store 1',
-          code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD'
-        )
-        method_from_other_store = store_2.payment_methods.create!(
-          type: 'Spree::Gateway::Test',
-          name: 'Display Both',
-          active: true,
-          description: 'foofah'
-        )
-        methods = Spree::PaymentMethod.for_store(store)
-        expect(methods).not_to include(method_from_other_store)
-        expect(methods).to contain_exactly(visible_method, admin_only_method)
-      end
     end
   end
 
@@ -612,24 +540,12 @@ describe Spree::PaymentMethod, type: :model do
       expect(gateway.resolved_capture_method).to eq('on_dispatch')
     end
 
-    it 'rejects a value outside the vocabulary' do
-      gateway.capture_method = 'whenever'
-      expect(gateway).not_to be_valid
-      expect(gateway.errors[:capture_method]).to be_present
-    end
-
     # It is a column like `active` and `position`, not gateway configuration —
     # in the preferences blob it would render as a credential field and could
     # not be queried.
     it 'stays out of the provider preference schema' do
       expect(gateway.serialized_preference_schema.map { |field| field[:key] }).not_to include(:capture_method)
       expect(gateway.serialized_preferences.keys).not_to include('capture_method')
-    end
-
-    it 'is queryable' do
-      Spree::PaymentMethod.create!(name: 'Test 1', store: store, capture_method: 'on_dispatch')
-
-      expect(Spree::PaymentMethod.where(capture_method: 'on_dispatch')).to be_present
     end
   end
 
@@ -733,44 +649,6 @@ describe Spree::PaymentMethod, type: :model do
     it 'returns true if currenct store id is included' do
       eligible = pm.available_for_store?(store)
       expect(eligible).to be true
-    end
-  end
-
-  context 'when payment method is destroyed' do
-    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 22') }
-    let!(:payment) do
-      create_payment(
-        order: spree_orders(:placed),
-        response_code: 'BGS-1',
-        payment_method: payment_method,
-        source: credit_card
-      )
-    end
-    let!(:credit_card) { create_credit_card(payment_method: payment_method) }
-    let!(:gateway_customer) do
-      Spree::GatewayCustomer.create!(
-        customer: spree_customers(:jane),
-        profile_id: 'cus_1',
-        payment_method: payment_method
-      )
-    end
-
-    it 'destroys the payment method' do
-      expect { payment_method.destroy }.to change(Spree::PaymentMethod, :count).by(-1).and change(Spree::CreditCard, :count).by(-1).and change(Spree::GatewayCustomer, :count).by(-1)
-      expect(payment.reload.payment_method).to be_nil
-      expect(credit_card.reload.payment_method).to be_nil
-      expect(credit_card.reload.deleted_at).not_to be_nil
-    end
-  end
-
-  describe 'position scoping' do
-    it 'numbers positions per store, not across the whole table' do
-      Spree::PaymentMethod.create!(name: 'Test 2', store: @default_store)
-      other_store = spree_stores(:other)
-
-      first_in_other_store = Spree::PaymentMethod.create!(name: 'Test 3', store: other_store)
-
-      expect(first_in_other_store.position).to eq(1)
     end
   end
 

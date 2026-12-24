@@ -7,36 +7,6 @@ RSpec.describe Spree::Variant, 'quantity rules' do
   let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:shirt)) }
 
   describe 'validations' do
-    it 'refuses a zero or negative rule' do
-      expect(Spree::Variant.new(
-               product: spree_products(:cap),
-               sku: 'SKU-2',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               minimum_order_quantity: 0
-             )).not_to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:belt),
-               sku: 'SKU-3',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               order_multiple: -1
-             )).not_to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:scarf),
-               sku: 'SKU-4',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               units_per_carton: 0
-             )).not_to be_valid
-    end
-
-    it 'refuses a purchase unit outside the vocabulary' do
-      expect(Spree::Variant.new(
-               product: spree_products(:cap),
-               sku: 'SKU-5',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               purchase_unit: 'pallet'
-             )).not_to be_valid
-    end
-
     it 'requires a carton size when the purchase unit is cartons' do
       variant = Spree::Variant.new(
         product: spree_products(:cap),

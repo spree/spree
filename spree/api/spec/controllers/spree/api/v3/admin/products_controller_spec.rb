@@ -109,16 +109,11 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(json_response['data'].first['name']).to eq(product.name)
     end
 
-    it 'includes admin-only fields' do
+    it 'includes admin-only fields and pagination metadata', :aggregate_failures do
       subject
 
       data = json_response['data'].first
       expect(data).to have_key('status')
-    end
-
-    it 'returns pagination metadata' do
-      subject
-
       expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
     end
 

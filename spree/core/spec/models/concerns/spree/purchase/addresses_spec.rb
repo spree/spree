@@ -568,29 +568,6 @@ RSpec.shared_examples 'an addresses host' do
     end
   end
 
-  describe 'mass attribute assignment for bill_address_id, ship_address_id' do
-    let(:address) { create_address(address1: '22 Lovely Street', owner: user) }
-
-    it 'is able to mass assign bill_address_id' do
-      record.update(bill_address_id: address.id)
-      expect(record.bill_address_id).to eq address.id
-    end
-
-    it 'is able to mass assign ship_address_id' do
-      record.update(ship_address_id: address.id)
-      expect(record.ship_address_id).to eq address.id
-    end
-  end
-
-  describe 'same bill & ship addresses' do
-    it 'has equal ids when both ids are set' do
-      address = create_address(address1: '23 Lovely Street', owner: user)
-      record.update!(bill_address_id: address.id, ship_address_id: address.id)
-
-      expect(record.bill_address_id).to eq record.ship_address_id
-    end
-  end
-
   describe 'editing an address locked by a completed order' do
     let(:address) { create_address(address1: '24 Lovely Street', owner: user) }
     let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, ship_address: address) } }

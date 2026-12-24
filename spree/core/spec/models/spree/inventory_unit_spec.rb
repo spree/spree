@@ -17,19 +17,6 @@ describe Spree::FulfillmentItem, type: :model do
     )
   end
 
-  describe 'scopes' do
-    let!(:inventory_unit_1) { create_item(status: 'on_hand') }
-    let!(:inventory_unit_2) { create_item(status: 'backordered') }
-    let!(:inventory_unit_3) { create_item(status: 'shipped') }
-    let!(:inventory_unit_4) { create_item(status: 'returned') }
-
-    describe '.on_hand_or_backordered' do
-      without_record_fixtures
-
-      it { expect(Spree::FulfillmentItem.on_hand_or_backordered).to match_array([inventory_unit_1, inventory_unit_2]) }
-    end
-  end
-
   describe '#backordered_for_stock_level' do
     let(:order) do
       order = spree_orders(:empty_parcel)

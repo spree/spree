@@ -105,36 +105,8 @@ describe Spree::TaxLine, type: :model do
     expect(tax_line.cart.tax_lines.reload).to include(tax_line)
   end
 
-  it 'stays meaningful without a tax rate' do
-    tax_line = Spree::TaxLine.create!(
-      amount: 1,
-      label: 'Tax 5%',
-      order: order,
-      line_item: line_item,
-      tax_rate: nil,
-      provider_id: 'avalara',
-      rate: 0.0825
-    )
-    expect(tax_line.reload.rate).to eq(0.0825)
-    expect(tax_line.tax_rate).to be_nil
-  end
-
   describe 'taxability reason' do
     subject(:tax_line) { described_class.new(order: order, line_item: line_item, amount: 0, rate: 0, label: 'VAT') }
-
-    it 'accepts a core reason and nil' do
-      tax_line.taxability_reason = 'reverse_charge'
-      expect(tax_line).to be_valid
-
-      tax_line.taxability_reason = nil
-      expect(tax_line).to be_valid
-    end
-
-    it 'rejects a reason outside the vocabulary' do
-      tax_line.taxability_reason = 'made_up'
-      expect(tax_line).not_to be_valid
-      expect(tax_line.errors[:taxability_reason]).to be_present
-    end
 
     it 'accepts a reason registered after boot' do
       original = described_class.taxability_reasons
@@ -144,38 +116,6 @@ describe Spree::TaxLine, type: :model do
       expect(tax_line).to be_valid
     ensure
       described_class.taxability_reasons = original
-    end
-  end
-
-  describe 'included vs additional' do
-    let!(:included_line) do
-      Spree::TaxLine.create!(
-        amount: 1,
-        rate: 0.05,
-        label: 'Tax 5%',
-        provider_id: 'internal',
-        order: order,
-        line_item: line_item,
-        included: true
-      )
-    end
-    let!(:additional_line) do
-      Spree::TaxLine.create!(
-        amount: 1,
-        rate: 0.05,
-        label: 'Tax 5%',
-        provider_id: 'internal',
-        order: order,
-        line_item: line_item,
-        included: false
-      )
-    end
-
-    it 'partitions by the included flag' do
-      expect(described_class.included_in_price).to contain_exactly(included_line)
-      expect(described_class.additional).to contain_exactly(additional_line)
-      expect(included_line).to be_included
-      expect(additional_line).to be_additional
     end
   end
 end

@@ -195,34 +195,33 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
   end
 
   describe 'GET #show' do
-    it 'renders what the seller needs to pack the parcel' do
+    it 'renders what the seller needs to pack the parcel and invoice for it', :aggregate_failures do
       get :show, params: { id: mine.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json_response['number']).to eq(mine.number)
       expect(json_response).to have_key('items')
       expect(json_response).to have_key('shipping_address')
-      # How the customer paid the marketplace is not the seller's business.
-      expect(json_response).not_to have_key('payments')
-    end
 
-    # The seller is merchant of record for their child order, so they invoice
-    # the buyer and need the billing address to do it — both marketplace
-    # platforms we surveyed give a seller the same two addresses.
-    it 'carries the addresses the seller ships and invoices to' do
-      get :show, params: { id: mine.prefixed_id }, as: :json
-
+      # The seller is merchant of record for their child order, so they invoice
+      # the buyer and need the billing address to do it — both marketplace
+      # platforms we surveyed give a seller the same two addresses.
       expect(json_response).to include('shipping_address', 'billing_address')
     end
 
     # A phone on the shipping address is how a seller reaches a buyer about a
     # delivery. An email is what takes a marketplace's customer off it, and
     # packing, posting and invoicing need none.
-    it "withholds the buyer's email" do
+    it "withholds the buyer's email and payments", :aggregate_failures do
       get :show, params: { id: mine.prefixed_id }, as: :json
 
       expect(json_response).not_to have_key('email')
       expect(json_response['shipping_address']).to have_key('phone')
+
+      # How the customer paid the marketplace is not the seller's business.
+      expect(json_response).not_to have_key('payments')
+      # This order's share of the payment is left out unless asked for.
+      expect(json_response).not_to have_key('payment_splits')
     end
 
     it 'expands what the shopper filled in at checkout, read-only, and nothing admin-only' do
@@ -348,12 +347,6 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
 
       item = json_response['items'].find { |row| row['id'] == line_item.prefixed_id }
       expect(item['product_id']).to eq(line_item.product.prefixed_id)
-    end
-
-    it 'leaves the shares out unless asked' do
-      get :show, params: { id: mine.prefixed_id }, as: :json
-
-      expect(json_response).not_to have_key('payment_splits')
     end
 
     it "404s on another seller's order" do

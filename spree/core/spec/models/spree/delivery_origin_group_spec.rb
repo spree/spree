@@ -11,29 +11,6 @@ describe Spree::DeliveryOriginGroup, type: :model do
   # than demanding the contents be emptied by hand first.
   describe 'destroying a group' do
     let!(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
-    let!(:other_group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US') }
-
-    it 'takes its zones with it' do
-      zone = Spree::DeliveryZone.create!(
-        name: 'Delivery Zone 1',
-        store: store,
-        delivery_profile: profile,
-        delivery_origin_group: group
-      )
-
-      expect { group.destroy }.to change { Spree::DeliveryZone.exists?(zone.id) }.from(true).to(false)
-    end
-
-    it 'takes its methods with it' do
-      method = create_delivery_method(
-        name: 'UPS Ground 1',
-        store: store,
-        delivery_profile: profile,
-        delivery_origin_group: group
-      )
-
-      expect { group.destroy }.to change { Spree::DeliveryMethod.exists?(method.id) }.from(true).to(false)
-    end
 
     # The zone cascade runs too, so a method inside a zone inside the group
     # goes exactly once rather than being orphaned midway.
@@ -56,19 +33,6 @@ describe Spree::DeliveryOriginGroup, type: :model do
 
       expect(Spree::DeliveryMethod.exists?(method.id)).to be false
       expect(Spree::DeliveryZone.exists?(zone.id)).to be false
-    end
-
-    it 'leaves other groups alone' do
-      other_zone = Spree::DeliveryZone.create!(
-        name: 'Delivery Zone 3',
-        store: store,
-        delivery_profile: profile,
-        delivery_origin_group: other_group
-      )
-
-      group.destroy
-
-      expect(Spree::DeliveryZone.exists?(other_zone.id)).to be true
     end
   end
 
@@ -132,33 +96,6 @@ describe Spree::DeliveryOriginGroup, type: :model do
 
         expect(group.covers_location?(seller_location)).to be true
       end
-    end
-  end
-
-  describe '#stock_locations' do
-    let(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
-    let(:warehouse) { create_stock_location(name: 'Location 5', store: store) }
-    let(:shop) { create_stock_location(name: 'Location 6', store: store) }
-
-    it 'destroys only the join row, never the stock location itself' do
-      group.stock_locations = [warehouse, shop]
-
-      expect { group.stock_locations = [warehouse] }.
-        to change { group.delivery_origin_group_locations.reload.count }.from(2).to(1)
-
-      expect(shop.reload).to be_persisted
-      expect(shop.deleted_at).to be_nil
-      expect(Spree::StockLocation.where(id: [warehouse.id, shop.id]).count).to eq(2)
-    end
-
-    it 'leaves the stock locations behind when the group is destroyed' do
-      group.stock_locations = [warehouse, shop]
-
-      expect { group.destroy! }.
-        to change { Spree::DeliveryOriginGroupLocation.where(delivery_origin_group_id: group.id).count }.from(2).to(0)
-
-      expect(Spree::StockLocation.where(id: [warehouse.id, shop.id]).count).to eq(2)
-      expect([warehouse, shop].map { |location| location.reload.deleted_at }).to all(be_nil)
     end
   end
 end

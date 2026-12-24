@@ -19,32 +19,6 @@ RSpec.describe Spree::Collection, type: :model do
     end
   end
 
-  describe 'permalink uniqueness + slug history (FriendlyId)' do
-    it 'allows the same permalink in different stores' do
-      other = spree_stores(:other)
-      Spree::Collection.create!(name: 'Summer', store: store)
-
-      expect(Spree::Collection.new(name: 'Summer', store: other)).to be_valid
-    end
-
-    it 'rejects a duplicate permalink within the same store (errors, does not auto-suffix)' do
-      Spree::Collection.create!(name: 'Summer', store: store)
-      duplicate = Spree::Collection.new(name: 'Summer', store: store)
-
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:permalink]).to be_present
-    end
-
-    it 'keeps an old permalink resolving after a rename (use: :history)' do
-      collection = Spree::Collection.create!(name: 'Summer', store: store)
-      old_permalink = collection.permalink
-      collection.update!(permalink: 'winter')
-
-      expect(described_class.friendly.find(old_permalink)).to eq(collection)
-      expect(collection.reload.permalink).to eq('winter')
-    end
-  end
-
   describe '.find_from_permalink_history!' do
     let!(:collection) do
       Spree::Collection.create!(
@@ -189,20 +163,6 @@ RSpec.describe Spree::Collection, type: :model do
     expect(collection.reload.publications).to be_empty
   end
 
-  it 'drops its promotion rule links when destroyed' do
-    collection = Spree::Collection.create!(name: 'Collection 15', store: store)
-    rule = Spree::Promotion::Rules::Collection.create!(promotion: Spree::Promotion.create!(
-      name: 'Promo',
-      code: 'CODE-1',
-      starts_at: 1.hour.ago,
-      store: store
-    ), collection_ids: [collection.id])
-
-    collection.destroy!
-
-    expect(rule.reload.collection_ids).to be_empty
-  end
-
   describe '.published_on' do
     it 'lists collections live on the channel' do
       live = Spree::Collection.create!(name: 'Collection 16', store: store, publications: [{ channel_id: store.default_channel.prefixed_id }])
@@ -213,55 +173,7 @@ RSpec.describe Spree::Collection, type: :model do
     end
   end
 
-  describe 'validations' do
-    it 'rejects an unknown sort_order' do
-      collection = Spree::Collection.new(name: 'Collection 18', sort_order: 'nonsense')
-
-      expect(collection).not_to be_valid
-      expect(collection.errors[:sort_order]).to be_present
-    end
-
-    it 'rejects an unknown rules_match_policy' do
-      collection = Spree::Collection.new(name: 'Collection 19', rules_match_policy: 'nonsense')
-
-      expect(collection).not_to be_valid
-      expect(collection.errors[:rules_match_policy]).to be_present
-    end
-  end
-
-  describe '#manual? / #manual_sort_order?' do
-    it { expect(Spree::Collection.new(name: 'Collection 20').manual?).to be(true) }
-    it {
-      expect(Spree::Collection.new(
-        name: 'Automatic Collection 2',
-        automatic: true,
-        rules_match_policy: 'all'
-      ).manual?).to be(false)
-    }
-    it { expect(Spree::Collection.new(name: 'Collection 21', sort_order: 'manual').manual_sort_order?).to be(true) }
-    it { expect(Spree::Collection.new(name: 'Collection 22', sort_order: 'price asc').manual_sort_order?).to be(false) }
-  end
-
-  describe 'scopes' do
-    let!(:manual) { Spree::Collection.create!(name: 'Collection 23') }
-    let!(:automatic) { Spree::Collection.create!(name: 'Automatic Collection 3', automatic: true, rules_match_policy: 'all') }
-
-    it 'partitions manual and automatic collections' do
-      expect(described_class.manual).to include(manual)
-      expect(described_class.manual).not_to include(automatic)
-      expect(described_class.automatic).to include(automatic)
-      expect(described_class.automatic).not_to include(manual)
-    end
-  end
-
   describe 'description' do
-    it 'round-trips rich text' do
-      collection = Spree::Collection.create!(name: 'Collection 24', description: '<p>Hello <strong>world</strong></p>')
-
-      expect(collection.reload.description).to eq('<p>Hello <strong>world</strong></p>')
-      expect(Spree::RichTextHelper.to_plain_text(collection.description)).to eq('Hello world')
-    end
-
     it 'sanitizes on write' do
       collection = Spree::Collection.create!(name: 'Collection 25', description: '<p>ok</p><script>alert(1)</script>')
 

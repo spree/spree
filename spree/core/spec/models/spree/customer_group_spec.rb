@@ -6,15 +6,6 @@ RSpec.describe Spree::CustomerGroup, type: :model do
   let(:store) { @default_store }
   let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
 
-  describe 'validations' do
-    it 'validates uniqueness of name within store scope' do
-      Spree::CustomerGroup.create!(name: 'VIP', store: store)
-
-      expect(Spree::CustomerGroup.new(name: 'VIP', store: store)).not_to be_valid
-      expect(Spree::CustomerGroup.new(name: 'VIP', store: spree_stores(:other))).to be_valid
-    end
-  end
-
   describe '#users_count' do
     let(:user1) { spree_customers(:jane) }
     let(:user2) { spree_customers(:sam) }

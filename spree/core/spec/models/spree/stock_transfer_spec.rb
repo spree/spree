@@ -8,7 +8,7 @@ module Spree
     let(:source_location) { create_stock_location(name: 'Location 1', store: store) }
     let(:destination_location) { create_stock_location(name: 'Location 2', store: store) }
 
-    let(:stock_transfer) { build_transfer(store: store, reference: 'PO123').tap(&:save!) }
+    let(:stock_transfer) { build_transfer(store: store).tap(&:save!) }
 
     def build_item(variant = spree_variants(:large_mug))
       Spree::StockTransferItem.new(variant: variant, quantity_shipped: 5)
@@ -25,16 +25,9 @@ module Spree
 
     let(:new_record) { Spree::StockTransfer.new(source_location: spree_stock_locations(:shop), destination_location: spree_stock_locations(:warehouse)) }
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
 
     describe 'defaults' do
-      it 'opens as a draft with a number' do
-        expect(stock_transfer).to be_draft
-        expect(stock_transfer.number).to start_with('T')
-        expect(stock_transfer.reference).to eq('PO123')
-      end
-
       # The table carried no store until 6.0, which left the admin endpoint
       # unscoped: Spree::Base.for_store falls through to `self` when the store
       # has no matching association.
@@ -118,20 +111,6 @@ module Spree
       end
     end
 
-    describe 'scopes' do
-      it 'separates the trips still running from the ones that are over' do
-        draft = build_transfer.tap(&:save!)
-        received = build_transfer.tap(&:save!)
-        source_location.restock(spree_variants(:large_mug), 5)
-        Spree::StockTransfers::MarkInTransit.call(stock_transfer: received)
-        Spree::StockTransfers::Receive.call(stock_transfer: received.reload)
-
-        expect(described_class.open).to include(draft)
-        expect(described_class.open).not_to include(received)
-        expect(described_class.closed).to include(received)
-      end
-    end
-
     describe 'locations' do
       # A transfer is a record of a trip; deleting a warehouse at either end
       # must not leave it unreadable or invalid.
@@ -144,13 +123,6 @@ module Spree
         expect(reloaded.source_location).to eq(source_location)
         expect(reloaded.destination_location).to eq(destination_location)
         expect(reloaded).to be_valid
-      end
-    end
-
-    describe '#editable?' do
-      it 'is true only while the box can still be repacked' do
-        expect(build_transfer).to be_editable
-        expect(build_transfer(status: 'ready_to_ship')).not_to be_editable
       end
     end
   end

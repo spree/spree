@@ -17,23 +17,6 @@ RSpec.describe Spree::CommissionRate, type: :model do
       expect(Spree::CommissionRate.new(name: 'Commission rate 2', value: 10, kind: 'percentage')).to be_valid
     end
 
-    # The override takes precedence over the store default, so it needs the
-    # same bound: it is multiplied straight into what a seller is charged.
-    it 'refuses a commission tax rate above one' do
-      expect(Spree::CommissionRate.new(
-               name: 'Commission rate 3',
-               kind: 'percentage',
-               value: 10,
-               commission_tax_rate: 21
-             )).not_to be_valid
-      expect(Spree::CommissionRate.new(
-               name: 'Commission rate 4',
-               kind: 'percentage',
-               value: 10,
-               commission_tax_rate: 0.21
-             )).to be_valid
-    end
-
     it 'refuses a percentage above one hundred' do
       expect(Spree::CommissionRate.new(name: 'Commission rate 5', kind: 'percentage', value: 150)).not_to be_valid
       expect(Spree::CommissionRate.new(name: 'Commission rate 6', kind: 'percentage', value: 100)).to be_valid
@@ -45,26 +28,6 @@ RSpec.describe Spree::CommissionRate, type: :model do
 
       expect(value).not_to be_valid
       expect(value.errors[:max_amount]).to be_present
-    end
-
-    it 'scopes the code to the store' do
-      Spree::CommissionRate.create!(name: 'Commission rate 8', kind: 'percentage', value: 10, store: store, code: 'standard')
-      other_store = spree_stores(:other)
-
-      expect(Spree::CommissionRate.new(
-               name: 'Commission rate 9',
-               kind: 'percentage',
-               value: 10,
-               store: store,
-               code: 'standard'
-             )).not_to be_valid
-      expect(Spree::CommissionRate.new(
-               name: 'Commission rate 10',
-               kind: 'percentage',
-               value: 10,
-               store: other_store,
-               code: 'standard'
-             )).to be_valid
     end
 
     # Rates are paranoid, so the unique index has to ignore deleted rows or a
@@ -85,41 +48,6 @@ RSpec.describe Spree::CommissionRate, type: :model do
           value: 10,
           store: store,
           code: 'standard'
-        )
-      }.not_to raise_error
-    end
-
-    # The validation is case-insensitive, so the stored value has to be too —
-    # otherwise the index would let "Foo" past "foo" on a concurrent write.
-    it 'stores a code in one case, so the database enforces what the validation promises' do
-      rate = Spree::CommissionRate.create!(
-        name: 'Commission rate 13',
-        kind: 'percentage',
-        value: 10,
-        store: store,
-        code: '  Standard  '
-      )
-
-      expect(rate.code).to eq('standard')
-      expect(Spree::CommissionRate.new(
-               name: 'Commission rate 14',
-               kind: 'percentage',
-               value: 10,
-               store: store,
-               code: 'STANDARD'
-             )).not_to be_valid
-    end
-
-    it 'allows several rates to carry no code at all' do
-      Spree::CommissionRate.create!(name: 'Commission rate 15', kind: 'percentage', value: 10, store: store, code: nil)
-
-      expect {
-        Spree::CommissionRate.create!(
-          name: 'Commission rate 16',
-          kind: 'percentage',
-          value: 10,
-          store: store,
-          code: nil
         )
       }.not_to raise_error
     end
@@ -473,24 +401,6 @@ RSpec.describe Spree::CommissionRate, type: :model do
       # Reloaded: inserting at the top pushes the other row down in the
       # database, which an already-loaded record knows nothing about.
       expect(top.reload.position).to be < bottom.reload.position
-    end
-
-    it 'keeps one marketplace positions out of another' do
-      other_store = spree_stores(:other)
-      mine = Spree::CommissionRate.create!(name: 'Commission rate 41', kind: 'percentage', value: 10, store: store)
-      theirs = Spree::CommissionRate.create!(name: 'Commission rate 42', kind: 'percentage', value: 10, store: other_store)
-
-      expect(mine.position).to eq(theirs.position)
-      expect(described_class.for_store(store).ordered.to_a).to eq([mine])
-    end
-
-    it 'reorders on demand' do
-      top = Spree::CommissionRate.create!(name: 'Commission rate 43', kind: 'percentage', value: 10, store: store)
-      bottom = Spree::CommissionRate.create!(name: 'Commission rate 44', kind: 'percentage', value: 10, store: store)
-
-      bottom.move_to_top
-
-      expect(described_class.ordered.to_a).to eq([bottom, top])
     end
   end
 

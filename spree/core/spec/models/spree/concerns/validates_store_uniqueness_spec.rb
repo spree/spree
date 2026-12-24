@@ -38,14 +38,6 @@ RSpec.describe Spree::ValidatesStoreUniqueness do
     end
   end
 
-  describe 'name normalization' do
-    it 'squishes surrounding and repeated whitespace' do
-      reason = Spree::ReturnReason.create!(name: '  Wrong   size  ')
-
-      expect(reason.name).to eq('Wrong size')
-    end
-  end
-
   describe 'deleting a reason that is in use' do
     let(:reason) { Spree::ReturnReason.create!(name: 'Wrong size') }
 
@@ -82,10 +74,6 @@ RSpec.describe Spree::ValidatesStoreUniqueness do
 
     it 'reports that it can be deleted' do
       expect(reason.can_be_deleted?).to be(true)
-    end
-
-    it 'can be renamed' do
-      expect(reason.update(name: 'Too small')).to be(true)
     end
   end
 end

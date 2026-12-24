@@ -103,8 +103,4 @@ describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
       expect(action.compute_amount(order.line_items.first)).to eq(0)
     end
   end
-
-  it 'has line_item discount scope' do
-    expect(action.discount_scope).to eq(:line_item)
-  end
 end

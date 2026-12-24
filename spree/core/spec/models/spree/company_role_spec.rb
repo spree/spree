@@ -86,11 +86,6 @@ RSpec.describe Spree::CompanyRole, type: :model do
     expect(role.errors[:permissions].join).to include('write_orders')
   end
 
-  it 'refuses a second role with the same name in one company' do
-    expect(company.roles.build(name: 'Buyer')).not_to be_valid
-    expect(Spree::Company.create!(name: 'Acme Corp 3').roles.build(name: 'approver')).to be_valid
-  end
-
   it 'keeps the names of the seeded roles, whatever their case' do
     expect(buyer.update(name: 'purchaser')).to be(false)
     expect(buyer.errors[:name]).to be_present

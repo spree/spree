@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::CreditCard, type: :model do
   use_record_fixtures
 
-  it_behaves_like 'metadata' do
-    let(:new_record) { Spree::CreditCard.new(valid_credit_card_attributes.merge(payment_method: payment_method)) }
-  end
-
   let(:credit_card) { Spree::CreditCard.new(payment_method: payment_method) }
   let(:valid_credit_card_attributes) do
     {

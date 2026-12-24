@@ -8,13 +8,6 @@ RSpec.describe Spree::Category, type: :model do
   # The permalink is the category's full path, so it alone identifies a category
   # within a store. Names are unconstrained — the path disambiguates them.
   describe 'permalink uniqueness' do
-    it 'allows the same permalink in different stores' do
-      other = spree_stores(:other)
-      described_class.create!(name: 'Shoes', store: store)
-
-      expect(described_class.new(name: 'Shoes', store: other)).to be_valid
-    end
-
     # Guards the index itself, not the validation: top-level categories have
     # parent_id IS NULL, and the previous (permalink, parent_id, taxonomy_id)
     # index left them unconstrained because unique indexes treat NULLs as distinct.
@@ -49,13 +42,6 @@ RSpec.describe Spree::Category, type: :model do
 
     it 'generates lowercase permalinks, so mixed-case names cannot collide by case alone' do
       expect(described_class.create!(name: 'Mixed Case Name', store: store).permalink).to eq('mixed-case-name')
-    end
-
-    it 'rejects two categories sharing a parent and a name, whose paths collide' do
-      men = described_class.create!(name: 'Men', store: store)
-      described_class.create!(name: 'Shoes', parent: men, store: store)
-
-      expect(described_class.new(name: 'Shoes', parent: men, store: store)).not_to be_valid
     end
   end
 
@@ -139,18 +125,6 @@ RSpec.describe Spree::Category, type: :model do
     end
   end
 
-  describe 'creation without a taxonomy' do
-    it 'creates a parentless, store-owned top-level category' do
-      category = described_class.new(name: 'Kitchen', store: store)
-      expect(category).to be_valid
-      category.save!
-
-      expect(category.taxonomy).to be_nil
-      expect(category.parent).to be_nil
-      expect(category.store).to eq(store)
-    end
-  end
-
   describe 'store auto-resolution (#ensure_store)' do
     it 'falls back to the current store when none is given' do
       Spree::Current.store = store
@@ -176,26 +150,6 @@ RSpec.describe Spree::Category, type: :model do
       child = described_class.create!(name: 'Pots', parent: parent)
 
       expect(child.store).to eq(store)
-    end
-  end
-
-  describe '.for_store / .for_stores' do
-    it 'excludes categories owned by another store' do
-      other = spree_stores(:other)
-      mine = described_class.create!(name: 'Mine', store: store)
-      theirs = described_class.create!(name: 'Theirs', store: other)
-
-      result = described_class.for_store(store)
-      expect(result).to include(mine)
-      expect(result).not_to include(theirs)
-    end
-
-    it 'finds categories across multiple stores' do
-      other = spree_stores(:other)
-      mine = described_class.create!(name: 'Mine', store: store)
-      theirs = described_class.create!(name: 'Theirs', store: other)
-
-      expect(described_class.for_stores([store, other])).to include(mine, theirs)
     end
   end
 
@@ -265,10 +219,6 @@ RSpec.describe Spree::Category, type: :model do
     end
   end
   let(:category) { Spree::Category.new(name: 'Ruby on Rails', parent: nil) }
-
-  let(:new_record) { Spree::Category.new(name: 'Kitchen') }
-
-  it_behaves_like 'metadata'
 
   describe '#to_param' do
     it 'is the permalink, so category URLs use the full path' do

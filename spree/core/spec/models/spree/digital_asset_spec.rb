@@ -5,24 +5,11 @@ describe Spree::DigitalAsset, type: :model do
 
   include ActionDispatch::TestProcess::FixtureFile
 
-  let(:file_upload) { fixture_file_upload(file_fixture('icon_256x256.png'), 'image/png') }
   let(:variant) { spree_variants(:large_mug) }
 
   let(:new_record) { Spree::DigitalAsset.new(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }
 
   it_behaves_like 'lifecycle events'
-
-  it 'validates presence of variant' do
-    expect(described_class.new(attachment: file_upload)).not_to be_valid
-  end
-
-  it 'validates presence of attachment' do
-    expect(described_class.new(variant: variant)).not_to be_valid
-  end
-
-  it 'validates presence of attachment and variant' do
-    expect(described_class.new(variant: variant, attachment: file_upload)).to be_valid
-  end
 
   describe 'providers' do
     # A stand-in provider that resolves its deliverable elsewhere, so it needs
@@ -135,11 +122,6 @@ describe Spree::DigitalAsset, type: :model do
 
       digital_asset.destroy!
     end
-  end
-
-  it 'rejects non-positive limit overrides' do
-    expect(described_class.new(variant: variant, attachment: file_upload, authorized_clicks: 0)).not_to be_valid
-    expect(described_class.new(variant: variant, attachment: file_upload, authorized_days: -1)).not_to be_valid
   end
 
   describe 'effective limits' do

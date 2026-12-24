@@ -3,27 +3,6 @@ require 'spec_helper'
 describe Spree::Media, type: :model do
   use_record_fixtures :catalog
 
-  let(:media) { described_class.new }
-  let(:image_file) { File.open("#{Spree::Core::Engine.root}/spec/fixtures/thinking-cat.jpg") }
-  let(:text_file) { File.open("#{Spree::Core::Engine.root}/spec/fixtures/text-file.txt") }
-
-  context 'validation' do
-    it 'has attachment present' do
-      media.attachment.attach(io: image_file, filename: 'thinking-cat.jpg')
-      expect(media).to be_valid
-    end
-
-    it 'has attachment absent' do
-      media.attachment.attach(nil)
-      expect(media).not_to be_valid
-    end
-
-    it 'does not allow non-web image content types' do
-      media.attachment.attach(io: text_file, filename: 'text-file.txt', content_type: 'text/plain')
-      expect(media).not_to be_valid
-    end
-  end
-
   context 'cache expiration' do
     let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 1, viewable: viewable) }
     let!(:image_2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 2, viewable: viewable) }

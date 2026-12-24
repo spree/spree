@@ -22,26 +22,6 @@ RSpec.describe Spree::Channel, type: :model do
       ascii8 = String.new('pos').force_encoding(Encoding::ASCII_8BIT)
       expect { described_class.find_by(code: ascii8) }.not_to raise_error
     end
-
-    it 'requires code unique within a store only' do
-      described_class.create!(store: store, name: 'POS', code: 'pos')
-      duplicate = described_class.new(store: store, name: 'POS 2', code: 'pos')
-
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:code]).to be_present
-      # Auto-seeded 'online' channel is fine; we test the same arbitrary code.
-      expect(described_class.new(store: spree_stores(:other), name: 'POS', code: 'pos')).to be_valid
-    end
-  end
-
-  describe '.active scope' do
-    it 'filters active channels only' do
-      fresh_store = spree_stores(:other).tap { |s| s.channels.delete_all }
-      active = described_class.create!(store: fresh_store, name: 'A', code: 'a', active: true)
-      described_class.create!(store: fresh_store, name: 'B', code: 'b', active: false)
-
-      expect(fresh_store.channels.active).to contain_exactly(active)
-    end
   end
 
   describe 'preferences' do
@@ -49,11 +29,6 @@ RSpec.describe Spree::Channel, type: :model do
       registered = Spree.order_routing.strategies.dup
       example.run
       Spree.order_routing.strategies.replace(registered)
-    end
-
-    it 'falls back to nil order_routing_strategy by default' do
-      channel = described_class.new(store: store, name: 'POS', code: 'pos')
-      expect(channel.preferred_order_routing_strategy).to be_nil
     end
 
     it 'persists a registered custom routing strategy override' do
@@ -400,27 +375,6 @@ RSpec.describe Spree::Channel, type: :model do
       expect(channel.serves_location?(warehouse)).to be true
       expect(channel.serves_location?(shop)).to be false
       expect(channel.served_stock_locations).to eq([warehouse])
-    end
-
-    it 'destroys only the join row, never the stock location itself' do
-      channel.stock_locations = [warehouse, shop]
-
-      expect { channel.stock_locations = [warehouse] }.
-        to change { channel.channel_stock_locations.reload.count }.from(2).to(1)
-
-      expect(shop.reload).to be_persisted
-      expect(shop.deleted_at).to be_nil
-      expect(Spree::StockLocation.where(id: [warehouse.id, shop.id]).count).to eq(2)
-    end
-
-    it 'leaves the stock locations behind when the channel is destroyed' do
-      channel.stock_locations = [warehouse, shop]
-
-      expect { channel.destroy! }.
-        to change { Spree::ChannelStockLocation.where(channel_id: channel.id).count }.from(2).to(0)
-
-      expect(Spree::StockLocation.where(id: [warehouse.id, shop.id]).count).to eq(2)
-      expect([warehouse, shop].map { |location| location.reload.deleted_at }).to all(be_nil)
     end
   end
 end

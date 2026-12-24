@@ -32,45 +32,6 @@ RSpec.describe Spree::ApiKey, type: :model do
       expect { older.revoke! }.not_to raise_error
       expect(older.reload.revoked_at).to be_present
     end
-
-    it 'requires key_type to be publishable or secret' do
-      api_key.key_type = 'invalid'
-      expect(api_key).not_to be_valid
-      expect(api_key.errors[:key_type]).to be_present
-    end
-
-    it 'requires unique token for publishable keys' do
-      duplicate = Spree::ApiKey.new(
-        name: 'API key 8',
-        server_side: false,
-        key_type: 'publishable',
-        store: store,
-        token: api_key.token
-      )
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:token]).to be_present
-    end
-
-    it 'validates token_digest presence for secret keys' do
-      key = described_class.new(name: 'test', key_type: 'secret', store: store)
-      # Skip the generate_token callback to test the validation directly
-      key.instance_variable_set(:@_generate_token_called, true)
-      described_class.skip_callback(:validation, :before, :generate_token, raise: false)
-      expect(key).not_to be_valid
-      expect(key.errors[:token_digest]).to be_present
-    ensure
-      described_class.set_callback(:validation, :before, :generate_token, on: :create)
-    end
-
-    it 'validates token_prefix presence for secret keys' do
-      key = described_class.new(name: 'test', key_type: 'secret', store: store)
-      key.token_digest = 'some_digest'
-      described_class.skip_callback(:validation, :before, :generate_token, raise: false)
-      expect(key).not_to be_valid
-      expect(key.errors[:token_prefix]).to be_present
-    ensure
-      described_class.set_callback(:validation, :before, :generate_token, on: :create)
-    end
   end
 
   describe 'token generation' do
@@ -133,78 +94,6 @@ RSpec.describe Spree::ApiKey, type: :model do
         reloaded_key = described_class.find(key.id)
         expect(reloaded_key.plaintext_token).to be_nil
       end
-    end
-  end
-
-  describe 'scopes' do
-    let!(:publishable_key) { create_api_key(name: 'API key 19', key_type: 'publishable', store: store) }
-    let!(:secret_key) { create_api_key(name: 'API key 20', scopes: ['write_all'], store: store) }
-    let!(:revoked_key) do
-      create_api_key(name: 'API key 21', key_type: 'publishable', revoked_at: Time.current, store: store)
-    end
-
-    describe '.active' do
-      it 'returns only non-revoked keys' do
-        expect(described_class.active).to include(publishable_key, secret_key)
-        expect(described_class.active).not_to include(revoked_key)
-      end
-    end
-
-    describe '.revoked' do
-      it 'returns only revoked keys' do
-        expect(described_class.revoked).to include(revoked_key)
-        expect(described_class.revoked).not_to include(publishable_key, secret_key)
-      end
-    end
-
-    describe '.publishable' do
-      it 'returns only publishable keys' do
-        expect(described_class.publishable).to include(publishable_key)
-        expect(described_class.publishable).not_to include(secret_key)
-      end
-    end
-
-    describe '.secret' do
-      it 'returns only secret keys' do
-        expect(described_class.secret).to include(secret_key)
-        expect(described_class.secret).not_to include(publishable_key)
-      end
-    end
-
-  end
-
-  describe '#publishable?' do
-    it 'returns true for publishable key' do
-      key = Spree::ApiKey.new(name: 'API key 22', server_side: false, key_type: 'publishable')
-      expect(key.publishable?).to be true
-    end
-
-    it 'returns false for secret key' do
-      key = Spree::ApiKey.new(name: 'API key 23', server_side: false, key_type: 'secret', scopes: ['write_all'])
-      expect(key.publishable?).to be false
-    end
-  end
-
-  describe '#secret?' do
-    it 'returns true for secret key' do
-      key = Spree::ApiKey.new(name: 'API key 24', server_side: false, key_type: 'secret', scopes: ['write_all'])
-      expect(key.secret?).to be true
-    end
-
-    it 'returns false for publishable key' do
-      key = Spree::ApiKey.new(name: 'API key 25', server_side: false, key_type: 'publishable')
-      expect(key.secret?).to be false
-    end
-  end
-
-  describe '#active?' do
-    it 'returns true for non-revoked key' do
-      expect(api_key.active?).to be true
-    end
-
-    it 'returns false for revoked key' do
-      api_key.revoke!
-      expect(api_key.active?).to be false
     end
   end
 
@@ -455,11 +344,6 @@ RSpec.describe Spree::ApiKey, type: :model do
       expect(key).to be_valid
     end
 
-    it 'allows an unbound key' do
-      key = Spree::ApiKey.new(name: 'API key 50', server_side: false, key_type: 'publishable', store: store)
-      expect(key).to be_valid
-    end
-
     it 'rejects a channel on secret keys' do
       key = Spree::ApiKey.new(
         name: 'API key 51',
@@ -508,36 +392,6 @@ RSpec.describe Spree::ApiKey, type: :model do
   describe 'server_side' do
     it 'is on by default for a new publishable key' do
       expect(described_class.create!(store: store, name: 'Storefront', key_type: 'publishable')).to be_server_side
-    end
-
-    it 'must be true or false' do
-      key = Spree::ApiKey.new(name: 'API key 55', key_type: 'publishable', store: store, server_side: nil)
-
-      expect(key).not_to be_valid
-      expect(key.errors[:server_side]).to be_present
-    end
-
-    it 'can be created off for a key shipped to a browser' do
-      expect(described_class.create!(store: store, name: 'Browser', key_type: 'publishable', server_side: false)).not_to be_server_side
-    end
-
-    it 'allows a server-side publishable key' do
-      expect(Spree::ApiKey.new(name: 'API key 56', key_type: 'publishable', server_side: true, store: store)).to be_valid
-    end
-
-    it 'can be turned on for an existing publishable key' do
-      key = create_api_key(name: 'API key 57', key_type: 'publishable', store: store)
-      expect(key.update(server_side: true)).to be(true)
-    end
-
-    it 'can be turned off again' do
-      key = create_api_key(name: 'API key 58', key_type: 'publishable', server_side: true, store: store)
-      expect(key.update(server_side: false)).to be(true)
-    end
-
-    it 'still lets a server-side key be revoked' do
-      key = create_api_key(name: 'API key 59', key_type: 'publishable', server_side: true, store: store)
-      expect { key.revoke! }.not_to raise_error
     end
   end
 

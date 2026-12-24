@@ -541,16 +541,11 @@ RSpec.describe Spree::Customers::Anonymize do
       { io: StringIO.new("%PDF-1.4\n%doc\n%%EOF\n"), filename: 'document.pdf', content_type: 'application/pdf' }
     end
 
-    it 'keeps the invoice, which the law requires the merchant to hold' do
+    it 'keeps the invoice the law requires, but clears the company and tax number the buyer asked for', :aggregate_failures do
       result
 
       expect(invoice.reload.file).to be_attached
       expect(invoice.number).to be_present
-    end
-
-    it 'clears the company and tax number the buyer asked for' do
-      result
-
       expect(request.reload).to have_attributes(company_name: nil, tax_id: nil)
     end
 
@@ -922,20 +917,13 @@ RSpec.describe Spree::Customers::Anonymize do
 
     before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 
-    it 'stops being downloadable' do
+    it 'can no longer be downloaded, though the answered request stays on record', :aggregate_failures do
       expect { result }.to change { data_request.reload.downloadable? }.from(true).to(false)
-    end
 
-    it 'drops the token, so a link already emailed stops resolving' do
-      result
+      # A link already emailed stops resolving.
+      expect(data_request.download_token).to be_nil
 
-      expect(data_request.reload.download_token).to be_nil
-    end
-
-    it 'keeps the record that the request was answered' do
-      result
-
-      expect(data_request.reload).to be_completed
+      expect(data_request).to be_completed
       expect(data_request.requested_at).to be_present
     end
 

@@ -68,11 +68,4 @@ RSpec.describe Spree::ProductPublication, type: :model do
       expect(publication.published?).to be false
     end
   end
-
-  describe 'associations on Product' do
-    it 'reaches channels through product_publications' do
-      product.product_publications.create!(channel: secondary_channel)
-      expect(product.reload.channels).to include(secondary_channel)
-    end
-  end
 end

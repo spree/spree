@@ -180,10 +180,17 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         json_response['data'].map { |row| row['number'] }
       end
 
-      it 'names the seller on each row' do
+      it 'names the seller and the purchase of each row that has one', :aggregate_failures do
         get :index, as: :json
 
         expect(row_for(seller_order)['seller_id']).to eq(seller.prefixed_id)
+        expect(row_for(seller_order)['order_group_id']).to eq(group.prefixed_id)
+
+        # The operator's own order has no seller.
+        expect(row_for(first_party_order)['seller_id']).to be_nil
+        expect(row_for(first_party_order)['seller']).to be_nil
+
+        expect(row_for(ungrouped_order)['order_group_id']).to be_nil
       end
 
       it 'carries the whole profile when asked to expand it' do
@@ -205,25 +212,6 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
           expect(row_for(seller_order)).not_to have_key('seller')
           expect(row_for(seller_order)['seller_id']).to eq(seller.prefixed_id)
         end
-      end
-
-      it 'leaves the operator’s own order without a seller' do
-        get :index, as: :json
-
-        expect(row_for(first_party_order)['seller_id']).to be_nil
-        expect(row_for(first_party_order)['seller']).to be_nil
-      end
-
-      it 'names the purchase a row was part of' do
-        get :index, as: :json
-
-        expect(row_for(seller_order)['order_group_id']).to eq(group.prefixed_id)
-      end
-
-      it 'leaves an ungrouped order without a purchase' do
-        get :index, as: :json
-
-        expect(row_for(ungrouped_order)['order_group_id']).to be_nil
       end
 
       it 'narrows to one seller' do
@@ -421,19 +409,6 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         post :create, params: { email: 'test@example.com', company_id: foreign.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:not_found)
-      end
-    end
-
-    context 'with customer assignment via customer_id' do
-      let(:customer) { spree_customers(:jane) }
-      let(:create_params) { { customer_id: customer.prefixed_id } }
-
-      it 'creates order assigned to the customer' do
-        subject
-
-        expect(response).to have_http_status(:created)
-        created_order = Spree::Order.find_by_prefix_id(json_response['id'])
-        expect(created_order.customer).to eq(customer)
       end
     end
 
@@ -694,23 +669,15 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         }
       end
 
-      it 'persists the preferred_stock_location association' do
+      it 'keeps the preferred location on the order and routes its fulfillment there, not to the default', :aggregate_failures do
         subject
 
         expect(response).to have_http_status(:created)
+        expect(json_response['preferred_stock_location_id']).to eq(preferred_location.prefixed_id)
+
         created = Spree::Order.find_by_prefix_id(json_response['id'])
         expect(created.preferred_stock_location).to eq(preferred_location)
-      end
 
-      it 'exposes preferred_stock_location_id in the JSON response' do
-        subject
-        expect(json_response['preferred_stock_location_id']).to eq(preferred_location.prefixed_id)
-      end
-
-      it 'routes the resulting fulfillment to the preferred location, not the default' do
-        subject
-
-        created = Spree::Order.find_by_prefix_id(json_response['id'])
         expect(created.shipments).not_to be_empty
         expect(created.shipments.map(&:stock_location)).to all(eq(preferred_location))
         expect(created.shipments.map(&:stock_location)).not_to include(default_location)

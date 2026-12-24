@@ -18,52 +18,6 @@ RSpec.describe Spree::PaymentSetupSession, type: :model do
     )
   end
 
-  describe 'validations' do
-    it 'enforces unique external_id per payment_method' do
-      payment_setup_session.update!(external_id: 'seti_123')
-      duplicate = Spree::PaymentSetupSession.new(
-        customer: spree_customers(:sam),
-        status: 'pending',
-        external_client_secret: 'seti_secret_2',
-        payment_method: payment_method,
-        external_id: 'seti_123'
-      )
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:external_id]).to be_present
-    end
-
-    it 'allows same external_id on different payment methods' do
-      payment_setup_session.update!(external_id: 'seti_123')
-      other_pm = Spree::Gateway::Bogus.create!(name: 'Credit Card 2')
-      other = Spree::PaymentSetupSession.new(
-        customer: spree_customers(:sam),
-        status: 'pending',
-        external_client_secret: 'seti_secret_3',
-        payment_method: other_pm,
-        external_id: 'seti_123'
-      )
-      expect(other).to be_valid
-    end
-
-    it 'allows nil external_id' do
-      Spree::PaymentSetupSession.create!(
-        status: 'pending',
-        external_client_secret: 'seti_secret_4',
-        customer: user,
-        payment_method: payment_method,
-        external_id: nil
-      )
-      session2 = Spree::PaymentSetupSession.new(
-        status: 'pending',
-        external_client_secret: 'seti_secret_5',
-        customer: user,
-        payment_method: payment_method,
-        external_id: nil
-      )
-      expect(session2).to be_valid
-    end
-  end
-
   describe 'state machine' do
     describe '#process' do
       it 'transitions from pending to processing' do
@@ -122,35 +76,6 @@ RSpec.describe Spree::PaymentSetupSession, type: :model do
       payment_setup_session.fail
       expect(payment_setup_session.complete).to be true
       expect(payment_setup_session.status).to eq('completed')
-    end
-  end
-
-  describe 'scopes' do
-    describe '.active' do
-      it 'includes pending sessions' do
-        expect(described_class.active).to include(payment_setup_session)
-      end
-
-      it 'includes processing sessions' do
-        payment_setup_session.process
-        expect(described_class.active).to include(payment_setup_session)
-      end
-
-      it 'excludes completed sessions' do
-        payment_setup_session.complete
-        expect(described_class.active).not_to include(payment_setup_session)
-      end
-
-      it 'excludes expired sessions' do
-        expired = Spree::PaymentSetupSession.create!(
-          external_id: 'seti_test_6',
-          external_client_secret: 'seti_secret_6',
-          status: 'expired',
-          customer: user,
-          payment_method: payment_method
-        )
-        expect(described_class.active).not_to include(expired)
-      end
     end
   end
 

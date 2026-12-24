@@ -258,17 +258,15 @@ module Spree
           cart.reload
         end
 
-        it 'carries the gift card onto the completed order' do
-          order = described_class.call(cart: ready_cart).value
+        it 'redeems the gift card and carries it onto the order', :aggregate_failures do
+          order = nil
+
+          expect { order = described_class.call(cart: ready_cart).value }.
+            to change { gift_card.reload.status }.from('active').to('redeemed')
 
           expect(order.gift_card_id).to eq(gift_card.id)
           expect(order.gift_card).to eq(gift_card)
           expect(order.gift_card_total).to eq(ready_cart.total)
-        end
-
-        it 'redeems the gift card when the order is placed' do
-          expect { described_class.call(cart: ready_cart) }
-            .to change { gift_card.reload.status }.from('active').to('redeemed')
 
           expect(gift_card.amount_used).to eq(ready_cart.total)
           expect(gift_card.redeemed_at).to be_present
@@ -474,7 +472,7 @@ module Spree
           Spree::TaxLine.where(order_id: order.id)
         end
 
-        it 'gives the order exactly one tax row per taxed line item' do
+        it 'gives the order one tax row per taxed line item, adding up to its additional tax total', :aggregate_failures do
           expect(ready_cart.tax_lines.reload.where.not(line_item_id: nil).count).to eq(1)
 
           result = described_class.call(cart: ready_cart)
@@ -482,17 +480,11 @@ module Spree
           # row assertion below would then read zero for the wrong reason.
           expect(result).to be_success
 
-          rows = order_rows(result.value).where.not(line_item_id: nil)
-
+          order = result.value
+          rows = order_rows(order).where.not(line_item_id: nil)
           expect(rows.count).to eq(1)
           expect(rows.pluck(:line_item_id).uniq.length).to eq(1)
-        end
 
-        it 'keeps the summed rows equal to the order additional tax total' do
-          result = described_class.call(cart: ready_cart)
-          expect(result).to be_success
-
-          order = result.value
           expect(order_rows(order).sum(:amount)).to eq(order.additional_tax_total)
         end
 
@@ -814,14 +806,6 @@ module Spree
         expect(filed).to match_array(result.value.orders.to_a)
       end
 
-      # An empty list, not nil: the reader has to tell "found no claim" apart
-      # from an order placed before the column existed.
-      it 'freezes an empty list when the sale claimed no exemption' do
-        order = described_class.call(cart: ready_cart).value
-
-        expect(order.applied_tax_exemptions).to eq([])
-      end
-
       # Completion mints new prefixed ids, and an override that matches nothing
       # widens its claim instead of narrowing it — exempting every line.
       it 'renames a per-item carve-out onto the line the order now owns' do
@@ -890,10 +874,14 @@ module Spree
         expect(order.tax_identifier.owner).to eq(order)
       end
 
-      it 'copies nothing for a consumer sale' do
+      it 'records no registration or exemption for a consumer sale', :aggregate_failures do
         order = described_class.call(cart: ready_cart).value
 
         expect(order.tax_identifier).to be_nil
+
+        # An empty list, not nil: the reader has to tell "found no claim" apart
+        # from an order placed before the column existed.
+        expect(order.applied_tax_exemptions).to eq([])
       end
     end
 
@@ -981,10 +969,11 @@ module Spree
         expect(order.po_number).to eq('PO-4471')
       end
 
-      it 'leaves the reference empty when the buyer gave none' do
+      it 'leaves the reference and document empty when the buyer gave none', :aggregate_failures do
         order = described_class.call(cart: ready_cart).value
 
         expect(order.po_number).to be_nil
+        expect(order.po_document).not_to be_attached
       end
 
       # The same blob, not a second upload — and the cart keeps its own copy so
@@ -1001,12 +990,6 @@ module Spree
         expect(order.po_document).to be_attached
         expect(order.po_document.blob_id).to eq(ready_cart.reload.po_document.blob_id)
         expect(order.po_document.filename.to_s).to eq('po.pdf')
-      end
-
-      it 'attaches nothing when the buyer uploaded nothing' do
-        order = described_class.call(cart: ready_cart).value
-
-        expect(order.po_document).not_to be_attached
       end
 
       # The order is persisted and unchanged by the time the copy runs, so

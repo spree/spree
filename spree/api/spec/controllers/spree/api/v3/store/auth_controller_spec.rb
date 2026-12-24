@@ -295,15 +295,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       )
     end
 
-    it 'revokes the refresh token' do
-      expect {
-        post :logout, params: { refresh_token: refresh_token.token }
-      }.to change(Spree::RefreshToken, :count).by(-1)
-
-      expect(response).to have_http_status(:no_content)
-    end
-
-    it 'works without an access token (the refresh token is the credential)' do
+    it 'revokes the refresh token, which is the only credential it needs' do
       expect {
         post :logout, params: { refresh_token: refresh_token.token }
       }.to change(Spree::RefreshToken, :count).by(-1)

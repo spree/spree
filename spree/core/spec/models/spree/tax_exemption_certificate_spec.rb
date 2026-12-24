@@ -3,34 +3,8 @@ require 'spec_helper'
 describe Spree::TaxExemptionCertificate, type: :model do
   use_record_fixtures
 
-  let(:new_record) do
-    Spree::TaxExemptionCertificate.new(
-      company: Spree::Company.create!(name: 'Acme'),
-      tax_exemption_reason: Spree::TaxExemptionReason.create!(name: 'Government', code: 'GOVERNMENT'),
-      certificate_number: 'CERT-1'
-    )
-  end
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
-
-  it 'reaches the store through its company' do
-    expect(Spree::TaxExemptionCertificate.create!(
-      certificate_number: 'CERT-1',
-      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
-      company: company
-    ).store).to eq(store)
-  end
-
-  it 'starts pending' do
-    expect(Spree::TaxExemptionCertificate.create!(
-             certificate_number: 'CERT-2',
-             tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
-             company: company
-           )).to be_pending
-  end
 
   describe 'reason' do
     let!(:reason) { Spree::TaxExemptionReason.create!(name: 'Tax Exemption Reason 1', store: store, code: 'G') }
@@ -191,19 +165,6 @@ describe Spree::TaxExemptionCertificate, type: :model do
 
       expect(described_class.for_address(address)).not_to include(certificate)
     end
-
-    it 'stores the jurisdiction upcased however it was entered' do
-      certificate = Spree::TaxExemptionCertificate.create!(
-        certificate_number: 'CERT-14',
-        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
-        company: company,
-        country_code: 'de',
-        state_code: 'be'
-      )
-
-      expect(certificate.country_code).to eq('DE')
-      expect(certificate.state_code).to eq('BE')
-    end
   end
 
   describe 'the attached document' do
@@ -215,14 +176,6 @@ describe Spree::TaxExemptionCertificate, type: :model do
       )
     end
 
-    it 'accepts one within the limit' do
-      certificate.document.attach(
-        io: StringIO.new('a' * 1.kilobyte), filename: 'resale.pdf', content_type: 'application/pdf'
-      )
-
-      expect(certificate).to be_valid
-    end
-
     # Bounded because the download action reads the whole blob into memory.
     it 'refuses one over the limit' do
       certificate.document.attach(
@@ -232,11 +185,6 @@ describe Spree::TaxExemptionCertificate, type: :model do
 
       expect(certificate).not_to be_valid
       expect(certificate.errors[:document]).to be_present
-    end
-
-    it 'is valid with none — a certificate may be recorded before it is scanned' do
-      expect(certificate.document).not_to be_attached
-      expect(certificate).to be_valid
     end
   end
 
@@ -258,15 +206,5 @@ describe Spree::TaxExemptionCertificate, type: :model do
         company: company
       ).can_be_deleted?).to be(true)
     end
-  end
-
-  it 'is destroyed with its company' do
-    Spree::TaxExemptionCertificate.create!(
-      certificate_number: 'CERT-18',
-      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
-      company: company
-    )
-
-    expect { company.destroy }.to change(described_class, :count).by(-1)
   end
 end

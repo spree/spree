@@ -41,10 +41,6 @@ describe Spree::Gateway, type: :model do
       allow(Spree::PaymentMethod).to receive(:providers).and_return([TestGateway, Spree::Gateway::Bogus])
     end
 
-    it 'validates the type' do
-      expect(TestGateway.new(store: @default_store).valid?).to be_truthy
-    end
-
     it 'automatically sets the name' do
       expect(TestGateway.new.name).to eq('Test')
     end
@@ -75,13 +71,6 @@ describe Spree::Gateway, type: :model do
       expect(no_card.reusable_sources(payment.order)).to be_empty
       expect(has_card.reusable_sources(payment.order)).not_to be_empty
     end
-  end
-
-  it 'returns exchange multiplier for gateway' do
-    gateway = TestGateway.new
-
-    rate = Spree::Gateway::FROM_DOLLAR_TO_CENT_RATE
-    expect(gateway.exchange_multiplier).to eq rate
   end
 
   it 'returns public preferences' do

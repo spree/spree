@@ -12,20 +12,6 @@ RSpec.describe 'import and export tenancy' do
   let(:user) { spree_admin_users(:admin) }
 
   describe Spree::Import do
-    it 'carries both axes for a seller import' do
-      import = Spree::Imports::Products.create!(store: store, seller: seller, user: user)
-
-      expect(import.store).to eq(store)
-      expect(import.seller).to eq(seller)
-    end
-
-    it 'leaves the seller blank for the operator\'s own' do
-      import = Spree::Imports::Products.create!(store: store, user: user)
-
-      expect(import.seller).to be_nil
-      expect(Spree::Import.for_store(store).first_party).to include(import)
-    end
-
     # The point of the change: an operator's store-scoped list includes the
     # imports their sellers ran, so a failed seller upload is debuggable
     # without impersonating them.

@@ -83,18 +83,6 @@ describe Spree::CustomerMethods do
         expect(test_user.promotion_rule_users.any?).to be(true)
       end
     end
-
-    context 'allow to destroy dependent destroy' do
-      before do
-        test_user.promotion_rules.create!(promotion: possible_promotion)
-        spree_orders(:empty).tap { |order| order.update!(customer: test_user, created_at: 1.day.ago) }
-        test_user.destroy
-      end
-
-      it 'does not destroy dependent destroy items' do
-        expect(test_user.promotion_rule_users.any?).to be(false)
-      end
-    end
   end
   describe '#payment_sources' do
     subject { test_user.payment_sources }

@@ -24,12 +24,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         allow(store).to receive(:default_locale).and_return('en')
       end
 
-      it 'sets locale from x-spree-locale header' do
+      it 'sets locale from x-spree-locale header', :aggregate_failures do
         request.headers['x-spree-locale'] = 'fr'
         get :index
 
         expect(response).to have_http_status(:ok)
         expect(I18n.locale).to eq(:fr)
+        expect(controller.send(:current_locale)).to eq('fr')
       end
 
       it 'sets locale from params' do
@@ -60,13 +61,6 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(I18n.locale).to eq(:en)
-      end
-
-      it 'resolves current_locale correctly' do
-        request.headers['x-spree-locale'] = 'fr'
-        get :index
-
-        expect(controller.send(:current_locale)).to eq('fr')
       end
     end
 

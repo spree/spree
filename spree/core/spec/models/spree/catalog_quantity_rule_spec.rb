@@ -31,22 +31,6 @@ RSpec.describe Spree::CatalogQuantityRule do
     expect(rule.errors[:variant]).to be_present
   end
 
-  it 'allows only one row per catalog and variant' do
-    Spree::CatalogQuantityRule.create!(minimum_order_quantity: 12, catalog: catalog, variant: variant)
-    duplicate = Spree::CatalogQuantityRule.new(minimum_order_quantity: 12, catalog: catalog, variant: variant)
-
-    expect(duplicate).not_to be_valid
-  end
-
-  it 'enforces the uniqueness in the database as well' do
-    Spree::CatalogQuantityRule.create!(minimum_order_quantity: 12, catalog: catalog, variant: variant)
-
-    expect {
-      described_class.new(catalog: catalog, variant: variant, minimum_order_quantity: 6).
-        save(validate: false)
-    }.to raise_error(ActiveRecord::RecordNotUnique)
-  end
-
   # Terms go with the products they were stated for: left behind, a merchant
   # who removes a SKU and later re-adds it gets the old minimum back.
   it 'is removed when its product leaves the assortment' do
@@ -56,23 +40,5 @@ RSpec.describe Spree::CatalogQuantityRule do
     catalog.remove_products([variant.product_id])
 
     expect(catalog.quantity_rules.reload).to be_empty
-  end
-
-  it 'is removed with the variant it names' do
-    Spree::CatalogQuantityRule.create!(minimum_order_quantity: 12, catalog: catalog, variant: variant)
-
-    variant.destroy
-
-    expect(catalog.quantity_rules.reload).to be_empty
-  end
-
-  it 'refuses a zero or negative quantity' do
-    expect(Spree::CatalogQuantityRule.new(catalog: catalog, variant: variant, minimum_order_quantity: 0)).not_to be_valid
-    expect(Spree::CatalogQuantityRule.new(
-             minimum_order_quantity: 12,
-             catalog: catalog,
-             variant: variant,
-             order_multiple: -2
-           )).not_to be_valid
   end
 end

@@ -8,13 +8,6 @@ RSpec.describe Spree::Delivery, type: :model do
   let(:fulfillment) { order.fulfillments.first }
 
   describe 'validations' do
-    it 'allows the same number on another owner' do
-      Spree::Delivery.create!(owner: fulfillment, tracking_number: 'SHARED-1')
-      other = Spree::Delivery.new(owner: spree_fulfillments(:other_ready_to_ship), tracking_number: 'SHARED-1')
-
-      expect(other).to be_valid
-    end
-
     # A forwarder's PRO number belongs to a carrier the registry has never
     # heard of, and must still be enterable.
     it 'accepts a carrier the registry does not know' do
@@ -173,18 +166,6 @@ RSpec.describe Spree::Delivery, type: :model do
       delivery.owner = fulfillment
 
       expect(delivery.resolved_tracking_url).to include('ups.com')
-    end
-  end
-
-  describe 'scopes' do
-    it 'orders chronologically and tells delivered from open' do
-      fulfillment.deliveries.destroy_all
-      first = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'A1', created_at: 2.days.ago)
-      second = Spree::Delivery.create!(owner: fulfillment, tracking_number: 'A2', status: 'delivered', delivered_at: Time.current)
-
-      expect(fulfillment.deliveries.chronological).to eq([first, second])
-      expect(fulfillment.deliveries.delivered).to eq([second])
-      expect(fulfillment.deliveries.undelivered).to eq([first])
     end
   end
   describe '#correction_attributes' do

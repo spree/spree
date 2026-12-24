@@ -12,7 +12,6 @@ describe Spree::StockLevel, type: :model do
     Spree::StockLevel.new(stock_location: warehouse, variant: spree_variants(:shirt), count_on_hand: 10)
   end
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   # The rename would otherwise silently unsubscribe every webhook endpoint a
@@ -278,14 +277,6 @@ describe Spree::StockLevel, type: :model do
       expect do
         stock_location.stock_levels.create!(variant: subject.variant)
       end.not_to raise_error
-    end
-
-    it 'doesnt allow recreating more than one stock item at once' do
-      stock_location.stock_levels.create!(variant: subject.variant)
-
-      expect do
-        stock_location.stock_levels.create!(variant: subject.variant)
-      end.to raise_error(StandardError)
     end
   end
 

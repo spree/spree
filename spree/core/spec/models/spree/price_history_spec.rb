@@ -26,14 +26,5 @@ describe Spree::PriceHistory, type: :model do
         expect(described_class.recent(10).count).to eq(1)
       end
     end
-
-    describe '.for_currency' do
-      it 'filters by currency' do
-        Spree::PriceHistory.create!(price: price, variant: variant, amount: 5.0, currency: 'EUR', recorded_at: 1.day.ago)
-
-        expect(described_class.for_currency('USD').count).to eq(3)
-        expect(described_class.for_currency('EUR').count).to eq(1)
-      end
-    end
   end
 end

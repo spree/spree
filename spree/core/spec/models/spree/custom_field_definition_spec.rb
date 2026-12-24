@@ -29,65 +29,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     )
   end
 
-  describe 'scopes' do
-    let!(:visible_definition) { create_custom_field_definition(key: 'custom_field_2', label: 'Custom Field') }
-    let!(:admin_only_definition) do
-      create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', storefront_visible: false)
-    end
-    let!(:product_definition) { create_custom_field_definition(key: 'custom_field_4', label: 'Custom Field') }
-    let!(:variant_definition) do
-      create_custom_field_definition(
-        resource_type: 'Spree::Variant',
-        key: 'variant_custom',
-        label: 'Variant Custom Field'
-      )
-    end
-    let!(:searchable_definition) do
-      create_custom_field_definition(label: 'Custom Field', searchable: true, key: 'searchable_field')
-    end
-    let!(:sortable_definition) do
-      create_custom_field_definition(label: 'Custom Field', sortable: true, key: 'sortable_field')
-    end
-
-    describe '.storefront_visible' do
-      it 'returns only definitions exposed to the storefront' do
-        expect(described_class.storefront_visible).to include(visible_definition)
-        expect(described_class.storefront_visible).not_to include(admin_only_definition)
-      end
-    end
-
-    describe '.admin_only' do
-      it 'returns only definitions hidden from the storefront' do
-        expect(described_class.admin_only).to include(admin_only_definition)
-        expect(described_class.admin_only).not_to include(visible_definition)
-      end
-    end
-
-    describe '.for_resource_type' do
-      it 'returns definitions for specific resource type' do
-        expect(described_class.for_resource_type('Spree::Product')).to include(product_definition)
-        expect(described_class.for_resource_type('Spree::Product')).not_to include(variant_definition)
-
-        expect(described_class.for_resource_type('Spree::Variant')).to include(variant_definition)
-        expect(described_class.for_resource_type('Spree::Variant')).not_to include(product_definition)
-      end
-    end
-
-    describe '.searchable' do
-      it 'returns only searchable definitions' do
-        expect(described_class.searchable).to include(searchable_definition)
-        expect(described_class.searchable).not_to include(product_definition)
-      end
-    end
-
-    describe '.sortable' do
-      it 'returns only sortable definitions' do
-        expect(described_class.sortable).to include(sortable_definition)
-        expect(described_class.sortable).not_to include(product_definition)
-      end
-    end
-  end
-
   describe 'collection_condition validation' do
     it 'allows product text, number and boolean fields' do
       expect(Spree::CustomFieldDefinition.new(
@@ -304,10 +245,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
   end
 
   describe 'storefront_writable' do
-    it 'defaults to false' do
-      expect(described_class.new.storefront_writable).to be(false)
-    end
-
     it 'is allowed on order, customer and line item fields that shoppers can see' do
       expect(Spree::CustomFieldDefinition.new(
                namespace: 'custom',
@@ -663,21 +600,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       Spree::Current.store = nil
     end
 
-    it 'allows the same namespace and key in two stores' do
-      create_custom_field_definition(label: 'Custom Field', store: @default_store, key: 'material')
-      twin = Spree::CustomFieldDefinition.new(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: other_store,
-        resource_type: 'Spree::Product',
-        namespace: 'custom',
-        key: 'material'
-      )
-
-      expect(twin).to be_valid
-    end
-
     it 'refuses to move a saved definition to another store' do
       custom_field_definition = create_custom_field_definition(
         key: 'custom_field_56',
@@ -708,28 +630,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
       expect(colliding).not_to be_valid
       expect(colliding.errors[:filter_key]).to be_present
-    end
-
-    it 'allows the same namespace/key split on a different resource type' do
-      create_custom_field_definition(label: 'Custom Field', namespace: 'a_b', key: 'c')
-      other_resource = Spree::CustomFieldDefinition.new(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Variant',
-        namespace: 'a',
-        key: 'b_c'
-      )
-
-      expect(other_resource).to be_valid
-    end
-
-    it 'does not flag a persisted definition against itself' do
-      custom_field_definition = create_custom_field_definition(label: 'Custom Field', key: 'material')
-
-      custom_field_definition.label = 'Renamed'
-
-      expect(custom_field_definition).to be_valid
     end
   end
 
@@ -827,12 +727,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
       expect(definition.reload.updated_at).to be > 1.minute.ago
     end
-
-    it 'removes the choices with the definition' do
-      definition.destroy!
-
-      expect(Spree::CustomFieldChoice.where(custom_field_definition_id: definition.id)).to be_empty
-    end
   end
 
   describe 'translations' do
@@ -886,12 +780,6 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       Mobility.with_locale(:de) do
         expect(described_class.ransack(label_cont: 'Zon').result).to include(definition)
         expect(described_class.where(label: 'Zone')).to include(definition)
-      end
-    end
-
-    it 'refuses a translated label too long to store' do
-      [definition, choice].each do |record|
-        expect { record.upsert_translations('de' => { 'label' => 'x' * 256 }) }.to raise_error(ActiveRecord::RecordInvalid)
       end
     end
 

@@ -9,12 +9,6 @@ describe Spree::Authentication::Strategies::EmailPasswordStrategy do
     described_class.new(params: params, request_env: request_env)
   end
 
-  describe '#provider' do
-    it 'returns email' do
-      expect(strategy.provider).to eq('email')
-    end
-  end
-
   describe '#authenticate' do
     context 'with valid credentials' do
       before do

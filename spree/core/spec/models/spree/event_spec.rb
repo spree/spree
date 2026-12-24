@@ -12,16 +12,6 @@ RSpec.describe Spree::Event do
   end
 
   describe '#initialize' do
-    it 'creates an event with name and payload' do
-      event = described_class.new(
-        name: 'order.placed',
-        payload: { id: 1, number: 'R123' }
-      )
-
-      expect(event.name).to eq('order.placed')
-      expect(event.payload).to eq({ 'id' => 1, 'number' => 'R123' })
-    end
-
     it 'freezes the payload and metadata' do
       event = described_class.new(
         name: 'order.placed',

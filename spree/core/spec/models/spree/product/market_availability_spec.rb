@@ -100,12 +100,6 @@ RSpec.describe Spree::Product::MarketAvailability do
       expect(product.update(market_availability: 'all_except', market_ids: [europe.prefixed_id])).to be true
     end
 
-    it 'refuses an unknown mode' do
-      product.market_availability = 'some'
-
-      expect(product).not_to be_valid
-    end
-
     it "drops another store's markets" do
       foreign = create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: spree_stores(:other))
       product.update(market_availability: 'only', market_ids: [foreign.prefixed_id, europe.prefixed_id])

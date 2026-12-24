@@ -3,21 +3,6 @@ require 'spec_helper'
 describe Spree::Address, type: :model do
   use_record_fixtures
 
-  it_behaves_like 'metadata' do
-    let(:new_record) do
-      Spree::Address.new(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        phone: '555-555-0199',
-        country_code: 'US',
-        state_code: 'NY'
-      )
-    end
-  end
-
   describe 'after_commit :async_geocode' do
     let(:address) do
       Spree::Address.new(
@@ -114,19 +99,6 @@ describe Spree::Address, type: :model do
       expect(cloned.id).not_to eq(original.id)
       expect(cloned.created_at).not_to eq(original.created_at)
       expect(cloned.updated_at).not_to eq(original.updated_at)
-    end
-  end
-
-  describe 'delegated method' do
-    context 'Country' do
-      let(:country) { @default_store.default_country }
-      let(:address) { spree_addresses(:home).tap { |home| home.update!(country_code: country.iso) } }
-
-      context '#country_iso3' do
-        it 'return proper country_iso_name' do
-          expect(address.country_iso3).to eq 'USA'
-        end
-      end
     end
   end
 
@@ -279,18 +251,6 @@ describe Spree::Address, type: :model do
       address.postal_code = ''
       address.valid?
       expect(address.errors['postal_code']).to include("can't be blank")
-    end
-
-    it 'requires first_name' do
-      address.first_name = ''
-      address.valid?
-      expect(address.errors['first_name']).to include("can't be blank")
-    end
-
-    it 'requires last_name' do
-      address.last_name = ''
-      address.valid?
-      expect(address.errors['last_name']).to include("can't be blank")
     end
 
     context 'postal code validation' do

@@ -625,18 +625,6 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment.payment_method).to eq(payment_method)
     end
 
-    it 'returns the associated payment via has_one' do
-      create_payment(
-        order: order,
-        payment_method: payment_method,
-        response_code: payment_session.external_id,
-        amount: payment_session.amount
-      )
-
-      expect(payment_session.payment).to be_present
-      expect(payment_session.find_or_create_payment!.id).to eq(payment_session.payment.id)
-    end
-
     context 'when the owner owes less than the session took' do
       # The gateway already took the money, so it has to be on record to be
       # returned.

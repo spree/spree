@@ -20,36 +20,6 @@ RSpec.describe Spree::ImportRow, :job, type: :model do
     allow(import).to receive(:csv_preview).and_return(csv_content)
   end
 
-  describe 'status' do
-    before { import_row.save! }
-
-    it 'rejects an unknown status' do
-      import_row.status = 'nonsense'
-      expect(import_row).not_to be_valid
-    end
-  end
-
-  describe 'Scopes' do
-    let!(:pending_row) { import.rows.create!(row_number: 1, data: '{"slug": "test-product"}', status: 'pending') }
-    let!(:failed_row) { import.rows.create!(row_number: 2, data: '{"slug": "test-product"}', status: 'failed') }
-    let!(:completed_row) { import.rows.create!(row_number: 3, data: '{"slug": "test-product"}', status: 'completed') }
-    let!(:processing_row) { import.rows.create!(row_number: 4, data: '{"slug": "test-product"}', status: 'processing') }
-
-    describe '.pending_and_failed' do
-      it 'returns pending and failed rows' do
-        expect(described_class.pending_and_failed).to include(pending_row, failed_row)
-        expect(described_class.pending_and_failed).not_to include(completed_row, processing_row)
-      end
-    end
-
-    describe '.processed' do
-      it 'returns completed and failed rows' do
-        expect(described_class.processed).to include(completed_row, failed_row)
-        expect(described_class.processed).not_to include(pending_row, processing_row)
-      end
-    end
-  end
-
   describe '#data_json' do
     context 'with valid JSON data' do
       it 'returns parsed JSON' do

@@ -97,24 +97,15 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
         request.headers['x-spree-token'] = cart.token
       end
 
-      it 'resolves the cart handle to the group' do
+      it 'answers the cart handle with the whole purchase', :aggregate_failures do
         get :show, params: { id: cart.prefixed_id }
 
         expect(response).to have_http_status(:ok)
         expect(json_response['id']).to eq(group.prefixed_id)
         expect(json_response['number']).to eq(group.number)
-      end
-
-      it 'answers with every seller’s items rather than one order’s' do
-        get :show, params: { id: cart.prefixed_id }
 
         expect(json_response['orders'].size).to eq(2)
         expect(json_response['orders'].sum { |order| order['items'].size }).to eq(2)
-      end
-
-      it 'sums the delivery the children were quoted' do
-        get :show, params: { id: cart.prefixed_id }
-
         expect(BigDecimal(json_response['delivery_total'])).
           to eq(group.orders.sum(&:delivery_total))
       end

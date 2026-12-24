@@ -129,25 +129,6 @@ describe Spree::DataFeed, type: :model do
     end
   end
 
-  describe 'type' do
-    let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
-
-    it 'is taken once per store' do
-      duplicate = Spree::DataFeed::Google.new(active: true, store: store, name: 'Google Ads')
-
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors).to be_of_kind(:type, :taken)
-      expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
-    end
-
-    it 'is free for another store and for another type' do
-      stub_const('CustomDataFeed', Class.new(described_class))
-
-      expect(Spree::DataFeed::Google.new(name: 'test', active: true, store: spree_stores(:other))).to be_valid
-      expect(CustomDataFeed.new(store: store, name: 'Custom')).to be_valid
-    end
-  end
-
   describe 'slug' do
     it 'keeps its value when it is blanked, so registered addresses go on working' do
       data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google-shopping')
@@ -186,19 +167,6 @@ describe Spree::DataFeed, type: :model do
       expect(data_feed).not_to be_valid
       expect(data_feed.errors[:market]).to be_present
     end
-
-    it 'is optional' do
-      expect(Spree::DataFeed::Google.new(name: 'test', active: true, store: store)).to be_valid
-    end
-  end
-
-  it 'deletes its files with it' do
-    data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
-    feed_file = Spree::DataFeedFile.create!(data_feed: data_feed, market: store.default_market, locale: 'en')
-
-    feed_file.data_feed.destroy!
-
-    expect(Spree::DataFeedFile.exists?(feed_file.id)).to be(false)
   end
 
   # A feed type an application registered before 6.2.

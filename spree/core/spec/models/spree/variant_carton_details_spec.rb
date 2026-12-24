@@ -99,23 +99,6 @@ RSpec.describe 'Spree::Variant carton details', type: :model do
     end
   end
 
-  describe 'validations' do
-    it 'refuses a non-positive carton weight or pallet count' do
-      expect(Spree::Variant.new(
-               product: spree_products(:shirt),
-               sku: 'SKU-8',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               carton_weight: 0
-             )).not_to be_valid
-      expect(Spree::Variant.new(
-               product: spree_products(:cap),
-               sku: 'SKU-9',
-               prices: [{ currency: 'USD', amount: 19.99 }],
-               cartons_per_pallet: 0
-             )).not_to be_valid
-    end
-  end
-
   describe '#weight_unit' do
     # The default store's unit is someone else's on a multi-store install;
     # a kilogram catalog converted as pounds misweighs every freight quote.

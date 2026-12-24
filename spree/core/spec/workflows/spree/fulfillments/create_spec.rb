@@ -49,11 +49,16 @@ module Spree
     end
 
     describe 'moving all unfulfilled items (items omitted)' do
-      it 'creates a fulfillment holding every unshipped unit and destroys the drained source' do
+      it 'moves every unshipped unit into one open fulfillment and destroys the drained source', :aggregate_failures do
         expect(execute.success?).to eq(true)
         expect(fulfillment).to be_kind_of(Spree::Fulfillment)
         expect(order.reload.shipments).to contain_exactly(fulfillment)
         expect(fulfillment.inventory_units.sum(:quantity)).to eq(line_items.sum(&:quantity))
+        expect(fulfillment.address_id).to eq(order.ship_address_id)
+
+        # No longer derived from the order's payment state — a new fulfillment
+        # starts unfulfilled and stays there until someone hands it over.
+        expect(fulfillment.state).to eq('unfulfilled')
       end
 
       it 'keeps the order total unchanged' do
@@ -65,16 +70,6 @@ module Spree
 
         expect { subject.call(order: order, stock_location: order.fulfillments.first.stock_location) }.
           not_to change { order.reload.total }
-      end
-
-      # No longer derived from the order's payment state — a new fulfillment
-      # starts unfulfilled and stays there until someone hands it over.
-      it 'starts unfulfilled' do
-        expect(fulfillment.state).to eq('unfulfilled')
-      end
-
-      it 'assigns the order ship address' do
-        expect(fulfillment.address_id).to eq(order.ship_address_id)
       end
     end
 

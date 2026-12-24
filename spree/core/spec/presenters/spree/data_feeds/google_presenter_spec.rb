@@ -45,18 +45,10 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
   describe '#call' do
     let(:xml) { generate }
 
-    context 'store information' do
-      it 'includes store name' do
-        expect(xml).to include("<title>#{store.name}</title>")
-      end
-
-      it 'includes store url' do
-        expect(xml).to include("<link>#{origin}</link>")
-      end
-
-      it 'includes store description' do
-        expect(xml).to include("<description>#{store.meta_description}</description>")
-      end
+    it 'describes the store', :aggregate_failures do
+      expect(xml).to include("<title>#{store.name}</title>")
+      expect(xml).to include("<link>#{origin}</link>")
+      expect(xml).to include("<description>#{store.meta_description}</description>")
     end
 
     it "leaves out a product the file's market excludes" do
@@ -66,19 +58,10 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
     end
 
     context 'required attributes' do
-      it 'includes variant id' do
+      it 'identifies each variant within its product', :aggregate_failures do
         expect(xml).to include("<g:id>#{variant.id}</g:id>")
-      end
-
-      it 'includes product id as item_group_id' do
         expect(xml).to include("<g:item_group_id>#{product.id}</g:item_group_id>")
-      end
-
-      it 'includes title with variant option values' do
         expect(xml).to include("<g:title>#{product.name} - #{variant.option_values.first.name}</g:title>")
-      end
-
-      it 'includes description' do
         expect(xml).to include("<g:description>#{Spree::RichTextHelper.to_plain_text(product.description)}</g:description>")
       end
 
@@ -89,17 +72,14 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
 Machine washable.</g:description>')
       end
 
-      it "links to the product with the file's country and language" do
+      it 'gives the link, image and price a shopper sees', :aggregate_failures do
+        # The link carries the file's country and language.
         expect(xml).to include("<g:link>#{link_prefix}/products/#{product.slug}</g:link>")
-      end
 
-      it 'includes image link' do
         image = variant.images.first
         expected_url = Rails.application.routes.url_helpers.cdn_image_url(image.attachment.variant(:xlarge))
         expect(xml).to include("<g:image_link>#{expected_url}</g:image_link>")
-      end
 
-      it 'includes price' do
         expect(xml).to include("<g:price>#{variant.amount_in(store.default_currency)} #{store.default_currency}</g:price>")
       end
 
@@ -108,11 +88,8 @@ Machine washable.</g:description>')
       context "when the variant's cost_currency differs from the store currency" do
         before { variant.update!(cost_currency: 'JPY') }
 
-        it 'quotes the price in the store currency' do
+        it 'quotes the price in the store currency only', :aggregate_failures do
           expect(xml).to include("<g:price>#{variant.amount_in(store.default_currency)} #{store.default_currency}</g:price>")
-        end
-
-        it 'emits no empty price' do
           expect(xml).not_to include('<g:price> ')
           expect(xml).not_to include('<g:price>JPY</g:price>')
         end
@@ -271,11 +248,8 @@ Machine washable.</g:description>')
       context 'when availability date is nil' do
         let(:product) { spree_products(:mug) }
 
-        it 'shows in stock' do
+        it 'shows in stock with no availability date', :aggregate_failures do
           expect(xml).to include('<g:availability>in stock</g:availability>')
-        end
-
-        it 'does not include availability date' do
           expect(xml).not_to include('<g:availability_date>')
         end
       end
@@ -289,11 +263,8 @@ Machine washable.</g:description>')
         product.default_variant.images << Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
       end
 
-      it 'includes default variant in feed' do
+      it "lists the default variant under the product's own name", :aggregate_failures do
         expect(xml).to include("<g:id>#{product.default_variant.id}</g:id>")
-      end
-
-      it 'includes product name as title' do
         expect(xml).to include("<g:title>#{product.name}</g:title>")
       end
     end
@@ -588,16 +559,12 @@ Machine washable.</g:description>')
       Mobility.with_locale(:fr) { product.update!(name: 'Chemise') }
     end
 
-    it "prices items in the market's currency" do
-      expect(items_by_id(xml)[variant.id]['price']).to eq('21.5 EUR')
-    end
+    it "uses the market's currency and country with the file's language", :aggregate_failures do
+      item = items_by_id(xml)[variant.id]
 
-    it "links with the market's country and the file's language" do
-      expect(items_by_id(xml)[variant.id]['link']).to eq("#{origin}/de/fr/products/#{product.slug}")
-    end
-
-    it "names products in the file's language" do
-      expect(items_by_id(xml)[variant.id]['title']).to start_with('Chemise')
+      expect(item['price']).to eq('21.5 EUR')
+      expect(item['link']).to eq("#{origin}/de/fr/products/#{product.slug}")
+      expect(item['title']).to start_with('Chemise')
     end
 
     it 'leaves out a variant with no price in that currency' do

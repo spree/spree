@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::OptionValue, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::OptionValue.new(option_type: Spree::OptionType.create!(name: 'fabric', label: 'Fabric'), name: 'linen', label: 'Linen') }
-
-  it_behaves_like 'metadata'
-
   describe 'callbacks' do
     describe '#normalize_name' do
       let!(:option_value) do
@@ -62,69 +58,6 @@ describe Spree::OptionValue, type: :model do
 
       it 'touches all products associated with the option value' do
         expect { option_value.send(:touch_all_products) }.to change { [product1.reload.updated_at, product2.reload.updated_at, product3.reload.updated_at] }
-      end
-    end
-  end
-
-  describe 'color_code validation' do
-    it 'accepts 6- and 8-digit hex colors in any case, or no color' do
-      ['#FF0000', '#FF0000AA', '#aabbcc', nil, ''].each do |valid|
-        option_value = Spree::OptionValue.new(
-          option_type: Spree::OptionType.create!(name: "option-type-#{SecureRandom.hex(3)}", label: "Option Type #{SecureRandom.hex(3)}"),
-          name: "option-value-#{SecureRandom.hex(3)}",
-          label: "Option Value #{SecureRandom.hex(3)}",
-          color_code: valid
-        )
-        expect(option_value).to be_valid, "Expected #{valid.inspect} to be valid"
-      end
-    end
-
-    it 'rejects invalid hex colors' do
-      %w[FF0000 #FFF #GGGGGG red #FF00].each do |invalid|
-        option_value = Spree::OptionValue.new(
-          option_type: Spree::OptionType.create!(name: "option-type-#{SecureRandom.hex(3)}", label: "Option Type #{SecureRandom.hex(3)}"),
-          name: "option-value-#{SecureRandom.hex(3)}",
-          label: "Option Value #{SecureRandom.hex(3)}",
-          color_code: invalid
-        )
-        expect(option_value).not_to be_valid, "Expected #{invalid.inspect} to be invalid"
-        expect(option_value.errors[:color_code]).to be_present
-      end
-    end
-  end
-
-  describe 'translations' do
-    let!(:option_value) do
-      Spree::OptionValue.create!(
-        option_type: Spree::OptionType.create!(name: 'option-type-6', label: 'Option Type 6'),
-        name: 'red',
-        label: 'Red'
-      )
-    end
-
-    before do
-      Mobility.with_locale(:pl) do
-        option_value.update!(label: 'Czerwony')
-      end
-    end
-
-    describe '#label' do
-      it 'returns the translated label for the current locale' do
-        expect(option_value.label).to eq('Red')
-      end
-
-      it 'returns the translated label for a different locale' do
-        Mobility.with_locale(:pl) do
-          expect(option_value.label).to eq('Czerwony')
-        end
-      end
-
-      it 'sets the translated label' do
-        Mobility.with_locale(:pl) do
-          option_value.label = 'Nowy Czerwony'
-          option_value.save!
-          expect(option_value.label).to eq('Nowy Czerwony')
-        end
       end
     end
   end

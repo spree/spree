@@ -225,29 +225,22 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(exchange.order.fulfillments.reload.flat_map(&:variants)).not_to include(line.new_variant)
     end
 
-    # An unallocated replacement looks exactly like a fulfillment created before
-    # typed movements, so dispatch ships it without writing anything and the
-    # goods leave the shelf untouched.
-    it 'promises the replacement stock so dispatch has something to convert' do
+    it 'promises the replacement stock and leaves no unit outside a fulfillment', :aggregate_failures do
       line = exchange.exchange_line_items.first
       line.new_variant.stock_levels.first&.set_count_on_hand(10)
 
       result = Spree::Exchanges::Fulfill.call(exchange: exchange)
-      replacement = result.value.order.fulfillments.detect { |f| f.variants.include?(line.new_variant) }
 
+      # An unallocated replacement looks exactly like a fulfillment created before
+      # typed movements, so dispatch ships it without writing anything and the
+      # goods leave the shelf untouched.
+      replacement = result.value.order.fulfillments.detect { |f| f.variants.include?(line.new_variant) }
       expect(replacement.allocated_quantities[line.new_variant.id]).to eq(1)
       expect(replacement.stock_movements.allocated.sum(:quantity)).to eq(1)
-    end
 
-    # The coordinator packs a copy of each unit it is handed, so the unit
-    # handed to it must not be saved as well.
-    it 'flags the replacement and leaves no unit outside a fulfillment' do
-      line = exchange.exchange_line_items.first
-      line.new_variant.stock_levels.first&.set_count_on_hand(10)
-
-      Spree::Exchanges::Fulfill.call(exchange: exchange)
+      # The coordinator packs a copy of each unit it is handed, so the unit
+      # handed to it must not be saved as well.
       units = exchange.order.fulfillment_items.reload.where(variant: line.new_variant)
-
       expect(units.sum(:quantity)).to eq(1)
       expect(units).to all(have_attributes(replacement: true, fulfillment_id: be_present))
     end

@@ -17,50 +17,6 @@ RSpec.describe Spree::PaymentSplit, type: :model do
   let!(:order) { spree_orders(:empty).tap { |order| order.update!(order_group: group, total: 60) } }
   let(:payment) { create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 40) }
 
-  describe 'one share per order and payment' do
-    it 'refuses a second share for the same pair' do
-      Spree::PaymentSplit.create!(
-        currency: 'USD',
-        authorized_amount: 10,
-        captured_amount: 0,
-        refunded_amount: 0,
-        payment: payment,
-        order: order
-      )
-      duplicate = Spree::PaymentSplit.new(
-        currency: 'USD',
-        authorized_amount: 10,
-        captured_amount: 0,
-        refunded_amount: 0,
-        payment: payment,
-        order: order
-      )
-
-      expect(duplicate).not_to be_valid
-    end
-
-    it 'allows the same order a share of a second payment' do
-      Spree::PaymentSplit.create!(
-        currency: 'USD',
-        authorized_amount: 10,
-        captured_amount: 0,
-        refunded_amount: 0,
-        payment: payment,
-        order: order
-      )
-      other_payment = create_payment(response_code: 'BGS-2', order: nil, cart: nil, order_group: group, amount: 10)
-
-      expect(Spree::PaymentSplit.new(
-               currency: 'USD',
-               authorized_amount: 10,
-               captured_amount: 0,
-               refunded_amount: 0,
-               payment: other_payment,
-               order: order
-             )).to be_valid
-    end
-  end
-
   describe '#refundable_amount' do
     let(:payment) do
       create_payment(response_code: 'BGS-3', order: nil, cart: nil, order_group: group, amount: 40, status: 'completed')

@@ -864,8 +864,9 @@ module Spree
         expect(validated).to eq([draft.id])
       end
 
-      it 'divides an order holding two sellers goods into one order each' do
+      it 'divides an order holding two sellers goods into one order each', :aggregate_failures do
         draft = draft_for(seller, other_seller)
+        expected_total = draft.total
 
         result = described_class.call(order: draft, payment_pending: true)
 
@@ -874,25 +875,11 @@ module Spree
         expect(group).to be_a(Spree::OrderGroup)
         expect(group.orders.reload.map(&:seller_id)).to match_array([seller.id, other_seller.id])
         expect(group.orders.map(&:status).uniq).to eq(['placed'])
-      end
 
-      # The customer authorised one amount, so the children's totals have to
-      # add back up to it rather than each being re-derived.
-      it 'keeps the children totalling what the order was worth' do
-        draft = draft_for(seller, other_seller)
-        expected_total = draft.total
-
-        group = described_class.call(order: draft, payment_pending: true).value
-
+        # The customer authorised one amount, so the children's totals and their
+        # shares of the payment have to add back up to it rather than each being
+        # re-derived.
         expect(group.orders.reload.sum(&:total)).to eq(expected_total)
-      end
-
-      it 'records each child\'s share of the payment' do
-        draft = draft_for(seller, other_seller)
-        expected_total = draft.total
-
-        group = described_class.call(order: draft, payment_pending: true).value
-
         expect(group.payment_splits.sum(:authorized_amount)).to eq(expected_total)
       end
 
@@ -982,21 +969,16 @@ module Spree
         expect(announced).to eq(0)
       end
 
-      it 'divides once when the completion is replayed' do
-        draft = draft_for(seller, other_seller)
-        described_class.call(order: draft, payment_pending: true)
-
-        expect { described_class.call(order: draft.reload, payment_pending: true) }.
-          not_to change(Spree::OrderGroup, :count)
-      end
-
       # A retried completion must not report one seller's order where the
       # first run reported the whole purchase.
-      it 'answers a replay with the group it made the first time' do
+      it 'answers a replay with the group it made the first time', :aggregate_failures do
         draft = draft_for(seller, other_seller)
         group = described_class.call(order: draft, payment_pending: true).value
 
-        replayed = described_class.call(order: draft.reload, payment_pending: true)
+        replayed = nil
+
+        expect { replayed = described_class.call(order: draft.reload, payment_pending: true) }.
+          not_to change(Spree::OrderGroup, :count)
 
         expect(replayed).to be_success
         expect(replayed.value).to eq(group)

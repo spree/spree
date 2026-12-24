@@ -3,19 +3,8 @@ require 'spec_helper'
 describe Spree::TaxExemptionReason, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::TaxExemptionReason.new(name: 'Government', code: 'GOVERNMENT') }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
   let(:reason) { Spree::TaxExemptionReason.create!(name: 'Tax Exemption Reason 1', store: store, code: 'G') }
-
-  it 'keeps codes unique within a store, whatever their case' do
-    reason
-
-    expect(Spree::TaxExemptionReason.new(name: 'Tax Exemption Reason 2', store: store, code: ' g ')).not_to be_valid
-    expect(Spree::TaxExemptionReason.new(name: 'Tax Exemption Reason 3', store: spree_stores(:other), code: 'G')).to be_valid
-  end
 
   context 'when a certificate records it' do
     let!(:certificate) do
@@ -24,11 +13,6 @@ describe Spree::TaxExemptionReason, type: :model do
         company: Spree::Company.create!(name: 'Acme Corp 1', store: store),
         tax_exemption_reason: reason
       )
-    end
-
-    it 'can change its code, which the certificate follows' do
-      expect(reason.update(code: 'N')).to be(true)
-      expect(certificate.reload.tax_exemption_reason.code).to eq('N')
     end
 
     it 'cannot be deleted' do

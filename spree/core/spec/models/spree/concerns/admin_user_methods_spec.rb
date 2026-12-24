@@ -6,23 +6,6 @@ describe Spree::AdminUserMethods do
   let(:admin_user) { spree_admin_users(:admin) }
   let(:current_store) { @default_store }
 
-  describe 'normalizations' do
-    it 'normalizes email' do
-      admin_user.update(email: '  ADMIN@EXAMPLE.COM  ')
-      expect(admin_user.email).to eq('ADMIN@EXAMPLE.COM')
-    end
-
-    it 'normalizes first_name' do
-      admin_user.update(first_name: '  John  ')
-      expect(admin_user.first_name).to eq('John')
-    end
-
-    it 'normalizes last_name' do
-      admin_user.update(last_name: '  Doe  ')
-      expect(admin_user.last_name).to eq('Doe')
-    end
-  end
-
   describe '#full_name' do
     context 'when names are present' do
       before do

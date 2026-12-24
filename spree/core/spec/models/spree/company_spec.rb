@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::Company, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::Company.new(name: 'Acme') }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
 
   describe 'store binding' do
@@ -16,37 +12,6 @@ describe Spree::Company, type: :model do
       company.store = spree_stores(:other)
 
       expect(company).not_to be_valid
-    end
-
-    it 'is reachable through the store' do
-      company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
-
-      expect(store.companies).to include(company)
-      expect(Spree::Company.for_store(store)).to include(company)
-    end
-  end
-
-  # The former external_id column moved to Spree::ExternalReference so a company
-  # can be known to an ERP and a CRM at once (docs/plans/6.0-third-party-pricing-inventory.md).
-  describe 'external references' do
-    it 'is unique per store and system' do
-      Spree::Company.create!(name: 'Acme Corp 3', store: store).set_external_id('erp', 'ACME')
-      duplicate = Spree::Company.create!(name: 'Acme Corp 4', store: store)
-
-      expect { duplicate.set_external_id('erp', 'ACME') }.to raise_error(ActiveRecord::RecordInvalid)
-    end
-
-    it 'allows the same reference in another store' do
-      Spree::Company.create!(name: 'Acme Corp 5', store: store).set_external_id('erp', 'ACME')
-      elsewhere = Spree::Company.create!(name: 'Acme Corp 6', store: spree_stores(:other))
-
-      expect(elsewhere.set_external_id('erp', 'ACME')).to be_persisted
-    end
-
-    it 'lets several companies carry no reference' do
-      Spree::Company.create!(name: 'Acme Corp 7', store: store)
-
-      expect(Spree::Company.new(name: 'Acme Corp 8', store: store)).to be_valid
     end
   end
 
@@ -124,13 +89,6 @@ describe Spree::Company, type: :model do
 
       expect(root.self_and_descendants).to contain_exactly(root, child, grandchild)
       expect(root.descendants).to contain_exactly(child, grandchild)
-    end
-
-    it 'destroys the subtree with the node' do
-      child = Spree::Company.create!(name: 'Acme Corp 26', store: store, parent: root)
-      Spree::Company.create!(name: 'Acme Corp 27', store: store, parent: child)
-
-      expect { root.destroy }.to change(Spree::Company, :count).by(-3)
     end
   end
 

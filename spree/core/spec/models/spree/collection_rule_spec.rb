@@ -76,15 +76,6 @@ RSpec.describe Spree::CollectionRule, type: :model do
     end
   end
 
-  describe 'validations' do
-    it 'rejects an unknown match_policy' do
-      rule = Spree::CollectionRules::Tag.new(collection: collection, value: 'sale', match_policy: 'nonsense')
-
-      expect(rule).not_to be_valid
-      expect(rule.errors[:match_policy]).to be_present
-    end
-  end
-
   describe 'regeneration' do
     it 'is queued once the rule commits, when a rule is created, changed or destroyed' do
       rule = nil

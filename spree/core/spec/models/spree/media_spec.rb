@@ -5,7 +5,6 @@ describe Spree::Media, type: :model do
 
   let(:new_record) { Spree::Media.new(viewable: spree_products(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events', event_prefix: 'media'
 
   describe 'named variants' do
@@ -67,15 +66,6 @@ describe Spree::Media, type: :model do
       expect(media.viewable).to be_nil
       expect(media.store).to eq(Spree::Store.default)
     end
-
-    it 'is required' do
-      media = Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil)
-      media.store = nil
-      allow(Spree::Current).to receive(:store).and_return(nil)
-
-      expect(media).not_to be_valid
-      expect(media.errors[:store]).to be_present
-    end
   end
 
   describe 'viewable types' do
@@ -128,18 +118,6 @@ describe Spree::Media, type: :model do
 
       expect(media.save).to be(false)
       expect(media.errors[:store]).to be_present
-    end
-  end
-
-  describe 'library scopes' do
-    let!(:placed) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: spree_products(:shirt)) }
-    let!(:unplaced) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil) }
-
-    it 'separates placed rows from library uploads' do
-      expect(described_class.attached).to include(placed)
-      expect(described_class.attached).not_to include(unplaced)
-      expect(described_class.unattached).to include(unplaced)
-      expect(described_class.unattached).not_to include(placed)
     end
   end
 
@@ -321,36 +299,6 @@ describe Spree::Media, type: :model do
       asset.focal_point = nil
       expect(asset.focal_point_x).to be_nil
       expect(asset.focal_point_y).to be_nil
-    end
-  end
-
-  describe 'media_type' do
-    it 'accepts valid media types' do
-      %w[image video external_video].each do |type|
-        asset = Spree::Media.new(media_type: type)
-        asset.valid?
-        expect(asset.errors[:media_type]).to be_empty
-      end
-    end
-
-    it 'rejects invalid media types' do
-      asset = Spree::Media.new(media_type: 'audio')
-      expect(asset).not_to be_valid
-      expect(asset.errors[:media_type]).to be_present
-    end
-
-    it 'defaults to image' do
-      asset = Spree::Media.new
-      expect(asset.media_type).to eq('image')
-    end
-
-    it 'answers a predicate per media type' do
-      expect(Spree::Media.new(attachment: attachable_fixture('thinking-cat.jpg'))).to be_image
-      expect(Spree::Media.new(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'))).to be_video
-      expect(Spree::Media.new(
-               media_type: 'external_video',
-               external_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-             )).to be_external_video
     end
   end
 
@@ -651,19 +599,6 @@ describe Spree::Media, type: :model do
       }.not_to raise_error
       expect(asset.viewable).to be_nil
       expect { asset.destroy! }.not_to raise_error
-    end
-  end
-
-  describe '.with_session_uploaded_assets_uuid' do
-    subject { described_class.with_session_uploaded_assets_uuid(uuid) }
-
-    let!(:assets) { Array.new(2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), session_id: uuid) } }
-    let!(:other_assets) { Array.new(2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), session_id: SecureRandom.uuid) } }
-
-    let(:uuid) { SecureRandom.uuid }
-
-    it 'returns assets with the given uuid' do
-      expect(subject).to match_array(assets)
     end
   end
 

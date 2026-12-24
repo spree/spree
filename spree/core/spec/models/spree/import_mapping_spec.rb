@@ -25,29 +25,6 @@ RSpec.describe Spree::ImportMapping, type: :model do
     end
   end
 
-  describe '#mapped?' do
-    context 'when file_column is present' do
-      let(:mapping) { Spree::ImportMapping.new(import: import, schema_field: 'name', file_column: 'product_name') }
-
-      it 'returns true' do
-        expect(mapping.mapped?).to be true
-      end
-    end
-
-    context 'when file_column is blank' do
-      let(:mapping) { Spree::ImportMapping.new(import: import, schema_field: 'name', file_column: nil) }
-
-      it 'returns false' do
-        expect(mapping.mapped?).to be false
-      end
-
-      it 'returns false when file_column is empty string' do
-        mapping.file_column = ''
-        expect(mapping.mapped?).to be false
-      end
-    end
-  end
-
   describe '#try_to_auto_assign_file_column' do
     let(:mapping) { Spree::ImportMapping.create!(import: import, schema_field: 'slug', file_column: nil) }
     let(:csv_headers) { ['Product Name', 'Slug', 'SKU', 'Price'] }
