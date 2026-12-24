@@ -251,6 +251,12 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       subject { get :index }
     end
 
+    # No media is linked from the products: a single linked variant would load
+    # the links of every other one and hide a query repeated for each.
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { expand: 'variants.media' } }
+    end
+
     it 'returns a list of products' do
       get :index
 
