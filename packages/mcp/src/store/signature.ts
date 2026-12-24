@@ -319,6 +319,8 @@ function verifies(candidate: Candidate, algorithm: Algorithm, key: Json): boolea
 
 /** The algorithm a key is for, or undefined when this store cannot check it. */
 function algorithmOf(key: Json): Algorithm | undefined {
+  // The profile is the agent's own text: an object here can throw when made a string.
+  if (typeof key.kty !== 'string' || typeof key.crv !== 'string') return undefined
   const kind = `${key.kty}/${key.crv}`
   const algorithm = Object.hasOwn(ALGORITHMS, kind) ? ALGORITHMS[kind] : undefined
   return key.alg == null || key.alg === algorithm?.jwa ? algorithm : undefined

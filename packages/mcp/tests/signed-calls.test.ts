@@ -190,6 +190,15 @@ describe('a signed call that creates a cart', () => {
     expect(created()?.get('x-spree-agent-verified')).toBe('true')
   })
 
+  it('passes over a malformed key listed under the same id', async () => {
+    const malformed = { kid: 'p256', kty: { toString: 1, valueOf: 1 }, crv: 'P-256' }
+    fetched.mockResolvedValue(profileWith(P256.jwk, malformed))
+    const { handler, created } = setup()
+    await handler(signed())
+
+    expect(created()?.get('x-spree-agent-verified')).toBe('true')
+  })
+
   it('verifies the shape shared with Web Bot Auth', async () => {
     const key = pair('unset', 'Ed25519')
     const { crv, kty, x } = key.jwk
