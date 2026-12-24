@@ -403,9 +403,9 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
   end
 
   describe 'with a key that may manage products but not read customers' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
     let(:scopes) { %w[write_products] }
-    let!(:company) { create(:company, store: store, name: 'Acme Wholesale') }
+    let!(:company) { Spree::Company.create!(store: store, name: 'Acme Wholesale') }
 
     it 'refuses to assign the catalog to a company' do
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
@@ -424,7 +424,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'leaves the audience alone when saving back the empty one it was shown' do
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
       patch :update, params: { id: catalog.prefixed_id, name: 'Renamed', assignments: [] }, as: :json
 
@@ -434,7 +434,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'leaves the audience out of the catalog' do
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
       get :show, params: { id: catalog.prefixed_id, expand: 'assignments' }, as: :json
 
@@ -455,12 +455,12 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
   end
 
   describe 'PATCH #update with an audience the caller may not see' do
-    let!(:visible) { create(:company, store: store) }
-    let!(:hidden) { create(:company, store: store) }
+    let!(:visible) { Spree::Company.create!(store: store, name: 'Visible Co') }
+    let!(:hidden) { Spree::Company.create!(store: store, name: 'Hidden Co') }
 
     before do
-      create(:catalog_assignment, catalog: catalog, assignable: visible)
-      create(:catalog_assignment, catalog: catalog, assignable: hidden)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: visible)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: hidden)
 
       ability = Object.new.extend(CanCan::Ability)
       ability.can :manage, [Spree::Catalog, Spree::CatalogAssignment]

@@ -18,7 +18,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
   before { request.headers.merge!(headers) }
 
   describe 'GET #show' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
 
     context 'with a key that may read products but not customers' do
       let(:scopes) { %w[read_products] }
@@ -52,7 +52,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
     end
 
     context 'with a key that may manage products but not read customers' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_products]).plaintext_token } }
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[write_products]).plaintext_token } }
 
       it 'refuses to withdraw the catalog' do
         delete :destroy, params: { id: assignment.prefixed_id }, as: :json

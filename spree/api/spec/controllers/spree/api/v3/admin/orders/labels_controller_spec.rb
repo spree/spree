@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'ssrf_filter'
 require 'spree/testing_support/label_provider'
 require 'ssrf_filter'
 
@@ -257,7 +258,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
   end
 
   describe 'permission enforcement' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
 
     before do
       allow_any_instance_of(Spree::Fulfillment).to receive(:provider).and_return(Spree::TestingSupport::LabelProvider.new)
