@@ -1314,13 +1314,10 @@ module Spree
           cart.reload
         end
 
-        it 'leaves the cart with no fulfillments' do
+        it 'leaves the cart with no fulfillments and the delivery requirement unmet', :aggregate_failures do
           expect(subject).to be_success
           expect(cart.reload.fulfillments).to be_empty
-        end
 
-        it 'keeps the delivery requirement unmet' do
-          subject
           requirements = Spree::Checkout::Requirements.new(cart.reload).call
           expect(requirements.map { |requirement| requirement[:step] }).to include('delivery')
         end

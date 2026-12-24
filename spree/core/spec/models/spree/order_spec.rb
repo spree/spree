@@ -1574,11 +1574,8 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes free shipping prromo' do
+        it 'is zero with the promotion applied', :aggregate_failures do
           expect(order.promotions).to include(free_shipping_promotion)
-        end
-
-        it 'returns 0' do
           expect(subject).to eq(BigDecimal('0.00'))
         end
       end
@@ -1589,11 +1586,9 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes line item promo' do
+        it 'counts the discount on every item', :aggregate_failures do
           expect(order.promotions).to include(line_item_promotion)
-        end
 
-        it 'reeturns -100.0' do
           # 10 items x -10 discount
           expect(subject).to eq(BigDecimal('-100.00'))
         end
@@ -1605,11 +1600,8 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes order promo' do
+        it 'counts the discount once', :aggregate_failures do
           expect(order.promotions).to include(order_promotion)
-        end
-
-        it 'reeturns -10.0' do
           expect(subject).to eq(BigDecimal('-10.00'))
         end
       end
@@ -1622,14 +1614,12 @@ describe Spree::Order, type: :model do
           order.recalculate_totals!
         end
 
-        it 'includes all promotions' do
+        it 'never discounts more than the items are worth', :aggregate_failures do
           expect(order.promotions).to include(free_shipping_promotion, line_item_promotion, order_promotion)
-        end
 
-        # The line-item promotion fully discounts every line, so the
-        # order-level promotion has no remaining base to distribute over —
-        # discounts are clamped so no line goes below zero (6.0 behavior).
-        it 'returns -100.00' do
+          # The line-item promotion fully discounts every line, so the
+          # order-level promotion has no remaining base to distribute over —
+          # discounts are clamped so no line goes below zero (6.0 behavior).
           expect(subject).to eq(BigDecimal('-100.00'))
         end
       end

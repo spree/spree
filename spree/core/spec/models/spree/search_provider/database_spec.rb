@@ -17,21 +17,13 @@ module Spree
       context 'with text search' do
         subject(:result) { provider.search_and_filter(scope: scope, query: 'blue') }
 
-        it 'returns matching products' do
+        it 'returns the matching products and their count, without filter facets', :aggregate_failures do
+          expect(result).to be_a(SearchProvider::SearchResult)
+          expect(result).not_to respond_to(:filters)
+
           expect(result.products).to include(product_1, product_3)
           expect(result.products).not_to include(product_2)
-        end
-
-        it 'returns a SearchResult' do
-          expect(result).to be_a(SearchProvider::SearchResult)
-        end
-
-        it 'returns total count' do
           expect(result.total_count).to eq(2)
-        end
-
-        it 'does not include filter facets' do
-          expect(result).not_to respond_to(:filters)
         end
       end
 
