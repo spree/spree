@@ -257,6 +257,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       subject { get :index, params: { expand: 'variants.media' } }
     end
 
+    # The products have no media for the same reason.
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { expand: 'media' } }
+    end
+
     it 'returns a list of products' do
       get :index
 
