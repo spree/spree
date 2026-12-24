@@ -76,8 +76,7 @@ module Spree
       def one_at_a_time
         token = SecureRandom.hex(16)
         claimed = Rails.cache.write(claim_key, token, unless_exist: true, expires_in: CLAIM_TTL)
-        # A cache that cannot take the claim at all does not stop the delivery.
-        raise Busy, 'Another delivery of this purchase is under way' if !claimed && Rails.cache.read(claim_key).present?
+        raise Busy, 'Another delivery of this purchase is under way' unless claimed
 
         yield
       ensure
@@ -162,7 +161,7 @@ module Spree
       end
 
       def sent_key
-        ['spree/agent_order_webhooks', @purchase.to_gid.to_s]
+        ['spree/agent_order_webhooks', @store.id, @purchase.prefixed_id]
       end
 
       def claim_key

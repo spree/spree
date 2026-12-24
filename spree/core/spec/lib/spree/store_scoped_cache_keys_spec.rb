@@ -49,6 +49,9 @@ RSpec.describe 'Store-scoped cache keys' do
     'core/app/services/spree/guarded_fetch.rb' => [2, 'A public document fetched from an address, such as an AI ' \
                                                       'agent\'s profile, keyed by a digest of that address: the ' \
                                                       'same answer for every store, holding no store data.'],
+    'api/app/services/spree/agent_order_webhooks/deliver.rb' => [4, 'sent_key and claim_key embed the store\'s id and the ' \
+                                                                    'purchase\'s prefixed id — scoped, just built ' \
+                                                                    'outside the call line.'],
     'core/lib/spree/agent_tools/call_log.rb' => [7, 'Stuck-agent counters, last failure and client name: ' \
                                                     'run_key, failure_key and client_key embed the store\'s ' \
                                                     'prefixed id and a digest of the caller and conversation ' \

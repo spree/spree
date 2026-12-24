@@ -227,7 +227,7 @@ Your store tells the assistant when an order that began in it is placed, edited,
 
 Your store needs a [storefront URL](/user/settings/storefront), and the storefront must serve [`/mcp/orders`](#a-custom-storefront). The signing key needs [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) to be configured. Without any of these, no order updates are sent.
 
-A fee added to, changed on or removed from a placed order is reported with the order's next change. So is an item removed through the Admin API's order items endpoint. Any other edit made in the dashboard is reported at once.
+Three changes to a placed order are reported with its next change instead: a fee that is added, changed or removed, an item removed through the Admin API's order items endpoint, and a tracking number that is deleted. Any other edit is reported at once.
 
 ## How an assistant finds the server
 
