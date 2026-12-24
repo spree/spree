@@ -7,6 +7,14 @@ describe Spree::PriceAdjustmentTier, type: :model do
   end
 
   describe 'validations' do
+    # At -100 every derived price is zero.
+    it 'refuses a discount of 100% or more' do
+      band = ->(pct) { Spree::PriceAdjustmentTier.new(price_list: price_list, min_quantity: 10, percentage: pct) }
+
+      expect(band.call(-100)).not_to be_valid
+      expect(band.call(-99.999)).to be_valid
+    end
+
     # A factor of exactly 1 makes the list decline to price the line, so a
     # band reading "no further discount here" would fall through to the next
     # list instead. Removing the band is how a ladder stops.
