@@ -48,7 +48,7 @@ module Spree
         fields = group? ? GROUP : ORDER
         # The buyer finished a handed-off purchase alone, so its number is theirs too.
         fields = ['number', *fields] unless handed_off?
-        permit(@purchase.event_payload, fields)
+        permit(in_purchase_locale { payload }, fields)
       end
 
       private
@@ -63,6 +63,28 @@ module Spree
 
       def handed_off?
         orders.any?(&:agent_handed_off_at?)
+      end
+
+      # An agent sees what a guest does, so a channel that hides its prices from
+      # guests hides them here too, whoever signed in to place the order.
+      def payload
+        hide_prices = orders.first.channel&.storefront_prices_hidden?
+        @purchase.event_payload_for("#{@purchase.event_prefix}.updated", hide_prices: hide_prices)
+      end
+
+      # Product names in the language the order was placed in. A job otherwise
+      # reads them in the locale of whoever made the change, and blank when the
+      # store's own language is not the application's.
+      def in_purchase_locale(&block)
+        store = @purchase.store
+        previous_fallbacks = Mobility.store_based_fallbacks
+        Spree::Locales::SetFallbackLocaleForStore.new.call(store: store)
+        store_locale = store.default_market&.default_locale
+        Spree::Current.with_content_locale(store_locale) do
+          I18n.with_locale(@purchase.locale.presence || store_locale, &block)
+        end
+      ensure
+        Mobility.store_based_fallbacks = previous_fallbacks
       end
 
       def permit(record, fields)
