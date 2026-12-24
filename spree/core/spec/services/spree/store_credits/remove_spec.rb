@@ -29,6 +29,35 @@ describe Spree::StoreCredits::Remove, type: :service do
       it { expect { subject }.to change { order.payments.with_state(:invalid).store_credits.count }.from(0).to(1) }
     end
 
+    context 'when a gift card is applied to the order' do
+      let(:order) { spree_orders(:unpacked).tap { |order| order.line_items.sole.update!(price: 30) } }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: store) }
+      let(:gift_card_payments) { order.payments.store_credits.where(source: gift_card.store_credits) }
+
+      before do
+        Spree::Config[:geocode_addresses] = false
+        order.update_column(:total, 30)
+        Spree::GiftCards::Apply.call(gift_card: gift_card, order: order)
+      end
+
+      after do
+        Spree::Config[:geocode_addresses] = true
+      end
+
+      it 'leaves the gift card payment alone' do
+        expect(subject).to be_success
+        expect(gift_card_payments.valid.count).to eq(1)
+        expect(gift_card.reload.amount_remaining).to eq(20)
+      end
+
+      it 'still returns the full balance when the gift card is removed afterwards' do
+        subject
+        Spree::GiftCards::Remove.call(order: order.reload)
+
+        expect(gift_card.reload.amount_remaining).to eq(50)
+      end
+    end
+
     context 'when order is complete' do
       let(:order) do
         spree_orders(:placed).tap do |order|
