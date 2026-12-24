@@ -119,7 +119,10 @@ export interface BindOptions {
   timeoutMs: number
   /** Ends every call still running when the agent's request is over its whole time limit. */
   deadline?: AbortSignal
-  /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
+  /**
+   * Told of a Store API 429, which goes back to the agent with its
+   * Retry-After. Not of one after a cart was saved, which the tool answers for.
+   */
   onRateLimited: (error: SpreeError) => void
   /** Told when the Store API refuses the storefront's own key, which the agent cannot fix. */
   onKeyRefused: (error: SpreeError) => void
@@ -144,11 +147,20 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
       : AbortSignal.timeout(options.timeoutMs),
   })
 
+  // A 429 replaces the tool's whole answer. Once a cart is saved that answer
+  // has to arrive: it holds a new cart's only id, or the parcels' new ones.
+  let cartSaved = false
+  const saving = async <T>(run: () => Promise<T>): Promise<T> => {
+    const cart = await call(run)
+    cartSaved = true
+    return cart
+  }
+
   const call = async <T>(run: () => Promise<T>): Promise<T> => {
     try {
       return await run()
     } catch (caught) {
-      if (isSpreeError(caught) && caught.status === 429) options.onRateLimited(caught)
+      if (isSpreeError(caught) && caught.status === 429 && !cartSaved) options.onRateLimited(caught)
       if (isKeyRefusal(caught)) options.onKeyRefused(caught)
       throw caught
     }
@@ -195,7 +207,7 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
     },
     carts: {
       create: (params, localization) =>
-        call(() =>
+        saving(() =>
           client.carts.create(params, {
             ...request(localization),
             headers: agentHeaders(options.agent),
@@ -210,7 +222,7 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
           ),
         ),
       update: (cart, params, localization) =>
-        call(() =>
+        saving(() =>
           client.carts.update(segment(cart.id), params, {
             ...request(localization),
             spreeToken: cart.token,

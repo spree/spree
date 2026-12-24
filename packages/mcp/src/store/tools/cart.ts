@@ -144,8 +144,8 @@ function updateTool(kind: Kind): StoreTool {
     title: `Update a ${kind}`,
     description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. ${
       kind === 'checkout'
-        ? "Also saves the buyer's email, the shipping address, the chosen delivery options and discount codes; one of these left out stays as it is. The shipping address, or else context.address_country, decides the market and its prices"
-        : "Also saves the buyer's email and discount codes; one left out stays as it is. A context.address_country moves it to that country's market and prices"
+        ? "Also saves the buyer's email, the shipping address, the chosen delivery options and discount codes; one of these left out stays as it is. The shipping address decides the market and its prices; context.address_country does not change them"
+        : "Also saves the buyer's email and discount codes; one left out stays as it is. A context.address_country moves it to that country's market and prices, unless it has a shipping address"
     }, and a context.language changes its language.`,
     effect: 'update',
     inputSchema: {
@@ -325,14 +325,14 @@ async function convert(
   try {
     const updated = await ctx.store.carts.update(cart, changes)
     return present(ctx, updated as unknown as Json, cart, 'checkout', {
-      messages,
+      messages: [...messages, ...deliveryToCheck(details)],
       links: await policyLinks(ctx, 'checkout'),
       codes,
     })
   } catch (caught) {
     if (isMissing(caught)) return notFound('checkout')
     // The cart is still a checkout, only without what was refused.
-    messages.unshift(refusalMessage(caught))
+    messages.unshift(conversionRefusal(caught))
     return present(ctx, json, cart, 'checkout', {
       messages,
       links: await policyLinks(ctx, 'checkout'),
@@ -372,9 +372,19 @@ async function update(
   if (!contents.ok) return contents.answer
   const { details, items } = contents
 
-  const localized = shopper(contents)
+  let localized = shopper(contents)
   let json: Json
   try {
+    // Moving to the country the context guesses would drop a saved address. A
+    // cart is read to see whether it has one. A checkout has no call to spare
+    // for that, so only an address moves it.
+    if (localized.country && !details.country) {
+      const country =
+        kind === 'cart'
+          ? ((await store.carts.get(cart)).shipping_address?.country_code ?? localized.country)
+          : undefined
+      localized = { ...localized, country }
+    }
     const market = await marketFields(store, localized)
     json = (await store.carts.update(
       cart,
@@ -394,10 +404,29 @@ async function update(
     return failure(caught, kind)
   }
   return present(ctx, json, cart, kind, {
-    messages: details.messages,
+    messages: [...details.messages, ...deliveryToCheck(details)],
     links: await policyLinks(ctx, kind),
     codes: details.codes,
   })
+}
+
+/** The cart's market is kept here, so an address in another one is sent again to the tool that moves it. */
+function conversionRefusal(caught: unknown): UcpMessage {
+  const message = refusalMessage(caught)
+  // The Store API keeps its own code for the response and names the reason in the details.
+  const reason = isSpreeError(caught) ? caught.details?.code : undefined
+  if (String(reason) !== 'ship_address_outside_market') return message
+  const content =
+    "The cart is priced for another country than this address, so none of the details sent with it were saved. Send them all with update_checkout, which moves the checkout to the address's country if the store sells there."
+  return { ...message, content, path: '$.fulfillment.methods[0].destinations[0]' }
+}
+
+/** A choice sent with an address holds only when the cart already shipped there, which the answer shows. */
+function deliveryToCheck({ address, choices }: CartDetails): UcpMessage[] {
+  if (!address || !choices) return []
+  const content =
+    "An address and a delivery option were sent together. If the address is new, delivery started again from the store's default option: check selected_option_id, and choose again if needed."
+  return [{ type: 'info', code: 'check_delivery_option', content }]
 }
 
 /** The country and language to answer in. A shipping address says more than the context, which is a guess. */

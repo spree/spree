@@ -395,6 +395,13 @@ function cartDiscounts(json: Json, sent?: string[]) {
   return codes.length > 0 || applied.length > 0 || sent ? { codes, applied } : undefined
 }
 
+/** What the Store API asks for only when something has to be delivered. */
+const DELIVERY_REQUIREMENTS: readonly unknown[] = [
+  'ship_address_required',
+  'delivery_method_required',
+  'delivery_unavailable',
+]
+
 /**
  * How the checkout is delivered: one shipping method to the cart's one
  * address, a group per parcel and an option per delivery rate. Undefined for
@@ -403,8 +410,10 @@ function cartDiscounts(json: Json, sent?: string[]) {
 function checkoutFulfillment(json: Json) {
   const parcels = list(json.fulfillments).filter((parcel) => parcel.fulfillment_type !== 'digital')
   const address = isObject(json.shipping_address) ? json.shipping_address : undefined
-  const needsAddress = list(json.requirements).some(({ code }) => code === 'ship_address_required')
-  if (parcels.length === 0 && !needsAddress) return undefined
+  const needsDelivery = list(json.requirements).some(({ code }) =>
+    DELIVERY_REQUIREMENTS.includes(code),
+  )
+  if (parcels.length === 0 && !needsDelivery) return undefined
 
   const groups = parcels.map((parcel) => {
     const options = deliveryOptions(parcel, json.currency)
@@ -442,23 +451,34 @@ function lineIds(parcel: Json) {
  */
 function deliveryOptions(parcel: Json, currency: unknown) {
   return list(parcel.delivery_rates).flatMap((rate) => {
-    const total = minor(rate.total ?? rate.cost, currency)
+    // The Store API's total is the cost less its discount, before any tax added on top.
+    const price = minor(rate.total ?? rate.cost, currency)
     const method = isObject(rate.delivery_method) ? rate.delivery_method : {}
-    if (total === undefined || rate.unpriced === true || method.pickup_point === true) return []
+    if (price === undefined || rate.unpriced === true || method.pickup_point === true) return []
+    const cost = minor(rate.cost, currency) ?? price
+    const tax = price === 0 ? 0 : (minor(rate.additional_tax_total, currency) ?? 0)
     return [
       compact({
         id: rate.id,
         title: rate.name,
         carrier: present(rate.carrier),
-        latest_fulfillment_time: timestamp(rate.estimated_delivery_date),
+        latest_fulfillment_time: endOfDay(rate.estimated_delivery_date),
         totals: totalRows([
-          ['fulfillment', minor(rate.cost, currency)],
-          ['tax', minor(rate.additional_tax_total, currency)],
-          ['total', total],
+          ['fulfillment', cost],
+          ['discount', price - cost],
+          ['tax', tax],
+          ['total', price + tax],
         ]),
       }),
     ]
   })
+}
+
+/** The end of a day given as a date alone. Its start would read as the day before in the Americas. */
+function endOfDay(date: unknown): string | undefined {
+  return timestamp(
+    typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T23:59:59Z` : date,
+  )
 }
 
 function destination(address: Json) {
@@ -560,17 +580,28 @@ function nextStep(
     }
   }
 
-  const missing = list(json.requirements).flatMap((requirement) => {
+  const groups = list(fulfillment?.methods[0].groups)
+  const requirements = list(json.requirements)
+  const needsAddress = requirements.some(({ code }) => code === 'ship_address_required')
+  const missing = requirements.flatMap((requirement) => {
     const code = String(requirement.code)
     // Paying is what the buyer is handed over for.
     if (code === 'payment_required') return []
+    // With no parcels there is no option to choose: the address comes first, or nothing ships to it.
+    if (code === 'delivery_method_required' && groups.length === 0) {
+      if (needsAddress) return []
+      if (isObject(json.shipping_address)) {
+        const content =
+          'Nothing in this checkout can be delivered to this address. Send another address or other items.'
+        return [stop('address_undeliverable', content, 'recoverable', `${DESTINATIONS}[0]`)]
+      }
+    }
     const sendable = AGENT_CAN_SEND[code]
     const content = String(requirement.message)
     return sendable
       ? [stop(sendable.code ?? code, content, 'recoverable', sendable.path)]
       : [stop(code, content, 'requires_buyer_input')]
   })
-  const groups = list(fulfillment?.methods[0].groups)
   const undecided = groups.flatMap((group, index) => {
     if (group.selected_option_id !== null) return []
     const path = `${GROUPS}[${index}].selected_option_id`

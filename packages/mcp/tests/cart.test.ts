@@ -480,6 +480,7 @@ describe('update_cart and update_checkout', () => {
 
   it("moves the cart to the market of the shopper's country", async () => {
     const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson(),
       'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR', supported_locales: ['de', 'fr'] },
       'PATCH /carts/cart_abc': cartJson({ currency: 'EUR' }),
     })
@@ -488,12 +489,13 @@ describe('update_cart and update_checkout', () => {
       cart: { line_items: LINES, context: { address_country: 'DE', language: 'de' } },
     })
 
-    expect(asked()).toHaveLength(2)
-    expect(asked()[1].body).toMatchObject({ market_id: 'mkt_eu', currency: 'EUR', locale: 'de' })
+    expect(asked()).toHaveLength(3)
+    expect(asked()[2].body).toMatchObject({ market_id: 'mkt_eu', currency: 'EUR', locale: 'de' })
   })
 
   it('leaves out a language the market does not offer, and a country no market sells in', async () => {
     const { call, asked, routes } = setup({
+      'GET /carts/cart_abc': cartJson(),
       'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR', supported_locales: ['fr'] },
       'PATCH /carts/cart_abc': cartJson(),
     })
@@ -502,11 +504,11 @@ describe('update_cart and update_checkout', () => {
       cart: { line_items: LINES, context: { address_country: 'DE', language: 'de' } },
     }
     await call('update_cart', args)
-    expect(asked()[1].body).not.toHaveProperty('locale')
+    expect(asked()[2].body).not.toHaveProperty('locale')
 
     routes['GET /markets/resolve'] = () => missing()
     await call('update_cart', args)
-    expect(Object.keys(asked()[3].body)).toEqual(['items', 'replace_items'])
+    expect(Object.keys(asked()[5].body)).toEqual(['items', 'replace_items'])
   })
 
   it('changes only the language when no country is sent, and only to one the store sells in', async () => {
@@ -529,20 +531,23 @@ describe('update_cart and update_checkout', () => {
     expect(asked()[3].body).not.toHaveProperty('locale')
   })
 
-  it('refuses to change a completed checkout', async () => {
-    const { call, asked } = setup({
-      'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR', supported_locales: [] },
-      'PATCH /carts/cart_abc': missing(),
-      'GET /orders/cart_abc': orderJson(),
-    })
-    const answer = await call('update_checkout', {
-      id: ID,
-      checkout: { line_items: LINES, context: { address_country: 'DE' } },
-    })
+  it.each([{}, { address_country: 'DE' }])(
+    'refuses to change a completed checkout, given %j',
+    async (context) => {
+      const { call, asked } = setup({
+        'GET /carts/cart_abc': missing(),
+        'PATCH /carts/cart_abc': missing(),
+        'GET /orders/cart_abc': orderJson(),
+      })
+      const answer = await call('update_checkout', {
+        id: ID,
+        checkout: { line_items: LINES, context },
+      })
 
-    expect(answer.messages[0]).toMatchObject({ code: 'not_allowed' })
-    expect(asked()).toHaveLength(3)
-  })
+      expect(answer.messages[0]).toMatchObject({ code: 'not_allowed' })
+      expect(asked()).toHaveLength(2)
+    },
+  )
 
   it('does not take a missing variant for a missing cart', async () => {
     const { call, asked } = setup({
@@ -667,7 +672,7 @@ function rateJson(id: string, overrides: Record<string, unknown> = {}) {
     id,
     name: 'Standard',
     cost: '5.00',
-    total: '5.40',
+    total: '5.00',
     additional_tax_total: '0.40',
     carrier: null,
     estimated_delivery_date: null,
@@ -749,6 +754,34 @@ describe('what a checkout is missing', () => {
     },
   )
 
+  it('asks for no delivery option while there is none to choose', async () => {
+    const { call, routes } = setup({
+      'GET /carts/cart_abc': cartJson({
+        requirements: [
+          requirement('ship_address_required'),
+          requirement('delivery_method_required'),
+        ],
+      }),
+    })
+    const codes = async () =>
+      (await call('get_checkout', { id: ID })).messages.map(({ code }: { code: string }) => code)
+    expect(await codes()).toEqual(['ship_address_required'])
+
+    routes['GET /carts/cart_abc'] = cartJson({
+      shipping_address: ADDRESS,
+      fulfillments: [],
+      requirements: [requirement('delivery_method_required')],
+    })
+    const checkout = await call('get_checkout', { id: ID })
+    expect(checkout).toMatchObject({
+      status: 'incomplete',
+      messages: [
+        { code: 'address_undeliverable', path: '$.fulfillment.methods[0].destinations[0]' },
+      ],
+    })
+    expect(checkout.fulfillment.methods[0].destinations).toEqual([DESTINATION])
+  })
+
   it('hands over a checkout that lacks only the payment', async () => {
     const { call } = setup({
       'GET /carts/cart_abc': cartJson({
@@ -802,7 +835,7 @@ describe('the delivery of a checkout', () => {
                   id: 'dr_2',
                   title: 'Express',
                   carrier: 'UPS',
-                  latest_fulfillment_time: '2026-12-28T00:00:00.000Z',
+                  latest_fulfillment_time: '2026-12-28T23:59:59.000Z',
                   totals: [
                     { type: 'fulfillment', amount: 1500 },
                     { type: 'total', amount: 1500 },
@@ -814,6 +847,22 @@ describe('the delivery of a checkout', () => {
         },
       ],
     })
+  })
+
+  it('shows what a promotion takes off a delivery option', async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson({
+        ...READY,
+        fulfillments: [parcelJson({ delivery_rates: [rateJson('dr_1', { total: '0.00' })] })],
+      }),
+    })
+    const checkout = await call('get_checkout', { id: ID })
+
+    expect(checkout.fulfillment.methods[0].groups[0].options[0].totals).toEqual([
+      { type: 'fulfillment', amount: 500 },
+      { type: 'discount', amount: -500 },
+      { type: 'total', amount: 0 },
+    ])
   })
 
   it('names the lines to ship before there is an address, and nothing for a download', async () => {
@@ -889,7 +938,9 @@ describe('the delivery of a checkout', () => {
       }),
     )
 
-    expect(checkout).not.toHaveProperty('ucp.messages')
+    expect(checkout.messages).toContainEqual(
+      expect.objectContaining({ type: 'info', code: 'check_delivery_option' }),
+    )
     expect(asked()).toHaveLength(3)
     const patch = asked().find((entry) => entry.method === 'PATCH')
     // The address decides the market; the context only guesses it.
@@ -915,6 +966,25 @@ describe('the delivery of a checkout', () => {
       fulfillments: [{ id: 'ful_1', selected_delivery_rate_id: 'dr_2' }],
       discount_codes: [],
     })
+  })
+
+  it('keeps the market of a saved address, whatever country the context guesses', async () => {
+    const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson(READY),
+      'GET /markets/resolve': { id: 'mkt_1', currency: 'USD', supported_locales: ['en'] },
+      'PATCH /carts/cart_abc': cartJson(READY),
+    })
+    const context = { address_country: 'DE' }
+    await call('update_cart', { id: ID, cart: { line_items: LINES, context } })
+    expect(asked()).toHaveLength(3)
+    expect(asked()[1].query.get('country')).toBe('US')
+
+    // A checkout also reads the policies, so it takes the market from an address alone.
+    await call('update_checkout', update({ context }))
+    const [patch, policies, ...rest] = asked().slice(3)
+    expect(patch.body).not.toHaveProperty('market_id')
+    expect(policies.path).toBe('/policies')
+    expect(rest).toEqual([])
   })
 
   it('takes the selected destination, and changes nothing for one named by its id alone', async () => {
@@ -1097,6 +1167,27 @@ describe('a checkout started from a cart', () => {
 
     expect(checkout).toMatchObject({ id: ID, ucp: { status: 'success' } })
     expect(checkout.messages).toContainEqual(expect.objectContaining({ content: 'Not sold there' }))
+  })
+
+  it("sends an address of another market on to update_checkout, which leaves the cart's", async () => {
+    const error = {
+      code: 'processing_error',
+      message: 'This order cannot be shipped to Germany.',
+      details: { code: 'ship_address_outside_market' },
+    }
+    const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson(),
+      'PATCH /carts/cart_abc': () => Response.json({ error }, { status: 422 }),
+    })
+    const checkout = await call('create_checkout', { checkout: details })
+
+    expect(asked()).toHaveLength(3)
+    expect(checkout.messages).toContainEqual(
+      expect.objectContaining({
+        content: expect.stringContaining('update_checkout'),
+        path: '$.fulfillment.methods[0].destinations[0]',
+      }),
+    )
   })
 })
 
@@ -1392,4 +1483,20 @@ it('sends a Store API 429 on a cart back as one', async () => {
   })
 
   expect(response.status).toBe(429)
+})
+
+it('answers with a cart it saved when a later call meets a 429', async () => {
+  const limited = () => apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '9' })
+  const { call, routes } = setup({
+    'POST /carts': cartJson(),
+    'PATCH /carts/cart_abc': limited,
+  })
+  const cart = await call('create_cart', {
+    cart: { line_items: LINES, discounts: { codes: ['SAVE10'] } },
+  })
+  expect(cart).toMatchObject({ id: ID, messages: [{ code: 'rate_limit_exceeded' }] })
+
+  routes['PATCH /carts/cart_abc'] = cartJson()
+  routes['GET /policies'] = limited
+  expect(await call('update_checkout', update({}))).toMatchObject({ id: ID, links: [] })
 })
