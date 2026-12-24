@@ -45,8 +45,11 @@ jobs:
 
       # No lifecycle scripts: the updated packages have not been reviewed yet,
       # and the push token must never be reachable from their code.
+      #
+      # `pnpm dedupe` also refreshes registry metadata, such as a package's new
+      # deprecation notice, so it only runs when the check finds duplicates.
       - name: Dedupe the lockfile
-        run: pnpm dedupe --ignore-scripts
+        run: pnpm dedupe --check --ignore-scripts || pnpm dedupe --ignore-scripts
 
       - name: Push the deduplicated lockfile
         env:
