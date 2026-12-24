@@ -30,6 +30,11 @@ module Spree
           [Spree::Fulfillment, Spree::ShippingLabel, Spree::Delivery]
         })
         catalog.register_scope(:refunds, group: :orders, resources: -> { [Spree::Refund] })
+        # Staff only: a seller's share of a renewal is an ordinary order, and
+        # the subscription itself belongs to the marketplace's customer
+        # (docs/plans/6.2-subscriptions.md). Plans ride `products`.
+        catalog.register_scope(:subscriptions, group: :orders,
+                                               resources: -> { [Spree::Subscription, Spree::SubscriptionItem, Spree::SubscriptionCycle] })
 
         # `Spree::Import` and its rows are resources here because a CSV import is
         # a bulk product write and nothing else — which is the same reasoning
@@ -44,7 +49,7 @@ module Spree
         catalog.register_scope(:products, group: :catalog, audiences: %i[store seller], resources: -> {
           [Spree::Product, Spree::Variant, Spree::OptionType,
            Spree::OptionValue, Spree::Price, Spree::PriceList, Spree::PriceRule,
-           Spree::Catalog, Spree::CatalogProduct,
+           Spree::Catalog, Spree::CatalogProduct, Spree::SubscriptionPlan, Spree::SubscriptionPlanProduct,
            Spree::CatalogAssignment, Spree::CustomField, Spree::DigitalAsset,
            Spree::Import, Spree::ImportRow]
         })

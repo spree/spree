@@ -22,6 +22,12 @@ module Spree
     # Snapshotted from the variant when the line is added — see copy_seller.
     # Nil is the operator's own first-party item.
     belongs_to :seller, class_name: 'Spree::Seller', optional: true
+    # Set on a line bought on a subscription plan; a renewal line points at the
+    # subscription item it was built from (docs/plans/6.2-subscriptions.md).
+    belongs_to :subscription_plan, -> { with_deleted }, class_name: 'Spree::SubscriptionPlan', optional: true, inverse_of: false
+    belongs_to :subscription_item, class_name: 'Spree::SubscriptionItem', optional: true, inverse_of: :line_items
+    has_many :originated_subscription_items, class_name: 'Spree::SubscriptionItem',
+                                             foreign_key: :origin_line_item_id, inverse_of: :origin_line_item, dependent: :nullify
 
     has_one :product, -> { with_deleted }, class_name: 'Spree::Product', through: :variant
 
