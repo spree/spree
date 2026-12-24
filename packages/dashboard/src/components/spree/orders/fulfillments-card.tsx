@@ -861,6 +861,30 @@ function UnfulfilledItems({
 }
 
 /**
+ * The order's items for a caller who may not read fulfillments. The order
+ * arrives without them, so grouping by fulfillment would show every unit as
+ * unshipped; this lists what was bought and nothing about shipping it.
+ */
+export function OrderItemsCard({ order }: { order: Order }) {
+  const { t } = useTranslation()
+  const productLink = useProductLink()
+  const rows = unfulfilledItemRows(order.items ?? [], [])
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t('admin.pages.orders.detail.section_items')}</SectionTitle>
+      </SectionHeader>
+      <Card>
+        <CardContent>
+          <FulfillmentItemList productLink={productLink} rows={withPriceSource(rows, order)} />
+        </CardContent>
+      </Card>
+    </Section>
+  )
+}
+
+/**
  * Fulfillments on an order, editable while they are still open: which priced
  * service carries them, where they ship from, and how the units are grouped.
  * Once shipped or canceled they read back flat, since the backend refuses the

@@ -24,7 +24,10 @@ import {
   OrderExchangesCard,
 } from '../../../../../components/spree/order-post-sale-cards'
 import { OrderReturnsCard } from '../../../../../components/spree/order-returns-card'
-import { FulfillmentsCard } from '../../../../../components/spree/orders/fulfillments-card'
+import {
+  FulfillmentsCard,
+  OrderItemsCard,
+} from '../../../../../components/spree/orders/fulfillments-card'
 import {
   FeesCard,
   OrderDiscountsCard,
@@ -92,7 +95,11 @@ function OrderDetailPage() {
         <>
           {/* The order arrives without its fulfillments for a role that may
               not read them; the card would show every item as unshipped. */}
-          {permissionKeys.includes('read_fulfillments') && <FulfillmentsCard order={order} />}
+          {permissionKeys.includes('read_fulfillments') ? (
+            <FulfillmentsCard order={order} />
+          ) : (
+            <OrderItemsCard order={order} />
+          )}
           <OrderDigitalLinksCard order={order} />
           <OrderIssuedGiftCardsCard order={order} />
           <PaymentsCard order={order} />

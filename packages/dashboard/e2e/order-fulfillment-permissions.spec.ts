@@ -5,7 +5,7 @@ import { addTeammate, adminRequest, createPlacedOrder, login, TEAMMATE_PASSWORD 
 // orders but not fulfillments gets the order without them — and must not be
 // shown its items as still waiting to ship.
 test.describe('order fulfillment permissions', () => {
-  test('hides the fulfillments card from staff without the fulfillments permission', async ({
+  test('shows staff without the fulfillments permission the items, not the fulfillments', async ({
     page,
   }) => {
     const session = await login(page)
@@ -33,5 +33,7 @@ test.describe('order fulfillment permissions', () => {
     })
     await expect(page.getByRole('heading', { level: 2, name: /^payments/i })).toBeVisible()
     await expect(fulfillments).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 2, name: /^items/i })).toBeVisible()
+    await expect(page.getByText(/still to fulfill/i)).toHaveCount(0)
   })
 })
