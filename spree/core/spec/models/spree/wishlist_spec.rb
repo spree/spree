@@ -90,5 +90,4 @@ describe Spree::Wishlist, type: :model do
       expect(wishlist.wished_items_count).to eq(1)
     end
   end
-
 end

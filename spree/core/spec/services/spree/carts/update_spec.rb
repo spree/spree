@@ -1322,7 +1322,6 @@ module Spree
           expect(requirements.map { |requirement| requirement[:step] }).to include('delivery')
         end
       end
-
     end
 
     describe 'when a strict store cannot confirm prices' do

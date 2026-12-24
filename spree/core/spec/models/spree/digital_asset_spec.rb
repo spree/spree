@@ -5,7 +5,6 @@ describe Spree::DigitalAsset, type: :model do
 
   include ActionDispatch::TestProcess::FixtureFile
 
-  let(:file_upload) { fixture_file_upload(file_fixture('icon_256x256.png'), 'image/png') }
   let(:variant) { spree_variants(:large_mug) }
 
   let(:new_record) { Spree::DigitalAsset.new(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }

@@ -239,6 +239,8 @@ RSpec.describe Spree::PackageType, type: :model do
   end
 
   describe 'deletion' do
+    let(:carton) { Spree::PackageType.create!(name: 'Carton', kind: 'carton', store: store) }
+
     # Deleting it would leave every quote with no tare and no dimensions,
     # which under-prices bulky shipments with nothing to notice.
     it 'refuses the store default' do
@@ -263,6 +265,13 @@ RSpec.describe Spree::PackageType, type: :model do
 
       expect { other_store.destroy }.not_to raise_error
       expect(Spree::PackageType.where(id: package_type.id)).not_to exist
+    end
+
+    it 'refuses while a variant is packed into it' do
+      create_variant(product: spree_products(:shirt), sku: 'SKU-3', carton_package_type: carton)
+
+      expect(carton.destroy).to be_falsey
+      expect(carton.errors[:base]).to be_present
     end
   end
 end

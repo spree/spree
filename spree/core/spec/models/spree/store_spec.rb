@@ -345,7 +345,6 @@ describe Spree::Store, type: :model, without_global_store: true do
         end
       end
     end
-
   end
 
   describe '#setup_url' do

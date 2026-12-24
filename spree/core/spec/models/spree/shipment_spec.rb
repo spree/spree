@@ -1235,17 +1235,16 @@ describe Spree::Fulfillment, type: :model do
   end
 
   describe '.unfulfilled' do
-    subject { described_class.unfulfilled }
-
-    let!(:unfulfilled_shipments) { [spree_fulfillments(:draft), spree_fulfillments(:placed)] }
-    let!(:fulfilled_shipments) do
-      [spree_fulfillments(:empty_parcel), spree_fulfillments(:ready_to_ship)].each { |f| f.update_columns(status: 'fulfilled') }
-    end
+    let(:unfulfilled) { spree_fulfillments(:placed) }
+    let(:fulfilled) { spree_fulfillments(:ready_to_ship).tap { |fulfillment| fulfillment.update_columns(status: 'fulfilled') } }
 
     # ready_or_pending survives until 6.3 as an alias, since the two statuses
     # it named both became unfulfilled.
-    it 'is what the deprecated ready_or_pending scope returns' do
-      expect(described_class.ready_or_pending).to match_array(subject)
+    it 'returns what nobody has handed over yet, as does the deprecated ready_or_pending', :aggregate_failures do
+      [described_class.unfulfilled, described_class.ready_or_pending].each do |scope|
+        expect(scope).to include(unfulfilled)
+        expect(scope).not_to include(fulfilled)
+      end
     end
   end
 

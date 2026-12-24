@@ -247,7 +247,6 @@ module Spree
           end
         end
       end
-
     end
 
     # The hardest case: the cart packed everything into one parcel, so the
@@ -349,7 +348,6 @@ module Spree
 
         expect(group.orders.map(&:reload).sum(&:delivery_total)).to eq(before_total)
       end
-
     end
 
     # The children are still drafts when they are re-summed, so nothing may

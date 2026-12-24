@@ -108,7 +108,6 @@ RSpec.describe Spree::Media, type: :model do
       expect(product_asset.variant_media.pluck(:variant_id)).to contain_exactly(variant_a.id)
     end
   end
-
 end
 
 RSpec.describe Spree::Variant, type: :model do
