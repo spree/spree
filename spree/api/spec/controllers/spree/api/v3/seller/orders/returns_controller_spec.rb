@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::ReturnsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,11 +16,11 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ReturnsController, type: :control
     )
   end
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
 
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:their_order) { create(:shipped_order, store: store, seller: other_seller, line_items_count: 1) }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:their_order) { spree_orders(:other_shipped).tap { |order| order.update!(seller: other_seller) } }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -65,7 +67,16 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ReturnsController, type: :control
     end
 
     it 'refuses a stock location belonging to another seller' do
-      their_location = create(:stock_location, store: store, seller: other_seller)
+      their_location = Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store,
+        seller: other_seller
+      )
 
       post :create, params: {
         order_id: order.prefixed_id,

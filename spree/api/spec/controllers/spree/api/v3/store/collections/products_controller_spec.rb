@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Collections::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:collection) { create(:collection, store: store) }
-  let!(:in_product) { create(:product, status: 'active') }
-  let!(:out_product) { create(:product, status: 'active') }
+  let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store, channels: [store.default_channel]) }
+  let!(:in_product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:out_product) { spree_products(:cap).tap { |product| product.update!(status: 'active') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -40,9 +42,9 @@ RSpec.describe Spree::Api::V3::Store::Collections::ProductsController, type: :co
     # When `sort` is omitted, the collection's sort_order drives the default,
     # rendered from the internal space format ('price asc') to the API sort ('price').
     it "defaults to the collection's sort_order when the request omits sort" do
-      cheap = create(:product, status: 'active', price: 5)
-      pricey = create(:product, status: 'active', price: 50)
-      sorted = create(:collection, store: store, sort_order: 'price asc')
+      cheap = spree_products(:belt).tap { |product| product.update!(status: 'active', prices: [{ currency: 'USD', amount: 5 }]) }
+      pricey = spree_products(:scarf).tap { |product| product.update!(status: 'active', prices: [{ currency: 'USD', amount: 50 }]) }
+      sorted = Spree::Collection.create!(name: 'Collection 2', store: store, sort_order: 'price asc', channels: [store.default_channel])
       Spree::ProductCollection.create!(collection: sorted, product: pricey, position: 1, source: 'manual')
       Spree::ProductCollection.create!(collection: sorted, product: cheap, position: 2, source: 'manual')
 
@@ -73,7 +75,7 @@ RSpec.describe Spree::Api::V3::Store::Collections::ProductsController, type: :co
 
   describe 'an unpublished collection' do
     it 'returns not found' do
-      hidden = create(:collection, :unpublished, store: store)
+      hidden = Spree::Collection.create!(name: 'Collection 3', store: store)
 
       get :index, params: { collection_id: hidden.prefixed_id }
 

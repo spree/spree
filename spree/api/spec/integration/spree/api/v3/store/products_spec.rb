@@ -3,25 +3,34 @@
 require 'swagger_helper'
 
 RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:category) { create(:category) }
-  let(:child_category) { create(:category, parent: category, name: 'Shirts') }
+  let(:category) { Spree::Category.create!(name: 'Clothing', channels: [store.default_channel]) }
+  let(:child_category) { Spree::Category.create!(parent: category, name: 'Shirts', channels: [store.default_channel]) }
 
-  let(:option_type) { create(:option_type, name: 'size', label: 'Size', filterable: true) }
-  let(:option_value_small) { create(:option_value, option_type: option_type, name: 'small', label: 'S') }
+  let(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size', filterable: true) }
+  let(:option_value_small) { Spree::OptionValue.create!(option_type: option_type, name: 'small', label: 'S') }
 
   let!(:product) do
-    create(:product, status: 'active', categories: [child_category],
-           description: '<p>A <strong>comfortable</strong> cotton t-shirt.</p>').tap do |p|
-      p.option_types << option_type
-      create(:variant, product: p, option_values: [option_value_small])
+    spree_products(:shirt).tap do |product|
+      product.update!(status: 'active', categories: [child_category], description: '<p>A <strong>comfortable</strong> cotton t-shirt.</p>')
+      product.option_types << option_type
+      Spree::Variant.create!(
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: product,
+        option_values: [option_value_small]
+      )
     end
   end
-  let!(:product2) { create(:product, status: 'active', categories: [child_category]) }
-  let!(:draft_product) { create(:product, status: 'draft') }
-  let!(:other_store) { create(:store) }
-  let!(:other_store_product) { create(:product, store: other_store) }
+  let!(:product2) { spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_category]) } }
+  let!(:draft_product) { spree_products(:belt).tap { |product| product.update!(status: 'draft') } }
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_store_product) { spree_products(:elsewhere) }
+
+  before { Spree::Product.where.not(id: [product, product2, draft_product, other_store_product].map(&:id)).delete_all }
 
   path '/api/v3/store/products' do
     get 'List products' do
@@ -175,8 +184,20 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
           product.variants.each do |v|
             v.prices.base_prices.each do |price|
               price.price_histories.delete_all
-              create(:price_history, price: price, variant: v, amount: 25.0, currency: price.currency, recorded_at: 1.day.ago)
-              create(:price_history, price: price, variant: v, amount: 9.99, currency: price.currency, recorded_at: 15.days.ago)
+              Spree::PriceHistory.create!(
+                price: price,
+                variant: v,
+                amount: 25.0,
+                currency: price.currency,
+                recorded_at: 1.day.ago
+              )
+              Spree::PriceHistory.create!(
+                price: price,
+                variant: v,
+                amount: 9.99,
+                currency: price.currency,
+                recorded_at: 15.days.ago
+              )
             end
           end
         end

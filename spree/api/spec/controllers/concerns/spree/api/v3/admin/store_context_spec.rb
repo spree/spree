@@ -5,12 +5,14 @@ require 'spec_helper'
 # shared context — that stubs +current_store+, which is the mechanic under
 # test here.
 RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   let(:store) { @default_store }
-  let(:other_store) { create(:store) }
+  let(:other_store) { spree_stores(:other) }
 
-  let(:admin_user) { create(:admin_user) } # membership on the default store
+  let(:admin_user) { spree_admin_users(:admin) } # membership on the default store
   let(:admin_jwt) do
     Spree::Api::V3::TestingSupport.generate_jwt(
       admin_user,
@@ -23,7 +25,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
 
     context 'with X-Spree-Store-Id naming a store the admin has a role on' do
       before do
-        create(:role_user, user: admin_user, role: Spree::Role.default_admin_role(other_store))
+        Spree::RoleUser.create!(user: admin_user, role: Spree::Role.default_admin_role(other_store))
         request.headers['X-Spree-Store-Id'] = other_store.prefixed_id
       end
 
@@ -56,7 +58,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
     end
 
     context 'without the header, as an admin who holds no role on any store' do
-      let(:admin_user) { create(:admin_user, :without_admin_role) }
+      let(:admin_user) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
 
       it 'returns 403 access_denied rather than resolving the default store' do
         get :index, as: :json
@@ -83,7 +85,15 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
   end
 
   describe 'secret API keys' do
-    let(:foreign_key) { create(:api_key, :secret, store: other_store) }
+    let(:foreign_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'secret',
+        scopes: ['write_all'],
+        store: other_store
+      )
+    end
 
     before { request.headers['X-Spree-Api-Key'] = foreign_key.plaintext_token }
 

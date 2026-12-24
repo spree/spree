@@ -3,11 +3,19 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user) }
-  let!(:payment_method) { create(:check_payment_method, store: store) }
-  let!(:payment_source) { create(:payment_source, customer: customer, payment_method: payment_method, gateway_payment_profile_id: 'src_1') }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
+  let!(:payment_source) do
+    Spree::PaymentSource.create!(
+      customer: customer,
+      payment_method: payment_method,
+      gateway_payment_profile_id: 'src_1'
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers/{customer_id}/payment_sources' do
@@ -36,8 +44,17 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         before do
-          create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'src_2')
-          create(:payment_source, customer: customer, payment_method: create(:check_payment_method, store: create(:store)))
+          Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'src_2')
+          Spree::PaymentSource.create!(
+            customer: customer,
+            payment_method: Spree::PaymentMethod::Check.create!(name: "Check #{SecureRandom.hex(3)}",
+                                                                store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}",
+                                                                                            code: "other-#{SecureRandom.hex(3)}",
+                                                                                            url: "other#{SecureRandom.hex(3)}.example.com",
+                                                                                            mail_from_address: 'no-reply@example.com',
+                                                                                            default_currency: 'USD',
+                                                                                            supported_currencies: 'USD,EUR,GBP'))
+          )
         end
 
         run_test! do |response|
@@ -92,7 +109,7 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
 
       response '404', "another customer's payment source" do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'src_2').prefixed_id }
+        let(:id) { Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'src_2').prefixed_id }
 
         run_test!
       end
@@ -115,8 +132,9 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
       response '204', 'payment source removed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let!(:placed_payment) do
-          create(:payment, source: payment_source, payment_method: payment_method, status: 'completed',
-                           order: create(:completed_order_with_totals, store: store))
+          Spree::Payment.create!(
+            source: payment_source, payment_method: payment_method, status: 'completed', amount: 45.75, order: spree_orders(:placed)
+          )
         end
 
         run_test! do
@@ -129,7 +147,7 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
 
       response '404', "another customer's payment source" do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'src_2').prefixed_id }
+        let(:id) { Spree::PaymentSource.create!(payment_method: payment_method, gateway_payment_profile_id: 'src_2').prefixed_id }
 
         run_test!
       end

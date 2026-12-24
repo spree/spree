@@ -14,9 +14,19 @@ RSpec.describe Spree::Api::V3::Admin::ResourceController, type: :controller do
     public :scope
   end
 
-  let(:store) { @default_store || create(:store, default: true) }
-  let!(:default_tax_category) { create(:tax_category, name: 'Default', is_default: true) }
-  let!(:other_tax_category) { create(:tax_category, name: 'Other') }
+  let(:store) do
+    @default_store || Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
+  let!(:default_tax_category) { Spree::TaxCategory.create!(name: 'Default', is_default: true) }
+  let!(:other_tax_category) { Spree::TaxCategory.create!(name: 'Other') }
 
   before do
     allow(controller).to receive(:current_store).and_return(store)
@@ -62,7 +72,7 @@ RSpec.describe Spree::Api::V3::Admin::ResourceController, type: :controller do
     # When loading a nested resource the parent is assumed to have
     # been authorized at `set_parent` time — the per-action narrowing
     # is deliberately skipped so the parent's permissions win.
-    let(:promotion) { create(:promotion) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
 
     before do
       controller.instance_variable_set(:@parent, promotion)

@@ -1,13 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::InvoicesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let!(:invoice) { create(:invoice, order: order) }
-  let!(:credit_note) { create(:invoice, :credit_note, order: order, original_invoice: invoice) }
+  let(:order) { spree_orders(:placed) }
+  let!(:invoice) { create_invoice('INV-1', order: order, total: 100) }
+  let!(:credit_note) { create_invoice('CN-1', order: order, original_invoice: invoice, kind: 'credit_note', total: -20) }
+
+  def issuer_for(store)
+    store.business_entities.default.first || Spree::BusinessEntity.create!(name: 'Acme GmbH', store: store)
+  end
+
+  def create_invoice(number, order: nil, store: self.store, **attributes)
+    Spree::Invoice.create!(
+      number: number, order: order, store: store, issuer: issuer_for(store), source: 'uploaded',
+      issued_on: Date.current, currency: 'USD', kind: 'invoice',
+      file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: "#{number}.pdf", content_type: 'application/pdf' },
+      **attributes
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -25,7 +40,10 @@ RSpec.describe Spree::Api::V3::Admin::InvoicesController, type: :controller do
     end
 
     it 'does not leak another store' do
-      other = create(:invoice, order: create(:completed_order_with_totals, store: create(:store)))
+      other_store = spree_stores(:other)
+      other = create_invoice(
+        'INV-1', order: Spree::Order.create!(email: 'buyer@example.com', store: other_store), store: other_store, total: 100
+      )
 
       get :index, as: :json
 
@@ -33,8 +51,24 @@ RSpec.describe Spree::Api::V3::Admin::InvoicesController, type: :controller do
     end
 
     context 'with a key that may read orders but not payouts' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['read_orders']) }
-      let!(:commission) { create(:invoice, :commission, seller_payout: create(:seller_payout, store: store)) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: ['read_orders']
+        )
+      end
+      let!(:commission) do
+        create_invoice('INV-2', total: 100, seller_payout: Spree::SellerPayout.create!(
+          seller: spree_sellers(:newcomer),
+          currency: 'USD',
+          amount: 20,
+          provider: 'Spree::PayoutProvider::System',
+          store: store
+        ))
+      end
 
       before do
         request.headers['Authorization'] = nil

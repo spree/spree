@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product, store: store) }
+  let!(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   let(:blob) do
@@ -20,7 +22,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'lists the assets for the product' do
       get :index, params: { product_id: product.prefixed_id }
@@ -36,7 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
     end
 
     it 'does not list assets belonging to another product' do
-      other = create(:digital_asset)
+      other = Spree::DigitalAsset.create!(variant: spree_variants(:cap), attachment: attachable_fixture('thinking-cat.jpg'))
 
       get :index, params: { product_id: product.prefixed_id }
 
@@ -48,8 +50,12 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
     # PostgreSQL, so the listing must order by the assets' own table. Asserting
     # the order keeps this honest on SQLite too, where the bad query still runs.
     it 'returns the assets oldest first, across variants' do
-      second_variant = create(:variant, product: product)
-      newer = create(:digital_asset, variant: second_variant, created_at: 1.hour.from_now)
+      second_variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      newer = Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: second_variant,
+        created_at: 1.hour.from_now
+      )
 
       get :index, params: { product_id: product.prefixed_id }
 
@@ -121,10 +127,10 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   end
 
   describe 'PATCH #update' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'replaces the file, keeping existing links working' do
-      digital_link = create(:digital_link, digital_asset: digital_asset)
+      digital_link = Spree::DigitalLink.create!(line_item: spree_line_items(:unpacked), digital_asset: digital_asset)
 
       patch :update, params: {
         product_id: product.prefixed_id,
@@ -169,7 +175,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   end
 
   describe 'DELETE #destroy' do
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'removes the asset' do
       delete :destroy, params: { product_id: product.prefixed_id, id: digital_asset.prefixed_id }
@@ -184,7 +190,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
     include_context 'API v3 Admin with custom permissions'
 
     let(:custom_permissions) { %w[read_products] }
-    let!(:digital_asset) { create(:digital_asset, variant: variant) }
+    let!(:digital_asset) { Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant) }
 
     it 'lists the files' do
       get :index, params: { product_id: product.prefixed_id }
@@ -200,7 +206,15 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   end
 
   context 'with a product from another store' do
-    let(:other_product) { create(:product, store: create(:store)) }
+    let(:other_product) do
+      Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      )
+    end
 
     it 'returns not found' do
       get :index, params: { product_id: other_product.prefixed_id }
@@ -214,9 +228,9 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   # another product's (or another store's) variant, and its files would be
   # issued and emailed to that store's customers.
   describe 'variant scoping' do
-    let(:other_store) { create(:store) }
-    let(:foreign_variant) { create(:product, store: other_store).default_variant }
-    let(:sibling_variant) { create(:product, store: store).default_variant }
+    let(:other_store) { spree_stores(:other) }
+    let(:foreign_variant) { spree_products(:elsewhere).default_variant }
+    let(:sibling_variant) { spree_products(:cap).default_variant }
 
     it 'refuses to create an asset on another store\'s variant' do
       post :create, params: {
@@ -241,7 +255,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
     end
 
     it 'refuses to relocate an existing asset onto a foreign variant' do
-      digital_asset = create(:digital_asset, variant: variant)
+      digital_asset = Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
 
       patch :update, params: {
         product_id: product.prefixed_id,

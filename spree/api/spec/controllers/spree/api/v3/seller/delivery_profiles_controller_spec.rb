@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::DeliveryProfilesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -11,7 +13,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryProfilesController, type: :contro
     )
   end
 
-  let!(:profile) { create(:delivery_profile, store: store, name: 'Oversized') }
+  let!(:profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Oversized') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -28,7 +30,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryProfilesController, type: :contro
     end
 
     it "leaves out another store's profiles" do
-      elsewhere = create(:delivery_profile, store: create(:store), name: 'Elsewhere')
+      elsewhere = Spree::DeliveryProfiles::Shipping.create!(store: spree_stores(:other), name: 'Elsewhere')
 
       get :index, as: :json
 
@@ -38,7 +40,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryProfilesController, type: :contro
     # The list exists for the product form, so it opens with the key that
     # reads products — never the operator's settings key.
     context 'without read_products' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders]) }
 
       it 'is forbidden' do
         get :index, as: :json
@@ -52,7 +54,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryProfilesController, type: :contro
     # "kind of goods" list with no way to create a method.
     context 'with delivery methods but not products' do
       let(:seller_role) do
-        create(:role, name: 'Seller', resource: seller, permissions: %w[read_delivery_methods])
+        Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_delivery_methods])
       end
 
       it 'is allowed' do

@@ -7,16 +7,27 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryProfiles::OriginGroupsController, 
 
   before { request.headers.merge!(headers) }
 
-  let(:profile) { create(:delivery_profile, store: store) }
+  let(:profile) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store) }
 
   describe 'DELETE #destroy' do
-    let!(:group) { create(:delivery_origin_group, delivery_profile: profile, name: 'EU') }
-    let!(:sibling) { create(:delivery_origin_group, delivery_profile: profile, name: 'US') }
+    let!(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
+    let!(:sibling) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US') }
 
     # The confirm dialog says the group's zones and methods go with it.
     it 'deletes an occupied group and everything it holds' do
-      zone = create(:delivery_zone, store: store, delivery_profile: profile, delivery_origin_group: group)
-      method = create(:delivery_method, store: store, delivery_profile: profile, delivery_origin_group: group)
+      zone = Spree::DeliveryZone.create!(
+        name: 'Delivery Zone 1',
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
+      method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_profile: profile,
+        delivery_origin_group: group
+      )
 
       delete :destroy, params: { delivery_profile_id: profile.prefixed_id, id: group.prefixed_id }, as: :json
 
@@ -28,7 +39,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryProfiles::OriginGroupsController, 
 
     # Delivery has to live somewhere: the profile's last group stays.
     it 'refuses the last group of a profile' do
-      # The profile factory seeds a default group of its own — clear every
+      # A profile may come with a default group of its own — clear every
       # sibling so `group` is genuinely the last one standing.
       profile.delivery_origin_groups.where.not(id: group.id).destroy_all
 

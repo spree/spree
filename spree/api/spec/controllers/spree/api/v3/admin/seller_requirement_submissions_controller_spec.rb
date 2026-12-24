@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :onboarding, store: store) }
-  let(:requirement) { create(:operator_review_requirement, store: store, name: 'VAT number check') }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
+  let(:requirement) { Spree::SellerRequirements::OperatorReview.create!(store: store, name: 'VAT number check') }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists what this seller submitted' do
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement, note: 'PL123')
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement, note: 'PL123')
 
       get :index, params: { seller_id: seller.prefixed_id }, as: :json
 
@@ -25,8 +27,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
     end
 
     it 'never shows another seller’s submissions' do
-      other = create(:seller, store: store)
-      create(:seller_requirement_submission, seller: other, requirement: requirement)
+      other = spree_sellers(:newcomer)
+      Spree::SellerRequirementSubmission.create!(seller: other, requirement: requirement)
 
       get :index, params: { seller_id: seller.prefixed_id }, as: :json
 
@@ -34,7 +36,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
     end
 
     it '404s on a seller belonging to another marketplace' do
-      elsewhere = create(:seller, store: create(:store))
+      elsewhere = Spree::Seller.create!(name: 'Seller 2', store: spree_stores(:other))
 
       get :index, params: { seller_id: elsewhere.prefixed_id }, as: :json
 
@@ -44,7 +46,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
 
   describe 'PATCH #accept' do
     it 'settles the requirement' do
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement)
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement)
 
       patch :accept, params: { seller_id: seller.prefixed_id, id: submission.prefixed_id,
                                review_note: 'Checked against the register' }, as: :json
@@ -58,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
 
   describe 'PATCH #reject' do
     it 'sends it back with a reason' do
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement)
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement)
 
       patch :reject, params: { seller_id: seller.prefixed_id, id: submission.prefixed_id,
                                review_note: 'That number does not resolve' }, as: :json
@@ -80,7 +82,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
     end
 
     it '404s on a requirement from another marketplace' do
-      elsewhere = create(:document_requirement, store: create(:store))
+      elsewhere = Spree::SellerRequirements::Document.create!(name: 'Document 1', store: spree_stores(:other))
 
       post :create, params: { seller_id: seller.prefixed_id, requirement_id: elsewhere.prefixed_id }, as: :json
 
@@ -90,8 +92,10 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
 
   describe 'GET #download' do
     it 'serves the file the seller uploaded' do
-      document = create(:document_requirement, store: store)
-      submission = create(:seller_requirement_submission, :with_file, seller: seller, requirement: document)
+      document = Spree::SellerRequirements::Document.create!(name: 'Document 2', store: store)
+      submission = Spree::SellerRequirementSubmission.create!(
+        seller: seller, requirement: document, file: attachable_fixture('thinking-cat.jpg')
+      )
 
       get :download, params: { seller_id: seller.prefixed_id, id: submission.prefixed_id }
 
@@ -100,7 +104,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementSubmissionsController, ty
     end
 
     it 'refuses when there is nothing attached' do
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement)
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement)
 
       get :download, params: { seller_id: seller.prefixed_id, id: submission.prefixed_id }
 

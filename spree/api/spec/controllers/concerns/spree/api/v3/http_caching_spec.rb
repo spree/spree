@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
-  let!(:product2) { create(:product, status: 'active') }
-  let!(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:product2) { spree_products(:cap).tap { |product| product.update!(status: 'active') } }
+  let!(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -123,7 +125,8 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           get :index
           original_etag = response.headers['ETag']
 
-          create(:product, status: 'active')
+          Spree::Product.create!(name: 'New arrival', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], store: store).
+            publications.find_or_create_by!(channel: store.default_channel)
 
           get :index
           new_etag = response.headers['ETag']
@@ -165,10 +168,16 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         # Two markets sharing a currency and locale — the market (tax display,
         # availability) is the only dimension that differs.
         context 'when the country resolves a different market' do
-          let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+          let!(:germany) { Spree::Country.by_iso('DE') }
           let!(:de_market) do
-            create(:market, store: store, currency: store.default_currency, default_locale: store.default_locale,
-                            tax_inclusive: true, countries: [germany])
+            Spree::Market.create!(
+              name: 'Market 1',
+              store: store,
+              currency: store.default_currency,
+              default_locale: store.default_locale,
+              tax_inclusive: true,
+              countries: [germany]
+            )
           end
 
           it 'changes ETag when the resolved market changes' do

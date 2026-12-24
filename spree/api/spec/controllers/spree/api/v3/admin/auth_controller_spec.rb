@@ -27,7 +27,15 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'POST #create (login)' do
-    let!(:existing_admin) { create(:admin_user, password: 'password123', password_confirmation: 'password123') }
+    let!(:existing_admin) do
+      Spree.admin_user_class.create!(
+        email: 'admin1@example.com',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        password: 'password123',
+        password_confirmation: 'password123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
 
     context 'with valid credentials' do
       it 'returns { token, user } and omits refresh_token from body' do
@@ -132,7 +140,15 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     end
 
     context 'with a non-admin user' do
-      let!(:regular_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
+      let!(:regular_user) do
+        Spree.customer_class.create!(
+          email: 'customer1@example.com',
+          first_name: 'Jane',
+          last_name: 'Doe',
+          password: 'password123',
+          password_confirmation: 'password123'
+        )
+      end
 
       it 'returns unauthorized' do
         post :create, params: { email: regular_user.email, password: 'password123' }
@@ -222,7 +238,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'POST #refresh' do
-    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
 
     context 'with a valid refresh cookie' do
       before do
@@ -280,7 +296,13 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     # surface's refresh token buys another surface's access token.
     context 'with a refresh token minted for another audience' do
       let(:foreign_token) do
-        create(:refresh_token, user: admin_user, audience: 'store_api', ip_address: '127.0.0.1', user_agent: 'test')
+        Spree::RefreshToken.create!(
+          expires_at: Spree::RefreshToken.default_expiry.from_now,
+          user: admin_user,
+          audience: 'store_api',
+          ip_address: '127.0.0.1',
+          user_agent: 'test'
+        )
       end
 
       it 'returns 401 invalid_refresh_token and leaves the row intact' do
@@ -298,7 +320,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   # The host app's CORS rule normally keeps other pages from reading these
   # answers; the API checks the origin itself so it does not depend on that.
   describe 'request origin' do
-    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
 
     before { request.cookie_jar.signed[refresh_cookie_name] = refresh_token.token }
 
@@ -323,10 +345,16 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     end
 
     it 'refuses a login from a page on an origin the store does not allow' do
-      create(:admin_user, email: 'staff@example.com', password: 'password123', password_confirmation: 'password123')
+      Spree.admin_user_class.create!(
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'ada@example.com',
+        password: 'password123',
+        password_confirmation: 'password123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       request.headers['Origin'] = 'https://attacker.example'
 
-      post :create, params: { email: 'staff@example.com', password: 'password123' }
+      post :create, params: { email: 'ada@example.com', password: 'password123' }
 
       expect(response).to have_http_status(:forbidden)
       expect(set_cookie_for('spree_admin_refresh_token')).to be_nil
@@ -342,7 +370,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
     end
 
     it 'answers a page on one of the store allowed origins' do
-      create(:allowed_origin, store: store, origin: 'https://admin.example.com')
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://admin.example.com')
 
       refresh_from('https://admin.example.com')
 
@@ -391,7 +419,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'POST #logout' do
-    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+    let(:refresh_token) { Spree::RefreshToken.create!(user: admin_user, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now, ip_address: '127.0.0.1', user_agent: 'test') }
 
     context 'with a valid refresh cookie' do
       before do
@@ -419,7 +447,13 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
 
     context 'with a refresh token minted for another audience' do
       let(:foreign_token) do
-        create(:refresh_token, user: admin_user, audience: 'store_api', ip_address: '127.0.0.1', user_agent: 'test')
+        Spree::RefreshToken.create!(
+          expires_at: Spree::RefreshToken.default_expiry.from_now,
+          user: admin_user,
+          audience: 'store_api',
+          ip_address: '127.0.0.1',
+          user_agent: 'test'
+        )
       end
 
       it 'leaves the other surface session alone' do
@@ -523,7 +557,14 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
   end
 
   describe 'GET #callback' do
-    let!(:admin) { create(:admin_user, email: 'ada@example.com') }
+    let!(:admin) do
+      Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'ada@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
     let(:oidc_factory) do
       Spree::Authentication::Strategies::OidcStrategy.configure(
         issuer: 'https://idp.example.com',

@@ -1,19 +1,44 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:product) { create(:product) }
-  let(:short_text_definition) { create(:custom_field_definition, :short_text_field) }
-  let(:long_text_definition) { create(:custom_field_definition, :long_text_field) }
+  let(:product) { spree_products(:shirt) }
+  let(:short_text_definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::ShortText',
+      key: 'title',
+      label: 'Title'
+    )
+  end
+  let(:long_text_definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::LongText',
+      key: 'description',
+      label: 'Description'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     let!(:custom_field) do
-      create(:custom_field, resource: product, custom_field_definition: short_text_definition, value: 'wool')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: short_text_definition,
+        value: 'wool'
+      )
     end
 
     it 'returns the parent custom fields' do
@@ -44,9 +69,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     end
 
     it 'scopes the collection to the parent — sibling products are not returned' do
-      other_product = create(:product)
-      create(:custom_field, resource: other_product, custom_field_definition: long_text_definition,
-                         type: 'Spree::CustomFields::LongText', value: 'unrelated')
+      other_product = spree_products(:cap)
+      Spree::CustomField.create!(
+        resource: other_product,
+        custom_field_definition: long_text_definition,
+        type: 'Spree::CustomFields::LongText',
+        value: 'unrelated'
+      )
 
       get :index, params: { product_id: product.prefixed_id }, as: :json
 
@@ -92,7 +121,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
 
     context 'when a custom field for the same definition already exists' do
       before do
-        create(:custom_field, resource: product, custom_field_definition: short_text_definition, value: 'cotton')
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: product,
+          custom_field_definition: short_text_definition,
+          value: 'cotton'
+        )
       end
 
       it 'returns 422 (uniqueness on definition + resource)' do
@@ -113,7 +147,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
 
   describe 'PATCH #update' do
     let!(:custom_field) do
-      create(:custom_field, resource: product, custom_field_definition: short_text_definition, value: 'wool')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: short_text_definition,
+        value: 'wool'
+      )
     end
 
     it "updates the custom field's value" do
@@ -141,9 +180,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     end
 
     it 'returns 404 when the custom field does not belong to the parent' do
-      sibling = create(:product)
-      foreign = create(:custom_field, resource: sibling, custom_field_definition: long_text_definition,
-                                   type: 'Spree::CustomFields::LongText', value: 'foreign')
+      sibling = spree_products(:cap)
+      foreign = Spree::CustomField.create!(
+        resource: sibling,
+        custom_field_definition: long_text_definition,
+        type: 'Spree::CustomFields::LongText',
+        value: 'foreign'
+      )
 
       patch :update,
             params: { product_id: product.prefixed_id, id: foreign.prefixed_id, value: 'x' },
@@ -155,7 +198,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
 
   describe 'DELETE #destroy' do
     let!(:custom_field) do
-      create(:custom_field, resource: product, custom_field_definition: short_text_definition, value: 'wool')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: short_text_definition,
+        value: 'wool'
+      )
     end
 
     it 'destroys the custom field' do
@@ -166,9 +214,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     end
 
     it 'does not destroy a custom field that belongs to a sibling parent' do
-      sibling = create(:product)
-      foreign = create(:custom_field, resource: sibling, custom_field_definition: long_text_definition,
-                                   type: 'Spree::CustomFields::LongText', value: 'foreign')
+      sibling = spree_products(:cap)
+      foreign = Spree::CustomField.create!(
+        resource: sibling,
+        custom_field_definition: long_text_definition,
+        type: 'Spree::CustomFields::LongText',
+        value: 'foreign'
+      )
 
       delete :destroy, params: { product_id: product.prefixed_id, id: foreign.prefixed_id }, as: :json
 
@@ -178,15 +230,28 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   end
 
   describe 'cross-store IDOR — a product in another store' do
-    let(:other_store) { create(:store) }
-    let(:other_product) { create(:product, store: other_store) }
+    let(:other_store) { spree_stores(:other) }
+    let(:other_product) { spree_products(:elsewhere) }
     # The other store's own definition: a record may only carry one from the
     # store that owns it, so this is the only shape the row can take.
     let(:other_store_definition) do
-      create(:custom_field_definition, :short_text_field, store: other_store)
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        key: 'title',
+        label: 'Title',
+        store: other_store
+      )
     end
     let!(:foreign_field) do
-      create(:custom_field, resource: other_product, custom_field_definition: other_store_definition, value: 'secret')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: other_product,
+        custom_field_definition: other_store_definition,
+        value: 'secret'
+      )
     end
 
     it 'does not list custom fields of another store\'s product' do
@@ -220,7 +285,15 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   end
 
   describe 'API key scope enforcement' do
-    let(:api_key) { create(:api_key, :secret, store: store, scopes: [granted_scope]) }
+    let(:api_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: [granted_scope]
+      )
+    end
     let(:api_key_headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
     let(:headers) { api_key_headers }
 
@@ -244,7 +317,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       let(:granted_scope) { 'read_products' }
 
       it 'allows reading' do
-        create(:custom_field, resource: product, custom_field_definition: short_text_definition, value: 'wool')
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: product,
+          custom_field_definition: short_text_definition,
+          value: 'wool'
+        )
 
         get :index, params: { product_id: product.prefixed_id }, as: :json
 
@@ -286,9 +364,16 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       # ungrantable scope names `variants` / `option_types`, locking these
       # endpoints to *_all keys. Both fold into `products` now.
       let(:granted_scope) { 'write_products' }
-      let(:variant) { create(:variant) }
+      let(:variant) { spree_variants(:large_mug) }
       let(:variant_definition) do
-        create(:custom_field_definition, :short_text_field, resource_type: 'Spree::Variant')
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::ShortText',
+          key: 'title',
+          label: 'Title',
+          resource_type: 'Spree::Variant'
+        )
       end
 
       it 'allows creating a variant custom field with write_products' do
@@ -308,9 +393,16 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       # Shares the scope of the payment methods controller rather than an
       # ungrantable `payment_methods` one.
       let(:granted_scope) { 'write_settings' }
-      let(:payment_method) { create(:check_payment_method) }
+      let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1') }
       let(:payment_method_definition) do
-        create(:custom_field_definition, :short_text_field, resource_type: 'Spree::PaymentMethod')
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::ShortText',
+          key: 'title',
+          label: 'Title',
+          resource_type: 'Spree::PaymentMethod'
+        )
       end
 
       it 'gates by the settings scope' do
@@ -331,9 +423,16 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       # expose `category_id` — category custom-field endpoints 404'd for
       # every caller until the `category` alias was added.
       let(:granted_scope) { 'write_categories' }
-      let(:category) { create(:category) }
+      let(:category) { Spree::Category.create!(name: 'Category 1') }
       let(:category_definition) do
-        create(:custom_field_definition, :short_text_field, resource_type: 'Spree::Category')
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::ShortText',
+          key: 'title',
+          label: 'Title',
+          resource_type: 'Spree::Category'
+        )
       end
 
       it 'resolves the parent and gates by the categories scope' do

@@ -5,8 +5,8 @@ RSpec.describe Spree::Api::V3::Store::CompanyInvitationsController, type: :contr
 
   include_context 'API v3 Store'
 
-  let(:company) { create(:company, store: store, name: 'Acme Industrial') }
-  let!(:invitation) { create(:company_invitation, company: company, email: 'new@example.com') }
+  let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial') }
+  let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@example.com') }
 
   describe 'GET #show (token lookup, unauthenticated)' do
     before { request.headers.merge!(api_key_headers) }
@@ -69,7 +69,7 @@ RSpec.describe Spree::Api::V3::Store::CompanyInvitationsController, type: :contr
       end
 
       it 'tells someone who already has an account to sign in' do
-        create(:customer, email: invitation.email)
+        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: invitation.email)
 
         post :accept, params: {
           token: invitation.token, password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret'

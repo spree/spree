@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product, name: 'Espresso Machine', store: store) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') } }
 
   before do
     configure_supported_locales(store, %w[en de fr])
@@ -41,12 +43,15 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
   # translations ride the `products` permission, not a literal
   # `option_types` scope that no key or role could ever hold.
   describe 'key gate over polymorphic parents' do
-    let!(:option_type) { create(:option_type) }
+    let!(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
 
     context 'as a staffer holding read_products' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'catalog_viewer', permissions: %w[read_products], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'catalog_viewer', permissions: %w[read_products], resource: store)
+          )
         end
       end
       let(:headers) do
@@ -62,8 +67,11 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
 
     context 'as a staffer without a products permission' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'orders_only', permissions: %w[read_orders], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'orders_only', permissions: %w[read_orders], resource: store)
+          )
         end
       end
       let(:headers) do
@@ -80,8 +88,8 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
   end
 
   context 'when the parent has translatable children (option type → values)' do
-    let!(:option_type) { create(:option_type, name: 'size', label: 'Size') }
-    let!(:option_value) { create(:option_value, name: 'small', label: 'Small', option_type: option_type) }
+    let!(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size') }
+    let!(:option_value) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: option_type) }
 
     it 'nests each option value matrix under the option type translations' do
       Mobility.with_locale(:de) { option_value.update!(label: 'Klein') }
@@ -102,8 +110,9 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
   context 'when the parent is a category' do
     # Taxonomy-backed on purpose: the last example covers the pre-upgrade
     # fallback, where store_id is NULL and the store resolves via the taxonomy.
-    let!(:taxonomy) { create(:taxonomy, store: store) }
-    let!(:category) { create(:category, name: 'Clothing', taxonomy: taxonomy, parent: taxonomy.root) }
+    let!(:taxonomy) { Spree::Taxonomy.create!(name: 'Departments', store: store) }
+    let!(:root) { Spree::Category.create!(name: 'Departments', taxonomy: taxonomy, store: store) }
+    let!(:category) { Spree::Category.create!(name: 'Clothing', taxonomy: taxonomy, parent: root) }
 
     it 'returns the translation matrix for the category' do
       get :index, params: { category_id: category.prefixed_id }, as: :json
@@ -115,7 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
 
     it 'works for a top-level taxonomy root category' do
-      get :index, params: { category_id: taxonomy.root.prefixed_id }, as: :json
+      get :index, params: { category_id: root.prefixed_id }, as: :json
       expect(response).to have_http_status(:ok)
     end
   end
@@ -134,14 +143,26 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
 
     it 'returns 404 for another store' do
-      get :index, params: { store_id: create(:store).prefixed_id }, as: :json
+      get :index, params: { store_id: spree_stores(:other).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
   end
 
   context 'when the parent is a custom field definition' do
-    let!(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+    let!(:definition) do
+      Spree::CustomFieldDefinition.create!(
+        store: store,
+        namespace: 'custom',
+        key: 'zone',
+        label: 'Zone',
+        field_type: 'Spree::CustomFields::Choice',
+        resource_type: 'Spree::Product',
+        validations: {
+          choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }]
+        }
+      )
+    end
 
     before do
       definition.upsert_translations('de' => { 'label' => 'Lagerzone' })
@@ -165,7 +186,15 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
 
     it "returns 404 for another store's definition" do
-      foreign = create(:custom_field_definition, store: create(:store))
+      foreign = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_1',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        store: spree_stores(:other)
+      )
 
       get :index, params: { custom_field_definition_id: foreign.prefixed_id }, as: :json
 
@@ -174,14 +203,50 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
   end
 
   context 'when the parent has custom fields' do
-    let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care instructions') }
-    let(:story) { create(:custom_field_definition, :rich_text_field, store: store, key: 'story', label: 'Story') }
+    let(:care) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::LongText',
+        store: store,
+        key: 'care',
+        label: 'Care instructions'
+      )
+    end
+    let(:story) do
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::RichText',
+        store: store,
+        key: 'story',
+        label: 'Story'
+      )
+    end
     let!(:care_value) { product.set_custom_field(care, 'Machine wash') }
     let!(:story_value) { product.set_custom_field(story, '<p>Made in Kraków</p>') }
 
     before do
-      product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
-      product.set_custom_field(create(:custom_field_definition, :short_text_field, :admin_only, store: store), 'Internal')
+      product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                 namespace: 'custom',
+                                 resource_type: 'Spree::Product',
+                                 storefront_visible: true,
+                                 field_type: 'Spree::CustomFields::Number',
+                                 key: 'priority',
+                                 label: 'Priority',
+                                 store: store
+                               ), '5')
+      product.set_custom_field(Spree::CustomFieldDefinition.create!(
+                                 namespace: 'custom',
+                                 resource_type: 'Spree::Product',
+                                 field_type: 'Spree::CustomFields::ShortText',
+                                 key: 'title',
+                                 label: 'Title',
+                                 storefront_visible: false,
+                                 store: store
+                               ), 'Internal')
       care_value.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
     end
 
@@ -199,9 +264,17 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
 
     it "nests an option value's fields under the value" do
-      option_type = create(:option_type, store: store)
-      values = create_list(:option_value, 2, option_type: option_type)
-      note = create(:custom_field_definition, store: store, resource_type: 'Spree::OptionValue', key: 'fit_note', label: 'Fit note')
+      option_type = Spree::OptionType.create!(name: 'option-type-3', label: 'Option Type 3', store: store)
+      values = Array.new(2) { Spree::OptionValue.create!(name: "option-value-#{SecureRandom.hex(3)}", label: "Option Value #{SecureRandom.hex(3)}", option_type: option_type) }
+      note = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        store: store,
+        resource_type: 'Spree::OptionValue',
+        key: 'fit_note',
+        label: 'Fit note'
+      )
       values.each { |value| value.set_custom_field(note, 'Runs small') }
 
       get :index, params: { option_type_id: option_type.prefixed_id }, as: :json

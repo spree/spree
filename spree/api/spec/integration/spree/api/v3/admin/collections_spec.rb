@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
+  let!(:collection) { Spree::Collection.create!(store: store, name: 'Summer Sale', channels: [store.default_channel]) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/collections' do
@@ -222,7 +224,15 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       request_body_for
 
       response '201', 'products added' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:collection_id) { collection.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -253,7 +263,15 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       request_body_for
 
       response '200', 'products removed' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:collection_id) { collection.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -289,7 +307,15 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       request_body_for
 
       response '204', 'product repositioned' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:collection_id) { collection.prefixed_id }
         let(:id) { product.prefixed_id }
@@ -384,7 +410,7 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       parameter name: :collection_id, in: :path, type: :string, required: true, description: 'Collection ID'
       request_body_for
 
-      let(:unpublished) { create(:collection, :unpublished, store: store) }
+      let(:unpublished) { Spree::Collection.create!(name: 'Winter Sale', store: store) }
 
       response '201', 'collection published' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
@@ -486,7 +512,7 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:collection_id) { collection.prefixed_id }
 
-        before { create(:collection_exclusion, collection: collection) }
+        before { Spree::CollectionExclusion.create!(product: spree_products(:shirt), collection: collection) }
 
         schema SwaggerSchemaHelpers.paginated('CollectionExclusion')
 
@@ -513,7 +539,15 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       parameter name: :collection_id, in: :path, type: :string, required: true, description: 'Collection ID'
       request_body_for
 
-      let(:product) { create(:product, store: store) }
+      let(:product) do
+        Spree::Product.create!(
+          name: "Product #{SecureRandom.hex(3)}",
+          sku: "PRODUCT-#{SecureRandom.hex(3)}",
+          status: 'active',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          store: store
+        )
+      end
 
       response '201', 'product excluded' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
@@ -532,7 +566,7 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
         let(:collection_id) { collection.prefixed_id }
         let(:body) { { product_id: product.prefixed_id } }
 
-        before { create(:collection_exclusion, collection: collection, product: product) }
+        before { Spree::CollectionExclusion.create!(collection: collection, product: product) }
 
         schema SwaggerSchemaHelpers.ref('ErrorResponse')
 
@@ -559,7 +593,7 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
       response '204', 'exclusion lifted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:collection_id) { collection.prefixed_id }
-        let(:id) { create(:collection_exclusion, collection: collection).prefixed_id }
+        let(:id) { Spree::CollectionExclusion.create!(product: spree_products(:cap), collection: collection).prefixed_id }
 
         run_test!
       end

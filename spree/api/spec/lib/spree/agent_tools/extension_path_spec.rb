@@ -6,7 +6,15 @@ require 'spec_helper'
 # is pinned here — change one and this fails until the other follows.
 RSpec.describe 'the extension path the docs describe' do
   let(:store) { @default_store }
-  let(:key) { create(:api_key, :secret, store: store, scopes: ['read_purchasing']) }
+  let(:key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      scopes: ['read_purchasing']
+    )
+  end
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: key, request_headers: agent_headers_for_key(key)) }
 
   before do
@@ -40,7 +48,13 @@ RSpec.describe 'the extension path the docs describe' do
   end
 
   it 'is hidden from a key without the permission' do
-    other = create(:api_key, :secret, store: store, scopes: ['read_products'])
+    other = Spree::ApiKey.create!(
+      name: 'API key 2',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      scopes: ['read_products']
+    )
     ctx = Spree::AgentTools::Context.new(store: store, api_key: other, request_headers: agent_headers_for_key(other))
 
     expect(Spree.admin_agent_tools.available_for(ctx).map(&:tool_name)).not_to include('supplier_stock')

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::WishlistsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:wishlist) { create(:wishlist, customer: user, store: store) }
+  let!(:wishlist) { Spree::Wishlist.create!(name: 'Wishlist 1', customer: user, store: store) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -22,8 +24,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistsController, type: :controller do
     end
 
     it 'does not return other users wishlists' do
-      other_user = create(:user)
-      other_wishlist = create(:wishlist, customer: other_user, store: store)
+      other_user = spree_customers(:jane)
+      other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 2', customer: other_user, store: store)
 
       get :index
 
@@ -69,8 +71,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistsController, type: :controller do
       end
 
       it 'returns not found for other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 3', customer: other_user, store: store)
 
         get :show, params: { id: other_wishlist.prefixed_id }
 
@@ -145,8 +147,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistsController, type: :controller do
 
     context 'error handling' do
       it 'returns not found for other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 4', customer: other_user, store: store)
 
         patch :update, params: { id: other_wishlist.prefixed_id, name: 'Hacked' }
 
@@ -175,8 +177,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistsController, type: :controller do
       end
 
       it 'returns not found for other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 5', customer: other_user, store: store)
 
         delete :destroy, params: { id: other_wishlist.prefixed_id }
 

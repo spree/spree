@@ -3,15 +3,22 @@ require 'spec_helper'
 # Settling a seller by hand — what the `manual` interval means, and the
 # escape hatch for paying anyone early.
 RSpec.describe Spree::Api::V3::Admin::Sellers::PayoutsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, currency: 'USD')
-    create(:seller_transfer, :completed, seller: seller, amount: amount, currency: currency,
-                                         order: create(:completed_order_with_totals, store: store, seller: seller))
+    Spree::SellerTransfer.create!(
+      seller: seller, store: store, amount: amount, currency: currency, kind: 'earning',
+      provider: 'Spree::PayoutProvider::System', status: 'completed',
+      order: Spree::Order.create!(
+        email: 'buyer@example.com', store: store, seller: seller, status: 'placed', completed_at: Time.current
+      )
+    )
   end
 
   before { request.headers.merge!(headers) }
@@ -104,7 +111,12 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::PayoutsController, type: :control
     end
 
     it "404s on another marketplace's seller" do
-      other = create(:seller, :approved, store: create(:store))
+      other = Spree::Seller.create!(
+        name: 'Seller 1',
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        store: spree_stores(:other)
+      )
 
       post :create, params: { seller_id: other.prefixed_id }, as: :json
 

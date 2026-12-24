@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Line Items API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
-  let!(:order) { create(:order, store: store, state: 'cart') }
-  let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 2) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:variant) { Spree::Variant.create!(sku: 'SHIRT-L', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:order) { spree_orders(:empty) }
+  let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/orders/{order_id}/items' do
@@ -64,7 +66,13 @@ RSpec.describe 'Admin Order Line Items API', type: :request, swagger_doc: 'api-r
 
       response '201', 'item added' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:new_variant) { create(:variant, product: create(:product)) }
+        let(:new_variant) do
+          Spree::Variant.create!(
+            sku: 'DENIM-SHIRT-L',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            product: Spree::Product.create!(name: 'Denim Shirt', sku: 'DENIM-SHIRT', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }])
+          )
+        end
         let(:body) { { variant_id: new_variant.prefixed_id, quantity: 3 } }
 
         run_test! do |response|

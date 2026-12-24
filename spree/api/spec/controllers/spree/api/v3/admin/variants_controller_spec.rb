@@ -1,17 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    subject { get :index, as: :json }
+    subject { get :index, params: { limit: 100 }, as: :json }
 
     it 'returns variants' do
       subject
@@ -37,7 +39,11 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
     it 'reads prices and stock once, not once per variant' do
       rows = []
       counts = [0, 3].map do |extra_variants|
-        create_list(:variant, extra_variants, product: product) if extra_variants > 0
+        if extra_variants.positive?
+          Array.new(extra_variants) do
+            Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+          end
+        end
 
         stock_and_price = 0
         subscription = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
@@ -47,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
           stock_and_price += 1
         end
         begin
-          get :index, as: :json
+          get :index, params: { limit: 100 }, as: :json
         ensure
           # A leaked subscriber would keep counting into later examples.
           ActiveSupport::Notifications.unsubscribe(subscription)
@@ -76,7 +82,13 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
     end
 
     context 'with search query' do
-      let!(:searchable_variant) { create(:variant, product: product, sku: 'UNIQUE-SKU-12345') }
+      let!(:searchable_variant) do
+        Spree::Variant.create!(
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product,
+          sku: 'UNIQUE-SKU-12345'
+        )
+      end
 
       it 'filters variants by SKU' do
         get :index, params: { q: { search: 'UNIQUE-SKU' } }, as: :json
@@ -102,13 +114,13 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
     end
 
     context "with a draft order's sales context" do
-      let(:wholesale_channel) { create(:channel, store: store) }
+      let(:wholesale_channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
       let!(:wholesale_product) do
-        create(:product, store: store).tap { |p| create(:product_publication, product: p, channel: wholesale_channel) }
+        spree_products(:cap).tap { |p| Spree::ProductPublication.create!(product: p, channel: wholesale_channel) }
       end
 
       it 'lists only products published on the channel' do
-        get :index, params: { channel_id: wholesale_channel.prefixed_id }, as: :json
+        get :index, params: { channel_id: wholesale_channel.prefixed_id, limit: 100 }, as: :json
 
         product_ids = json_response['data'].map { |v| v['product_id'] }
         expect(product_ids).to include(wholesale_product.prefixed_id)
@@ -116,10 +128,19 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       end
 
       context 'and a market' do
-        let(:market) { create(:market, :eu, store: store) }
+        let(:market) do
+          Spree::Market.create!(
+            countries: [Spree::Country.by_iso('FR')],
+            name: 'Europe',
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store
+          )
+        end
         let!(:dollar_only_product) do
-          create(:product, store: store).tap do |dollar_product|
-            create(:product_publication, product: dollar_product, channel: wholesale_channel)
+          spree_products(:belt).tap do |dollar_product|
+            Spree::ProductPublication.create!(product: dollar_product, channel: wholesale_channel)
           end
         end
 
@@ -134,9 +155,8 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
         end
 
         it 'offers a product priced in the currency only by a price list' do
-          price_list = create(:price_list, :active, store: store)
-          create(:price, variant: dollar_only_product.default_variant, currency: 'EUR', amount: 15,
-                         price_list: price_list)
+          price_list = Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store)
+          Spree::Price.create!(variant: dollar_only_product.default_variant, currency: 'EUR', amount: 15, price_list: price_list)
 
           get :index, params: { channel_id: wholesale_channel.prefixed_id, market_id: market.prefixed_id }, as: :json
 
@@ -145,14 +165,14 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
 
         it 'narrows to variants priced in a currency given on its own' do
           market
-          get :index, params: { currency: 'EUR' }, as: :json
+          get :index, params: { currency: 'EUR', limit: 100 }, as: :json
 
           product_ids = json_response['data'].map { |v| v['product_id'] }
           expect(product_ids).not_to include(product.prefixed_id)
         end
 
         it 'refuses an order combined with other sales context fields' do
-          order = create(:order, store: store, market: market, currency: 'EUR', status: 'draft')
+          order = spree_orders(:empty).tap { |order| order.update_columns(market_id: market.id, currency: 'EUR') }
           get :index, params: { order_id: order.prefixed_id, currency: 'USD' }, as: :json
 
           expect(response).to have_http_status(:unprocessable_content)
@@ -165,8 +185,8 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
         end
 
         it 'reads the context from a draft order' do
-          order = create(:order, store: store, market: market, currency: 'EUR', channel: wholesale_channel,
-                                 status: 'draft')
+          order = spree_orders(:empty)
+          order.update_columns(market_id: market.id, currency: 'EUR', channel_id: wholesale_channel.id)
 
           get :index, params: { order_id: order.prefixed_id }, as: :json
 
@@ -177,11 +197,19 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       end
 
       context 'with a key that holds products but not customers' do
-        let(:products_key) { create(:api_key, :secret, store: store, scopes: ['read_products']) }
+        let(:products_key) do
+          Spree::ApiKey.create!(
+            name: 'API key 1',
+            server_side: false,
+            key_type: 'secret',
+            store: store,
+            scopes: ['read_products']
+          )
+        end
         let(:headers) { { 'x-spree-api-key' => products_key.plaintext_token } }
 
         it 'refuses to price for a customer' do
-          customer = create(:user)
+          customer = spree_customers(:jane)
           get :index, params: { channel_id: wholesale_channel.prefixed_id, customer_id: customer.prefixed_id },
                       as: :json
 
@@ -190,7 +218,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       end
 
       it 'refuses a channel from another store' do
-        foreign_channel = create(:channel, store: create(:store))
+        foreign_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: spree_stores(:other))
         get :index, params: { channel_id: foreign_channel.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:not_found)

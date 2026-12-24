@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
-  let!(:image) { create(:media, viewable: product) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
 
   before { request.headers.merge!(headers) }
 
@@ -22,8 +24,8 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
       end
 
       context 'with product from another store' do
-        let(:other_store) { create(:store) }
-        let(:other_product) { create(:product, store: other_store) }
+        let(:other_store) { spree_stores(:other) }
+        let(:other_product) { spree_products(:elsewhere) }
 
         it 'returns 404' do
           get :index, params: { product_id: other_product.prefixed_id }, as: :json
@@ -125,9 +127,9 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
       end
 
       context 'with variant_ids on a product-level asset' do
-        let!(:product_asset) { create(:media, viewable: product) }
-        let!(:variant_a) { create(:variant, product: product) }
-        let!(:variant_b) { create(:variant, product: product) }
+        let!(:product_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
+        let!(:variant_a) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+        let!(:variant_b) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
 
         it 'links the picked variants' do
           expect {
@@ -155,7 +157,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
         end
 
         it 'silently rejects variants from a different product' do
-          other_variant = create(:variant, product: create(:product))
+          other_variant = spree_variants(:large_mug)
 
           patch :update, params: {
             product_id: product.prefixed_id,
@@ -183,7 +185,12 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
     end
 
     context 'with legacy default-variant-pinned assets' do
-      let!(:legacy_variant_image) { create(:media, viewable: product.default_variant) }
+      let!(:legacy_variant_image) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: product.default_variant
+        )
+      end
 
       it 'still surfaces legacy assets in the listing' do
         get :index, params: { product_id: product.prefixed_id }, as: :json
@@ -245,8 +252,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
 
     describe 'PATCH #update' do
       let!(:video) do
-        create(:external_video_media, viewable: product,
-                                      external_video_url: 'https://vimeo.com/123456789')
+        Spree::Media.create!(media_type: 'external_video', viewable: product, external_video_url: 'https://vimeo.com/123456789')
       end
 
       it 'swaps the video link' do
@@ -295,8 +301,11 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
       end
 
       it 'attaches a poster to an existing video' do
-        video = create(:external_video_media, viewable: product,
-                                              external_video_url: 'https://vimeo.com/123456789')
+        video = Spree::Media.create!(
+          media_type: 'external_video',
+          viewable: product,
+          external_video_url: 'https://vimeo.com/123456789'
+        )
 
         patch :update, params: {
           product_id: product.prefixed_id,
@@ -327,8 +336,8 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
   end
 
   describe 'variant assets' do
-    let!(:variant) { create(:variant, product: product) }
-    let!(:variant_image) { create(:media, viewable: variant) }
+    let!(:variant) { Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let!(:variant_image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
     describe 'GET #index' do
       it 'returns media for the variant' do
@@ -394,7 +403,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
   # library, not this product's own pictures. Both directions matter — media
   # permissions must not become a back door into editing products either.
   describe 'authorization through the product' do
-    let(:user) { create(:admin_user, :without_admin_role) }
+    let(:user) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
     let(:jwt) do
       Spree::Api::V3::TestingSupport.generate_jwt(
         user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN
@@ -413,7 +422,13 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
     end
 
     context 'with product permissions' do
-      let(:role) { create(:role, name: 'Products', permissions: %w[read_products write_products]) }
+      let(:role) do
+        Spree::Role.create!(
+          resource: @default_store,
+          name: 'Products',
+          permissions: %w[read_products write_products]
+        )
+      end
 
       it 'allows adding to the gallery' do
         add_external_video
@@ -431,7 +446,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
     end
 
     context 'with media permissions only' do
-      let(:role) { create(:role, name: 'Media', permissions: %w[read_media write_media]) }
+      let(:role) { Spree::Role.create!(resource: @default_store, name: 'Media', permissions: %w[read_media write_media]) }
 
       it 'refuses adding to the gallery' do
         add_external_video
@@ -442,7 +457,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
   end
 
   describe 'placing a library file on a product' do
-    let!(:target) { create(:product) }
+    let!(:target) { spree_products(:cap) }
 
     it 'creates a row sharing the source file' do
       expect {
@@ -503,8 +518,13 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
     end
 
     context 'with a source from another store' do
-      let(:other_store) { create(:store) }
-      let(:foreign_image) { create(:media, viewable: create(:product, store: other_store)) }
+      let(:other_store) { spree_stores(:other) }
+      let(:foreign_image) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: spree_products(:elsewhere)
+        )
+      end
 
       it 'returns 404 rather than copying across stores' do
         post :create, params: {

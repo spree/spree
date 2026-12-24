@@ -5,8 +5,8 @@ require 'swagger_helper'
 RSpec.describe 'Seller Option Types API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let!(:option_type) { create(:option_type, store: store, name: 'size', label: 'Size') }
-  let!(:option_value) { create(:option_value, option_type: option_type, name: 'small', label: 'Small') }
+  let!(:option_type) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
+  let!(:option_value) { Spree::OptionValue.create!(option_type: option_type, name: 'small', label: 'Small') }
 
   path '/api/v3/seller/option_types' do
     get 'List option types' do

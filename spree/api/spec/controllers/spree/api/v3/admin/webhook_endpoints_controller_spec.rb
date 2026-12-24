@@ -8,7 +8,10 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
   before { request.headers.merge!(headers) }
 
   let!(:endpoint) do
-    create(:webhook_endpoint, :with_subscriptions, store: store, name: 'Test endpoint')
+    Spree::WebhookEndpoint.create!(
+      store: store, name: 'Test endpoint', url: 'https://example.com/webhooks/test',
+      subscriptions: %w[order.created order.completed product.created]
+    )
   end
 
   describe 'GET #index' do
@@ -39,9 +42,33 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
 
     context 'with a mix of successful and failed deliveries' do
       before do
-        create(:webhook_delivery, :successful, webhook_endpoint: endpoint)
-        create(:webhook_delivery, :successful, webhook_endpoint: endpoint)
-        create(:webhook_delivery, :failed,     webhook_endpoint: endpoint)
+        Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 200,
+          execution_time: 150,
+          success: true,
+          delivered_at: Time.current,
+          webhook_endpoint: endpoint
+        )
+        Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 200,
+          execution_time: 150,
+          success: true,
+          delivered_at: Time.current,
+          webhook_endpoint: endpoint
+        )
+        Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 500,
+          execution_time: 200,
+          success: false,
+          delivered_at: Time.current,
+          webhook_endpoint: endpoint
+        )
       end
 
       it 'returns the lifetime delivery counters used by the health summary' do
@@ -80,7 +107,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
       let(:params) { { url: 'https://example.com/hook', subscriptions: %w[customer.password_reset_requested] } }
 
       context 'with only the webhooks permission' do
-        let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+        let(:caller_key) do
+          Spree::ApiKey.create!(
+            name: 'API key 1',
+            server_side: false,
+            key_type: 'secret',
+            store: store,
+            scopes: %w[write_webhooks]
+          )
+        end
         let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
         it 'is forbidden' do
@@ -99,7 +134,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
       end
 
       context 'with permission to manage customers' do
-        let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks write_customers]) }
+        let(:caller_key) do
+          Spree::ApiKey.create!(
+            name: 'API key 2',
+            server_side: false,
+            key_type: 'secret',
+            store: store,
+            scopes: %w[write_webhooks write_customers]
+          )
+        end
         let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
         it 'creates the endpoint' do
@@ -111,7 +154,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     # Every event carries the full record it is about, so the webhooks
     # permission alone cannot route orders or customers to a URL.
     context 'with only the webhooks permission' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 3',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       %w[* order.*].each do |subscription|
@@ -137,7 +188,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     end
 
     context 'with the webhooks and orders permissions' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks read_orders]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 4',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks read_orders]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
       let(:params) { { url: 'https://example.com/hook', subscriptions: %w[order.* cart.updated] } }
 
@@ -159,9 +218,11 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
 
     context 'as a staff member whose role cannot read orders' do
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'Integrations', resource: store, permissions: %w[write_webhooks]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Integrations', resource: store, permissions: %w[write_webhooks])
+          )
         end
       end
       let(:params) { { url: 'https://example.com/hook', subscriptions: %w[order.placed] } }
@@ -212,7 +273,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     end
 
     context 'on an endpoint that receives customer password resets' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 5',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       before { endpoint.update!(subscriptions: %w[customer.password_reset_requested]) }
@@ -232,7 +301,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     end
 
     context 'on an order endpoint, with only the webhooks permission' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 6',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'refuses to repoint it' do
@@ -259,11 +336,23 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     # A delivery goes to the URL the endpoint has when it runs, so a new URL
     # also receives what is still queued, whatever the new subscriptions say.
     context 'with a password reset still queued for the endpoint' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 7',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       before do
-        create(:webhook_delivery, :pending, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+        Spree::WebhookDelivery.create!(
+          payload: { event: 'order.created', data: { id: 1 } },
+          webhook_endpoint: endpoint,
+          event_name: 'customer.password_reset_requested'
+        )
       end
 
       it 'refuses to repoint it, even with harmless subscriptions' do
@@ -278,11 +367,27 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
 
     # A failed delivery is retried with its secrets to the endpoint's URL.
     context 'with a failed password reset delivery still being retried' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 8',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       before do
-        create(:webhook_delivery, :failed, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+        Spree::WebhookDelivery.create!(
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 500,
+          execution_time: 200,
+          success: false,
+          delivered_at: Time.current,
+          webhook_endpoint: endpoint,
+          event_name: 'customer.password_reset_requested'
+        )
       end
 
       it 'refuses to repoint it' do
@@ -295,7 +400,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     end
 
     context 'when another request changes the subscriptions before the URL change is checked' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks read_orders]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 9',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks read_orders]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       before do
@@ -315,7 +428,15 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
     end
 
     context 'subscribing to customer password resets with a whitespace-padded name' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 10',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_webhooks]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden with only the webhooks permission' do

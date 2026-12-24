@@ -1,28 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:price_list) { create(:price_list, store: store) }
-  let(:product) { create(:product) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    # The product factory seeds a USD base price on the default variant for the
+    # The product comes with a USD base price on the default variant for the
     # store's default currency, so we reuse it instead of inserting one
     # (the unique index on `(variant_id, currency, price_list_id)` blocks
     # duplicates).
     let!(:base_price) { variant.prices.find_by!(currency: 'USD', price_list_id: nil) }
     let!(:list_price) do
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
     end
 
     it 'returns prices scoped to the current store' do
-      get :index, as: :json
+      get :index, params: { limit: 100 }, as: :json
 
       expect(response).to have_http_status(:ok)
       ids = json_response['data'].map { |p| p['id'] }
@@ -38,12 +40,12 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
     it 'filters by currency via Ransack' do
       # A second currency on a different variant — same variant + EUR
-      # would conflict with the factory-seeded USD default-variant price if Spree
+      # would conflict with the default variant's own USD price if Spree
       # auto-mirrored currencies, but it doesn't.
-      eur_variant = create(:variant, product: product)
-      eur_price = create(:price, variant: eur_variant, currency: 'EUR', amount: 9.0)
+      eur_variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      eur_price = Spree::Price.create!(variant: eur_variant, currency: 'EUR', amount: 9.0)
 
-      get :index, params: { q: { currency_eq: 'USD' } }, as: :json
+      get :index, params: { q: { currency_eq: 'USD' }, limit: 100 }, as: :json
 
       ids = json_response['data'].map { |p| p['id'] }
       expect(ids).not_to include(eur_price.prefixed_id)
@@ -57,10 +59,10 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     # assert the SQL no longer carries DISTINCT — that's the durable
     # invariant across both databases.
     it 'sorts by variant product name without raising' do
-      other_product = create(:product, name: 'AAA')
+      other_product = spree_products(:cap).tap { |product| product.update!(name: 'AAA') }
       other_price = other_product.default_variant.prices.find_by!(currency: 'USD', price_list_id: nil)
 
-      get :index, params: { sort: 'variant_product_name,variant_id' }, as: :json
+      get :index, params: { sort: 'variant_product_name,variant_id', limit: 100 }, as: :json
 
       expect(response).to have_http_status(:ok)
       ids = json_response['data'].map { |p| p['id'] }
@@ -68,7 +70,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     it 'scopes to a single product via q[variant_product_id_eq] (base prices only)' do
-      other_product = create(:product)
+      other_product = spree_products(:cap)
       other_base = other_product.default_variant.prices.find_by!(currency: 'USD', price_list_id: nil)
 
       get :index,
@@ -89,12 +91,12 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     describe 'free-text search via q[search]' do
       let!(:red_option_value) do
         ot = Spree::OptionType.find_by(name: 'shirt-color') ||
-             create(:option_type, name: 'shirt-color', label: 'Color')
+             Spree::OptionType.create!(name: 'shirt-color', label: 'Color')
         ot.option_values.find_by(name: 'red') ||
-          create(:option_value, option_type: ot, name: 'red', label: 'Red')
+          Spree::OptionValue.create!(option_type: ot, name: 'red', label: 'Red')
       end
       let!(:red_variant) do
-        v = create(:variant, product: product, sku: 'TSHIRT-RED-XL')
+        v = Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'TSHIRT-RED-XL')
         v.option_values << red_option_value
         v
       end
@@ -130,11 +132,10 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     it 'excludes prices from other stores' do
-      other_store = create(:store)
-      other_product = create(:product, store: other_store)
+      other_product = spree_products(:elsewhere)
       other_price = other_product.default_variant.prices.find_by!(currency: 'USD', price_list_id: nil)
 
-      get :index, as: :json
+      get :index, params: { limit: 100 }, as: :json
 
       ids = json_response['data'].map { |p| p['id'] }
       expect(ids).not_to include(other_price.prefixed_id)
@@ -143,7 +144,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
   describe 'POST #bulk_upsert' do
     it 'refuses a price below zero' do
-      variant = create(:variant, product: create(:product, store: store))
+      variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: spree_products(:cap))
 
       post :bulk_upsert, params: { prices: [{ variant_id: variant.prefixed_id, currency: 'USD', amount: '-5' }] }, as: :json
 
@@ -162,7 +163,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
     context 'when the unique-key triple matches an existing row' do
       let!(:existing) do
-        create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
+        Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
       end
 
       it 'updates the matching row via the unique key' do
@@ -260,9 +261,9 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     context 'when targeting a row in a sibling list' do
-      let(:other_list) { create(:price_list, store: store) }
+      let(:other_list) { Spree::PriceList.create!(name: 'Price List 2', store: store) }
       let!(:foreign) do
-        create(:price, variant: variant, price_list: other_list, currency: 'USD', amount: 99.0)
+        Spree::Price.create!(variant: variant, price_list: other_list, currency: 'USD', amount: 99.0)
       end
 
       it 'allows updates within the store but the row stays in its list' do
@@ -287,12 +288,12 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     context 'cross-store IDOR — a variant in another store' do
-      let(:other_store) { create(:store) }
-      let(:other_product) { create(:product, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_product) { spree_products(:elsewhere) }
       let(:other_variant) { other_product.default_variant }
 
       it 'rejects writing a price on another store\'s variant and leaves it untouched' do
-        # The factory seeds a USD base price on the foreign default variant; capture it
+        # The foreign default variant has a USD base price; capture it
         # so we prove an in-place update didn't slip through (count alone wouldn't).
         foreign_price = other_variant.prices.find_by!(currency: 'USD', price_list_id: nil)
 
@@ -312,8 +313,8 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
       end
 
       it 'rejects targeting another store\'s price list and leaves its rows untouched' do
-        other_list = create(:price_list, store: other_store)
-        foreign_row = create(:price, variant: variant, price_list: other_list, currency: 'USD', amount: 42.0)
+        other_list = Spree::PriceList.create!(name: 'Price List 3', store: other_store)
+        foreign_row = Spree::Price.create!(variant: variant, price_list: other_list, currency: 'USD', amount: 42.0)
 
         post :bulk_upsert,
              params: {
@@ -471,7 +472,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
   describe 'POST #create' do
     it 'creates a price on a variant in the current store' do
-      eur_variant = create(:variant, product: product)
+      eur_variant = Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
 
       post :create, params: {
         variant_id: eur_variant.prefixed_id, currency: 'EUR', amount: '9.99'
@@ -482,8 +483,8 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     context 'cross-store IDOR' do
-      let(:other_store) { create(:store) }
-      let(:other_variant) { create(:product, store: other_store).default_variant }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_variant) { spree_products(:elsewhere).default_variant }
 
       it "404s when writing a price on another store's variant" do
         expect do
@@ -496,7 +497,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
       end
 
       it "404s when attaching a price to another store's price list" do
-        other_list = create(:price_list, store: other_store)
+        other_list = Spree::PriceList.create!(name: 'Price List 4', store: other_store)
 
         post :create, params: {
           variant_id: variant.prefixed_id,
@@ -521,7 +522,13 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     it "404s when rebinding a price to another store's variant" do
-      other_variant = create(:product, store: create(:store)).default_variant
+      other_variant = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      ).default_variant
 
       patch :update, params: {
         id: base_price.prefixed_id, variant_id: other_variant.prefixed_id
@@ -534,10 +541,10 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
   describe 'DELETE #bulk_destroy' do
     let!(:to_delete) do
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
     end
     let!(:to_keep) do
-      create(:price, variant: variant, price_list: price_list, currency: 'EUR', amount: 4.0)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'EUR', amount: 4.0)
     end
 
     it 'soft-deletes the listed prices and reports the count' do

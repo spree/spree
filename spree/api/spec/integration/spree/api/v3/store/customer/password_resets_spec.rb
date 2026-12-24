@@ -5,7 +5,14 @@ require 'swagger_helper'
 RSpec.describe 'Password Resets API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let(:existing_user) { create(:user, email: 'customer@example.com', password: 'password123') }
+  let(:existing_user) do
+    Spree.customer_class.create!(
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'customer@example.com',
+      password: 'password123'
+    )
+  end
 
   path '/api/v3/store/password_resets' do
     post 'Request a password reset' do

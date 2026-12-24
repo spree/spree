@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order_with_line_items, store: store, state: 'cart') }
-  let!(:gift_card) { create(:gift_card, store: store) }
-  let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
+  let!(:order) { spree_orders(:draft) }
+  let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store) }
+  let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
 
   before { request.headers.merge!(headers) }
 
@@ -37,8 +39,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card belongs to a different store' do
-      let!(:other_store) { create(:store) }
-      let!(:gift_card) { create(:gift_card, store: other_store) }
+      let!(:other_store) { spree_stores(:other) }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: other_store) }
 
       it 'returns 404 (cross-store leakage prevented)' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -48,7 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card is expired' do
-      let!(:gift_card) { create(:gift_card, store: store, expires_at: 1.day.ago) }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, expires_at: 1.day.ago) }
 
       it 'returns 422' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -58,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card is fully redeemed' do
-      let!(:gift_card) { create(:gift_card, :redeemed, store: store) }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, amount_used: 10, store: store, status: :redeemed, redeemed_at: Time.current) }
 
       it 'returns 422' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -68,9 +70,17 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when the order already has store credit applied (mutual exclusion)' do
-      let(:customer) { create(:user) }
-      let!(:order) { create(:order_with_line_items, store: store, customer: customer) }
-      let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 100) }
+      let(:customer) { spree_customers(:jane) }
+      let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+      let!(:store_credit) do
+        Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          store: store,
+          customer: customer,
+          amount: 100
+        )
+      end
 
       before { Spree.store_credit_apply_service.call(order: order) }
 
@@ -82,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card currency does not match order currency' do
-      let!(:gift_card) { create(:gift_card, store: store, currency: 'EUR') }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, currency: 'EUR') }
 
       it 'returns 422' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -92,8 +102,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card is restricted to a specific user but order has none' do
-      let(:gift_card_owner) { create(:user) }
-      let!(:gift_card) { create(:gift_card, store: store, customer: gift_card_owner) }
+      let(:gift_card_owner) { spree_customers(:jane) }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, customer: gift_card_owner) }
 
       it 'returns 422' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -103,10 +113,10 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when gift card is restricted to a different user than the order' do
-      let(:gift_card_owner) { create(:user) }
-      let(:order_customer) { create(:user) }
-      let!(:order) { create(:order_with_line_items, store: store, customer: order_customer) }
-      let!(:gift_card) { create(:gift_card, store: store, customer: gift_card_owner) }
+      let(:gift_card_owner) { spree_customers(:jane) }
+      let(:order_customer) { spree_customers(:sam) }
+      let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: order_customer) } }
+      let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, customer: gift_card_owner) }
 
       it 'returns 422' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -123,8 +133,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'when order belongs to a different store' do
-      let!(:other_store) { create(:store) }
-      let!(:order) { create(:order_with_line_items, store: other_store) }
+      let!(:other_store) { spree_stores(:other) }
+      let!(:order) { Spree::Order.create!(email: 'buyer@example.com', store: other_store) }
 
       it 'returns 404 from the parent order lookup' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json

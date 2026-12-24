@@ -5,8 +5,20 @@ require 'spec_helper'
 module Spree
   describe WebhookDeliveryJob, type: :job do
     let(:store) { @default_store }
-    let(:webhook_endpoint) { create(:webhook_endpoint, store: store) }
-    let(:delivery) { create(:webhook_delivery, :pending, webhook_endpoint: webhook_endpoint) }
+    let(:webhook_endpoint) do
+      Spree::WebhookEndpoint.create!(
+        name: 'Endpoint 1',
+        url: 'https://example.com/webhooks/1',
+        store: store
+      )
+    end
+    let(:delivery) do
+      Spree::WebhookDelivery.create!(
+        event_name: 'order.created',
+        payload: { event: 'order.created', data: { id: 1 } },
+        webhook_endpoint: webhook_endpoint
+      )
+    end
     let(:secret_key) { webhook_endpoint.secret_key }
 
     describe '#perform' do

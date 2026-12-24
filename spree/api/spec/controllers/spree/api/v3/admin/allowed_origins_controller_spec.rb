@@ -14,7 +14,15 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     subject { post :create, params: { origin: 'https://attacker.example' }, as: :json }
 
     context 'with a settings key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_settings]
+        )
+      end
 
       it 'is denied' do
         expect { subject }.not_to change(Spree::AllowedOrigin, :count)
@@ -26,7 +34,15 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     # Keys minted with the API keys permission stay within the caller's own
     # permissions; an origin reaches every admin's session, so it does not.
     context 'with an api keys key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_api_keys]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 2',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_api_keys]
+        )
+      end
 
       it 'is denied' do
         expect { subject }.not_to change(Spree::AllowedOrigin, :count)
@@ -34,7 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
       end
 
       it 'can still remove an origin' do
-        origin = create(:allowed_origin, store: store, origin: 'https://old.example')
+        origin = Spree::AllowedOrigin.create!(store: store, origin: 'https://old.example')
 
         delete :destroy, params: { id: origin.prefixed_id }, as: :json
 
@@ -43,7 +59,15 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     end
 
     context 'with an unrestricted key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_all]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 3',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_all]
+        )
+      end
 
       it 'creates the origin' do
         expect { subject }.to change(Spree::AllowedOrigin, :count).by(1)
@@ -56,9 +80,11 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
 
       let(:api_key_headers) { {} }
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'Developers', resource: store, permissions: %w[write_api_keys]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Developers', resource: store, permissions: %w[write_api_keys])
+          )
         end
       end
 

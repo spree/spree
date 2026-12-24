@@ -4,11 +4,21 @@ require 'swagger_helper'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:shipment) { order.fulfillments.first }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
+
+  # What the API reference shows for this order.
+  before do
+    order.update_columns(number: 'R123456789')
+    shipment.update_columns(number: 'R123456789-F1')
+    spree_products(:ready_to_ship_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:ready_to_ship_goods).update_columns(sku: 'DENIM-SHIRT')
+  end
 
   path '/api/v3/admin/orders/{order_id}/fulfillments' do
     let(:order_id) { order.prefixed_id }
@@ -88,7 +98,7 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
 
       response '422', 'order not completed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:draft_order) { create(:order_with_line_items, store: store) }
+        let(:draft_order) { spree_orders(:draft) }
         let(:order_id) { draft_order.prefixed_id }
         let(:body) { { stock_location_id: draft_order.fulfillments.first.stock_location.prefixed_id } }
 
@@ -309,7 +319,16 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
         let(:order_id) { order.prefixed_id }
         let(:id) { shipment.prefixed_id }
         let(:variant) { shipment.inventory_units.first.variant }
-        let(:stock_location) { create(:stock_location, name: 'Warehouse 2') }
+        let(:stock_location) do
+          Spree::StockLocation.create!(
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            name: 'Warehouse 2'
+          )
+        end
         let(:body) { { variant_id: variant.prefixed_id, quantity: 1, stock_location_id: stock_location.prefixed_id } }
 
         before do

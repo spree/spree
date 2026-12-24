@@ -4,8 +4,18 @@ require 'spec_helper'
 # act on comes in as a prefixed id, and every attribute is checked against what
 # the endpoint permits before it is sent.
 RSpec.describe 'agent generic write arguments' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      scopes: ['write_all']
+    )
+  end
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(name)
@@ -13,9 +23,27 @@ RSpec.describe 'agent generic write arguments' do
   end
 
   describe 'records named inside a list of rows' do
-    let(:supplier) { create(:supplier, store: store) }
-    let(:stock_location) { store.stock_locations.first || create(:stock_location, store: store) }
-    let(:variant) { create(:variant) }
+    let(:supplier) do
+      Spree::Supplier.create!(
+        name: 'Supplier 1',
+        contact_name: 'Dana Okafor',
+        email: 'supplier1@example.com',
+        phone: '555-0100',
+        store: store
+      )
+    end
+    let(:stock_location) do
+      store.stock_locations.first || Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
+    let(:variant) { spree_variants(:large_mug) }
 
     # A purchase order's items name a variant per row. The ids inside those
     # rows have to be decoded too, not just the ones at the top level.
@@ -58,7 +86,7 @@ RSpec.describe 'agent generic write arguments' do
   # after setting tenancy. The tool is the trust boundary, so an attribute the
   # Admin API would not permit must never reach the workflow.
   describe 'an attribute the Admin API does not permit' do
-    let(:other_store) { create(:store) }
+    let(:other_store) { spree_stores(:other) }
 
     it 'is refused by name on create rather than written' do
       result = tool('create_resource').call(
@@ -72,7 +100,7 @@ RSpec.describe 'agent generic write arguments' do
     # Worse than a create: this would move an existing product out of the
     # store that owns it, which the owning merchant sees as data loss.
     it 'cannot move an existing record to another store' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       result = tool('update_resource').call(
         resource: 'products', id: product.prefixed_id, attributes: { 'store_id' => other_store.id }
@@ -84,9 +112,27 @@ RSpec.describe 'agent generic write arguments' do
   end
 
   describe 'an actor the record cannot hold' do
-    let(:supplier) { create(:supplier, store: store) }
-    let(:stock_location) { store.stock_locations.first || create(:stock_location, store: store) }
-    let(:variant) { create(:variant) }
+    let(:supplier) do
+      Spree::Supplier.create!(
+        name: 'Supplier 2',
+        contact_name: 'Dana Okafor',
+        email: 'supplier2@example.com',
+        phone: '555-0100',
+        store: store
+      )
+    end
+    let(:stock_location) do
+      store.stock_locations.first || Spree::StockLocation.create!(
+        name: 'Location 2',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
+    let(:variant) { spree_variants(:large_mug) }
 
     it 'leaves it unset rather than failing the call' do
       result = tool('create_resource').call(
@@ -104,7 +150,7 @@ RSpec.describe 'agent generic write arguments' do
     end
 
     it 'records an admin user, which the association does accept' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
       admin_context = Spree::AgentTools::Context.new(store: store, user: admin, request_headers: agent_headers_for(admin))
       admin_tool = Spree.admin_agent_tools.available_for(admin_context).
                    find { |candidate| candidate.tool_name == 'create_resource' }

@@ -3,10 +3,17 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Product Digital Assets API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let!(:product) { create(:product, seller: seller, store: store) }
-  let!(:digital_asset) { create(:digital_asset, variant: product.default_variant) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
+  let!(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: product.default_variant
+    )
+  end
   let(:Authorization) { "Bearer #{seller_jwt_token}" }
   let(:'X-Spree-Seller-Id') { seller.prefixed_id }
   let(:product_id) { product.prefixed_id }
@@ -40,7 +47,16 @@ RSpec.describe 'Seller Product Digital Assets API', type: :request, swagger_doc:
       end
 
       response '404', "another seller's product" do
-        let(:product_id) { create(:product, seller: create(:seller, :approved, store: store), store: store).prefixed_id }
+        let(:product_id) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            seller: Spree::Seller.create!(name: "Seller #{SecureRandom.hex(3)}", status: 'approved', terms_accepted_at: Time.current, store: store),
+            store: store
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

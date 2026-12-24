@@ -5,9 +5,9 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
 
   include_context 'API v3 Seller'
 
-  let(:seller) { create(:seller, :onboarding, store: store) }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -50,8 +50,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     # Accepting something they cannot read is not consent — the panel
     # renders this rather than only offering a link away.
     it 'includes the terms the seller is asked to accept' do
-      create(:accept_terms_requirement, store: store,
-                                        preferred_terms_body: '<p>Be excellent to each other.</p>')
+      Spree::SellerRequirements::AcceptTerms.create!(store: store, preferred_terms_body: '<p>Be excellent to each other.</p>')
 
       get :show, as: :json
 
@@ -60,8 +59,8 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     end
 
     it 'returns the checklist with the seller current standing' do
-      create(:accept_terms_requirement, store: store)
-      create(:billing_address_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      Spree::SellerRequirements::BillingAddress.create!(store: store)
       seller.update!(terms_accepted_at: Time.current)
 
       get :show, as: :json
@@ -77,7 +76,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     # The id is what the panel posts a submission against, so losing it to a
     # value-object/serializer mismatch would be silent and fatal.
     it 'carries the requirement id each line acts on' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 1', store: store)
 
       get :show, as: :json
 
@@ -87,7 +86,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     # One requirement row per document, so the panel can offer to create
     # exactly the policy asked for rather than making the seller retype it.
     it 'names the document a policy requirement asks for' do
-      create(:policy_requirement, store: store, name: 'Shipping Policy')
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Shipping Policy')
 
       get :show, as: :json
 
@@ -98,8 +97,8 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     end
 
     it 'tracks two required documents as two separate lines' do
-      create(:policy_requirement, store: store, name: 'Shipping Policy')
-      create(:policy_requirement, store: store, name: 'Returns Policy')
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Shipping Policy')
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Returns Policy')
       seller.policies.create!(name: 'Returns Policy', body: '<p>Send it back.</p>')
 
       get :show, as: :json
@@ -114,7 +113,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     # all, so the request is refused before any checklist is read — there is
     # no path here that reads another seller's requirements.
     it "shows another seller's checklist to nobody" do
-      other = create(:seller, :onboarding, store: store)
+      other = Spree::Seller.create!(name: 'Seller 2', status: 'onboarding', store: store)
       request.headers['X-Spree-Seller-Id'] = other.prefixed_id
 
       get :show, as: :json
@@ -125,21 +124,44 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
 
   describe 'the fields a requirement asks for' do
     let(:legal_form) do
-      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'legal_form', label: 'Legal form', field_type: 'choice',
-                                       validations: { choices: [{ value: 'ltd', label: 'Limited company' },
-                                                                { value: 'sole', label: 'Sole trader' }] })
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller',
+        key: 'legal_form',
+        label: 'Legal form',
+        field_type: 'choice',
+        validations: { choices: [{ value: 'ltd', label: 'Limited company' },
+                                 { value: 'sole', label: 'Sole trader' }] }
+      )
     end
     let(:delivery_areas) do
-      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'areas', label: 'Delivery areas', field_type: 'choice',
-                                       validations: { multiple: true, choices: [{ value: 'eu', label: 'Europe' }] })
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller',
+        key: 'areas',
+        label: 'Delivery areas',
+        field_type: 'choice',
+        validations: { multiple: true, choices: [{ value: 'eu', label: 'Europe' }] }
+      )
     end
     let(:founded_on) do
-      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'founded_on', label: 'Founded on', field_type: 'date',
-                                       validations: { required: true, max: '2026-01-01' })
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller',
+        key: 'founded_on',
+        label: 'Founded on',
+        field_type: 'date',
+        validations: { required: true, max: '2026-01-01' }
+      )
     end
 
     before do
-      create(:required_custom_fields_requirement, store: store).custom_field_definitions << [legal_form, delivery_areas, founded_on]
+      Spree::SellerRequirements::RequiredCustomFields.create!(
+        store: store
+      ).custom_field_definitions << [legal_form, delivery_areas, founded_on]
     end
 
     it 'carries each field\'s type and rules, so the panel renders its own input' do
@@ -173,7 +195,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
 
   describe 'POST #submit_for_review' do
     it 'moves the seller to ready_for_review once the checklist is met' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
       seller.update!(terms_accepted_at: Time.current)
 
       post :submit_for_review, as: :json
@@ -186,7 +208,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     # A bare "not ready" leaves the seller guessing which of eight things it
     # meant, so the refusal names what is outstanding.
     it 'refuses while something required is outstanding, naming it' do
-      create(:billing_address_requirement, store: store)
+      Spree::SellerRequirements::BillingAddress.create!(store: store)
 
       post :submit_for_review, as: :json
 

@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'admin serializer' do
@@ -13,10 +15,34 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
     end
 
     it 'includes all custom fields with storefront_visible when expanded' do
-      public_def = create(:custom_field_definition, resource_type: 'Spree::Product')
-      private_def = create(:custom_field_definition, :admin_only, resource_type: 'Spree::Product')
-      create(:custom_field, resource: product, custom_field_definition: public_def, value: 'public')
-      create(:custom_field, resource: product, custom_field_definition: private_def, value: 'private')
+      public_def = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_1',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Product'
+      )
+      private_def = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_2',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: false,
+        resource_type: 'Spree::Product'
+      )
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: public_def,
+        value: 'public'
+      )
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: private_def,
+        value: 'private'
+      )
 
       result = described_class.new(product, params: base_params.merge(expand: ['custom_fields'])).to_h
       expect(result['custom_fields'].length).to eq(2)
@@ -27,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
   # Dashboard lists render dozens of these at 40–48px; the original upload is
   # megabytes per page (#15385). Storefronts keep the original for cards.
   describe 'thumbnail_url' do
-    let(:image) { create(:media, viewable: product) }
+    let(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
 
     before do
       image

@@ -8,8 +8,17 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   render_views
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order, store: store, state: 'cart') }
-  let(:secret_key) { create(:api_key, :secret, store: store, created_by: admin_user, scopes: scopes) }
+  let!(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
+  let(:secret_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      created_by: admin_user,
+      scopes: scopes
+    )
+  end
 
   before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 
@@ -106,8 +115,11 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'as a staffer whose roles grant the required key' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'viewer', permissions: %w[read_orders], resource: store)
+          )
         end
       end
       let(:jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN) }
@@ -120,8 +132,11 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'as a staffer whose roles lack the required key' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'other', permissions: %w[read_customers], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'other', permissions: %w[read_customers], resource: store)
+          )
         end
       end
       let(:jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN) }
@@ -176,8 +191,11 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'when the grant names more than the person holds' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'products-only', permissions: %w[read_products], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'products-only', permissions: %w[read_products], resource: store)
+          )
         end
       end
       let(:delegated_token) { token_granting(*Spree.permissions.catalog_keys) }
@@ -202,7 +220,16 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
   render_views
   include_context 'API v3 Admin'
 
-  let(:secret_key) { create(:api_key, :secret, store: store, created_by: admin_user, scopes: scopes) }
+  let(:secret_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 2',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      created_by: admin_user,
+      scopes: scopes
+    )
+  end
 
   before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 
@@ -237,7 +264,16 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
   include_context 'API v3 Admin'
 
   describe 'secret-key request reaching the guard before the key is resolved' do
-    let(:secret_key) { create(:api_key, :secret, store: store, created_by: admin_user, scopes: scopes) }
+    let(:secret_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 3',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        created_by: admin_user,
+        scopes: scopes
+      )
+    end
 
     before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 

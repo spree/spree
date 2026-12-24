@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Seller Delivery Profiles API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let!(:delivery_profile) { create(:delivery_profile, store: store, name: 'Oversized') }
+  let!(:delivery_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Oversized') }
 
   path '/api/v3/seller/delivery_profiles' do
     get 'List delivery profiles' do

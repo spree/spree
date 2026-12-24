@@ -3,13 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Claims API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:line_item) { order.line_items.first }
 
   let(:claim) do
@@ -259,7 +259,7 @@ RSpec.describe 'Seller Claims API', type: :request, swagger_doc: 'api-reference/
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:claim_reason, store: store, name: 'Arrived damaged') }
+        before { Spree::ClaimReason.create!(store: store, name: 'Arrived damaged') }
 
         schema type: :object,
                properties: {

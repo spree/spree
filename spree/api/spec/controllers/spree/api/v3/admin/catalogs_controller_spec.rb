@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:catalog) { create(:catalog, store: store, name: 'Wholesale') }
+  let!(:catalog) { Spree::Catalog.create!(active: true, store: store, name: 'Wholesale') }
 
   before { request.headers.merge!(headers) }
 
@@ -44,8 +46,14 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     # both halves have to be settable in the one request that stands the
     # agreement up (docs/plans/6.0-price-list-automatic-pricing.md).
     it "ignores another store's variant in the inline prices" do
-      foreign_variant = create(:product, store: create(:store)).default_variant
-      own_variant = create(:product, store: store).default_variant
+      foreign_variant = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      ).default_variant
+      own_variant = spree_products(:shirt).default_variant
 
       post :create,
            params: {
@@ -160,8 +168,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     it 'clears hand-entered amounts when the payload says to' do
       post :create, params: { name: 'Tier', price_list: { name: 'Fixed' } }, as: :json
       created = store.catalogs.find_by(name: 'Tier')
-      variant = create(:variant)
-      create(:price, variant: variant, currency: 'EUR', amount: 5, price_list: created.price_list)
+      variant = spree_variants(:large_mug)
+      Spree::Price.create!(variant: variant, currency: 'EUR', amount: 5, price_list: created.price_list)
 
       patch :update,
             params: { id: created.prefixed_id,
@@ -184,7 +192,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
   describe 'GET #index' do
     it 'lists the store catalogs with product counts' do
-      create(:catalog_product, catalog: catalog)
+      Spree::CatalogProduct.create!(product: spree_products(:shirt), catalog: catalog)
 
       get :index, as: :json
 
@@ -196,7 +204,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'hides catalogs belonging to another store' do
-      other = create(:catalog, store: create(:store))
+      other = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: spree_stores(:other))
 
       get :index, as: :json
 
@@ -204,8 +212,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'returns catalogs in list order' do
-      create(:catalog, store: store, name: 'Second catalog')
-      third = create(:catalog, store: store, name: 'Third catalog')
+      Spree::Catalog.create!(active: true, store: store, name: 'Second catalog')
+      third = Spree::Catalog.create!(active: true, store: store, name: 'Third catalog')
       third.insert_at(1)
       catalog.insert_at(2)
 
@@ -237,8 +245,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
   describe 'POST #import_products' do
     it 'copies the price list products into the assortment' do
-      product = create(:product, store: store, price: 100)
-      price_list = create(:price_list, store: store).tap { |list| list.add_products([product.id]) }
+      product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      price_list = Spree::PriceList.create!(name: 'Price List 1', store: store).tap { |list| list.add_products([product.id]) }
       catalog.update!(price_list: price_list)
 
       post :import_products, params: { id: catalog.prefixed_id }, as: :json
@@ -256,7 +264,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
   end
 
   describe 'POST #create with nested sets' do
-    let!(:company) { create(:company, store: store) }
+    let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
     # The dashboard's create sheet shares the detail page's form, so it sends
     # both keys on every create — empty when the merchant filled neither.
@@ -281,8 +289,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
   end
 
   describe 'PATCH #update with nested sets' do
-    let!(:company) { create(:company, store: store) }
-    let!(:group) { create(:customer_group, store: store) }
+    let!(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
+    let!(:group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
 
     it 'saves the audience and the minimums with the catalog' do
       patch :update, params: {
@@ -301,7 +309,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     # Omitting a key says nothing; sending an empty array clears the set.
     it 'leaves both sets alone when their keys are absent' do
       catalog.catalog_assignments.create!(assignable: company)
-      create(:catalog_order_minimum, catalog: catalog, currency: 'USD')
+      Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500)
 
       patch :update, params: { id: catalog.prefixed_id, name: 'Renamed' }, as: :json
 
@@ -331,7 +339,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'is not found for an audience in another store' do
-      foreign = create(:company, store: create(:store))
+      foreign = Spree::Company.create!(name: 'Acme Corp 3', store: spree_stores(:other))
 
       patch :update, params: {
         id: catalog.prefixed_id,
@@ -345,7 +353,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
   describe 'POST #assign' do
     it 'assigns the catalog to a company node' do
-      company = create(:company, store: store)
+      company = Spree::Company.create!(name: 'Acme Corp 4', store: store)
 
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
 
@@ -356,7 +364,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'assigns to a customer group' do
-      group = create(:customer_group, store: store)
+      group = Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store)
 
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'customer_group', assignable_id: group.prefixed_id }, as: :json
 
@@ -364,7 +372,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it '404s an audience from another store' do
-      foreign = create(:company, store: create(:store))
+      foreign = Spree::Company.create!(name: 'Acme Corp 5', store: spree_stores(:other))
 
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: foreign.prefixed_id }, as: :json
 
@@ -374,7 +382,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     # Store scope is not enough: a role that cannot see a company must not be
     # able to assign a catalog to it, and not-found keeps its existence quiet.
     it '404s an audience the caller may not see' do
-      company = create(:company, store: store)
+      company = Spree::Company.create!(name: 'Acme Corp 6', store: store)
       allow_any_instance_of(described_class).to receive(:current_ability).
         and_return(Spree::Ability.new(nil))
 
@@ -390,8 +398,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it 'rejects a duplicate assignment' do
-      company = create(:company, store: store)
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      company = Spree::Company.create!(name: 'Acme Corp 7', store: store)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
 
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
 
@@ -401,8 +409,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
   describe 'DELETE #destroy' do
     it 'removes the catalog with its assortment and assignments' do
-      create(:catalog_product, catalog: catalog)
-      create(:catalog_assignment, catalog: catalog, assignable: create(:company, store: store))
+      Spree::CatalogProduct.create!(product: spree_products(:shirt), catalog: catalog)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: Spree::Company.create!(name: 'Acme Corp 8', store: store))
 
       delete :destroy, params: { id: catalog.prefixed_id }, as: :json
 
@@ -413,8 +421,8 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
   end
   describe 'PATCH #activate' do
     it 'puts an assigned catalog into effect' do
-      catalog = create(:catalog, :inactive, store: store)
-      create(:catalog_assignment, catalog: catalog, assignable: create(:company, store: store))
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 5', active: false, store: store)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: Spree::Company.create!(name: 'Acme Corp 9', store: store))
 
       patch :activate, params: { id: catalog.prefixed_id }, as: :json
 
@@ -424,7 +432,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
     # Activating a catalog nobody is assigned to would reach no buyer.
     it 'refuses a catalog with no audience' do
-      catalog = create(:catalog, :inactive, store: store)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 6', active: false, store: store)
 
       patch :activate, params: { id: catalog.prefixed_id }, as: :json
 
@@ -433,7 +441,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
 
     it '404s a catalog from another store' do
-      foreign = create(:catalog, store: create(:store))
+      foreign = Spree::Catalog.create!(name: 'Wholesale Catalog 7', active: true, store: spree_stores(:other))
 
       patch :activate, params: { id: foreign.prefixed_id }, as: :json
 
@@ -443,7 +451,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
 
   describe 'PATCH #deactivate' do
     it 'takes the catalog out of effect' do
-      catalog = create(:catalog, store: store)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 8', active: true, store: store)
 
       patch :deactivate, params: { id: catalog.prefixed_id }, as: :json
 

@@ -1,15 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:other_store) { create(:store) }
-  let!(:other_feed) { create(:google_data_feed, store: other_store) }
-  let!(:data_feed) { create(:google_data_feed, store: store, name: 'Google Shopping') }
+  let(:other_store) { spree_stores(:other) }
+  let!(:other_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: other_store) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'Google Shopping', active: true, store: store) }
 
   before { request.headers.merge!(headers) }
+
+  def create_feed_file(feed)
+    feed.files.create!(market: store.default_market, locale: store.default_market.default_locale)
+  end
 
   describe 'GET #index' do
     subject { get :index, params: { expand: 'files' }, as: :json }
@@ -18,8 +24,8 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
 
     before do
       stub_const('CustomDataFeed', Class.new(Spree::DataFeed) { def self.provider_name = 'custom' })
-      create(:data_feed_file, data_feed: data_feed)
-      create(:data_feed_file, data_feed: custom_feed)
+      create_feed_file(data_feed)
+      create_feed_file(custom_feed)
     end
 
     it_behaves_like 'a list without N+1 queries'

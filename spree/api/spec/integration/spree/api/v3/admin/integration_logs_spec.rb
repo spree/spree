@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
@@ -56,10 +58,23 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
         let(:integration_id) { integration.prefixed_id }
 
         before do
-          create(:integration_log, integration: integration, operation: 'create_transaction', status: 201,
-                                   created_at: 2.hours.ago)
-          create(:integration_log, integration: integration, operation: 'resolve_address', status: nil,
-                                   response: nil, error: 'Faraday::TimeoutError', created_at: 1.hour.ago)
+          Spree::IntegrationLog.create!(
+            integration: integration,
+            operation: 'create_transaction',
+            status: 201,
+            request: { 'code' => 'R123456789' },
+            response: { 'totalTax' => 8.88 },
+            duration_ms: 120,
+            created_at: 2.hours.ago
+          )
+          Spree::IntegrationLog.create!(
+            integration: integration,
+            operation: 'resolve_address',
+            status: nil,
+            response: nil,
+            error: 'Faraday::TimeoutError',
+            created_at: 1.hour.ago
+          )
         end
 
         run_test! do |response|
@@ -76,10 +91,25 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
         let(:q) { { failed: 'true' } }
 
         before do
-          create(:integration_log, integration: integration, status: 201, created_at: 3.hours.ago)
-          create(:integration_log, integration: integration, status: 400, created_at: 2.hours.ago)
-          create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError',
-                                   created_at: 1.hour.ago)
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: 201,
+            created_at: 3.hours.ago
+          )
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: 400,
+            created_at: 2.hours.ago
+          )
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: nil,
+            error: 'Faraday::TimeoutError',
+            created_at: 1.hour.ago
+          )
         end
 
         run_test! do |response|
@@ -92,10 +122,25 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
         let(:q) { { failed: 'false' } }
 
         before do
-          create(:integration_log, integration: integration, status: 201, created_at: 3.hours.ago)
-          create(:integration_log, integration: integration, status: 400, created_at: 2.hours.ago)
-          create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError',
-                                   created_at: 1.hour.ago)
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: 201,
+            created_at: 3.hours.ago
+          )
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: 400,
+            created_at: 2.hours.ago
+          )
+          Spree::IntegrationLog.create!(
+            operation: 'create_transaction',
+            integration: integration,
+            status: nil,
+            error: 'Faraday::TimeoutError',
+            created_at: 1.hour.ago
+          )
         end
 
         run_test! do |response|
@@ -147,7 +192,8 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
 
       response '200', 'call log found' do
         let(:log) do
-          create(:integration_log, integration: integration, operation: 'create_transaction', status: 201)
+          Spree::IntegrationLog.create!(integration: integration, operation: 'create_transaction', status: 201,
+                                        request: { 'code' => 'R123456789' }, response: { 'totalTax' => 8.88 }, duration_ms: 120)
         end
         let(:id) { log.prefixed_id }
 
@@ -160,8 +206,17 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
       end
 
       response '404', 'call log of another integration' do
-        let(:other) { SpreeTaxService::Integration.create!(store: create(:store)) }
-        let(:id) { create(:integration_log, integration: other).prefixed_id }
+        let(:other) do
+          SpreeTaxService::Integration.create!(store: Spree::Store.create!(
+            name: "Other Store #{SecureRandom.hex(3)}",
+            code: "other-#{SecureRandom.hex(3)}",
+            url: "other#{SecureRandom.hex(3)}.example.com",
+            mail_from_address: 'no-reply@example.com',
+            default_currency: 'USD',
+            supported_currencies: 'USD,EUR,GBP'
+          ))
+        end
+        let(:id) { Spree::IntegrationLog.create!(operation: 'create_transaction', integration: other).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

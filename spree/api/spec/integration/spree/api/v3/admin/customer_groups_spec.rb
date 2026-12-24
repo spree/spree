@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Groups API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:customer_group) { create(:customer_group, store: store, name: 'VIPs', description: 'Top spenders') }
-  let!(:other_group) { create(:customer_group, store: store, name: 'Wholesale') }
+  let!(:customer_group) { Spree::CustomerGroup.create!(store: store, name: 'VIPs', description: 'Top spenders') }
+  let!(:other_group) { Spree::CustomerGroup.create!(store: store, name: 'Wholesale') }
 
   path '/api/v3/admin/customer_groups' do
     get 'List customer groups' do
@@ -83,7 +85,14 @@ RSpec.describe 'Admin Customer Groups API', type: :request, swagger_doc: 'api-re
 
       response '201', 'customer group created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) { create(:user) }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: "customer#{SecureRandom.hex(3)}@example.com",
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe'
+          )
+        end
         let(:body) { { name: 'Wholesale 2', description: 'B2B accounts', customer_ids: [alice.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/CustomerGroup'
@@ -149,7 +158,14 @@ RSpec.describe 'Admin Customer Groups API', type: :request, swagger_doc: 'api-re
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { customer_group.prefixed_id }
         let(:expand) { 'customers' }
-        let(:alice) { create(:user) }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: "customer#{SecureRandom.hex(3)}@example.com",
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe'
+          )
+        end
 
         before { customer_group.customers << alice }
 

@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:catalog) { create(:catalog, store: store, name: 'Wholesale') }
+  let!(:catalog) { Spree::Catalog.create!(active: true, store: store, name: 'Wholesale') }
 
   path '/api/v3/admin/catalogs' do
     get 'List catalogs' do
@@ -115,7 +117,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       let(:id) { catalog.prefixed_id }
 
       response '201', 'catalog assigned' do
-        let!(:company) { create(:company, store: store) }
+        let!(:company) { Spree::Company.create!(name: 'Acme Corp', store: store) }
         let(:body) { { assignable_type: 'company', assignable_id: company.prefixed_id } }
 
         schema '$ref' => '#/components/schemas/CatalogAssignment'
@@ -149,10 +151,21 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '200', 'products imported' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { catalog.prefixed_id }
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: 'Linen Shirt',
+            sku: 'LINEN-SHIRT',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
 
         before do
-          price_list = create(:price_list, store: store).tap { |list| list.add_products([product.id]) }
+          price_list = Spree::PriceList.create!(
+            name: 'Wholesale',
+            store: store
+          ).tap { |list| list.add_products([product.id]) }
           catalog.update!(price_list: price_list)
         end
 
@@ -215,12 +228,25 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
         let(:expand) { 'catalog_price' }
-        let(:product) { create(:product, store: store, price: 100) }
+        let(:product) do
+          Spree::Product.create!(
+            name: 'Canvas Tote',
+            sku: 'CANVAS-TOTE',
+            status: 'active',
+            store: store,
+            prices: [{ currency: 'USD', amount: 100 }]
+          )
+        end
 
         before do
           catalog.add_products([product.id])
-          create(:price_list, :active, store: store, catalog: catalog,
-                                       price_adjustment_percentage: -20)
+          Spree::PriceList.create!(
+            name: 'Wholesale',
+            status: 'active',
+            store: store,
+            catalog: catalog,
+            price_adjustment_percentage: -20
+          )
         end
 
         schema SwaggerSchemaHelpers.paginated('CatalogProduct')
@@ -249,7 +275,15 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       request_body_for
 
       response '201', 'products added' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: 'Wool Scarf',
+            sku: 'WOOL-SCARF',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -278,7 +312,15 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       request_body_for
 
       response '200', 'products removed' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) do
+          Spree::Product.create!(
+            name: 'Leather Belt',
+            sku: 'LEATHER-BELT',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -312,7 +354,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '200', 'order minimums found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
-        let!(:minimum) { create(:catalog_order_minimum, catalog: catalog, currency: 'USD', amount: 500) }
+        let!(:minimum) { Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500) }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -375,7 +417,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '200', 'order minimum updated' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
-        let!(:order_minimum) { create(:catalog_order_minimum, catalog: catalog, currency: 'USD', amount: 500) }
+        let!(:order_minimum) { Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500) }
         let(:id) { order_minimum.prefixed_id }
         let(:body) { { amount: '750.00' } }
 
@@ -402,7 +444,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '204', 'order minimum deleted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
-        let!(:order_minimum) { create(:catalog_order_minimum, catalog: catalog, currency: 'USD') }
+        let!(:order_minimum) { Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500) }
         let(:id) { order_minimum.prefixed_id }
 
         run_test!
@@ -428,7 +470,15 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '204', 'quantity rules set' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
-        let(:product) { create(:product, store: store) }
+        let(:product) do
+          Spree::Product.create!(
+            name: 'Rain Jacket',
+            sku: 'RAIN-JACKET',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store
+          )
+        end
         let(:body) do
           { terms: { product.prefixed_id => { minimum_order_quantity: 48, order_multiple: 24 } } }
         end
@@ -466,7 +516,10 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
         # Activation refuses an agreement nobody is assigned to; an audience
         # is what gives the shared fixture someone to apply to.
         before do
-          create(:catalog_assignment, catalog: catalog, assignable: create(:company, store: store))
+          Spree::CatalogAssignment.create!(
+            catalog: catalog,
+            assignable: Spree::Company.create!(name: 'Acme Corp', store: store)
+          )
         end
 
         schema '$ref' => '#/components/schemas/Catalog'

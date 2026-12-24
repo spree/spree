@@ -1,17 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:shipped_order, store: store, line_items_count: 2) }
+  let!(:order) { spree_orders(:shipped_pair) }
   let(:fulfillment_item) { order.fulfillment_items.first }
 
   before { request.headers.merge!(headers) }
 
-  def create_return(status: 'requested')
-    create(:return, store: store, order: order, status: status)
+  def create_return(status: 'requested', received_quantity: 0, **attributes)
+    Spree::Return.create!(
+      order: order, store: store, stock_location: spree_stock_locations(:warehouse), status: status,
+      return_line_items_attributes: [{
+        fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item,
+        quantity: 1, received_quantity: received_quantity
+      }],
+      **attributes
+    )
+  end
+
+  def create_received_return
+    create_return(status: 'received', approved_at: 1.day.ago, received_at: Time.current, received_quantity: 1)
   end
 
   describe 'POST #create' do
@@ -30,7 +43,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
 
     it 'offers the tax the customer paid with the price' do
       line_item = fulfillment_item.line_item
-      create(:tax_line, order: order, line_item: line_item, amount: 1, rate: 0.1, label: 'Sales tax 10%')
+      Spree::TaxLine.create!(
+        provider_id: 'internal',
+        order: order,
+        line_item: line_item,
+        amount: 1,
+        rate: 0.1,
+        label: 'Sales tax 10%'
+      )
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -120,20 +140,31 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
 
     it "refuses another store's reason or warehouse" do
       return_record = create_return
-      other_store = create(:store)
+      other_store = spree_stores(:other)
 
       patch :update, params: { order_id: order.prefixed_id, id: return_record.prefixed_id,
-                               reason_id: create(:return_reason, store: other_store).prefixed_id }, as: :json
+                               reason_id: Spree::ReturnReason.create!(
+                                 name: 'Return Reason 1',
+                                 store: other_store
+                               ).prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
 
       patch :update, params: { order_id: order.prefixed_id, id: return_record.prefixed_id,
-                               stock_location_id: create(:stock_location, store: other_store).prefixed_id }, as: :json
+                               stock_location_id: Spree::StockLocation.create!(
+                                 name: 'Location 1',
+                                 country_code: 'US',
+                                 state_code: 'NY',
+                                 active: true,
+                                 backorderable_default: true,
+                                 propagate_all_variants: false,
+                                 store: other_store
+                               ).prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
     end
 
     it "sets the store's own reason" do
       return_record = create_return
-      reason = create(:return_reason, store: store)
+      reason = Spree::ReturnReason.create!(name: 'Return Reason 2', store: store)
 
       patch :update, params: { order_id: order.prefixed_id, id: return_record.prefixed_id, reason_id: reason.prefixed_id }, as: :json
 
@@ -163,7 +194,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
   end
 
   describe 'PATCH #receive' do
-    let(:return_record) { create(:approved_return, store: store, order: order) }
+    let(:return_record) { create_return(status: 'approved', approved_at: Time.current) }
 
     it 'receives everything as requested by default' do
       patch :receive, params: { order_id: order.prefixed_id, id: return_record.prefixed_id }, as: :json
@@ -286,7 +317,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
   end
 
   describe 'PATCH #refund' do
-    let(:return_record) { create(:received_return, store: store, order: order) }
+    let(:return_record) { create_received_return }
 
     it 'refunds to store credit' do
       patch :refund, params: {
@@ -303,7 +334,15 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
     # Settling a return is `orders` work; paying the customer back is the
     # `refunds` key's, as on the nested refunds endpoint.
     context 'with a key that may handle orders but not refund them' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_orders]
+        )
+      end
       let(:headers) { api_key_headers }
 
       it 'refuses to refund' do
@@ -320,7 +359,15 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
     end
 
     context 'with a key that may refund' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders write_refunds]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 2',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_orders write_refunds]
+        )
+      end
       let(:headers) { api_key_headers }
 
       it 'refunds to store credit issued by the key' do
@@ -372,7 +419,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
     end
 
     it 'refuses a return that was already received' do
-      return_record = create(:received_return, store: store, order: order)
+      return_record = create_received_return
 
       patch :cancel, params: { order_id: order.prefixed_id, id: return_record.prefixed_id }, as: :json
 
@@ -382,7 +429,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
 
   describe 'store isolation' do
     it 'does not expose an order from another store' do
-      other_order = create(:shipped_order, store: create(:store))
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other), status: 'placed', completed_at: Time.current)
 
       get :index, params: { order_id: other_order.prefixed_id }, as: :json
 

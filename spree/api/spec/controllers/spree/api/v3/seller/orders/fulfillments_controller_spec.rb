@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,7 +16,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     )
   end
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment) { order.fulfillments.first }
 
   before do
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     end
 
     it "404s on another seller's order" do
-      other = create(:order_ready_to_ship, store: store, seller: create(:seller, :approved, store: store))
+      other = spree_orders(:other_ready_to_ship).tap { |order| order.update!(seller: spree_sellers(:northwind)) }
 
       get :index, params: { order_id: other.prefixed_id }, as: :json
 
@@ -42,7 +44,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # unreachable here as it is on the orders endpoint itself — otherwise
     # the nested route becomes a way around that filter.
     it '404s on a draft' do
-      draft = create(:order, store: store, seller: seller, status: 'draft', cart: nil)
+      draft = spree_orders(:draft).tap { |order| order.update!(seller: seller) }
 
       get :index, params: { order_id: draft.prefixed_id }, as: :json
 
@@ -86,7 +88,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # Shipping through another seller's order must be unreachable whatever ids
     # are sent, since the fulfillment is only ever found through the order.
     it "404s on a fulfillment reached through someone else's order" do
-      other = create(:order_ready_to_ship, store: store, seller: create(:seller, :approved, store: store))
+      other = spree_orders(:other_ready_to_ship).tap { |order| order.update!(seller: spree_sellers(:northwind)) }
       theirs = other.fulfillments.first
 
       patch :fulfill, params: { order_id: order.prefixed_id, id: theirs.prefixed_id }, as: :json
@@ -114,7 +116,16 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # A seller picking from a different shelf than the split assumed needs to
     # say so, and the rate requotes from there.
     it 'moves the parcel to another of the seller’s shelves' do
-      elsewhere = create(:stock_location, store: store, seller: seller)
+      elsewhere = Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store,
+        seller: seller
+      )
 
       patch :update, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
@@ -128,7 +139,15 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # The marketplace's own warehouses are not the seller's to ship from,
     # whatever id arrives.
     it 'refuses a shelf belonging to the marketplace' do
-      theirs = create(:stock_location, store: store)
+      theirs = Spree::StockLocation.create!(
+        name: 'Location 2',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
       original = fulfillment.stock_location_id
 
       patch :update, params: {
@@ -142,7 +161,12 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
 
     # A seller chooses between the services quoted for their own parcel.
     it 'selects one of the rates quoted for the parcel' do
-      rate = create(:delivery_rate, fulfillment: fulfillment)
+      rate = Spree::DeliveryRate.create!(
+        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 1',
+                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        cost: BigDecimal(10),
+        fulfillment: fulfillment
+      )
 
       patch :update, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
@@ -157,8 +181,13 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # a choice this fulfillment has — the id reads as missing rather than
     # being assigned to a rate the parcel never offered.
     it 'refuses a rate quoted for another parcel' do
-      other_fulfillment = create(:fulfillment, order: create(:order, store: store))
-      other_rate = create(:delivery_rate, fulfillment: other_fulfillment)
+      other_fulfillment = spree_fulfillments(:empty_parcel)
+      other_rate = Spree::DeliveryRate.create!(
+        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 2',
+                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        cost: BigDecimal(10),
+        fulfillment: other_fulfillment
+      )
 
       patch :update, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
@@ -188,7 +217,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     end
 
     it "404s cancelling through another seller's order" do
-      other = create(:order_ready_to_ship, store: store, seller: create(:seller, :approved, store: store))
+      other = spree_orders(:other_ready_to_ship).tap { |order| order.update!(seller: spree_sellers(:northwind)) }
 
       patch :cancel, params: { order_id: other.prefixed_id, id: other.fulfillments.first.prefixed_id }, as: :json
 
@@ -208,7 +237,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
   end
 
   describe 'PATCH #split' do
-    let!(:order) { create(:order_ready_to_ship, store: store, seller: seller, line_items_count: 2) }
+    let!(:order) { spree_orders(:ready_to_ship_pair).tap { |order| order.update!(seller: seller) } }
 
     it 'moves part of the parcel onto one of its own' do
       variant = fulfillment.fulfillment_items.first.variant
@@ -228,7 +257,12 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     it '404s on a variant the order does not carry' do
       patch :split, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
-        variant_id: create(:variant, seller: seller).prefixed_id, quantity: 1
+        variant_id: Spree::Variant.create!(
+          product: spree_products(:shirt),
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          seller: seller
+        ).prefixed_id, quantity: 1
       }, as: :json
 
       expect(response).to have_http_status(:not_found)
@@ -236,7 +270,16 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
 
     it 'refuses a destination belonging to another seller' do
       variant = fulfillment.fulfillment_items.first.variant
-      theirs = create(:stock_location, store: store, seller: create(:seller, :approved, store: store))
+      theirs = Spree::StockLocation.create!(
+        name: 'Location 3',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store,
+        seller: spree_sellers(:northwind)
+      )
 
       patch :split, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,

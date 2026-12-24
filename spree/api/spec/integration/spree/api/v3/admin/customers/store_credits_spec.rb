@@ -3,10 +3,20 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Store Credits API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user) }
-  let!(:store_credit) { create(:store_credit, customer: customer, store: store, amount: 50.00) }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:store_credit) do
+    Spree::StoreCredit.create!(
+      currency: 'USD',
+      created_by: spree_admin_users(:admin),
+      customer: customer,
+      store: store,
+      amount: 50.00
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers/{customer_id}/store_credits' do

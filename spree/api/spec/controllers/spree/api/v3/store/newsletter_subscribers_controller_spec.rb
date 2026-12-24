@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -12,7 +14,14 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
   end
 
   describe 'POST #create' do
-    let!(:account) { create(:user, email: 'member@example.com') }
+    let!(:account) do
+      Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        email: 'member@example.com'
+      )
+    end
 
     it 'does not tell a guest whether an account exists for the email' do
       post :create, params: { email: account.email }, as: :json
@@ -22,7 +31,7 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
     end
 
     context 'as a signed-in customer subscribing someone else\'s verified address' do
-      let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: account, email: account.email, store: store) }
+      let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: account, email: account.email, store: store) }
 
       before { request.headers['Authorization'] = "Bearer #{jwt_token}" }
 
@@ -53,11 +62,11 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
   end
 
   describe 'DELETE #destroy' do
-    # Opt in via update_column, not the factory — setting accepts_email_marketing
-    # at create time auto-subscribes the customer and collides with our subscriber.
-    let(:marketing_customer) { create(:user) }
+    # Opt in via update_column — setting accepts_email_marketing through the
+    # model auto-subscribes the customer and collides with our subscriber.
+    let(:marketing_customer) { spree_customers(:jane) }
     let!(:subscriber) do
-      create(:newsletter_subscriber, :verified, customer: marketing_customer, email: marketing_customer.email, store: store)
+      Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: marketing_customer, email: marketing_customer.email, store: store)
     end
 
     it 'destroys the subscription and clears the customer opt-in when none remain' do
@@ -90,7 +99,7 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
 
   describe 'POST #request_unsubscribe' do
     context 'when the email matches a subscriber on the current store' do
-      let!(:subscriber) { create(:newsletter_subscriber, :verified, store: store) }
+      let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: 'reader@example.com', store: store) }
 
       it 'returns 202 accepted' do
         post :request_unsubscribe, params: { email: subscriber.email }
@@ -107,7 +116,7 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
 
       context 'with redirect_url' do
         context 'when redirect_url is in the store allowed origins' do
-          let!(:allowed_origin) { create(:allowed_origin, store: store, origin: 'https://myshop.com') }
+          let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: 'https://myshop.com') }
 
           it 'includes redirect_url in the event payload' do
             expect_any_instance_of(Spree::NewsletterSubscriber).to receive(:publish_event)
@@ -148,8 +157,8 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
     end
 
     context 'when the email belongs to a subscriber on a different store' do
-      let(:other_store) { create(:store) }
-      let!(:subscriber) { create(:newsletter_subscriber, :verified, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: 'reader@example.com', store: other_store) }
 
       it 'returns 202 accepted and does not publish an event' do
         expect_any_instance_of(Spree::NewsletterSubscriber).not_to receive(:publish_event)

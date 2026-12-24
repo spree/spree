@@ -6,12 +6,30 @@ RSpec.describe 'Custom Field Definitions API', type: :request, swagger_doc: 'api
   include_context 'API v3 Store'
 
   let!(:delivery_date) do
-    create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', label: 'Delivery date',
-                                                              storefront_writable: true, validations: { required: true })
+    Spree::CustomFieldDefinition.create!(
+      storefront_visible: true,
+      resource_type: 'Spree::Order',
+      field_type: 'Spree::CustomFields::Date',
+      key: 'delivery_date',
+      store: store,
+      namespace: 'checkout',
+      label: 'Delivery date',
+      storefront_writable: true,
+      validations: { required: true }
+    )
   end
   let!(:gender) do
-    create(:custom_field_definition, :for_user, :choice_field, store: store, namespace: 'profile', key: 'gender', label: 'Gender',
-                                                               storefront_writable: true)
+    Spree::CustomFieldDefinition.create!(
+      store: store,
+      resource_type: Spree.customer_class.name,
+      field_type: 'Spree::CustomFields::Choice',
+      namespace: 'profile',
+      key: 'gender',
+      label: 'Gender',
+      validations: { choices: [{ value: 'f', label: 'Female' }, { value: 'm', label: 'Male' }, { value: 'x', label: 'Other' }] },
+      storefront_visible: true,
+      storefront_writable: true
+    )
   end
 
   path '/api/v3/store/custom_field_definitions' do

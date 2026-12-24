@@ -3,10 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
-  let(:company) { create(:company, store: store, name: 'Acme Industrial') }
+  let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial') }
 
   path '/api/v3/store/account/companies' do
     get 'List my company memberships' do
@@ -26,7 +27,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'memberships listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
 
@@ -66,8 +67,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'companies listed' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
-        let!(:division) { create(:company_division, store: store, parent: company, name: 'Berlin') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+        let!(:division) { Spree::Company.create!(kind: 'division', store: store, parent: company, name: 'Berlin') }
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
 
@@ -109,7 +110,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '200', 'company found' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -140,7 +141,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '200', 'company updated' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:id) { company.prefixed_id }
         let(:body) { { name: 'Acme Industrial Group' } }
         let(:'x-spree-api-key') { api_key.token }
@@ -167,7 +168,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'members listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -178,7 +179,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       end
 
       response '403', 'the role cannot read members' do
-        let!(:membership) { create(:company_membership, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
@@ -208,8 +209,15 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'invitation sent' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:colleague) { create(:customer, email: 'colleague@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:colleague) do
+          Spree.customer_class.create!(
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'colleague@acme.test'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:body) { { customer_email: 'colleague@acme.test' } }
         let(:'x-spree-api-key') { api_key.token }
@@ -246,8 +254,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '200', 'role changed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let(:colleague) { create(:company_membership, company: company) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:colleague) { Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company) }
         let(:company_id) { company.prefixed_id }
         let(:id) { colleague.prefixed_id }
         let(:body) { { role_id: company.admin_role.prefixed_id } }
@@ -262,7 +270,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       end
 
       response '422', 'the last member who can manage members' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:company_id) { company.prefixed_id }
         let(:id) { membership.prefixed_id }
         let(:body) { { role_id: company.buyer_role.prefixed_id } }
@@ -287,8 +295,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '204', 'member removed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let(:colleague) { create(:company_membership, company: company) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:colleague) { Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company) }
         let(:company_id) { company.prefixed_id }
         let(:id) { colleague.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -318,7 +326,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'roles listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
@@ -346,8 +354,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'invitations listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:invitation) { create(:company_invitation, company: company, email: 'colleague@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'colleague@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -375,8 +383,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'addresses listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -399,8 +419,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'address book entry created' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let(:existing) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let(:existing) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:body) do
           {
@@ -438,8 +470,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '200', 'address book entry updated' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:id) { entry.prefixed_id }
         let(:body) { { label: 'Northern Warehouse', default_shipping: true } }
@@ -464,8 +508,20 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '204', 'address book entry removed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:entry) { create(:company_address, owner: company, label: 'Headquarters') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:entry) do
+          Spree::Address.create!(
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            owner: company,
+            label: 'Headquarters'
+          )
+        end
         let(:company_id) { company.prefixed_id }
         let(:id) { entry.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -490,8 +546,8 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       parameter name: 'Authorization', in: :header, type: :string, required: true
 
       response '204', 'invitation revoked' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
-        let!(:invitation) { create(:company_invitation, company: company, email: 'pending@acme.test') }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'pending@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:id) { invitation.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -519,9 +575,11 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       filter_parameters_for
 
       response '200', 'orders listed' do
-        let!(:membership) { create(:company_membership, :admin, company: company, customer: user) }
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
         let!(:order) do
-          create(:completed_order_with_totals, store: store).tap { |o| o.update_columns(company_id: company.id) }
+          spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+          spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
+          spree_orders(:placed).tap { |o| o.update_columns(company_id: company.id, number: 'R123456789', email: 'jane@example.com') }
         end
         let(:company_id) { company.prefixed_id }
         let(:'x-spree-api-key') { api_key.token }
@@ -552,7 +610,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
                 description: 'Send `company` to include the company the invitation is to.'
 
       response '200', 'invitation found' do
-        let!(:invitation) { create(:company_invitation, company: company, email: 'new@acme.test') }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test') }
         let(:token) { invitation.token }
         let(:'x-spree-api-key') { api_key.token }
         let(:expand) { 'company' }
@@ -594,7 +652,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
       request_body_for
 
       response '201', 'membership created' do
-        let!(:invitation) { create(:company_invitation, company: company, email: 'new@acme.test') }
+        let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@acme.test') }
         let(:token) { invitation.token }
         let(:body) do
           { first_name: 'Ada', password: 'a-strong-password', password_confirmation: 'a-strong-password' }

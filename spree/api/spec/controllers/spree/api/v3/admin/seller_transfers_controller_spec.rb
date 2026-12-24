@@ -1,14 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-  let(:order) { create(:order, store: store, seller: seller) }
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller) } }
   let!(:transfer) do
-    create(:seller_transfer, seller: seller, order: order, amount: 42.5, currency: 'USD')
+    Spree::SellerTransfer.create!(
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      order: order,
+      amount: 42.5,
+      currency: 'USD'
+    )
   end
 
   before { request.headers.merge!(headers) }
@@ -35,15 +44,23 @@ RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controll
     end
 
     it 'filters by the order id' do
-      get :index, params: { q: { order_id_eq: create(:order, store: store).prefixed_id } }, as: :json
+      get :index, params: { q: { order_id_eq: spree_orders(:other_empty).prefixed_id } }, as: :json
 
       expect(json_response['data']).to be_empty
     end
 
     it "hides another marketplace's ledger" do
-      other_store = create(:store)
-      other_seller = create(:seller, store: other_store)
-      create(:seller_transfer, seller: other_seller, order: create(:order, store: other_store, seller: other_seller))
+      other_store = spree_stores(:other)
+      other_seller = Spree::Seller.create!(name: 'Seller 2', store: other_store)
+      Spree::SellerTransfer.create!(
+        currency: 'USD',
+        amount: 20,
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        seller: other_seller,
+        store: other_store,
+        order: Spree::Order.create!(email: 'buyer@example.com', store: other_store, seller: other_seller)
+      )
 
       get :index, as: :json
 
@@ -60,10 +77,17 @@ RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controll
     end
 
     it "404s on another marketplace's transfer" do
-      other_store = create(:store)
-      other_seller = create(:seller, store: other_store)
-      other = create(:seller_transfer, seller: other_seller,
-                                       order: create(:order, store: other_store, seller: other_seller))
+      other_store = spree_stores(:other)
+      other_seller = Spree::Seller.create!(name: 'Seller 3', store: other_store)
+      other = Spree::SellerTransfer.create!(
+        currency: 'USD',
+        amount: 20,
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        seller: other_seller,
+        store: other_store,
+        order: Spree::Order.create!(email: 'buyer@example.com', store: other_store, seller: other_seller)
+      )
 
       get :show, params: { id: other.prefixed_id }, as: :json
 

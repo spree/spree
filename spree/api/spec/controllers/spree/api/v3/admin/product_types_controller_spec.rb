@@ -1,14 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product_type) { create(:product_type, name: 'T-Shirt') }
-  let(:option_type) { create(:option_type, name: 'size') }
-  let(:category) { create(:category) }
-  let(:definition) { create(:custom_field_definition, key: 'material') }
+  let!(:product_type) { Spree::ProductType.create!(name: 'T-Shirt') }
+  let(:option_type) { Spree::OptionType.create!(label: 'Option Type 1', name: 'size') }
+  let(:category) { Spree::Category.create!(name: 'Category 1') }
+  let(:definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      label: 'Custom Field',
+      field_type: 'Spree::CustomFields::ShortText',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      key: 'material'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -16,8 +27,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     before do
       product_type.option_types << option_type
       product_type.categories << category
-      create(:product_type_custom_field_definition, :required, product_type: product_type,
-                                                               custom_field_definition: definition, sort_order: 0)
+      Spree::ProductTypeCustomFieldDefinition.create!(
+        product_type: product_type, custom_field_definition: definition, required: true, sort_order: 0
+      )
     end
 
     it 'returns association ids as prefixed ids' do
@@ -53,7 +65,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     end
 
     it 'does not touch existing products' do
-      product = create(:product)
+      product = spree_products(:shirt)
       product.update_column(:product_type_id, product_type.id)
 
       patch :update, params: {
@@ -65,7 +77,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     end
 
     it 'ignores option types from another store' do
-      foreign_option_type = create(:option_type, store: create(:store))
+      foreign_option_type = Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2', store: spree_stores(:other))
 
       patch :update, params: {
         id: product_type.prefixed_id,
@@ -77,7 +89,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     end
 
     it 'ignores categories from another store' do
-      foreign_category = create(:category, store: create(:store))
+      foreign_category = Spree::Category.create!(name: 'Category 2', store: spree_stores(:other))
 
       patch :update, params: {
         id: product_type.prefixed_id,
@@ -88,9 +100,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     end
 
     it 'replaces the custom field definitions' do
-      other_definition = create(:custom_field_definition, key: 'care')
-      create(:product_type_custom_field_definition, product_type: product_type,
-                                                    custom_field_definition: other_definition)
+      other_definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        key: 'care'
+      )
+      Spree::ProductTypeCustomFieldDefinition.create!(product_type: product_type, custom_field_definition: other_definition)
 
       patch :update, params: {
         id: product_type.prefixed_id,
@@ -107,7 +125,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
 
   describe 'POST #apply_to_products' do
     it 'enqueues the backfill job and reports the affected count' do
-      create(:product, product_type: product_type)
+      spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
 
       expect {
         post :apply_to_products, params: { id: product_type.prefixed_id }, as: :json
@@ -120,7 +138,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
 
   describe 'DELETE #destroy' do
     it 'refuses while products still use the type' do
-      create(:product, product_type: product_type)
+      spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
 
       delete :destroy, params: { id: product_type.prefixed_id }, as: :json
 

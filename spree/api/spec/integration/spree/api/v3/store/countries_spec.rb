@@ -15,7 +15,16 @@ RSpec.describe 'Countries API', type: :request, swagger_doc: 'api-reference/stor
       market.update!(name: 'North America', currency: 'USD', default_locale: 'en', supported_locales: 'en,es')
     end
   end
-  let!(:eu_market) { create(:market, name: 'Europe', store: store, countries: [germany], currency: 'EUR', default_locale: 'de', supported_locales: 'de,en') }
+  let!(:eu_market) do
+    Spree::Market.create!(
+      name: 'Europe',
+      store: store,
+      countries: [germany],
+      currency: 'EUR',
+      default_locale: 'de',
+      supported_locales: 'de,en'
+    )
+  end
 
   path '/api/v3/store/countries' do
     get 'List countries' do

@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:product) { create(:product) }
-  let(:variant) { create(:variant, product: product) }
-  let!(:order) { create(:cart, customer: user, store: store) }
+  let(:product) { spree_products(:shirt) }
+  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:order) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -50,15 +52,18 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # gone, so the price is decided by the buyer's standing now — not by what
     # the cart was allowed to name back then.
     context 'when the buyer was removed from the company the cart names' do
-      let(:company) { create(:company, store: store) }
-      let(:membership) { create(:company_membership, company: company, customer: user) }
-      let(:product) { create(:product_in_stock, store: store, price: 50) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+      let(:product) { spree_products(:lamp).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 50 }]) } }
       let(:variant) { product.default_variant }
 
       before do
-        price_list = create(:price_list, store: store, status: 'active')
-        create(:price, variant: variant, currency: order.currency, amount: 5, price_list: price_list)
-        create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+        price_list = Spree::PriceList.create!(name: 'Price List 1', store: store, status: 'active')
+        Spree::Price.create!(variant: variant, currency: order.currency, amount: 5, price_list: price_list)
+        Spree::CatalogAssignment.create!(
+          catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, price_list: price_list),
+          assignable: company
+        )
         membership
         order.update!(company: company)
       end
@@ -103,9 +108,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
 
     it 'drops a batch coupon code another cart has taken, with a warning' do
-      promotion = create(:promotion, :with_line_item_adjustment, code: nil, multi_codes: true, number_of_codes: 1, kind: :coupon_code, store: store)
+      promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, multi_codes: true, number_of_codes: 1, kind: :coupon_code,
+                                           store: store)
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(promotion: promotion,
+                                                               calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10))
       coupon_code = promotion.coupon_codes.first
-      coupon_code.update!(cart: create(:cart, store: store))
+      coupon_code.update!(cart: spree_carts(:other_empty))
       order.update_columns(coupon_code: coupon_code.code)
 
       post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 2 }
@@ -125,7 +133,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # `options` could once replace the checked variant after it was priced,
     # buying an expensive item at a cheap one's price.
     it 'ignores a variant or quantity sent in options' do
-      expensive = create(:variant, product: product, price: 2000)
+      expensive = Spree::Variant.create!(sku: 'SKU-2', product: product, prices: [{ currency: 'USD', amount: 2000 }])
 
       post :create, params: {
         cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1,
@@ -184,7 +192,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
 
     context 'with spree token (guest)' do
-      let(:guest_order) { create(:cart, customer: nil, store: store) }
+      let(:guest_order) { spree_carts(:other_empty).tap { |cart| cart.update!(customer: nil) } }
 
       before { request.headers['Authorization'] = nil }
 
@@ -214,11 +222,11 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # show this buyer reads as missing.
     context 'with a variant the buyer cannot order' do
       it "refuses a product outside the buyer's catalogs" do
-        company = create(:company, store: store)
-        catalog = create(:catalog, store: store)
-        create(:catalog_product, catalog: catalog, product: create(:product, store: store))
-        create(:catalog_assignment, catalog: catalog, assignable: company)
-        create(:company_membership, company: company, customer: user)
+        company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+        catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store)
+        Spree::CatalogProduct.create!(catalog: catalog, product: spree_products(:cap))
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        Spree::CompanyMembership.create!(company: company, customer: user)
 
         expect {
           post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id }
@@ -246,7 +254,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'gift card recipients' do
-    let(:gift_card_variant) { create(:gift_card_product, store: store).default_variant }
+    let(:gift_card_variant) { spree_products(:cap).tap { |product| product.update!(gift_card: true) }.default_variant }
     let(:recipient) { { email: 'friend@example.com', name: 'Alex', message: 'Enjoy' } }
 
     it 'records who the card is for and returns it on the line' do
@@ -282,8 +290,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
 
     context 'with two lines for the same denomination' do
-      let!(:for_alex) { create(:line_item, cart: order, order: nil, variant: gift_card_variant) }
-      let!(:for_sam) { create(:line_item, cart: order, order: nil, variant: gift_card_variant) }
+      let!(:for_alex) { Spree::LineItem.create!(quantity: 1, price: 10, cart: order, order: nil, variant: gift_card_variant) }
+      let!(:for_sam) { Spree::LineItem.create!(quantity: 1, price: 10, cart: order, order: nil, variant: gift_card_variant) }
 
       before do
         for_alex.assign_gift_card_recipient(email: 'alex@example.com')
@@ -329,7 +337,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
 
     it 'refuses a recipient on an existing line that is not a gift card' do
-      line_item = create(:line_item, cart: order, order: nil, variant: variant)
+      line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: order, order: nil, variant: variant)
 
       patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, recipient: recipient }
 
@@ -338,7 +346,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'PATCH #update' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1) }
 
     it 'updates line item quantity and returns updated cart' do
       patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 5 }
@@ -358,7 +366,15 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # The market's tax provider can change while the cart is open; the old
     # provider's rows must not stay on the cart at their old amount.
     context 'after the market switches away from Spree tax rates' do
-      let(:market) { create(:market, store: store) }
+      let(:market) do
+        Spree::Market.create!(
+          countries: [Spree::Country.by_iso('FR')],
+          name: 'Market 1',
+          currency: 'USD',
+          default_locale: 'en',
+          store: store
+        )
+      end
 
       before do
         stub_const('SpecDisconnectedTaxProvider', Class.new(Spree::TaxProvider::Base) do
@@ -369,8 +385,13 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
         Spree.tax_providers << SpecDisconnectedTaxProvider
 
         order.update_column(:market_id, market.id)
-        create(:tax_rate, store: store, country_code: order.reload.tax_country.iso, amount: 0.07,
-                          tax_category: line_item.tax_category)
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 1',
+          store: store,
+          country_code: order.reload.tax_country.iso,
+          amount: 0.07,
+          tax_category: line_item.tax_category
+        )
         order.recalculate_totals!
         expect(order.reload.tax_total).to be_positive
 
@@ -441,7 +462,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'DELETE #destroy' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant) }
+    let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: variant) }
 
     it 'removes line item and returns updated cart' do
       expect do
@@ -457,7 +478,15 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # (SANDBOX-V2-1Y).
     context 'when a payment session has settled' do
       before do
-        create(:bogus_payment_session, cart: order, amount: 10).update_column(:status, 'completed')
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_1',
+          external_data: { 'client_secret' => 'bogus_secret_1' },
+          status: 'pending',
+          currency: 'USD',
+          cart: order,
+          amount: 10
+        ).update_column(:status, 'completed')
       end
 
       it 'refuses the removal with a conflict' do
@@ -480,9 +509,21 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'fields customers fill in' do
-    let(:product_type) { create(:product_type, store: store) }
-    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
-    let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+    let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+    let(:product) { spree_products(:cap).tap { |product| product.update!(product_type: product_type, name: 'Signet ring') } }
+    let!(:engraving) do
+      Spree::CustomFieldDefinition.create!(
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store,
+        namespace: 'custom',
+        validations: { max: 12 }
+      )
+    end
 
     before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, required: true) }
 
@@ -519,7 +560,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
 
     it 'refuses a field the product does not take' do
-      post :create, params: { cart_id: order.prefixed_id, variant_id: create(:variant).prefixed_id, quantity: 1,
+      post :create, params: { cart_id: order.prefixed_id, variant_id: spree_variants(:large_mug).prefixed_id, quantity: 1,
                               custom_fields: [{ key: 'custom.engraving', value: 'Anna' }] }
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -559,7 +600,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'a validate hook vetoing an item' do
-    let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1) }
 
     after { Spree.hooks.clear! }
 

@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart, store: store, customer: user) }
-  let!(:product) { create(:product) }
+  let!(:order) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
+  let!(:product) { spree_products(:shirt) }
   let!(:variant) { product.default_variant }
-  let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
+  let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1) }
   let(:cart_id) { order.prefixed_id }
 
   path '/api/v3/store/carts/{cart_id}/items' do
@@ -32,8 +34,16 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       request_body_for
 
       response '201', 'item added (guest via cart token)' do
-        let!(:order) { create(:cart, store: store, customer: nil) }
-        let(:new_variant) { create(:product).default_variant }
+        let!(:order) { Spree::Cart.create!(currency: 'USD', store: store, customer: nil) }
+        let(:new_variant) do
+          Spree::Product.create!(
+            name: 'Linen Shirt',
+            sku: 'LINEN-SHIRT',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            channels: [store.default_channel]
+          ).default_variant
+        end
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:body) { { variant_id: new_variant.prefixed_id, quantity: 2 } }
@@ -46,7 +56,15 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       end
 
       response '201', 'item added, returns updated cart' do
-        let(:new_product) { create(:product) }
+        let(:new_product) do
+          Spree::Product.create!(
+            name: 'Canvas Tote',
+            sku: 'CANVAS-TOTE',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            channels: [store.default_channel]
+          )
+        end
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -63,7 +81,11 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       end
 
       response '201', 'gift card added for a recipient' do
-        let(:gift_card_variant) { create(:gift_card_product, store: store).default_variant }
+        let(:gift_card_variant) do
+          product = spree_products(:cap)
+          product.update!(name: 'Gift Card', slug: 'gift-card', gift_card: true, prices: [{ currency: 'USD', amount: 50 }])
+          product.default_variant
+        end
 
         before { line_item.destroy! }
 
@@ -83,7 +105,15 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       end
 
       response '201', 'item added with metadata' do
-        let(:new_product) { create(:product) }
+        let(:new_product) do
+          Spree::Product.create!(
+            name: 'Wool Scarf',
+            sku: 'WOOL-SCARF',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            channels: [store.default_channel]
+          )
+        end
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -110,7 +140,15 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       # symbolic code come from the handler, so clients read it exactly like a
       # model validation failure.
       response '422', 'rejected by a store rule' do
-        let(:new_product) { create(:product) }
+        let(:new_product) do
+          Spree::Product.create!(
+            name: 'Leather Belt',
+            sku: 'LEATHER-BELT',
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            channels: [store.default_channel]
+          )
+        end
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -157,7 +195,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       request_body_for
 
       response '200', 'quantity updated (guest via cart token)' do
-        let!(:order) { create(:cart, store: store, customer: nil) }
+        let!(:order) { Spree::Cart.create!(currency: 'USD', store: store, customer: nil) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) { line_item.to_param }
@@ -244,7 +282,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
 
       response '200', 'line item removed (guest via cart token)' do
-        let!(:order) { create(:cart, store: store, customer: nil) }
+        let!(:order) { Spree::Cart.create!(currency: 'USD', store: store, customer: nil) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) { line_item.to_param }

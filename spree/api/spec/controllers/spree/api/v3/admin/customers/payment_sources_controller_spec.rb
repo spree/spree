@@ -1,13 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::PaymentSourcesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let(:payment_method) { create(:check_payment_method, store: store) }
-  let!(:payment_source) { create(:payment_source, customer: customer, payment_method: payment_method, gateway_payment_profile_id: 'SRC1') }
+  let(:customer) { spree_customers(:jane) }
+  let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
+  let!(:payment_source) do
+    Spree::PaymentSource.create!(
+      customer: customer,
+      payment_method: payment_method,
+      gateway_payment_profile_id: 'SRC1'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -15,8 +23,11 @@ RSpec.describe Spree::Api::V3::Admin::Customers::PaymentSourcesController, type:
     subject { get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json }
 
     before do
-      create(:payment_source, customer: customer, payment_method: create(:check_payment_method, store: store),
-                              gateway_payment_profile_id: 'SRC2')
+      Spree::PaymentSource.create!(
+        customer: customer,
+        payment_method: Spree::PaymentMethod::Check.create!(name: 'Check 2', store: store),
+        gateway_payment_profile_id: 'SRC2'
+      )
     end
 
     it_behaves_like 'a list without N+1 queries'
@@ -33,7 +44,15 @@ RSpec.describe Spree::Api::V3::Admin::Customers::PaymentSourcesController, type:
     end
 
     context 'with a key that only reads customers' do
-      let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+      let(:customers_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: ['read_customers']
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
       it 'refuses to remove it' do

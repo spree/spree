@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
+  use_record_fixtures
+
   describe Spree::Api::V3::Store::CartsController do
     render_views
 
@@ -115,7 +117,7 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         post :create
         first_response = json_response
 
-        other_customer = create(:user)
+        other_customer = spree_customers(:jane)
         request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(other_customer)}"
 
         expect { post :create }.to change(Spree::Cart, :count).by(1)
@@ -317,7 +319,7 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       end
 
       it 'does not apply to GET requests' do
-        cart = create(:cart, store: store)
+        cart = spree_carts(:empty)
         request.headers['x-spree-token'] = cart.token
         request.headers['Idempotency-Key'] = idempotency_key
 
@@ -348,7 +350,7 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       end
 
       it 'replays for a guest that holds the cart token' do
-        cart = create(:cart, store: store)
+        cart = spree_carts(:empty)
         request.headers['x-spree-token'] = cart.token
 
         patch :update, params: { id: cart.prefixed_id, email: 'guest@example.com' }
@@ -360,7 +362,7 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       end
 
       it 'does not replay once the cart token that authorized the write is gone' do
-        cart = create(:cart, store: store)
+        cart = spree_carts(:empty)
         request.headers['Authorization'] = "Bearer #{jwt_token}"
         request.headers['x-spree-token'] = cart.token
 
@@ -428,10 +430,14 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       Rails.cache = original_cache
     end
 
-    let(:other_seller) { create(:seller, :approved, store: store) }
+    let(:other_seller) { spree_sellers(:northwind) }
 
     before do
-      other_seller.add_user(seller_user, create(:role, name: 'Seller', resource: other_seller, permissions: %w[write_products]))
+      other_seller.add_user(seller_user, Spree::Role.create!(
+                                           name: 'Seller',
+                                           resource: other_seller,
+                                           permissions: %w[write_products]
+                                         ))
       request.headers.merge!(seller_headers)
       request.headers['Idempotency-Key'] = 'product-1'
     end
@@ -439,12 +445,12 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
     # One person can run several sellers; an answer given for one is not
     # replayed to a request made for another.
     it 'keeps the answers for each seller apart' do
-      post :create, params: { name: 'Mug' }, as: :json
+      post :create, params: { name: 'Teapot' }, as: :json
       expect(response).to have_http_status(:created)
       first_id = json_response['id']
 
       request.headers['X-Spree-Seller-Id'] = other_seller.prefixed_id
-      post :create, params: { name: 'Mug' }, as: :json
+      post :create, params: { name: 'Teapot' }, as: :json
 
       expect(response).to have_http_status(:created)
       expect(response.headers['Idempotent-Replayed']).to be_nil

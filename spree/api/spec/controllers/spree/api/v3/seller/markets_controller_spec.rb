@@ -1,21 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::MarketsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, seller_role) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user, seller_role) }
   end
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_products]) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_products]) }
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
       seller_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER
     )
   end
 
-  let!(:europe) { create(:market, store: store, name: 'Europe') }
+  let!(:europe) do
+    Spree::Market.create!(
+      countries: [Spree::Country.by_iso('FR')],
+      currency: 'USD',
+      default_locale: 'en',
+      store: store,
+      name: 'Europe'
+    )
+  end
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -31,7 +41,13 @@ RSpec.describe Spree::Api::V3::Seller::MarketsController, type: :controller do
     end
 
     it "leaves out another store's markets" do
-      elsewhere = create(:market, store: create(:store))
+      elsewhere = Spree::Market.create!(
+        countries: [Spree::Country.by_iso('DE')],
+        name: 'Market 2',
+        currency: 'USD',
+        default_locale: 'en',
+        store: spree_stores(:other)
+      )
 
       get :index, as: :json
 

@@ -4,6 +4,8 @@ require 'spec_helper'
 # connected with the old one must lose its access too, as it does when the
 # account is deactivated.
 RSpec.describe 'OAuth access after a password change', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:password) { 'Passw0rd!secret' }
   let(:new_password) { 'N3w-passw0rd!secret' }
@@ -36,8 +38,16 @@ RSpec.describe 'OAuth access after a password change', type: :request do
   describe 'a customer' do
     include_context 'API v3 Store'
 
-    let(:owner) { create(:user, password: password, password_confirmation: password) }
-    let(:bystander) { create(:user) }
+    let(:owner) do
+      Spree.customer_class.create!(
+        email: 'customer1@example.com',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        password: password,
+        password_confirmation: password
+      )
+    end
+    let(:bystander) { spree_customers(:jane) }
 
     context 'changing it in their account' do
       def change_password
@@ -75,8 +85,16 @@ RSpec.describe 'OAuth access after a password change', type: :request do
   describe 'a staff member' do
     include_context 'API v3 Admin'
 
-    let(:owner) { create(:admin_user, password: password, password_confirmation: password) }
-    let(:bystander) { create(:admin_user) }
+    let(:owner) do
+      Spree.admin_user_class.create!(
+        email: 'admin1@example.com',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        password: password,
+        password_confirmation: password
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
+    let(:bystander) { spree_admin_users(:admin) }
 
     context 'resetting it' do
       def change_password
@@ -90,10 +108,19 @@ RSpec.describe 'OAuth access after a password change', type: :request do
 
     describe 'connecting an app from a session signed in before the change' do
       let(:owner) do
-        create(:admin_user, password: password, password_confirmation: password).tap do |user|
-          role = create(:role, name: "agents-#{SecureRandom.hex(4)}",
-                               permissions: %w[write_oauth_applications read_products], resource: store)
-          create(:role_user, user: user, role: role)
+        Spree.admin_user_class.create!(
+          email: 'admin2@example.com',
+          first_name: 'Ada',
+          last_name: 'Admin',
+          password: password,
+          password_confirmation: password
+        ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }.tap do |user|
+          role = Spree::Role.create!(
+            name: "agents-#{SecureRandom.hex(4)}",
+            permissions: %w[write_oauth_applications read_products],
+            resource: store
+          )
+          Spree::RoleUser.create!(user: user, role: role)
         end
       end
 

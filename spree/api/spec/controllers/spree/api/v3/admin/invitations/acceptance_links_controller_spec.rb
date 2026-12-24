@@ -1,13 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin'
 
   let!(:admin_role) { Spree::Role.default_admin_role }
-  let(:staff_role) { create(:role, name: 'staff', permissions: %w[read_orders], resource: store) }
-  let(:invitation) { create(:invitation, resource: store, role: staff_role) }
+  let(:staff_role) { Spree::Role.create!(name: 'staff', permissions: %w[read_orders], resource: store) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      email: 'invitee1@example.com',
+      inviter: spree_admin_users(:admin),
+      resource: store,
+      role: staff_role
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -23,7 +32,12 @@ RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, ty
       end
 
       it 'does not find an invitation of another store' do
-        other = create(:invitation, resource: create(:store))
+        other = Spree::Invitation.create!(
+          role: spree_stores(:other).default_user_role,
+          email: 'invitee2@example.com',
+          inviter: spree_admin_users(:admin),
+          resource: spree_stores(:other)
+        )
 
         get :show, params: { invitation_id: other.prefixed_id }, as: :json
 
@@ -34,7 +48,15 @@ RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, ty
     # Reading staff is not enough: the token creates the account and grants
     # the role, so it is authorized like sending the invitation.
     context 'with a secret key that can only read staff' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['read_staff']) }
+      let(:caller_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: ['read_staff']
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden' do
@@ -46,9 +68,9 @@ RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, ty
     end
 
     context 'as a non-admin staff member who can write staff' do
-      let(:inviter_role) { create(:role, name: 'team_manager', permissions: %w[write_staff read_orders], resource: store) }
+      let(:inviter_role) { Spree::Role.create!(name: 'team_manager', permissions: %w[write_staff read_orders], resource: store) }
       let(:staff_admin) do
-        create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: inviter_role) }
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap { |user| Spree::RoleUser.create!(user: user, role: inviter_role) }
       end
       let(:headers) do
         { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff_admin, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
@@ -61,7 +83,12 @@ RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, ty
       end
 
       it 'is forbidden for an invitation into the admin role' do
-        admin_invitation = create(:invitation, resource: store, role: admin_role)
+        admin_invitation = Spree::Invitation.create!(
+          email: 'invitee3@example.com',
+          inviter: spree_admin_users(:admin),
+          resource: store,
+          role: admin_role
+        )
 
         get :show, params: { invitation_id: admin_invitation.prefixed_id }, as: :json
 

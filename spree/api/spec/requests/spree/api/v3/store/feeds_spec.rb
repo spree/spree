@@ -6,12 +6,19 @@ require 'spec_helper'
 RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
   let(:store) { @default_store }
   let(:market) { store.default_market }
-  let!(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
+
+  def create_feed_file
+    Spree::DataFeedFile.create!(
+      data_feed: data_feed, market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
 
   before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
 
   context "with the default market's file in its default language" do
-    let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+    let!(:feed_file) { create_feed_file }
 
     it 'serves it from storage, with no key, marked deprecated' do
       get '/api/v3/store/feeds/google.xml'
@@ -34,7 +41,7 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
       expect(response).to have_http_status(:too_many_requests)
       expect(response.headers['Retry-After']).to eq('30')
 
-      key = create(:api_key, :publishable, :server_side, store: store)
+      key = Spree::ApiKey.create!(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store)
       get '/api/v3/store/data_feeds/google', params: { country: market.default_country.iso, locale: market.default_locale },
                                              headers: { 'x-spree-api-key' => key.token }
       expect(response).to have_http_status(:ok)
@@ -56,7 +63,7 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
 
   it 'answers 404 for an inactive feed' do
     data_feed.update!(active: false)
-    create(:data_feed_file, :generated, data_feed: data_feed)
+    create_feed_file
 
     get '/api/v3/store/feeds/google.xml'
 

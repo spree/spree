@@ -5,7 +5,16 @@ require 'swagger_helper'
 RSpec.describe 'Admin Stock Locations API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:stock_location) { create(:stock_location, name: 'Brooklyn warehouse') }
+  let!(:stock_location) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      name: 'Brooklyn warehouse'
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/stock_locations' do

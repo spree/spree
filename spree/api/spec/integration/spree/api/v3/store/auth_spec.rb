@@ -5,7 +5,14 @@ require 'swagger_helper'
 RSpec.describe 'Authentication API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let(:existing_user) { create(:user, email: 'test@example.com', password: 'password123') }
+  let(:existing_user) do
+    Spree.customer_class.create!(
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'test@example.com',
+      password: 'password123'
+    )
+  end
 
   path '/api/v3/store/auth/login' do
     post 'Login' do
@@ -125,7 +132,13 @@ RSpec.describe 'Authentication API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'token refreshed' do
         let(:'x-spree-api-key') { api_key.token }
-        let(:refresh_token_record) { create(:refresh_token, user: existing_user) }
+        let(:refresh_token_record) do
+          Spree::RefreshToken.create!(
+            audience: 'store_api',
+            expires_at: Spree::RefreshToken.default_expiry.from_now,
+            user: existing_user
+          )
+        end
         let(:body) { { refresh_token: refresh_token_record.token } }
 
         schema '$ref' => '#/components/schemas/AuthResponse'
@@ -164,7 +177,13 @@ RSpec.describe 'Authentication API', type: :request, swagger_doc: 'api-reference
 
       response '204', 'logout successful' do
         let(:'x-spree-api-key') { api_key.token }
-        let(:refresh_token_record) { create(:refresh_token, user: existing_user) }
+        let(:refresh_token_record) do
+          Spree::RefreshToken.create!(
+            audience: 'store_api',
+            expires_at: Spree::RefreshToken.default_expiry.from_now,
+            user: existing_user
+          )
+        end
         let(:body) { { refresh_token: refresh_token_record.token } }
 
         run_test! do

@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:payment_method) { create(:check_payment_method) }
+  let!(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/payment_methods' do
@@ -265,7 +265,7 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       filter_parameters_for
 
       response '200', 'rules found' do
-        let!(:rule) { create(:company_payment_method_rule, payment_method: payment_method) }
+        let!(:rule) { Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method) }
 
         schema SwaggerSchemaHelpers.paginated('PaymentMethodRule')
 
@@ -320,7 +320,7 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
   path '/api/v3/admin/payment_methods/{payment_method_id}/rules/{id}' do
     let(:payment_method_id) { payment_method.prefixed_id }
     let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-    let(:rule) { create(:company_payment_method_rule, payment_method: payment_method) }
+    let(:rule) { Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method) }
     let(:id) { rule.prefixed_id }
 
     patch 'Update a payment method rule' do

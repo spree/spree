@@ -2,14 +2,26 @@ require 'spec_helper'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:shipment) { order.fulfillments.first }
 
-  let(:foreign_stock_location) { create(:stock_location, store: create(:store)) }
+  let(:foreign_stock_location) do
+    Spree::StockLocation.create!(
+      name: 'Location 1',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: spree_stores(:other)
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -80,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'creates a fulfillment for explicit items, keeping the source shipment' do
-      other_order = create(:order_ready_to_ship, store: store, line_items_count: 2)
+      other_order = spree_orders(:ready_to_ship_pair)
       line_item = other_order.line_items.first
 
       post :create, params: {
@@ -97,7 +109,10 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'attaches the delivery method as the selected rate' do
-      delivery_method = create(:delivery_method)
+      delivery_method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+      )
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -111,7 +126,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'refuses a delivery method from another store' do
-      delivery_method = create(:delivery_method, store: create(:store))
+      delivery_method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
+                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+      )
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -139,7 +159,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'returns 422 for a non-completed order' do
-      draft_order = create(:order_with_line_items, store: store)
+      draft_order = spree_orders(:draft)
 
       post :create, params: {
         order_id: draft_order.prefixed_id,
@@ -179,7 +199,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'returns 404 for an item belonging to another order' do
-      foreign_line_item = create(:order_ready_to_ship, store: store).line_items.first
+      foreign_line_item = spree_orders(:other_ready_to_ship).line_items.first
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -192,7 +212,11 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
 
     it 're-sends a canceled replacement fulfillment named as the source' do
       line_item = order.line_items.first
-      replacement_variant = create(:variant, product: line_item.product)
+      replacement_variant = Spree::Variant.create!(
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: line_item.product
+      )
       canceled = order.fulfillments.create!(stock_location: shipment.stock_location, cost: 0, status: 'canceled')
       canceled.fulfillment_items.create!(order: order, line_item: line_item, variant: replacement_variant, quantity: 1, status: 'on_hand', replacement: true)
 
@@ -208,7 +232,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'returns 404 for a source fulfillment belonging to another order' do
-      foreign_fulfillment = create(:order_ready_to_ship, store: store).fulfillments.first
+      foreign_fulfillment = spree_orders(:other_ready_to_ship).fulfillments.first
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -248,16 +272,29 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     # location must be one this staff member may see, not just any of the store's.
     context 'as staff who can manage fulfillments but not stock locations' do
       let(:limited_role) do
-        create(:role, name: 'fulfillment_only', resource: store,
-                      permissions: %w[read_orders write_orders read_fulfillments write_fulfillments])
+        Spree::Role.create!(
+          name: 'fulfillment_only',
+          resource: store,
+          permissions: %w[read_orders write_orders read_fulfillments write_fulfillments]
+        )
       end
       let(:limited_admin) do
-        create(:admin_user, :without_admin_role).tap { |user| user.spree_roles << limited_role }
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap { |user| user.spree_roles << limited_role }
       end
       let(:headers) do
         { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(limited_admin, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
       end
-      let(:other_location) { create(:stock_location, store: store, name: 'Back office') }
+      let(:other_location) do
+        Spree::StockLocation.create!(
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          store: store,
+          name: 'Back office'
+        )
+      end
 
       it 'refuses a stock location it cannot see' do
         patch :update, params: {
@@ -293,7 +330,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'selects a delivery rate by prefixed ID' do
-      new_rate = create(:delivery_rate, shipment: shipment, cost: 20, selected: false)
+      new_rate = Spree::DeliveryRate.create!(
+        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 3',
+                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        fulfillment: spree_fulfillments(:empty_parcel),
+        shipment: shipment,
+        cost: 20,
+        selected: false
+      )
 
       patch :update, params: {
         order_id: order.prefixed_id,
@@ -373,7 +417,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
 
     context 'with a subset of items' do
       let!(:order) do
-        create(:order_ready_to_ship, store: store, line_items_count: 2).tap do |placed|
+        spree_orders(:ready_to_ship_pair).tap do |placed|
           placed.line_items.each { |line_item| line_item.update_columns(quantity: 2) }
           placed.fulfillments.first.fulfillment_items.update_all(quantity: 2)
           placed.reload
@@ -409,7 +453,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
       end
 
       it '404s on a line item belonging to another order' do
-        other_item = create(:order_with_line_items, store: store).line_items.first
+        other_item = spree_orders(:draft).line_items.first
 
         patch :fulfill, params: {
           order_id: order.prefixed_id,
@@ -478,7 +522,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
   describe 'PATCH #split' do
     it 'splits items to a new fulfillment at a different stock location' do
       variant = shipment.inventory_units.first.variant
-      target_stock_location = create(:stock_location, name: 'Warehouse 2')
+      target_stock_location = Spree::StockLocation.create!(
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        name: 'Warehouse 2'
+      )
       target_stock_location.stock_levels.find_or_create_by(variant: variant).set_count_on_hand(10)
 
       patch :split, params: {
@@ -510,7 +561,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     # Only units of the requested variant count towards what can move, and a
     # split never takes more than the parcel holds of it (V-3870).
     context 'when the fulfillment holds two variants' do
-      let!(:order) { create(:order_ready_to_ship, store: store, line_items_count: 2) }
+      let!(:order) { spree_orders(:ready_to_ship_pair) }
       let(:variant) { order.line_items.first.variant }
 
       def split(quantity)
@@ -546,7 +597,15 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
       end
 
       it 'refuses a quantity that is not a whole number when moving to another stock location' do
-        other_location = create(:stock_location, store: store, name: 'Back office')
+        other_location = Spree::StockLocation.create!(
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          store: store,
+          name: 'Back office'
+        )
 
         patch :split, params: {
           order_id: order.prefixed_id, id: shipment.prefixed_id, variant_id: variant.prefixed_id,

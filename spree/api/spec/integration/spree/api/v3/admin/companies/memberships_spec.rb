@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   path '/api/v3/admin/companies/{company_id}/memberships' do
     let(:company_id) { company.prefixed_id }
@@ -28,7 +30,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       filter_parameters_for
 
       response '200', 'members found' do
-        let!(:membership) { create(:company_membership, company: company) }
+        let!(:membership) { Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company) }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -56,7 +58,14 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
 
       # Listed first: the last 201 example is the one the reference documents.
       response '201', 'existing customer added by id' do
-        let!(:customer) { create(:customer, email: 'picked@example.com') }
+        let!(:customer) do
+          Spree.customer_class.create!(
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'picked@example.com'
+          )
+        end
         let(:body) { { customer_id: customer.prefixed_id } }
 
         run_test! do |response|
@@ -65,7 +74,14 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       end
 
       response '201', 'member added' do
-        let!(:customer) { create(:customer, email: 'buyer@example.com') }
+        let!(:customer) do
+          Spree.customer_class.create!(
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'buyer@example.com'
+          )
+        end
         let(:body) { { customer_email: 'buyer@example.com' } }
 
         run_test! do |response|
@@ -100,7 +116,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       request_body_for
 
       response '200', 'role changed' do
-        let(:membership) { create(:company_membership, company: company) }
+        let(:membership) { Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company) }
         let(:id) { membership.prefixed_id }
         let(:body) { { role_id: company.admin_role.prefixed_id } }
 

@@ -1,13 +1,34 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::SearchResources do
+  use_record_fixtures
+
   subject(:tool) { described_class.new(context) }
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
-  let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
-                                   request_headers: agent_headers_for(admin)) }
+  let(:admin) { spree_admin_users(:admin) }
+  let(:context) do
+    Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
+                                   request_headers: agent_headers_for(admin))
+  end
   let(:ability) { full_ability_for(admin) }
+
+  def create_claim(order, **attributes)
+    line_item = order.line_items.first
+    Spree::Claim.create!(
+      order: order, store: store,
+      claim_line_items: [Spree::ClaimLineItem.new(line_item: line_item, variant: line_item.variant, quantity: 1, refund_amount: line_item.price)],
+      **attributes
+    )
+  end
+
+  def create_order_change(order)
+    line_item = order.line_items.first
+    Spree::OrderChange.create!(order: order, status: 'requested', requested_at: Time.current).tap do |change|
+      Spree::OrderChangeAction.create!(order_change: change, kind: 'update_item', line_item: line_item, quantity: line_item.quantity + 1)
+    end
+  end
+
   # A real ability rather than a double: the tools now call `accessible_by`,
   # which needs CanCanCan's actual machinery. `admin` here is a full admin, so
   # this grants everything — record-level narrowing is exercised in
@@ -26,8 +47,10 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end.new
   end
 
+  let!(:products) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') } }
 
-  let!(:products) { create_list(:product, 3, store: store, status: 'active') }
+  # Leaves only these products in the store.
+  before { Spree::Product.where.not(id: products).update_all(store_id: spree_stores(:other).id) }
 
   describe 'counts' do
     it 'reports how many matched, not how many were returned' do
@@ -43,7 +66,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
   describe 'pagination' do
     it 'returns more than 25 records when asked for them' do
-      create_list(:product, 27, store: store, status: 'active')
+      Array.new(27) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') }
 
       result = tool.call(resource: 'products', limit: 100)
 
@@ -133,8 +156,8 @@ RSpec.describe Spree::AgentTools::SearchResources do
   # level, so every claim in the store was reported as one order's.
   describe 'under a parent' do
     it "lists only the order's claims" do
-      claim = create(:claim, store: store, order: create(:shipped_order, store: store))
-      create(:approved_claim, store: store, order: create(:shipped_order, store: store))
+      claim = create_claim(spree_orders(:shipped))
+      create_claim(spree_orders(:other_shipped), status: 'approved', approved_at: Time.current)
 
       result = tool.call(resource: 'claims', parent_id: claim.order.prefixed_id)
 
@@ -143,8 +166,8 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it "lists only the category's products" do
-      category = create(:category, store: store)
-      create(:product_category, category: category, product: products.first, position: 1)
+      category = Spree::Category.create!(name: 'Category 1', store: store)
+      Spree::ProductCategory.create!(category: category, product: products.first, position: 1)
 
       result = tool.call(resource: 'products', parent_id: category.prefixed_id)
 
@@ -153,8 +176,14 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it "counts pages for the collection's products" do
-      collection = create(:collection, store: store)
-      products.first(2).each { |product| create(:product_collection, collection: collection, product: product) }
+      collection = Spree::Collection.create!(name: 'Collection 1', store: store)
+      products.first(2).each do |product|
+        Spree::ProductCollection.create!(
+          source: 'manual',
+          collection: collection,
+          product: product
+        )
+      end
 
       result = tool.call(resource: 'products', parent_id: collection.prefixed_id, limit: 1, page: 2)
 
@@ -163,9 +192,9 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it "lists only the product's variants" do
-      product = create(:product, store: store)
-      create_list(:variant, 2, product: product)
-      create(:variant, product: products.first)
+      product = products.last
+      Array.new(2) { Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: products.first)
 
       result = tool.call(resource: 'variants', parent_id: product.prefixed_id)
 
@@ -175,7 +204,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it 'refuses a parent the resource is not listed under' do
-      result = tool.call(resource: 'products', parent_id: create(:shipped_order, store: store).prefixed_id)
+      result = tool.call(resource: 'products', parent_id: spree_orders(:shipped).prefixed_id)
 
       expect(result[:error]).to include('cannot be listed under')
       expect(result[:parents]).to include('categories', 'collections')
@@ -188,7 +217,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it 'keeps the nested refusal for a resource listed only two levels deep' do
-      result = tool.call(resource: 'deliveries', parent_id: create(:shipped_order, store: store).prefixed_id)
+      result = tool.call(resource: 'deliveries', parent_id: spree_orders(:shipped).prefixed_id)
 
       expect(result[:error]).not_to include('cannot be listed under')
       expect(Spree::AgentTools::ResourceMap.find('deliveries').index_parents).to be_empty
@@ -203,11 +232,11 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
   # Merchants ask for an order's changes and timeline by its number.
   describe "an order's history" do
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
 
     it "lists the order's changes given its number" do
-      change = create(:requested_order_change, order: order)
-      create(:requested_order_change, order: create(:completed_order_with_totals, store: store))
+      change = create_order_change(order)
+      create_order_change(spree_orders(:other_placed))
 
       result = tool.call(resource: 'order_changes', parent_id: order.number.downcase)
 
@@ -215,8 +244,18 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it "lists the order's timeline given its number" do
-      comment = create(:activity, subject: order)
-      create(:activity, subject: create(:completed_order_with_totals, store: store))
+      comment = Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: order
+      )
+      Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: spree_orders(:other_placed)
+      )
 
       result = tool.call(resource: 'activities', parent_id: order.number)
 
@@ -227,7 +266,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
     # A row of ids answered nothing, and activities have no single-record read.
     it "carries each timeline entry's content" do
-      comment = create(:activity, subject: order, body: 'Parcel delayed')
+      comment = Spree::Activity.create!(kind: 'comment', category: 'comments', subject: order, body: 'Parcel delayed')
 
       row = tool.call(resource: 'activities', parent_id: order.number)[:records].find { |record| record[:id] == comment.prefixed_id }
 
@@ -236,7 +275,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
 
     it 'carries what each change did' do
-      change = create(:requested_order_change, order: order)
+      change = create_order_change(order)
 
       row = tool.call(resource: 'order_changes', parent_id: order.number)[:records].first
 
@@ -247,9 +286,14 @@ RSpec.describe Spree::AgentTools::SearchResources do
     # The endpoint is store-scoped too, so an empty result alone would not
     # show a leak: the number must never become the other store's order id.
     it "does not resolve another store's order number" do
-      other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
-      create(:requested_order_change, order: other)
-      create(:activity, subject: other)
+      other = spree_orders(:other_placed).tap { |order| order.update_columns(store_id: spree_stores(:other).id) }
+      create_order_change(other)
+      Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: other
+      )
 
       expect(tool.send(:resolve_reference, 'orders', other.number)).to eq(other.number)
       expect(tool.call(resource: 'order_changes', parent_id: other.number)[:records]).to be_blank
@@ -274,14 +318,19 @@ RSpec.describe Spree::AgentTools::SearchResources do
       end
 
       it "reads a customer's timeline" do
-        customer = create(:user)
+        customer = spree_customers(:jane)
 
         expect(tool.call(resource: 'activities', parent_id: customer.prefixed_id)[:error]).to be_nil
       end
 
       it "reads a customer's timeline given their email" do
-        customer = create(:user, email: 'ana@example.com')
-        comment = create(:activity, subject: customer)
+        customer = spree_customers(:ana)
+        comment = Spree::Activity.create!(
+          kind: 'comment',
+          category: 'comments',
+          body: 'Customer asked to hold the parcel until Monday.',
+          subject: customer
+        )
 
         result = tool.call(resource: 'activities', parent_id: 'ana@example.com')
 
@@ -300,12 +349,25 @@ RSpec.describe Spree::AgentTools::SearchResources do
   end
 
   describe 'store scoping' do
-    # An explicit code: the factory's default collides with the suite-wide
-    # default store.
-    let(:other_store) { create(:store, code: "other-#{SecureRandom.hex(4)}") }
+    let(:other_store) do
+      Spree::Store.create!(
+        name: 'Other Store 2',
+        url: 'other2.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        code: "other-#{SecureRandom.hex(4)}"
+      )
+    end
 
     it 'never reaches another store\'s records' do
-      create(:product, store: other_store, name: 'Not Yours')
+      Spree::Product.create!(
+        sku: 'PRODUCT-3',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store,
+        name: 'Not Yours'
+      )
 
       titles = tool.call(resource: 'products', limit: 25)[:records].map { |r| r[:title] }
 
@@ -333,12 +395,16 @@ RSpec.describe Spree::AgentTools::SearchResources do
 end
 
 RSpec.describe Spree::AgentTools::SearchResources, 'filter validation' do
+  use_record_fixtures
+
   subject(:tool) { described_class.new(context) }
 
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
-  let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
-                                   request_headers: agent_headers_for(admin)) }
+  let(:admin) { spree_admin_users(:admin) }
+  let(:context) do
+    Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
+                                   request_headers: agent_headers_for(admin))
+  end
   let(:ability) do
     Class.new do
       include CanCan::Ability
@@ -347,7 +413,7 @@ RSpec.describe Spree::AgentTools::SearchResources, 'filter validation' do
     end.new
   end
 
-  let!(:products) { create_list(:product, 3, store: store, status: 'active') }
+  let!(:products) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') } }
 
   # Ransack runs with `ignore_unknown_conditions` on, so a key it cannot parse
   # is dropped and the search returns everything — which the assistant then

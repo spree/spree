@@ -3,15 +3,22 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Exchanges API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
-  let(:replacement) { create(:variant, seller: seller) }
+  let(:replacement) do
+    Spree::Variant.create!(
+      product: spree_products(:shirt),
+      sku: 'SHIRT-L',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      seller: seller
+    )
+  end
 
   let(:exchange) do
     Spree::Exchanges::Create.call(

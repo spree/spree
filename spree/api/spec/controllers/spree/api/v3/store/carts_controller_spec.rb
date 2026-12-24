@@ -7,6 +7,8 @@ class TestAddressWithLandmarkSerializer < ::Spree::Api::V3::AddressSerializer
 end
 
 RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -15,7 +17,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     request.headers['X-Spree-Api-Key'] = api_key.token
   end
 
-  let(:cart) { Spree::Cart.last }
+  let(:cart) { Spree::Cart.find_by_prefix_id!(json_response['id']) }
+
+  # Ten off every item, or +amount+ off; with +minimum+, only for a cart of that much.
+  def create_promotion(amount: 10, minimum: nil, **attributes)
+    Spree::Promotion.create!(store: store, name: 'Promo', starts_at: 1.hour.ago, **attributes).tap do |promotion|
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount)
+      )
+      next unless minimum
+
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+        preferred_amount_min: minimum, preferred_amount_max: minimum + 100
+      )
+    end
+  end
 
   describe 'GET #index' do
     context 'with JWT authentication' do
@@ -23,8 +40,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         request.headers['Authorization'] = "Bearer #{jwt_token}"
       end
 
-      let!(:user_cart1) { create(:cart, customer: user, store: store) }
-      let!(:user_cart2) { create(:cart, customer: user, store: store) }
+      let!(:user_cart1) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
+      let!(:user_cart2) { spree_carts(:other_empty).tap { |cart| cart.update!(customer: user) } }
 
       it 'returns the current users carts' do
         get :index
@@ -45,8 +62,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'scopes carts to the request channel — other channels never leak into a surface' do
-        wholesale = create(:channel, store: store, code: 'wholesale')
-        wholesale_cart = create(:cart, customer: user, store: store, channel: wholesale)
+        wholesale = Spree::Channel.create!(name: 'Channel 1', store: store, code: 'wholesale')
+        wholesale_cart = Spree::Cart.create!(currency: 'USD', customer: user, store: store, channel: wholesale)
 
         get :index
 
@@ -85,8 +102,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'does not return other users carts' do
-        other_user = create(:user)
-        create(:cart, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        Spree::Cart.create!(currency: 'USD', customer: other_user, store: store)
 
         get :index
 
@@ -95,7 +112,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'does not return guest carts' do
-        create(:cart, customer: nil, store: store)
+        Spree::Cart.create!(currency: 'USD', customer: nil, store: store)
 
         get :index
 
@@ -104,7 +121,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'does not return completed orders' do
-        create(:completed_order_with_totals, customer: user, store: store)
+        spree_orders(:placed).tap { |order| order.update!(customer: user) }
 
         get :index
 
@@ -113,8 +130,13 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'does not return carts from other stores' do
-        other_store = create(:store)
-        create(:cart, customer: create(:user, store: other_store), store: other_store).tap { |legacy| legacy.update_column(:customer_id, user.id) }
+        other_store = spree_stores(:other)
+        Spree::Cart.create!(
+          currency: 'USD',
+          customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
+                                                 store: other_store),
+          store: other_store
+        ).tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
         get :index
 
@@ -197,7 +219,14 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it "names the reason when the shipping address is outside the cart's market" do
-      create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')])
+      Spree::Market.create!(
+        name: 'Europe',
+        currency: 'EUR',
+        default_locale: 'de',
+        tax_inclusive: true,
+        store: store,
+        countries: [Spree::Country.by_iso('DE')]
+      )
 
       post :create, params: {
         shipping_address: { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
@@ -239,7 +268,13 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'sets market from Spree::Current on the cart' do
-      market = create(:market, store: store)
+      market = Spree::Market.create!(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 2',
+        currency: 'USD',
+        default_locale: 'en',
+        store: store
+      )
       allow(Spree::Current).to receive(:market).and_return(market)
 
       post :create
@@ -251,7 +286,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with X-Spree-Channel header' do
-      let!(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
+      let!(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
       it 'attributes the cart to the requested channel' do
         request.headers['X-Spree-Channel'] = 'pos'
@@ -274,7 +309,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         post :create, params: { metadata: { 'source' => 'mobile_app', 'campaign' => 'summer_sale' } }
 
         expect(response).to have_http_status(:created)
-        order = Spree::Cart.last
+        order = Spree::Cart.find_by_prefix_id!(json_response['id'])
         expect(order.metadata).to eq({ 'source' => 'mobile_app', 'campaign' => 'summer_sale' })
       end
 
@@ -300,10 +335,10 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with line_items' do
-      let(:product) { create(:product) }
-      let(:product2) { create(:product) }
-      let(:variant) { create(:variant, product: product) }
-      let(:variant2) { create(:variant, product: product2) }
+      let(:product) { spree_products(:shirt) }
+      let(:product2) { spree_products(:cap) }
+      let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      let(:variant2) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product2) }
 
       before do
         [variant, variant2].each do |v|
@@ -320,7 +355,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         }
 
         expect(response).to have_http_status(:created)
-        order = Spree::Cart.last
+        order = Spree::Cart.find_by_prefix_id!(json_response['id'])
         expect(order.line_items.count).to eq(2)
         expect(order.line_items.find_by(variant: variant).quantity).to eq(2)
         expect(order.line_items.find_by(variant: variant2).quantity).to eq(1)
@@ -356,11 +391,11 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it "refuses an item outside the buyer's catalogs" do
-        company = create(:company, store: store)
-        catalog = create(:catalog, store: store)
-        create(:catalog_product, catalog: catalog, product: product2)
-        create(:catalog_assignment, catalog: catalog, assignable: company)
-        create(:company_membership, company: company, customer: user)
+        company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+        catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+        Spree::CatalogProduct.create!(catalog: catalog, product: product2)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         request.headers['Authorization'] = "Bearer #{jwt_token}"
 
         post :create, params: { items: [{ variant_id: variant.prefixed_id, quantity: 1 }] }
@@ -385,7 +420,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
   describe 'GET #show' do
     context 'with x-spree-token header' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -425,15 +460,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns not found for completed order' do
-        completed_order = create(:completed_order_with_totals, store: store)
+        completed_order = spree_orders(:placed)
         get :show, params: { id: completed_order.prefixed_id }
 
         expect(response).to have_http_status(:not_found)
       end
 
       it 'returns not found for other store cart' do
-        other_store = create(:store)
-        other_cart = create(:cart_with_line_items, store: other_store)
+        other_store = spree_stores(:other)
+        other_cart = spree_carts(:other_filled).tap { |cart| cart.update_columns(store_id: other_store.id) }
         request.headers['x-spree-token'] = other_cart.token
         get :show, params: { id: other_cart.prefixed_id }
 
@@ -446,7 +481,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         request.headers['Authorization'] = "Bearer #{jwt_token}"
       end
 
-      let!(:cart) { create(:cart_with_line_items, customer: user, store: store) }
+      let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
 
       it 'returns the users cart' do
         get :show, params: { id: cart.prefixed_id }
@@ -456,8 +491,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns forbidden when cart belongs to another user' do
-        other_user = create(:user)
-        other_cart = create(:cart_with_line_items, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        other_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: other_user) }
 
         get :show, params: { id: other_cart.prefixed_id }
 
@@ -466,7 +501,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with a completed cart' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
 
       before do
         cart.update_columns(completed_at: Time.current)
@@ -502,7 +537,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'response structure' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -546,7 +581,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'warnings' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -593,9 +628,9 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'drops a batch coupon code another cart has taken, with a warning' do
-        promotion = create(:promotion, :with_line_item_adjustment, code: nil, multi_codes: true, number_of_codes: 1, kind: :coupon_code, store: store)
+        promotion = create_promotion(multi_codes: true, number_of_codes: 1, kind: :coupon_code)
         coupon_code = promotion.coupon_codes.first
-        coupon_code.update!(cart: create(:cart, store: store))
+        coupon_code.update!(cart: spree_carts(:empty))
         cart.update_columns(coupon_code: coupon_code.code)
 
         get :show, params: { id: cart.prefixed_id }
@@ -608,19 +643,34 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'auto-advance' do
-      let(:user) { create(:user_with_addresses) }
-      let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
       let(:country) { Spree::Country.by_iso('US') }
       let!(:us_state) { Spree::State.resolve(country.iso, 'NY') }
-      let!(:zone) { create(:zone) }
-      let!(:shipping_method) { create(:delivery_method) }
+      let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
+      let!(:shipping_method) do
+        Spree::DeliveryMethod.create!(
+          name: 'UPS Ground 1',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+        )
+      end
 
       before do
         request.headers['Authorization'] = "Bearer #{jwt_token}"
       end
 
       it 'generates shipments when address is present but shipments are empty' do
-        address = create(:address, customer: user, country: country, state: us_state)
+        address = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '1 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user,
+          country_code: country.iso,
+          state_code: us_state.abbr
+        )
         cart.update!(email: 'customer@example.com', ship_address: address)
         cart.fulfillments.delete_all
         cart.reload
@@ -634,7 +684,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'advances through the configured checkout advance service' do
-        address = create(:address, customer: user, country: country, state: us_state)
+        address = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '2 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user,
+          country_code: country.iso,
+          state_code: us_state.abbr
+        )
         cart.update!(email: 'customer@example.com', ship_address: address)
         cart.fulfillments.delete_all
         custom_service = Class.new(Spree::Checkout::Advance)
@@ -647,11 +708,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'surfaces a delivery_unavailable warning when the cart cannot be delivered' do
-        address = create(:address, customer: user, country: country, state: us_state)
+        address = Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '3 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user,
+          country_code: country.iso,
+          state_code: us_state.abbr
+        )
         cart.update!(email: 'customer@example.com', ship_address: address)
         cart.fulfillments.delete_all
         # Give the products a fulfillment type no delivery method serves.
-        unserved_profile = create(:delivery_profile, store: store, name: "Unserved #{SecureRandom.hex(4)}")
+        unserved_profile = Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Unserved #{SecureRandom.hex(4)}")
         cart.line_items.each { |line_item| line_item.variant.product.update!(delivery_profile: unserved_profile) }
         cart.reload
 
@@ -680,14 +752,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     context 'when a delivery method changed after the delivery options were quoted' do
       let(:country) { Spree::Country.by_iso('US') }
-      let(:cart) { create(:cart_with_line_items, store: store, email: 'buyer@example.com') }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(email: 'buyer@example.com') } }
+      before { Spree::DeliveryMethod.where(name: %w[UPS FedEx DHL]).delete_all }
+
       let!(:standard) { create_delivery_method('Standard', 5) }
       let!(:express) { create_delivery_method('Express', 15, storefront_visible: false) }
 
       def create_delivery_method(name, amount, **attributes)
-        create(:delivery_method, name: name, store: store, **attributes).tap do |method|
-          method.calculator.update!(preferred_amount: amount, preferred_currency: 'USD')
-        end
+        Spree::DeliveryMethod.create!(
+          name: name, store: store, calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: amount), **attributes
+        )
       end
 
       def offered_rates
@@ -700,7 +774,17 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
       before do
         request.headers['x-spree-token'] = cart.token
-        cart.update!(ship_address: create(:address, country: country, state: country.states.first))
+        cart.update!(ship_address: Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '4 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: country.iso,
+          state_code: country.states.first.abbr
+        ))
         cart.recalculate_for_address_change!
         quoted_a_while_ago
       end
@@ -751,7 +835,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with a custom address serializer' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -768,7 +852,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'serializes the billing address with the configured serializer' do
-        cart.update!(bill_address: create(:address))
+        cart.update!(bill_address: spree_addresses(:home))
         get :show, params: { id: cart.prefixed_id, expand: 'billing_address' }
 
         expect(response).to have_http_status(:ok)
@@ -782,7 +866,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
   # A request authorized with a token that the buyer then replaces, from a
   # checkout link, must not learn the new token or write with the old one.
   describe 'a token replaced after the request was authorized' do
-    let!(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+    let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: nil) } }
 
     before { request.headers['x-spree-token'] = cart.token }
 
@@ -823,12 +907,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
   end
 
   describe 'PATCH #update' do
-    let(:user) { create(:user_with_addresses) }
-    let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+    let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
     let(:country) { Spree::Country.by_iso('US') }
     let!(:us_state) { Spree::State.resolve(country.iso, 'NY') }
-    let!(:zone) { create(:zone) }
-    let!(:shipping_method) { create(:delivery_method) }
+    let!(:zone) { Spree::Zone.create!(name: 'Zone 2') }
+    let!(:shipping_method) do
+      Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 2',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+      )
+    end
 
     before do
       request.headers['Authorization'] = "Bearer #{jwt_token}"
@@ -864,7 +952,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'refuses another customer holding the token' do
-        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(spree_customers(:jane))}"
 
         patch :update, params: { id: order.prefixed_id, po_number: 'PO-4471' }, as: :json
 
@@ -873,10 +961,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'replacing the whole list of items' do
-      let(:variant) { create(:variant, product: create(:product, store: store)) }
+      let(:variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-3',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: spree_products(:shirt)
+        )
+      end
       let(:kept) { order.line_items.first }
 
-      before { create(:line_item, cart: order, order: nil) }
+      before { Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, price: 10, cart: order, order: nil) }
 
       it 'removes every line the list leaves out, and adds and sets the others' do
         expect(order.line_items.reload.size).to eq(2)
@@ -914,8 +1008,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'replacing the whole list of discount codes' do
-      let!(:save10) { create(:promotion_with_item_adjustment, code: 'SAVE10', store: store) }
-      let!(:more5) { create(:promotion_with_item_adjustment, code: 'MORE5', store: store) }
+      let!(:save10) { create_promotion(code: 'SAVE10') }
+      let!(:more5) { create_promotion(code: 'MORE5') }
 
       before do
         order.coupon_code = 'SAVE10'
@@ -955,10 +1049,10 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
       context 'with codes the cart does not qualify for yet' do
         let!(:big) do
-          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'BIG', item_total_threshold_amount: 100_000, store: store)
+          create_promotion(code: 'BIG', minimum: 100_000)
         end
         let!(:huge) do
-          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'HUGE', item_total_threshold_amount: 100_000, store: store)
+          create_promotion(code: 'HUGE', minimum: 100_000)
         end
 
         it 'keeps a waiting code the list still names when it adds another' do
@@ -989,9 +1083,27 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with custom fields on items' do
-      let(:product_type) { create(:product_type, store: store) }
-      let(:variant) { create(:variant, product: create(:product, store: store, product_type: product_type)) }
-      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+      let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+      let(:variant) do
+        Spree::Variant.create!(
+          sku: 'SKU-4',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
+        )
+      end
+      let!(:engraving) do
+        Spree::CustomFieldDefinition.create!(
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: store,
+          namespace: 'custom',
+          validations: { max: 12 }
+        )
+      end
 
       before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
 
@@ -1022,10 +1134,28 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     context 'with custom fields' do
       let!(:delivery_date) do
-        create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', storefront_writable: true)
+        Spree::CustomFieldDefinition.create!(
+          storefront_visible: true,
+          resource_type: 'Spree::Order',
+          field_type: 'Spree::CustomFields::Date',
+          key: 'delivery_date',
+          label: 'Delivery date',
+          store: store,
+          namespace: 'checkout',
+          storefront_writable: true
+        )
       end
       let!(:gift_message) do
-        create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message', storefront_writable: true)
+        Spree::CustomFieldDefinition.create!(
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::Order',
+          label: 'Order Notes',
+          store: store,
+          namespace: 'checkout',
+          key: 'gift_message',
+          storefront_writable: true
+        )
       end
 
       it 'writes the named fields, reads them back and leaves the others' do
@@ -1066,7 +1196,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'refuses a key shoppers cannot write, without creating a definition' do
-        create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'internal')
+        Spree::CustomFieldDefinition.create!(
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::Order',
+          label: 'Order Notes',
+          store: store,
+          namespace: 'checkout',
+          key: 'internal'
+        )
 
         %w[checkout.internal checkout.unknown].each do |key|
           patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: key, value: 'x' }] }, as: :json
@@ -1162,7 +1300,20 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     # The update rolls the address back itself, so the outage never reaches
     # the API's own tax handler; the endpoint still has to answer as it would.
     context 'when the tax engine fails on the new address' do
-      let(:address) { create(:address, customer: user, country: country, state: us_state) }
+      let(:address) do
+        Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '5 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user,
+          country_code: country.iso,
+          state_code: us_state.abbr
+        )
+      end
 
       def fail_tax_with(error)
         provider = instance_double(Spree::TaxProvider::Internal)
@@ -1192,8 +1343,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it "refuses a shipping address outside the cart's market" do
-      germany = create(:country, iso: 'DE', name: 'Germany')
-      create(:market, :eu, store: store, countries: [germany])
+      germany = Spree::Country.by_iso('DE')
+      Spree::Market.create!(
+        name: 'Europe',
+        currency: 'EUR',
+        default_locale: 'de',
+        tax_inclusive: true,
+        store: store,
+        countries: [germany]
+      )
 
       patch :update, params: {
         id: order.prefixed_id,
@@ -1215,7 +1373,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
           postal_code: '10117', country_code: 'DE', phone: '555-1234' }
       end
 
-      before { create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')]) }
+      before do
+        Spree::Market.create!(
+          name: 'Europe',
+          currency: 'EUR',
+          default_locale: 'de',
+          tax_inclusive: true,
+          store: store,
+          countries: [Spree::Country.by_iso('DE')]
+        )
+      end
 
       it "adds nothing to the customer's address book" do
         expect { patch :update, params: { id: order.prefixed_id, shipping_address: german_address }, as: :json }.
@@ -1225,8 +1392,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it "leaves a guest's address as it was" do
-        guest_cart = create(:cart_with_line_items, store: store, customer: nil, bill_address: nil,
-                                                   ship_address: create(:address, country: country, state: us_state))
+        guest_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil, bill_address: nil, ship_address: Spree::Address.create!(first_name: 'John', last_name: 'Doe', address1: '6 Lovely Street', city: 'New York', postal_code: '10118', company: 'Company', phone: '555-555-0199', country_code: country.iso, state_code: us_state.abbr)) }
         request.headers['Authorization'] = nil
         request.headers['X-Spree-Token'] = guest_cart.token
 
@@ -1239,7 +1405,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     it 'accepts shipping_address_id to use an existing address' do
       order.update!(email: 'customer@example.com')
-      existing_address = user.addresses.first || create(:address, customer: user, country: country, state: us_state)
+      existing_address = user.addresses.first || Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '7 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: user,
+        country_code: country.iso,
+        state_code: us_state.abbr
+      )
 
       patch :update, params: { id: order.prefixed_id, shipping_address_id: existing_address.prefixed_id }
 
@@ -1248,10 +1425,21 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'accepts shipping_address_id from the company the cart is for' do
-      company = create(:company, store: store)
-      create(:company_membership, company: company, customer: user)
-      site = create(:company_address, owner: company, first_name: 'Dana', last_name: 'Reyes',
-                                      country: country, state: us_state)
+      company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: user)
+      site = Spree::Address.create!(
+        address1: '8 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 8',
+        country_code: country.iso,
+        state_code: us_state.abbr,
+        owner: company,
+        first_name: 'Dana',
+        last_name: 'Reyes'
+      )
 
       patch :update, params: {
         id: order.prefixed_id, company_id: company.prefixed_id, shipping_address_id: site.prefixed_id
@@ -1280,8 +1468,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'reports whether the company demands one' do
-        company = create(:company, store: store, po_number_required: true)
-        create(:company_membership, company: company, customer: user)
+        company = Spree::Company.create!(name: 'Acme Corp 3', store: store, po_number_required: true)
+        Spree::CompanyMembership.create!(company: company, customer: user)
 
         patch :update, params: { id: order.prefixed_id, company_id: company.prefixed_id }
 
@@ -1313,10 +1501,10 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'naming the company the purchase is for' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 4', store: store) }
 
       it 'persists a node the buyer has standing over' do
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
 
         patch :update, params: { id: order.prefixed_id, company_id: company.prefixed_id }
 
@@ -1336,7 +1524,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       # A guest holds only the cart token; company ids are not secrets, so a
       # token-authorized cart must not be able to claim one.
       it 'refuses a company on a guest cart' do
-        guest_cart = create(:cart_with_line_items, store: store, customer: nil)
+        guest_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil) }
         request.headers['Authorization'] = nil
         request.headers['X-Spree-Token'] = guest_cart.token
 
@@ -1347,7 +1535,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it '404s a node of another store' do
-        foreign = create(:company, store: create(:store))
+        foreign = Spree::Company.create!(name: 'Acme Corp 5', store: spree_stores(:other))
 
         patch :update, params: { id: order.prefixed_id, company_id: foreign.prefixed_id }
 
@@ -1355,7 +1543,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'clears the node when passed nothing' do
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         order.update!(company: company)
 
         patch :update, params: { id: order.prefixed_id, company_id: nil }
@@ -1366,7 +1554,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'selecting a pickup location' do
-      let!(:pickup_location) { create(:stock_location, pickup_enabled: true, store: store) }
+      let!(:pickup_location) do
+        Spree::StockLocation.create!(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: true,
+          store: store
+        )
+      end
 
       it 'persists the choice and returns it as a prefixed id' do
         patch :update, params: { id: order.prefixed_id, preferred_stock_location_id: pickup_location.prefixed_id }
@@ -1377,7 +1576,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns 404 for a location that is not pickup-enabled' do
-        not_pickup = create(:stock_location, pickup_enabled: false, store: store)
+        not_pickup = Spree::StockLocation.create!(
+          name: 'Location 2',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: false,
+          store: store
+        )
 
         patch :update, params: { id: order.prefixed_id, preferred_stock_location_id: not_pickup.prefixed_id }
 
@@ -1387,8 +1595,21 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'when a line item cannot be delivered to the address' do
-      let(:address) { user.addresses.first || create(:address, customer: user, country: country, state: us_state) }
-      let(:unserved_profile) { create(:delivery_profile, store: store, name: "Unserved #{SecureRandom.hex(4)}") }
+      let(:address) do
+        user.addresses.first || Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '9 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: user,
+          country_code: country.iso,
+          state_code: us_state.abbr
+        )
+      end
+      let(:unserved_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Unserved #{SecureRandom.hex(4)}") }
 
       before do
         order.update!(email: 'customer@example.com')
@@ -1422,8 +1643,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       it 'switches to a different market' do
         order.update!(market: market)
 
-        de_country = create(:country, iso: 'DE', name: 'Germany')
-        eu_market = create(:market, :eu, store: store, countries: [de_country])
+        de_country = Spree::Country.by_iso('DE')
+        eu_market = Spree::Market.create!(
+          name: 'Europe',
+          currency: 'EUR',
+          default_locale: 'de',
+          tax_inclusive: true,
+          store: store,
+          countries: [de_country]
+        )
 
         patch :update, params: { id: order.prefixed_id, market_id: eu_market.prefixed_id }
 
@@ -1442,8 +1670,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       it 'auto-switches market when currency changes' do
         order.update!(market: market)
 
-        de_country = create(:country, iso: 'DE', name: 'Germany')
-        eu_market = create(:market, :eu, store: store, countries: [de_country])
+        de_country = Spree::Country.by_iso('DE')
+        eu_market = Spree::Market.create!(
+          name: 'Europe',
+          currency: 'EUR',
+          default_locale: 'de',
+          tax_inclusive: true,
+          store: store,
+          countries: [de_country]
+        )
 
         patch :update, params: { id: order.prefixed_id, currency: 'EUR' }
 
@@ -1531,7 +1766,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
   end
 
   describe 'PATCH #associate' do
-    let(:guest_cart) { create(:cart_with_line_items, store: store, customer: nil, email: 'guest@example.com') }
+    let(:guest_cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: nil, email: 'guest@example.com') } }
 
     context 'with JWT authentication' do
       before do
@@ -1557,8 +1792,30 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         end
 
         it 'sets user addresses on cart when user has addresses' do
-          bill = create(:address, firstname: 'Bill')
-          ship = create(:address, firstname: 'Ship')
+          bill = Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '10 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            firstname: 'Bill'
+          )
+          ship = Spree::Address.create!(
+            first_name: 'John',
+            last_name: 'Doe',
+            address1: '11 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            firstname: 'Ship'
+          )
           user.update!(bill_address: bill, ship_address: ship)
 
           patch :associate, params: { id: guest_cart.prefixed_id }
@@ -1612,7 +1869,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns not found for completed order' do
-        completed_order = create(:completed_order_with_totals, store: store, customer: nil)
+        completed_order = spree_orders(:placed).tap { |order| order.update!(customer: nil) }
 
         patch :associate, params: { id: completed_order.prefixed_id }
 
@@ -1620,8 +1877,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns not found when cart belongs to another user' do
-        other_user = create(:user)
-        other_user_cart = create(:cart_with_line_items, store: store, customer: other_user)
+        other_user = spree_customers(:jane)
+        other_user_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: other_user) }
 
         patch :associate, params: { id: other_user_cart.prefixed_id }
 
@@ -1630,8 +1887,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns not found for cart from other store' do
-        other_store = create(:store)
-        other_store_cart = create(:cart_with_line_items, store: other_store)
+        other_store = spree_stores(:other)
+        other_store_cart = spree_carts(:other_filled).tap { |cart| cart.update_columns(store_id: other_store.id) }
 
         patch :associate, params: { id: other_store_cart.prefixed_id }
 
@@ -1662,7 +1919,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
   end
 
   describe 'DELETE #destroy' do
-    let(:cart) { create(:cart_with_line_items, store: store) }
+    let(:cart) { spree_carts(:filled) }
 
     context 'with x-spree-token header' do
       before { request.headers['x-spree-token'] = cart.token }
@@ -1714,12 +1971,10 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         line_item = cart.line_items.first
         line_item.variant.stock_levels.first.update!(backorderable: false)
         line_item.variant.stock_levels.first.set_count_on_hand(20)
-        create(
-          :stock_reservation,
+        Spree::StockReservation.create!(
           stock_level: line_item.variant.stock_levels.first,
           line_item: line_item,
           cart: cart,
-          order: nil,
           quantity: line_item.quantity,
           expires_at: 5.minutes.from_now
         )
@@ -1730,7 +1985,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'with JWT authentication' do
-      let!(:user_cart) { create(:cart_with_line_items, customer: user, store: store) }
+      let!(:user_cart) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: user) } }
 
       before do
         request.headers['Authorization'] = "Bearer #{jwt_token}"
@@ -1746,8 +2001,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
   describe 'POST #complete' do
     let(:order) do
-      cart = create(:cart_with_line_items, customer: user, store: store)
-      cart.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
+      cart = spree_carts(:filled).tap { |cart| cart.update!(customer: user) }
+      cart.update!(email: user.email, ship_address: spree_addresses(:home), bill_address: spree_addresses(:office))
       cart.rebuild_fulfillments!
       cart.set_fulfillments_cost
       cart
@@ -1755,11 +2010,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     before do
       request.headers['Authorization'] = "Bearer #{jwt_token}"
-      create(:delivery_method) if Spree::DeliveryMethod.none?
+      if Spree::DeliveryMethod.none?
+        Spree::DeliveryMethod.create!(
+          name: 'UPS Ground 3',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+        )
+      end
     end
 
     it 'completes the checkout' do
-      create(:payment, cart: order, amount: order.reload.total).tap(&:create_payment_profile)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
+        response_code: 'BGS-1',
+        cart: order,
+        amount: order.reload.total
+      ).tap(&:create_payment_profile)
 
       post :complete, params: { id: order.prefixed_id }
 
@@ -1769,16 +2035,20 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'releases stock reservations on successful completion' do
-      create(:payment, cart: order, amount: order.reload.total).tap(&:create_payment_profile)
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
+        response_code: 'BGS-2',
+        cart: order,
+        amount: order.reload.total
+      ).tap(&:create_payment_profile)
       line_item = order.line_items.first
       line_item.variant.stock_levels.first.update!(backorderable: false)
       line_item.variant.stock_levels.first.set_count_on_hand(20)
-      create(
-        :stock_reservation,
+      Spree::StockReservation.create!(
         stock_level: line_item.variant.stock_levels.first,
         line_item: line_item,
         cart: order,
-        order: nil,
         quantity: line_item.quantity,
         expires_at: 5.minutes.from_now
       )
@@ -1791,7 +2061,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     # escape, so the endpoint maps its codes to the statuses the API's own tax
     # handler uses.
     context 'when the tax engine fails at completion' do
-      let(:cart) { create(:cart_with_line_items, customer: user, store: store) }
+      let(:cart) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: user) } }
 
       def complete_fails_with(code, message)
         error = Spree::ServiceModule::ResultError.new({ code: code, message: message })
@@ -1823,8 +2093,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     # become an order. The buyer is still on the page, so the money goes
     # back now and they can pay again.
     context 'when a paid cart cannot be completed' do
-      let(:payment_method) { create(:bogus_payment_method, store: store) }
-      let(:payment_session) { create(:bogus_payment_session, cart: order, payment_method: payment_method, amount: order.reload.total) }
+      let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
+      let(:payment_session) do
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_1',
+          external_data: { 'client_secret' => 'bogus_secret_1' },
+          status: 'pending',
+          currency: 'USD',
+          cart: order,
+          payment_method: payment_method,
+          amount: order.reload.total
+        )
+      end
 
       before do
         allow(Rails.error).to receive(:report)
@@ -1861,7 +2141,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'when order cannot be completed' do
-      let(:incomplete_order) { create(:cart_with_line_items, customer: user, store: store) }
+      let(:incomplete_order) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: user) } }
 
       it 'returns unprocessable entity with cart_cannot_complete code' do
         post :complete, params: { id: incomplete_order.prefixed_id }
@@ -1873,7 +2153,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       # The workflow names what is missing in a hash, which used to reach the
       # client printed whole as Ruby.
       it 'says what is missing in words, with the requirements in the details' do
-        incomplete_order.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
+        incomplete_order.update!(email: user.email, ship_address: spree_addresses(:cabin), bill_address: spree_addresses(:office))
         incomplete_order.rebuild_fulfillments!
 
         post :complete, params: { id: incomplete_order.prefixed_id }
@@ -1913,7 +2193,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'when order was already completed by the gateway' do
-      let(:completed_order) { create(:completed_order_with_totals, customer: user, store: store) }
+      let(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
       it 'returns the completed order via JWT' do
         post :complete, params: { id: completed_order.prefixed_id }
@@ -1953,19 +2233,31 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     context 'with guest cart token' do
       let(:guest_order) do
-        cart = create(:cart_with_line_items, customer: nil, store: store, email: 'guest@example.com')
-        cart.update!(ship_address: create(:address), bill_address: create(:address))
+        cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil, email: 'guest@example.com') }
+        cart.update!(ship_address: spree_addresses(:cabin), bill_address: spree_addresses(:office))
         cart.rebuild_fulfillments!
         cart.set_fulfillments_cost
         cart
       end
 
       it 'completes via spree token' do
-        create(:delivery_method) if Spree::DeliveryMethod.none?
+        if Spree::DeliveryMethod.none?
+          Spree::DeliveryMethod.create!(
+            name: 'UPS Ground 4',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+          )
+        end
         request.headers['Authorization'] = nil
         request.headers['x-spree-token'] = guest_order.token
 
-        create(:payment, cart: guest_order, order: nil, amount: guest_order.reload.total).tap(&:create_payment_profile)
+        Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
+          response_code: 'BGS-3',
+          cart: guest_order,
+          order: nil,
+          amount: guest_order.reload.total
+        ).tap(&:create_payment_profile)
 
         post :complete, params: { id: guest_order.prefixed_id }
 

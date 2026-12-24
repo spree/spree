@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:order_id) { order.prefixed_id }
@@ -34,9 +36,21 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
         let(:expand) { 'actor' }
 
         before do
-          create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil,
-                            details: { 'total' => '110.00', 'currency' => 'USD' }, created_at: 1.hour.ago)
-          create(:activity, subject: order, actor: admin_user)
+          Spree::Activity.create!(
+            subject: order,
+            kind: 'order.placed',
+            category: 'order',
+            body: nil,
+            details: { 'total' => '110.00', 'currency' => 'USD' },
+            created_at: 1.hour.ago
+          )
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            body: 'Customer asked to hold the parcel until Monday.',
+            subject: order,
+            actor: admin_user
+          )
         end
 
         run_test! do |response|
@@ -101,7 +115,15 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       parameter name: :id, in: :path, type: :string, required: true, description: 'Order activity prefixed ID'
       request_body_for
 
-      let(:id) { create(:activity, subject: order, actor: admin_user).prefixed_id }
+      let(:id) do
+        Spree::Activity.create!(
+          kind: 'comment',
+          category: 'comments',
+          body: 'Customer asked to hold the parcel until Monday.',
+          subject: order,
+          actor: admin_user
+        ).prefixed_id
+      end
 
       response '200', 'comment edited' do
         let(:body) { { body: 'Customer asked to hold the parcel until Tuesday.' } }
@@ -114,7 +136,15 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       end
 
       response '403', 'a comment someone else wrote' do
-        let(:id) { create(:activity, subject: order, actor: create(:admin_user)).prefixed_id }
+        let(:id) do
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            body: 'Customer asked to hold the parcel until Monday.',
+            subject: order,
+            actor: spree_admin_users(:admin)
+          ).prefixed_id
+        end
         let(:body) { { body: 'Rewritten' } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -146,13 +176,29 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       parameter name: :id, in: :path, type: :string, required: true, description: 'Order activity prefixed ID'
 
       response '204', 'comment deleted' do
-        let(:id) { create(:activity, subject: order, actor: admin_user).prefixed_id }
+        let(:id) do
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            body: 'Customer asked to hold the parcel until Monday.',
+            subject: order,
+            actor: admin_user
+          ).prefixed_id
+        end
 
         run_test!
       end
 
       response '403', 'a comment someone else wrote' do
-        let(:id) { create(:activity, subject: order, actor: create(:admin_user)).prefixed_id }
+        let(:id) do
+          Spree::Activity.create!(
+            kind: 'comment',
+            category: 'comments',
+            body: 'Customer asked to hold the parcel until Monday.',
+            subject: order,
+            actor: spree_admin_users(:admin)
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -160,7 +206,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       end
 
       response '422', 'not a comment' do
-        let(:id) { create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil).prefixed_id }
+        let(:id) { Spree::Activity.create!(subject: order, kind: 'order.placed', category: 'order', body: nil).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

@@ -1,18 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:rate) { create(:commission_rate, store: store, name: 'Standard', value: 10) }
-  let(:seller) { create(:seller, store: store) }
+  let!(:rate) { Spree::CommissionRate.create!(kind: 'percentage', store: store, name: 'Standard', value: 10) }
+  let(:seller) { spree_sellers(:newcomer) }
+
+  def target_seller
+    Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
+  end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the store rates with their targeting' do
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      target_seller
 
       get :index, as: :json
 
@@ -32,11 +38,19 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
 
     # A seller rule embeds whole seller records, which `read_sellers` guards.
     context 'with a key that reads commissions but not sellers' do
-      let(:commissions_key) { create(:api_key, :secret, store: store, scopes: ['read_commissions']) }
+      let(:commissions_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: ['read_commissions']
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => commissions_key.plaintext_token } }
 
       it 'names the sellers a rule targets without embedding them' do
-        create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+        target_seller
 
         get :index, as: :json
 
@@ -48,8 +62,8 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     end
 
     it 'returns rates in precedence order' do
-      create(:commission_rate, store: store, name: 'Second')
-      third = create(:commission_rate, store: store, name: 'Third')
+      Spree::CommissionRate.create!(kind: 'percentage', value: 10, store: store, name: 'Second')
+      third = Spree::CommissionRate.create!(kind: 'percentage', value: 10, store: store, name: 'Third')
       third.insert_at(1)
       rate.insert_at(2)
 
@@ -61,7 +75,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     end
 
     it "hides another marketplace's rates" do
-      other = create(:commission_rate, store: create(:store))
+      other = Spree::CommissionRate.create!(name: 'Commission rate 4', kind: 'percentage', value: 10, store: spree_stores(:other))
 
       get :index, as: :json
 
@@ -71,7 +85,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
 
   describe 'GET #show' do
     it 'refuses a rate belonging to another store' do
-      other = create(:commission_rate, store: create(:store))
+      other = Spree::CommissionRate.create!(name: 'Commission rate 5', kind: 'percentage', value: 10, store: spree_stores(:other))
 
       get :show, params: { id: other.prefixed_id }, as: :json
 
@@ -139,8 +153,8 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
 
   describe 'PATCH #update' do
     it 'replaces the targeting wholesale' do
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
-      category = create(:category, store: store)
+      target_seller
+      category = Spree::Category.create!(name: 'Category 1', store: store)
 
       patch :update, params: {
         id: rate.prefixed_id,
@@ -157,8 +171,8 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # rather than having it silently dropped — and the rate keeps the targeting
     # it had, since a half-applied payload could widen what it charges.
     it 'refuses a rule naming another store record, leaving the targeting alone' do
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
-      foreign_seller = create(:seller, store: create(:store))
+      target_seller
+      foreign_seller = Spree::Seller.create!(name: 'Seller 1', store: spree_stores(:other))
 
       patch :update, params: {
         id: rate.prefixed_id,
@@ -191,7 +205,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     end
 
     it 'still accepts an empty list as clearing the targeting' do
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      target_seller
 
       patch :update, params: { id: rate.prefixed_id, rules: [] }, as: :json
 
@@ -203,7 +217,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # kept in a table rather than the preferences blob — so unlike the other
     # reference lists they are resolved by the controller.
     it 'links products by their prefixed ids' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       patch :update, params: {
         id: rate.prefixed_id,
@@ -217,7 +231,13 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # A rate narrowed to another marketplace's catalog would also read those
     # products' ids straight back through the serializer.
     it 'drops a product this store cannot reach' do
-      foreign_product = create(:product, store: create(:store))
+      foreign_product = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      )
 
       patch :update, params: {
         id: rate.prefixed_id,
@@ -245,7 +265,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # The list is the precedence, so moving a row is how an operator changes
     # which rate wins.
     it 'moves a rate through the list' do
-      top = create(:commission_rate, store: store)
+      top = Spree::CommissionRate.create!(name: 'Commission rate 6', kind: 'percentage', value: 10, store: store)
 
       patch :update, params: { id: rate.prefixed_id, position: 1 }, as: :json
 

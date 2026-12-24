@@ -10,7 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:zone) { create(:delivery_zone, name: 'Domestic') }
+    let!(:zone) { Spree::DeliveryZone.create!(name: 'Domestic') }
 
     it 'lists delivery zones' do
       get :index, params: {}, as: :json
@@ -20,8 +20,8 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
     end
 
     it 'filters by delivery profile' do
-      profile = create(:delivery_profile, store: store)
-      create(:delivery_zone, store: store, delivery_profile: profile, name: 'Profile zone')
+      profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store)
+      Spree::DeliveryZone.create!(store: store, delivery_profile: profile, name: 'Profile zone')
 
       get :index, params: { q: { delivery_profile_id_eq: profile.prefixed_id } }, as: :json
 
@@ -59,7 +59,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
 
   describe 'PATCH #update' do
     let!(:zone) do
-      create(:delivery_zone, name: 'Domestic').tap do |z|
+      Spree::DeliveryZone.create!(name: 'Domestic').tap do |z|
         z.members.create!(member_type: 'country', country_code: country.iso)
       end
     end
@@ -116,7 +116,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
   end
 
   describe 'DELETE #destroy' do
-    let!(:zone) { create(:delivery_zone) }
+    let!(:zone) { Spree::DeliveryZone.create!(name: 'Delivery Zone 4') }
 
     it 'deletes the zone' do
       delete :destroy, params: { id: zone.prefixed_id }, as: :json
@@ -128,9 +128,14 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
     # The confirm dialog promises the methods go with the zone — hold the API
     # to it, since a nullify regression would silently widen them to worldwide.
     it 'deletes the zone methods with it' do
-      method = create(:delivery_method, store: store, delivery_zone: zone,
-                                        delivery_profile: zone.delivery_profile,
-                                        delivery_origin_group: zone.delivery_origin_group)
+      method = Spree::DeliveryMethod.create!(
+        name: 'UPS Ground 1',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        store: store,
+        delivery_zone: zone,
+        delivery_profile: zone.delivery_profile,
+        delivery_origin_group: zone.delivery_origin_group
+      )
 
       delete :destroy, params: { id: zone.prefixed_id }, as: :json
 
@@ -145,7 +150,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
   # the edit sheet fetched without expand and Save emptied the zone).
   describe 'member round-trip' do
     it 'returns members on show when expanded, and preserves them when echoed back' do
-      zone = create(:delivery_zone, store: store)
+      zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 5', store: store)
       us = Spree::Country.by_iso('US')
       de = Spree::Country.by_iso('DE')
       zone.members.create!(member_type: 'country', country_code: us.iso)

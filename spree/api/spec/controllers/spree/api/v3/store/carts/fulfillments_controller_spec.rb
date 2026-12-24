@@ -1,14 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:shipping_method) { create(:delivery_method) }
+  let!(:shipping_method) do
+    Spree::DeliveryMethod.create!(
+      name: 'UPS Ground 1',
+      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
+    )
+  end
   let!(:order) do
-    create(:cart_with_line_items, customer: user, store: store).tap do |o|
-      o.update!(email: user.email, ship_address: create(:address))
+    spree_carts(:filled).tap { |cart| cart.update!(customer: user) }.tap do |o|
+      o.update!(email: user.email, ship_address: spree_addresses(:home))
       o.rebuild_fulfillments!
       o.fulfillments.first.refresh_rates
       o.set_fulfillments_cost
@@ -24,13 +31,31 @@ RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :cont
 
   describe 'PATCH #update' do
     context 'when selecting a different delivery rate' do
-      let(:cheaper_shipping_method) { create(:delivery_method, name: 'Cheap Shipping') }
-      let(:expensive_shipping_method) { create(:delivery_method, name: 'Express Shipping') }
+      let(:cheaper_shipping_method) do
+        Spree::DeliveryMethod.create!(
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          name: 'Cheap Shipping'
+        )
+      end
+      let(:expensive_shipping_method) do
+        Spree::DeliveryMethod.create!(
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          name: 'Express Shipping'
+        )
+      end
 
       before do
         fulfillment.delivery_rates.delete_all
-        create(:delivery_rate, shipment: fulfillment, shipping_method: cheaper_shipping_method, cost: 5, selected: true)
-        create(:delivery_rate, shipment: fulfillment, shipping_method: expensive_shipping_method, cost: 25, selected: false)
+        Spree::DeliveryRate.create!(
+          delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 4',
+                                                         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          shipment: fulfillment,
+          shipping_method: cheaper_shipping_method,
+          cost: 5,
+          selected: true
+        )
+        fulfillment.delivery_rates.create!(delivery_method: expensive_shipping_method, cost: 25, selected: false)
         fulfillment.reload
         order.set_fulfillments_cost
       end
@@ -82,8 +107,14 @@ RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :cont
       end
 
       it 'does not complete the cart' do
-        create(:store_credit_payment_method)
-        credit = create(:store_credit, customer: order.customer, store: store, amount: order.total)
+        Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true)
+        credit = Spree::StoreCredit.create!(
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          customer: order.customer,
+          store: store,
+          amount: order.total
+        )
         order.payments.create!(
           source: credit,
           payment_method: Spree::PaymentMethod::StoreCredit.first,

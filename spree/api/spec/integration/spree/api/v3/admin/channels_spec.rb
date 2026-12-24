@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:channel) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+  let!(:channel) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
 
   path '/api/v3/admin/channels' do
     get 'List channels' do
@@ -159,7 +161,14 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
       response '200', 'products published' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { channel.prefixed_id }
-        let(:product) { create(:product) }
+        let(:product) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }]
+          )
+        end
         let(:body) { { product_ids: [product.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -192,7 +201,14 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
       response '200', 'products unpublished' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { channel.prefixed_id }
-        let(:product) { create(:product) }
+        let(:product) do
+          Spree::Product.create!(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }]
+          )
+        end
         let(:body) { { product_ids: [product.prefixed_id] } }
 
         before { channel.add_products([product.id]) }
@@ -224,7 +240,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'categories published' do
         let(:id) { channel.prefixed_id }
-        let(:category) { create(:category, store: store) }
+        let(:category) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { category_ids: [category.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkPublicationResult'
@@ -251,7 +267,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'categories unpublished' do
         let(:id) { channel.prefixed_id }
-        let(:category) { create(:category, store: store) }
+        let(:category) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { category_ids: [category.prefixed_id] } }
 
         before { channel.publish_records(Spree::Category, [category.id]) }
@@ -282,7 +298,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'collections published' do
         let(:id) { channel.prefixed_id }
-        let(:collection) { create(:collection, store: store) }
+        let(:collection) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { collection_ids: [collection.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkPublicationResult'
@@ -309,7 +325,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'collections unpublished' do
         let(:id) { channel.prefixed_id }
-        let(:collection) { create(:collection, store: store) }
+        let(:collection) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { collection_ids: [collection.prefixed_id] } }
 
         before { channel.publish_records(Spree::Collection, [collection.id]) }

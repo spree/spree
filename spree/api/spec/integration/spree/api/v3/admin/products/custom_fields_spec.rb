@@ -3,12 +3,28 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Product Custom Fields API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product) }
-  let!(:definition) { create(:custom_field_definition, :short_text_field) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::ShortText',
+      key: 'title',
+      label: 'Title'
+    )
+  end
   let!(:custom_field) do
-    create(:custom_field, resource: product, custom_field_definition: definition, value: 'wool')
+    Spree::CustomField.create!(
+      type: 'Spree::CustomFields::ShortText',
+      resource: product,
+      custom_field_definition: definition,
+      value: 'wool'
+    )
   end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
@@ -63,7 +79,16 @@ RSpec.describe 'Admin Product Custom Fields API', type: :request, swagger_doc: '
 
       response '201', 'custom field created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_definition) { create(:custom_field_definition, :long_text_field) }
+        let(:other_definition) do
+          Spree::CustomFieldDefinition.create!(
+            namespace: 'custom',
+            resource_type: 'Spree::Product',
+            storefront_visible: true,
+            field_type: 'Spree::CustomFields::LongText',
+            key: 'description',
+            label: 'Description'
+          )
+        end
         let(:body) do
           {
             custom_field_definition_id: other_definition.prefixed_id,

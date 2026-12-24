@@ -3,14 +3,16 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:product) { spree_products(:shirt) }
+  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
   let!(:list_price) do
-    create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
+    Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
   end
   let(:base_price) { variant.prices.find_by!(currency: 'USD', price_list_id: nil) }
 
@@ -42,6 +44,8 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
                 description: 'Comma-separated associations to embed. Supported: `variant`.'
 
       response '200', 'prices found' do
+        before { Spree::Price.where.not(variant_id: product.variant_ids).delete_all }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         schema SwaggerSchemaHelpers.paginated('Price')
@@ -73,7 +77,13 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
 
       response '201', 'price created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_variant) { create(:variant, product: product) }
+        let(:other_variant) do
+          Spree::Variant.create!(
+            sku: "SKU-#{SecureRandom.hex(3)}",
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            product: product
+          )
+        end
         let(:body) do
           {
             variant_id: other_variant.prefixed_id,
@@ -205,7 +215,13 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'prices upserted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_variant) { create(:variant, product: product) }
+        let(:other_variant) do
+          Spree::Variant.create!(
+            sku: "SKU-#{SecureRandom.hex(3)}",
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            product: product
+          )
+        end
         let(:body) do
           {
             prices: [

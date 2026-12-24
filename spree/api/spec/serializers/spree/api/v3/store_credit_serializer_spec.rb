@@ -1,8 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::StoreCreditSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:store_credit) { create(:store_credit, amount: 100.00, currency: 'USD', store: store) }
+  let(:store_credit) do
+    Spree::StoreCredit.create!(
+      customer: spree_customers(:jane),
+      created_by: spree_admin_users(:admin),
+      amount: 100.00,
+      currency: 'USD',
+      store: store
+    )
+  end
   let(:base_params) { { store: store, currency: store.default_currency } }
 
   subject { described_class.new(store_credit, params: base_params).to_h }

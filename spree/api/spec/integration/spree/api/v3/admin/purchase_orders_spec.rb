@@ -3,11 +3,31 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Purchase Orders API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:supplier) { create(:supplier, store: store, name: 'Acme Wholesale') }
-  let!(:destination) { create(:stock_location, store: store, name: 'Brooklyn') }
-  let!(:variant) { create(:variant) }
+  let!(:supplier) do
+    Spree::Supplier.create!(
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store,
+      name: 'Acme Wholesale'
+    )
+  end
+  let!(:destination) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store,
+      name: 'Brooklyn'
+    )
+  end
+  let!(:variant) { spree_variants(:large_mug) }
   let!(:order_record) do
     Spree::PurchaseOrders::Create.call(
       store: store, supplier: supplier, destination_location: destination,
@@ -124,7 +144,15 @@ RSpec.describe 'Admin Purchase Orders API', type: :request, swagger_doc: 'api-re
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:body) do
           {
-            supplier_id: create(:supplier, store: create(:store)).prefixed_id,
+            supplier_id: Spree::Supplier.create!(
+              name: "Supplier #{SecureRandom.hex(3)}",
+              contact_name: 'Dana Okafor',
+              email: "supplier#{SecureRandom.hex(3)}@example.com",
+              phone: '555-0100',
+              store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}", code: "other-#{SecureRandom.hex(3)}",
+                                          url: "other#{SecureRandom.hex(3)}.example.com", mail_from_address: 'no-reply@example.com',
+                                          default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+            ).prefixed_id,
             destination_location_id: destination.prefixed_id,
             items: [{ variant_id: variant.prefixed_id, quantity_ordered: 1, unit_cost: '1.00' }]
           }

@@ -6,12 +6,23 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
   include_context 'API v3 Store'
 
   let(:store) do
-    create(:store, name: 'Coffee Shop', default_locale: 'en',
-                   seo_title: 'Coffee Shop — Fresh Beans', meta_description: 'Freshly roasted coffee',
-                   meta_keywords: 'coffee, beans', facebook: 'https://facebook.com/coffeeshop',
-                   twitter: 'coffeeshop', instagram: 'coffeeshop.beans',
-                   customer_support_email: 'help@coffee.example', mail_from_address: 'orders@coffee.example',
-                   new_order_notifications_email: 'staff@coffee.example')
+    Spree::Store.create!(
+      code: 'other-1',
+      url: 'other1.example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      name: 'Coffee Shop',
+      default_locale: 'en',
+      seo_title: 'Coffee Shop — Fresh Beans',
+      meta_description: 'Freshly roasted coffee',
+      meta_keywords: 'coffee, beans',
+      facebook: 'https://facebook.com/coffeeshop',
+      twitter: 'coffeeshop',
+      instagram: 'coffeeshop.beans',
+      customer_support_email: 'help@coffee.example',
+      mail_from_address: 'orders@coffee.example',
+      new_order_notifications_email: 'staff@coffee.example'
+    )
   end
 
   before do
@@ -47,7 +58,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       # the API's own address. Neither is where shoppers buy.
       it 'is null when the setting is blank, whatever origins the store allows' do
         store.update!(preferred_storefront_url: '')
-        create(:allowed_origin, store: store, origin: 'https://other.coffee.example')
+        Spree::AllowedOrigin.create!(store: store, origin: 'https://other.coffee.example')
 
         get :show
 
@@ -63,7 +74,12 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       end
 
       it 'is true for a server-side key' do
-        request.headers['X-Spree-Api-Key'] = create(:api_key, :server_side, store: store).token
+        request.headers['X-Spree-Api-Key'] = Spree::ApiKey.create!(
+          name: 'API key 1',
+          key_type: 'publishable',
+          server_side: true,
+          store: store
+        ).token
 
         get :show
 
@@ -126,7 +142,15 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
 
     context 'with a storefront-visible custom field on the store' do
       let(:definition) do
-        create(:custom_field_definition, resource_type: 'Spree::Store', key: 'opening_hours', store: store, storefront_visible: true)
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          resource_type: 'Spree::Store',
+          key: 'opening_hours',
+          store: store,
+          storefront_visible: true
+        )
       end
 
       # A store's own fields are defined in the store of the request.

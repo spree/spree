@@ -4,8 +4,18 @@ require 'spec_helper'
 # asks for most. It runs over every parent the Admin API exposes its nested
 # products surface for, derived rather than listed.
 RSpec.describe 'agent product curation' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      scopes: ['write_all']
+    )
+  end
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(ctx = context)
@@ -26,8 +36,8 @@ RSpec.describe 'agent product curation' do
   end
 
   describe 'adding and removing' do
-    let(:category) { create(:category, store: store) }
-    let(:product) { create(:product, store: store) }
+    let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it 'adds a product and reports what changed' do
       result = tool.call(target: 'category', id: category.prefixed_id, products: [product.prefixed_id])
@@ -87,8 +97,8 @@ RSpec.describe 'agent product curation' do
   end
 
   describe 'refusals' do
-    let(:category) { create(:category, store: store) }
-    let(:product) { create(:product, store: store) }
+    let(:category) { Spree::Category.create!(name: 'Category 2', store: store) }
+    let(:product) { spree_products(:shirt) }
 
     it 'names the parents it can curate when given one it cannot' do
       result = tool.call(target: 'shelf', id: category.prefixed_id, products: [product.prefixed_id])
@@ -100,7 +110,13 @@ RSpec.describe 'agent product curation' do
     # The server promises that a tool a caller cannot see is one the store has
     # not granted, so a write offered to a read-only grant breaks that promise.
     it 'is not offered to a caller who can curate nothing' do
-      read_only = create(:api_key, :secret, store: store, scopes: %w[read_categories read_products])
+      read_only = Spree::ApiKey.create!(
+        name: 'API key 2',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: %w[read_categories read_products]
+      )
       read_context = Spree::AgentTools::Context.new(store: store, api_key: read_only, request_headers: agent_headers_for_key(read_only))
 
       expect(tool(read_context)).to be_nil
@@ -109,7 +125,13 @@ RSpec.describe 'agent product curation' do
     # A caller correcting itself should not pick a parent it will then be
     # refused for.
     it 'names only the parents the caller may curate' do
-      partial = create(:api_key, :secret, store: store, scopes: %w[write_categories read_products])
+      partial = Spree::ApiKey.create!(
+        name: 'API key 3',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: %w[write_categories read_products]
+      )
       partial_context = Spree::AgentTools::Context.new(store: store, api_key: partial, request_headers: agent_headers_for_key(partial))
 
       result = tool(partial_context).call(target: 'shelf', id: category.prefixed_id,
@@ -120,7 +142,13 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'refuses a caller holding only the read permission' do
-      elsewhere = create(:api_key, :secret, store: store, scopes: %w[write_collections read_categories read_products])
+      elsewhere = Spree::ApiKey.create!(
+        name: 'API key 4',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: %w[write_collections read_categories read_products]
+      )
       limited = Spree::AgentTools::Context.new(store: store, api_key: elsewhere, request_headers: agent_headers_for_key(elsewhere))
 
       result = tool(limited).call(target: 'category', id: category.prefixed_id,
@@ -134,7 +162,7 @@ RSpec.describe 'agent product curation' do
     # The parent is looked up through the store's own scope, so another
     # store's category is not found rather than quietly curated.
     it 'cannot reach a parent belonging to another store' do
-      other_category = create(:category, store: create(:store))
+      other_category = Spree::Category.create!(name: 'Category 3', store: spree_stores(:other))
 
       result = tool.call(target: 'category', id: other_category.prefixed_id,
                          products: [product.prefixed_id])
@@ -144,7 +172,13 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'ignores a product id that names nothing in this store' do
-      foreign = create(:product, store: create(:store))
+      foreign = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      )
 
       result = tool.call(target: 'category', id: category.prefixed_id, products: [foreign.prefixed_id])
 

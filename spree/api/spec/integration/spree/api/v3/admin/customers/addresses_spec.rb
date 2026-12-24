@@ -3,10 +3,25 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Addresses API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user) }
-  let!(:address) { create(:address, customer: customer) }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      owner: customer
+    )
+  end
   let(:country) { address.country }
   let(:state) { address.state }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }

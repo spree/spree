@@ -7,7 +7,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
 
   include_context 'API v3 Admin'
 
-  let!(:tax_category) { create(:tax_category, name: 'Standard') }
+  let!(:tax_category) { Spree::TaxCategory.create!(name: 'Standard') }
 
   describe 'secret API key authentication' do
     context 'with a valid key' do
@@ -41,8 +41,26 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
     end
 
     context 'when the key belongs to a different store' do
-      let(:other_store) { create(:store, default: false, code: 'other') }
-      let(:foreign_key) { create(:api_key, :secret, store: other_store) }
+      let(:other_store) do
+        Spree::Store.create!(
+          name: 'Other Store 1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          default: false,
+          code: 'other'
+        )
+      end
+      let(:foreign_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          scopes: ['write_all'],
+          store: other_store
+        )
+      end
 
       before { request.headers['X-Spree-Api-Key'] = foreign_key.plaintext_token }
 

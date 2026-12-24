@@ -1,18 +1,39 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let!(:address) { create(:address, customer: customer) }
+  let(:customer) { spree_customers(:jane) }
+  let!(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      owner: customer
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it "does not find another store's customer" do
-      get :index, params: { customer_id: create(:user, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { customer_id: Spree.customer_class.create!(
+        email: 'customer1@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -43,8 +64,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
   end
 
   describe 'POST #create' do
-    let(:state) { create(:state) }
-    let(:country) { state.country }
+    let(:country) { Spree::Country.by_iso('US') }
+    let(:state) { country.states.find { |state| state.abbr == 'NY' } }
     let(:create_params) do
       {
         customer_id: customer.prefixed_id,
@@ -103,7 +124,18 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'rotates the default billing flag' do
-      other = create(:address, customer: customer)
+      other = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: customer
+      )
       customer.update!(bill_address_id: other.id)
       target_id = address.id
 
@@ -114,7 +146,18 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'keeps the default billing when the address becomes the default shipping too' do
-      other = create(:address, customer: customer)
+      other = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '3 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: customer
+      )
       customer.update!(bill_address_id: address.id, ship_address_id: other.id)
 
       patch :update, params: { customer_id: customer.prefixed_id, id: address.prefixed_id, is_default_shipping: true }, as: :json
@@ -127,7 +170,18 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'keeps the default shipping when the address becomes the default billing too' do
-      other = create(:address, customer: customer)
+      other = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '4 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: customer
+      )
       customer.update!(bill_address_id: other.id, ship_address_id: address.id)
 
       patch :update, params: { customer_id: customer.prefixed_id, id: address.prefixed_id, is_default_billing: true }, as: :json
@@ -148,7 +202,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     context 'when the address is referenced by a completed order' do
-      let!(:order) { create(:completed_order_with_totals, customer: customer, ship_address: address) }
+      let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer, ship_address: address) } }
 
       it 'edits a copy instead of mutating the historical order address in place' do
         original_id = address.id
@@ -191,7 +245,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     context 'when the address is referenced by a shipment' do
-      let!(:shipment) { create(:fulfillment, address: address) }
+      let!(:shipment) { spree_fulfillments(:draft).tap { |fulfillment| fulfillment.update!(address: address) } }
 
       it 'soft-deletes the address, keeping the shipment association intact' do
         expect {
@@ -218,13 +272,13 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
       end
 
       context 'as the ship address' do
-        let!(:order) { create(:completed_order_with_totals, customer: customer, ship_address: address) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer, ship_address: address) } }
 
         it_behaves_like 'soft-deletes the referenced address', :ship_address
       end
 
       context 'as the bill address' do
-        let!(:order) { create(:completed_order_with_totals, customer: customer, bill_address: address) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer, bill_address: address) } }
 
         it_behaves_like 'soft-deletes the referenced address', :bill_address
       end

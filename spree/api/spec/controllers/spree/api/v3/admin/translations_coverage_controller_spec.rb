@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -13,12 +15,13 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
   end
 
   describe 'GET #index' do
-    let!(:translated) { create(:product, store: store, name: 'Espresso Machine') }
-    let!(:untranslated) { create(:product, store: store, name: 'Drip Coffee Maker') }
+    let!(:translated) { spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') } }
+    let!(:untranslated) { spree_products(:cap).tap { |product| product.update!(name: 'Drip Coffee Maker') } }
 
     # Every translatable field filled in for German, so the record counts as
     # fully covered; only one field for French, so it counts as partial.
     before do
+      store.products.where.not(id: [translated, untranslated]).delete_all
       Mobility.with_locale(:de) do
         translated.update!(
           name: 'Espressomaschine',
@@ -114,7 +117,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
       # An option type displays `label` while `name`
       # holds a slug, so searching `name` would mean typing the visible label
       # finds nothing.
-      let!(:option_type) { create(:option_type, name: 'shirt-size', label: 'Shirt Size') }
+      let!(:option_type) { Spree::OptionType.create!(name: 'shirt-size', label: 'Shirt Size') }
 
       it 'searches the column the grid displays' do
         get :index, params: { resource_type: 'option_type', search: 'Shirt Size' }, as: :json
@@ -127,7 +130,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
 
     context 'with a model whose whitelist omits name' do
       it 'still searches by name, which Ransack allows by default' do
-        collection = create(:collection, store: store, name: 'Summer Sale')
+        collection = Spree::Collection.create!(store: store, name: 'Summer Sale')
 
         get :index, params: { resource_type: 'collection', search: 'Summer' }, as: :json
 
@@ -141,9 +144,9 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with a resource scoped by a polymorphic owner' do
-      let!(:other_store) { create(:store) }
-      let!(:mine) { create(:policy, owner: store, name: 'Shipping Policy') }
-      let!(:theirs) { create(:policy, owner: other_store, name: 'Their Policy') }
+      let!(:other_store) { spree_stores(:other) }
+      let!(:mine) { Spree::Policy.create!(owner: store, name: 'Shipping Policy') }
+      let!(:theirs) { Spree::Policy.create!(owner: other_store, name: 'Their Policy') }
 
       it 'excludes another store\'s records' do
         # spree_policies has no store_id column, so anything keying on the
@@ -158,7 +161,16 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with a singleton resource type' do
-      let!(:other_store) { create(:store, name: 'Some Other Store') }
+      let!(:other_store) do
+        Spree::Store.create!(
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          name: 'Some Other Store'
+        )
+      end
 
       it 'reports only the current store, never every store in the install' do
         get :index, params: { resource_type: 'store' }, as: :json
@@ -172,7 +184,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with another resource type' do
-      let!(:option_type) { create(:option_type, name: 'color', label: 'Color') }
+      let!(:option_type) { Spree::OptionType.create!(name: 'color', label: 'Color') }
 
       it 'reports coverage using the public field name' do
         Mobility.with_locale(:de) { option_type.update!(label: 'Farbe') }
@@ -186,10 +198,42 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with custom field definitions' do
-      let!(:zone) { create(:custom_field_definition, :choice_field, store: store, label: 'Warehouse zone') }
-      let!(:care) { create(:custom_field_definition, :long_text_field, store: store, label: 'Care instructions') }
+      let!(:zone) do
+        Spree::CustomFieldDefinition.create!(
+          store: store,
+          namespace: 'custom',
+          key: 'zone',
+          label: 'Warehouse zone',
+          field_type: 'Spree::CustomFields::Choice',
+          resource_type: 'Spree::Product',
+          validations: {
+            choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }]
+          }
+        )
+      end
+      let!(:care) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          field_type: 'Spree::CustomFields::LongText',
+          key: 'description',
+          store: store,
+          label: 'Care instructions'
+        )
+      end
 
-      before { create(:custom_field_definition, store: create(:store), label: 'Foreign field') }
+      before do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_2',
+          field_type: 'Spree::CustomFields::ShortText',
+          resource_type: 'Spree::Product',
+          storefront_visible: true,
+          store: spree_stores(:other),
+          label: 'Foreign field'
+        )
+      end
 
       it 'lists the definitions of the store by label, counting the label alone' do
         zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
@@ -206,7 +250,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
       # A value is read with the permission of the record it is on, so no
       # one permission could list every value in the store.
       it 'never lists values store-wide' do
-        create(:product, store: store).set_custom_field(care, 'Machine wash')
+        translated.set_custom_field(care, 'Machine wash')
 
         get :index, params: { resource_type: 'custom_field' }, as: :json
 
@@ -263,8 +307,8 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with another store\'s records' do
-      let(:other_store) { create(:store) }
-      let!(:other_product) { create(:product, store: other_store, name: 'Not Mine') }
+      let(:other_store) { spree_stores(:other) }
+      let!(:other_product) { spree_products(:elsewhere).tap { |product| product.update!(name: 'Not Mine') } }
 
       it 'excludes them' do
         get :index, params: { resource_type: 'product' }, as: :json

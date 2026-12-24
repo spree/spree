@@ -5,7 +5,7 @@ RSpec.describe Spree::Api::V3::Store::DataRequestConfirmationsController, type: 
 
   include_context 'API v3 Store'
 
-  let(:data_request) { create(:data_request, :awaiting_confirmation, store: store, customer: user) }
+  let(:data_request) { Spree::DataRequest.create!(store: store, customer: user, email: user.email, kind: 'access', status: 'awaiting_confirmation') }
   let(:token) { data_request.generate_token_for(:confirmation) }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }

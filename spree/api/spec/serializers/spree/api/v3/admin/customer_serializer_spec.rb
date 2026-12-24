@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:user) }
+  let(:customer) { spree_customers(:jane) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(customer, params: base_params).to_h }
@@ -17,9 +19,15 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     # An order kept from before customers had stores can embed another
     # store's customer; that store's subscription is not this store's to show.
     it "reads the requesting store's subscription, not the customer's store's" do
-      other_store = create(:store)
-      legacy = create(:customer, store: other_store, email: 'ada@example.com')
-      create(:newsletter_subscriber, store: other_store, email: 'ada@example.com', customer: legacy)
+      other_store = spree_stores(:other)
+      legacy = Spree.customer_class.create!(
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        store: other_store,
+        email: 'ada@example.com'
+      )
+      Spree::NewsletterSubscriber.create!(store: other_store, email: 'ada@example.com', customer: legacy)
 
       json = described_class.new(legacy, params: base_params.merge(expand: ['newsletter_subscriber'])).to_h
 
@@ -33,7 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     end
 
     it 'exposes group membership as prefixed ids' do
-      group = create(:customer_group, store: store)
+      group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
       customer.customer_groups << group
 
       expect(subject['customer_group_ids']).to contain_exactly(group.prefixed_id)
@@ -41,9 +49,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
   end
 
   describe 'companies' do
-    let!(:company) { create(:company, store: store, name: 'Acme Corp') }
+    let!(:company) { Spree::Company.create!(store: store, name: 'Acme Corp') }
 
-    before { create(:company_membership, company: company, customer: customer) }
+    before { Spree::CompanyMembership.create!(company: company, customer: customer) }
 
     # Behind an expand rather than always on: the company payload counts each
     # node's children and members, which a customers list that is not showing

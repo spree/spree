@@ -6,8 +6,10 @@ require 'spec_helper'
 # only, so the Store API names it in `manual_discounts`. Without it a
 # storefront cannot add the order's lines up to its total.
 RSpec.describe Spree::Api::V3::OrderSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 1) }
+  let(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
 
   def serialize(serializer, record, **params)
@@ -34,7 +36,7 @@ RSpec.describe Spree::Api::V3::OrderSerializer do
   end
 
   it 'leaves promotion discounts out of the list' do
-    create(:discount, order: order, line_item: line_item, kind: 'promotion', amount: -1, label: 'Promo')
+    Spree::Discount.create!(order: order, line_item: line_item, kind: 'promotion', amount: -1, label: 'Promo')
 
     expect(serialize(described_class, order.reload)['manual_discounts'].pluck('label')).to eq(['Goodwill'])
   end

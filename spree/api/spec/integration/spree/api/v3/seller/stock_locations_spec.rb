@@ -3,15 +3,26 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Stock Locations API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one — stock
   # locations are gated on the `stock` permission, which that role omits.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:stock_location) { create(:stock_location, store: store, seller: seller) }
+  let!(:stock_location) do
+    Spree::StockLocation.create!(
+      name: 'Brooklyn warehouse',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store,
+      seller: seller
+    )
+  end
 
   path '/api/v3/seller/stock_locations' do
     get 'List stock locations' do
@@ -121,8 +132,19 @@ RSpec.describe 'Seller Stock Locations API', type: :request, swagger_doc: 'api-r
       response '404', "another seller's stock location" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
-        let(:id) { create(:stock_location, store: store, seller: other_seller).prefixed_id }
+        let(:other_seller) { spree_sellers(:northwind) }
+        let(:id) do
+          Spree::StockLocation.create!(
+            name: 'Elsewhere',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false,
+            store: store,
+            seller: other_seller
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

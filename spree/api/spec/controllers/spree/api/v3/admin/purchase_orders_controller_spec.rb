@@ -1,14 +1,34 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:supplier) { create(:supplier, store: store, name: 'Acme Wholesale') }
-  let!(:destination_location) { create(:stock_location, store: store, name: 'Brooklyn') }
-  let(:variant) { create(:variant) }
+  let!(:supplier) do
+    Spree::Supplier.create!(
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store,
+      name: 'Acme Wholesale'
+    )
+  end
+  let!(:destination_location) do
+    Spree::StockLocation.create!(
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store,
+      name: 'Brooklyn'
+    )
+  end
+  let(:variant) { spree_variants(:large_mug) }
 
   before { request.headers.merge!(headers) }
 
@@ -39,11 +59,31 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controlle
     end
 
     it "never lists another store's purchase orders" do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
       foreign = Spree::PurchaseOrders::Create.call(
-        store: other_store, supplier: create(:supplier, store: other_store),
-        destination_location: create(:stock_location, store: other_store),
-        items: [{ variant: create(:product, store: other_store).default_variant,
+        store: other_store, supplier: Spree::Supplier.create!(
+          name: 'Supplier 2',
+          contact_name: 'Dana Okafor',
+          email: 'supplier2@example.com',
+          phone: '555-0100',
+          store: other_store
+        ),
+        destination_location: Spree::StockLocation.create!(
+          name: 'Location 2',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          store: other_store
+        ),
+        items: [{ variant: Spree::Product.create!(
+          name: 'Product 1',
+          sku: 'PRODUCT-1',
+          status: 'active',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          store: other_store
+        ).default_variant,
                   quantity_ordered: 1, unit_cost: 1 }]
       ).value
 
@@ -97,7 +137,13 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controlle
     end
 
     it "returns 404 for another store's supplier" do
-      foreign_supplier = create(:supplier, store: create(:store))
+      foreign_supplier = Spree::Supplier.create!(
+        name: 'Supplier 3',
+        contact_name: 'Dana Okafor',
+        email: 'supplier3@example.com',
+        phone: '555-0100',
+        store: spree_stores(:other)
+      )
 
       post :create, params: params.merge(supplier_id: foreign_supplier.prefixed_id), as: :json
 
@@ -105,7 +151,15 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controlle
     end
 
     it "returns 404 for another store's warehouse" do
-      foreign_location = create(:stock_location, store: create(:store))
+      foreign_location = Spree::StockLocation.create!(
+        name: 'Location 3',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: spree_stores(:other)
+      )
 
       post :create, params: params.merge(destination_location_id: foreign_location.prefixed_id), as: :json
 
@@ -113,7 +167,13 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controlle
     end
 
     it "returns 404 for another store's variant" do
-      foreign_variant = create(:product, store: create(:store)).default_variant
+      foreign_variant = Spree::Product.create!(
+        name: 'Product 2',
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      ).default_variant
 
       post :create, params: params.merge(
         items: [{ variant_id: foreign_variant.prefixed_id, quantity_ordered: 1, unit_cost: '1' }]
@@ -127,7 +187,7 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrdersController, type: :controlle
     let!(:purchase_order) { create_draft }
 
     it 'replaces the lines of a draft' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
 
       patch :update, params: {
         id: purchase_order.prefixed_id, reference: 'SUP-9000',

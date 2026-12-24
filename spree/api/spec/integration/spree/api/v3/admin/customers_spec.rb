@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user, email: 'jane@example.com', first_name: 'Jane', last_name: 'Doe') }
+  let!(:customer) { spree_customers(:jane) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers' do
@@ -30,6 +32,8 @@ RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-referenc
                 description: 'Comma-separated list of fields to include (e.g., email,first_name,last_name). id is always included.'
 
       response '200', 'customers found' do
+        before { Spree.customer_class.where.not(id: customer.id).delete_all }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         run_test! do |response|
@@ -165,8 +169,15 @@ RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-referenc
 
       response '200', 'customers added to groups' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) { create(:user) }
-        let(:vip_group) { create(:customer_group, store: store, name: 'VIPs') }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: 'alice@example.com',
+            password: 'secret123',
+            first_name: 'Alice',
+            last_name: 'Doe'
+          )
+        end
+        let(:vip_group) { Spree::CustomerGroup.create!(store: store, name: 'VIPs') }
         let(:body) { { ids: [alice.prefixed_id], customer_group_ids: [vip_group.prefixed_id] } }
 
         schema type: :object, properties: {
@@ -202,8 +213,15 @@ RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-referenc
 
       response '200', 'customers removed from groups' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) { create(:user) }
-        let(:vip_group) { create(:customer_group, store: store, name: 'VIPs') }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: 'alice@example.com',
+            password: 'secret123',
+            first_name: 'Alice',
+            last_name: 'Doe'
+          )
+        end
+        let(:vip_group) { Spree::CustomerGroup.create!(store: store, name: 'VIPs') }
         let(:body) { { ids: [alice.prefixed_id], customer_group_ids: [vip_group.prefixed_id] } }
 
         before { vip_group.customers << alice }
@@ -241,7 +259,14 @@ RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-referenc
 
       response '200', 'tags added' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) { create(:user) }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: 'alice@example.com',
+            password: 'secret123',
+            first_name: 'Alice',
+            last_name: 'Doe'
+          )
+        end
         let(:body) { { ids: [alice.prefixed_id], tags: %w[vip newsletter] } }
 
         schema type: :object, properties: {
@@ -278,7 +303,15 @@ RSpec.describe 'Admin Customers API', type: :request, swagger_doc: 'api-referenc
 
       response '200', 'tags removed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) { create(:user, tag_list: %w[vip newsletter]) }
+        let(:alice) do
+          Spree.customer_class.create!(
+            email: 'alice@example.com',
+            password: 'secret123',
+            first_name: 'Alice',
+            last_name: 'Doe',
+            tag_list: %w[vip newsletter]
+          )
+        end
         let(:body) { { ids: [alice.prefixed_id], tags: ['vip'] } }
 
         schema type: :object, properties: {

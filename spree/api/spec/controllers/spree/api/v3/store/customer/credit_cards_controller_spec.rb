@@ -1,12 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:payment_method) { create(:credit_card_payment_method, store: store) }
-  let!(:credit_card) { create(:credit_card, customer: user, payment_method: payment_method) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
+  let!(:credit_card) do
+    Spree::CreditCard.create!(
+      name: 'Spree Commerce',
+      number: '4111111111111111',
+      month: 12,
+      year: 1.year.from_now.year,
+      verification_value: 123,
+      cc_type: 'visa',
+      customer: user,
+      payment_method: payment_method
+    )
+  end
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -29,8 +42,17 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
     end
 
     it 'only returns credit cards belonging to the current user' do
-      other_user = create(:user)
-      other_card = create(:credit_card, customer: other_user, payment_method: payment_method)
+      other_user = spree_customers(:jane)
+      other_card = Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        customer: other_user,
+        payment_method: payment_method
+      )
 
       get :index
 
@@ -59,8 +81,19 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
     end
 
     context 'when credit card belongs to another user' do
-      let(:other_user) { create(:user) }
-      let(:other_card) { create(:credit_card, customer: other_user, payment_method: payment_method) }
+      let(:other_user) { spree_customers(:jane) }
+      let(:other_card) do
+        Spree::CreditCard.create!(
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          customer: other_user,
+          payment_method: payment_method
+        )
+      end
 
       it 'returns not found' do
         get :show, params: { id: other_card.prefixed_id }
@@ -90,8 +123,19 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
     end
 
     context 'when credit card belongs to another user' do
-      let!(:other_user) { create(:user) }
-      let!(:other_card) { create(:credit_card, customer: other_user, payment_method: payment_method) }
+      let!(:other_user) { spree_customers(:jane) }
+      let!(:other_card) do
+        Spree::CreditCard.create!(
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          customer: other_user,
+          payment_method: payment_method
+        )
+      end
 
       it 'returns not found' do
         expect {
@@ -114,9 +158,20 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
   end
 
   describe 'cross-store isolation' do
-    let(:other_store) { create(:store) }
-    let(:other_payment_method) { create(:credit_card_payment_method, store: other_store) }
-    let!(:foreign_card) { create(:credit_card, customer: user, payment_method: other_payment_method) }
+    let(:other_store) { spree_stores(:other) }
+    let(:other_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: other_store) }
+    let!(:foreign_card) do
+      Spree::CreditCard.create!(
+        name: 'Spree Commerce',
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        customer: user,
+        payment_method: other_payment_method
+      )
+    end
 
     it 'excludes cards from other stores in the index' do
       get :index

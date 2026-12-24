@@ -1,11 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:customer) { create(:user, email: 'buyer@example.com', first_name: 'Ada') }
+  let!(:customer) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      last_name: 'Doe',
+      email: 'buyer@example.com',
+      first_name: 'Ada'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -73,9 +82,11 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       # headers also carry a full-scope secret key, which outranks a JWT and
       # would authorize the request whatever the staffer's roles say.
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'Support', permissions: %w[read_customers], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Support', permissions: %w[read_customers], resource: store)
+          )
         end
       end
 
@@ -91,10 +102,11 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     # cards, each of which has its own key elsewhere in the API.
     context 'when the caller may read customers and orders but nothing else' do
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'Orders', resource: store,
-                                                 permissions: %w[read_customers read_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Orders', resource: store, permissions: %w[read_customers read_orders])
+          )
         end
       end
 
@@ -144,7 +156,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     end
 
     it 'leaves the customer and retained orders saveable with the redacted email' do
-      order = create(:completed_order_with_totals, customer: customer, store: store)
+      order = spree_orders(:placed).tap { |order| order.update!(customer: customer) }
 
       post :anonymize, params: { id: customer.prefixed_id }, as: :json
 
@@ -184,7 +196,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     end
 
     it 'keeps a completed order the customer placed' do
-      order = create(:completed_order_with_totals, customer: customer, store: store)
+      order = spree_orders(:placed).tap { |order| order.update!(customer: customer) }
 
       post :anonymize, params: { id: customer.prefixed_id }, as: :json
 

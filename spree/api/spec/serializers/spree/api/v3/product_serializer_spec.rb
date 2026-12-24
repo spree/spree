@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ProductSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'store serializer' do
@@ -40,9 +42,23 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       # An allowed origin lets a browser call the API; it does not say where
       # the storefront is.
       it 'is null for a store with an allowed origin and no storefront URL' do
-        own_store = create(:store, preferred_storefront_url: nil)
-        create(:allowed_origin, store: own_store, origin: 'https://origin.example.com')
-        own_product = create(:product, store: own_store)
+        own_store = Spree::Store.create!(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD',
+          supported_currencies: 'USD,EUR,GBP',
+          preferred_storefront_url: nil
+        )
+        Spree::AllowedOrigin.create!(store: own_store, origin: 'https://origin.example.com')
+        own_product = Spree::Product.create!(
+          name: 'Product 1',
+          sku: 'PRODUCT-1',
+          status: 'active',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          store: own_store
+        )
 
         serialized = described_class.new(own_product, params: base_params.merge(store: own_store)).to_h
 
@@ -65,7 +81,12 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       # The buy box still names a variant when no seller is selling.
       it 'is false when the only priced, stocked variant is from a seller who is not selling' do
         product.variants.destroy_all
-        variant = create(:variant, product: product, seller: create(:seller, :suspended, store: store), price: 5)
+        variant = Spree::Variant.create!(
+          sku: 'SKU-1',
+          product: product,
+          seller: Spree::Seller.create!(name: 'Seller 1', status: 'suspended', store: store),
+          prices: [{ currency: 'USD', amount: 5 }]
+        )
         variant.stock_levels.update_all(count_on_hand: 5, backorderable: false)
 
         expect(described_class.new(product.reload, params: base_params).to_h['purchasable']).to be false
@@ -74,9 +95,16 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       # The buy box leads with the oldest variant when none has a regular price.
       it 'is true when a variant priced only by the shopper\'s price list is in stock, though the leading one is not' do
         product.variants.destroy_all
-        price_list = create(:price_list, :active, store: store)
-        sold_out, in_stock = Array.new(2) { create(:variant, product: product, price: nil) }
-        [sold_out, in_stock].each { |variant| create(:price, variant: variant, currency: 'USD', amount: 50, price_list: price_list) }
+        price_list = Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store)
+        sold_out, in_stock = Array.new(2) { |index| Spree::Variant.create!(product: product, sku: "UNPRICED-#{index}") }
+        [sold_out, in_stock].each do |variant|
+          Spree::Price.create!(
+            variant: variant,
+            currency: 'USD',
+            amount: 50,
+            price_list: price_list
+          )
+        end
         sold_out.stock_levels.update_all(count_on_hand: 0, backorderable: false)
         in_stock.stock_levels.update_all(count_on_hand: 5, backorderable: false)
 
@@ -96,8 +124,15 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       end
 
       context 'with price list discount applied' do
-        let(:price_list) { create(:price_list, :active, store: store) }
-        let!(:price_list_price) { create(:price, variant: product.default_variant, currency: 'USD', amount: 50.00, price_list: price_list) }
+        let(:price_list) { Spree::PriceList.create!(name: 'Price List 2', status: 'active', store: store) }
+        let!(:price_list_price) do
+          Spree::Price.create!(
+            variant: product.default_variant,
+            currency: 'USD',
+            amount: 50.00,
+            price_list: price_list
+          )
+        end
 
         before do
           # Set base price higher than price list price
@@ -128,10 +163,42 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
     end
 
     describe 'custom_fields' do
-      let(:public_definition) { create(:custom_field_definition, resource_type: 'Spree::Product') }
-      let(:private_definition) { create(:custom_field_definition, :admin_only, resource_type: 'Spree::Product') }
-      let!(:public_custom_field) { create(:custom_field, resource: product, custom_field_definition: public_definition, value: 'public') }
-      let!(:private_custom_field) { create(:custom_field, resource: product, custom_field_definition: private_definition, value: 'private') }
+      let(:public_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_1',
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: true,
+          resource_type: 'Spree::Product'
+        )
+      end
+      let(:private_definition) do
+        Spree::CustomFieldDefinition.create!(
+          namespace: 'custom',
+          key: 'custom_field_2',
+          label: 'Custom Field',
+          field_type: 'Spree::CustomFields::ShortText',
+          storefront_visible: false,
+          resource_type: 'Spree::Product'
+        )
+      end
+      let!(:public_custom_field) do
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: product,
+          custom_field_definition: public_definition,
+          value: 'public'
+        )
+      end
+      let!(:private_custom_field) do
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: product,
+          custom_field_definition: private_definition,
+          value: 'private'
+        )
+      end
 
       it 'does not include custom_fields without expand param' do
         expect(subject).not_to have_key('custom_fields')

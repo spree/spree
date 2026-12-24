@@ -5,13 +5,15 @@ require 'swagger_helper'
 RSpec.describe 'Seller Policies API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let!(:policy) do
-    create(:policy, owner: seller, name: 'Returns Policy', slug: 'returns-policy',
-                    body: '<p>Send anything back within 30 days.</p>')
+    Spree::Policy.create!(
+      owner: seller,
+      name: 'Returns Policy',
+      slug: 'returns-policy',
+      body: '<p>Send anything back within 30 days.</p>'
+    )
   end
 
   path '/api/v3/seller/policies' do

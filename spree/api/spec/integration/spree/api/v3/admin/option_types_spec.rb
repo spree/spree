@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Option Types API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:option_type) { create(:option_type) }
+  let!(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/option_types' do

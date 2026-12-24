@@ -6,14 +6,28 @@ RSpec.describe 'Seller Package Types API', type: :request, swagger_doc: 'api-ref
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_package_types write_package_types])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_package_types write_package_types])
   end
 
   let!(:package_type) do
-    create(:package_type, store: store, seller: seller, name: 'Standard mailer', default: true,
-                          length: 30, width: 20, height: 15, weight: 0.4)
+    Spree::PackageType.create!(
+      kind: 'box',
+      store: store,
+      seller: seller,
+      name: 'Standard mailer',
+      default: true,
+      length: 30,
+      width: 20,
+      height: 15,
+      weight: 0.4
+    )
   end
-  let!(:marketplace_carton) { create(:carton_package_type, store: store, name: 'Marketplace carton') }
+  let!(:marketplace_carton) do
+    Spree::PackageType.create!(
+      store: store, name: 'Marketplace carton', kind: 'carton', dimensions_unit: 'cm', weight_unit: 'kg',
+      length: 40, width: 30, height: 25, max_weight: 20
+    )
+  end
 
   path '/api/v3/seller/package_types' do
     get 'List package types' do
@@ -192,7 +206,7 @@ RSpec.describe 'Seller Package Types API', type: :request, swagger_doc: 'api-ref
       response '204', 'package type deleted' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:spare) { create(:package_type, store: store, seller: seller, name: 'Spare mailer') }
+        let(:spare) { Spree::PackageType.create!(kind: 'box', store: store, seller: seller, name: 'Spare mailer') }
         let(:id) { spare.prefixed_id }
 
         run_test!

@@ -10,6 +10,8 @@ class Spree::Api::V3::Admin::TestController < Spree::Api::V3::Admin::BaseControl
 end
 
 RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
+  use_record_fixtures
+
   controller(Spree::Api::V3::Admin::TestController) do
     skip_scope_check!
 
@@ -52,7 +54,14 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with publishable API key instead of secret' do
-      let(:publishable_key) { create(:api_key, :publishable, store: store) }
+      let(:publishable_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'publishable',
+          store: store
+        )
+      end
 
       before { request.headers['X-Spree-Api-Key'] = publishable_key.token }
 
@@ -98,8 +107,16 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with secret API key from another store' do
-      let(:other_store) { create(:store) }
-      let(:other_secret_key) { create(:api_key, :secret, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_secret_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 2',
+          server_side: false,
+          key_type: 'secret',
+          scopes: ['write_all'],
+          store: other_store
+        )
+      end
 
       before { request.headers['X-Spree-Api-Key'] = other_secret_key.plaintext_token }
 
@@ -179,7 +196,7 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with a non-admin user JWT token (no role on the store)' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:jane) }
       let(:customer_admin_jwt) do
         Spree::Api::V3::TestingSupport.generate_jwt(
           customer,
@@ -197,10 +214,10 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with an admin JWT whose user has no role on the current store' do
-      let(:other_store) { create(:store) }
+      let(:other_store) { spree_stores(:other) }
       let(:foreign_admin) do
-        create(:admin_user, :without_admin_role).tap do |u|
-          create(:role_user, user: u, role: Spree::Role.default_admin_role(other_store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |u|
+          Spree::RoleUser.create!(user: u, role: Spree::Role.default_admin_role(other_store))
         end
       end
       let(:foreign_admin_jwt) do
@@ -224,10 +241,10 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     # stand-in resource plays the part of a marketplace seller until the Seller
     # model lands.
     context 'with an admin JWT whose only role is on a non-store resource of this store' do
-      let(:panel) { create(:customer_group, store: store) }
+      let(:panel) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
       let(:panel_admin) do
-        create(:admin_user, :without_admin_role).tap do |u|
-          create(:role_user, user: u, role: create(:role, name: 'panel_orders', resource: panel))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |u|
+          Spree::RoleUser.create!(user: u, role: Spree::Role.create!(name: 'panel_orders', resource: panel))
         end
       end
       let(:panel_admin_jwt) do
@@ -343,7 +360,7 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with store JWT token (audience: store_api) and valid secret key' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:jane) }
       let(:store_jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(customer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_STORE) }
 
       before { request.headers['Authorization'] = "Bearer #{store_jwt_token}" }
@@ -379,7 +396,7 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with store JWT only (wrong audience, no secret key)' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:jane) }
       let(:store_jwt_token) { Spree::Api::V3::TestingSupport.generate_jwt(customer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_STORE) }
 
       before { request.headers['Authorization'] = "Bearer #{store_jwt_token}" }

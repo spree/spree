@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:reason) { create(:tax_exemption_reason, name: 'Reseller (wholesale)', code: 'G') }
+  let!(:reason) { Spree::TaxExemptionReason.create!(name: 'Reseller (wholesale)', code: 'G') }
 
   before { request.headers.merge!(headers) }
 
@@ -18,7 +20,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
     end
 
     it 'excludes another store\'s reasons' do
-      other = create(:tax_exemption_reason, store: create(:store))
+      other = Spree::TaxExemptionReason.create!(name: 'Tax Exemption Reason 2', code: 'REASON_2', store: spree_stores(:other))
 
       get :index, as: :json
 
@@ -27,7 +29,15 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
 
     # The certificate form picks from this list.
     context 'with a key that manages customers but not settings' do
-      let(:customers_key) { create(:api_key, :secret, store: store, scopes: %w[read_customers write_customers]) }
+      let(:customers_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 1',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[read_customers write_customers]
+        )
+      end
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
       it 'reads the reasons' do
@@ -46,8 +56,11 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
 
     context 'as a staffer whose role manages customers but not settings' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'customers', permissions: %w[read_customers write_customers], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'customers', permissions: %w[read_customers write_customers], resource: store)
+          )
         end
       end
       let(:headers) do
@@ -97,7 +110,11 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
     end
 
     it 'changes the code of a reason a certificate records' do
-      create(:tax_exemption_certificate, company: create(:company, store: store), tax_exemption_reason: reason)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-1',
+        company: Spree::Company.create!(name: 'Acme Corp 1', store: store),
+        tax_exemption_reason: reason
+      )
 
       patch :update, params: { id: reason.prefixed_id, code: 'n' }, as: :json
 
@@ -113,7 +130,11 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
     end
 
     it 'refuses to delete a reason a certificate records' do
-      create(:tax_exemption_certificate, company: create(:company, store: store), tax_exemption_reason: reason)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-2',
+        company: Spree::Company.create!(name: 'Acme Corp 2', store: store),
+        tax_exemption_reason: reason
+      )
 
       expect { delete :destroy, params: { id: reason.prefixed_id }, as: :json }.
         not_to change(Spree::TaxExemptionReason, :count)

@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
   path '/api/v3/store/newsletter_subscribers' do
@@ -164,7 +166,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
 
       response '200', 'subscription verified' do
         let(:'x-spree-api-key') { api_key.token }
-        let!(:subscriber) { create(:newsletter_subscriber, :unverified, email: 'pending@example.com', store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'pending@example.com', store: store) }
         let(:body) { { token: subscriber.verification_token } }
 
         schema '$ref' => '#/components/schemas/NewsletterSubscriber'
@@ -235,7 +237,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '204', 'unsubscribed via token' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { subscriber.generate_token_for(:unsubscribe) }
 
@@ -247,7 +249,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '204', 'token path also flips the linked user\'s accepts_email_marketing flag' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: user, email: user.email, store: store) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { subscriber.generate_token_for(:unsubscribe) }
 
@@ -262,10 +264,25 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '204', 'leaves accepts_email_marketing alone when subscriptions remain on other stores' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let(:other_store) { create(:store) }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: store) }
+        let(:other_store) do
+          Spree::Store.create!(
+            name: "Other Store #{SecureRandom.hex(3)}",
+            code: "other-#{SecureRandom.hex(3)}",
+            url: "other#{SecureRandom.hex(3)}.example.com",
+            mail_from_address: 'no-reply@example.com',
+            default_currency: 'USD',
+            supported_currencies: 'USD,EUR,GBP'
+          )
+        end
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: user, email: user.email, store: store) }
         let!(:other_subscriber) do
-          create(:newsletter_subscriber, :verified, customer: create(:user, store: other_store), email: user.email, store: other_store).
+          Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: Spree.customer_class.create!(
+            email: 'jane.reader@example.com',
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            store: other_store
+          ), email: user.email, store: other_store).
             tap { |legacy| legacy.update_column(:customer_id, user.id) }
         end
         let(:id) { subscriber.prefixed_id }
@@ -283,7 +300,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '204', 'unsubscribed via JWT (owner)' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: user, email: user.email, store: store) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { nil }
 
@@ -298,7 +315,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'neither token nor JWT supplied' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { nil }
 
@@ -313,7 +330,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'token is malformed' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { 'not-a-real-token' }
 
@@ -328,8 +345,8 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'id in URL does not match the token\'s subscriber' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber_a) { create(:newsletter_subscriber, :verified, store: store) }
-        let!(:subscriber_b) { create(:newsletter_subscriber, :verified, store: store) }
+        let!(:subscriber_a) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
+        let!(:subscriber_b) { Spree::NewsletterSubscriber.create!(email: 'other-reader@example.com', store: store, verified_at: Time.current) }
         let(:id) { subscriber_a.prefixed_id }
         let(:token) { subscriber_b.generate_token_for(:unsubscribe) }
 
@@ -344,8 +361,17 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'token for a subscriber on a different store' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let(:other_store) { create(:store) }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: other_store) }
+        let(:other_store) do
+          Spree::Store.create!(
+            name: "Other Store #{SecureRandom.hex(3)}",
+            code: "other-#{SecureRandom.hex(3)}",
+            url: "other#{SecureRandom.hex(3)}.example.com",
+            mail_from_address: 'no-reply@example.com',
+            default_currency: 'USD',
+            supported_currencies: 'USD,EUR,GBP'
+          )
+        end
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: other_store, verified_at: Time.current) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { subscriber.generate_token_for(:unsubscribe) }
 
@@ -360,7 +386,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'token issued before the email was changed' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, email: 'old@example.com', store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: 'old@example.com', store: store) }
         let(:id) { subscriber.prefixed_id }
         let!(:token) { subscriber.generate_token_for(:unsubscribe) }
 
@@ -377,8 +403,15 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'JWT-authenticated but not the owner' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let(:other_user) { create(:user) }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: other_user, email: other_user.email, store: store) }
+        let(:other_user) do
+          Spree.customer_class.create!(
+            email: 'jane.reader@example.com',
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe'
+          )
+        end
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: other_user, email: other_user.email, store: store) }
         let(:id) { subscriber.prefixed_id }
         let(:token) { nil }
 
@@ -393,9 +426,24 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
       response '422', 'JWT-authenticated, subscriber on a different store' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let(:other_store) { create(:store) }
+        let(:other_store) do
+          Spree::Store.create!(
+            name: "Other Store #{SecureRandom.hex(3)}",
+            code: "other-#{SecureRandom.hex(3)}",
+            url: "other#{SecureRandom.hex(3)}.example.com",
+            mail_from_address: 'no-reply@example.com',
+            default_currency: 'USD',
+            supported_currencies: 'USD,EUR,GBP'
+          )
+        end
         let!(:subscriber) do
-          create(:newsletter_subscriber, :verified, customer: create(:user, store: other_store), email: user.email, store: other_store).
+          Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: Spree.customer_class.create!(
+            email: 'jane.reader@example.com',
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            store: other_store
+          ), email: user.email, store: other_store).
             tap { |legacy| legacy.update_column(:customer_id, user.id) }
         end
         let(:id) { subscriber.prefixed_id }
@@ -427,7 +475,7 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
 
       response '202', 'event published when the email matches a subscriber' do
         let(:'x-spree-api-key') { api_key.token }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: store) }
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
         let(:body) { { email: subscriber.email } }
 
         run_test!
@@ -442,8 +490,17 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
 
       response '202', 'no event published when the email belongs to a subscriber on another store' do
         let(:'x-spree-api-key') { api_key.token }
-        let(:other_store) { create(:store) }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, store: other_store) }
+        let(:other_store) do
+          Spree::Store.create!(
+            name: "Other Store #{SecureRandom.hex(3)}",
+            code: "other-#{SecureRandom.hex(3)}",
+            url: "other#{SecureRandom.hex(3)}.example.com",
+            mail_from_address: 'no-reply@example.com',
+            default_currency: 'USD',
+            supported_currencies: 'USD,EUR,GBP'
+          )
+        end
+        let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: other_store, verified_at: Time.current) }
         let(:body) { { email: subscriber.email } }
 
         run_test!

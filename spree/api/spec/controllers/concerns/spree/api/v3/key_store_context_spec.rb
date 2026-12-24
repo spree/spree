@@ -4,12 +4,14 @@ require 'spec_helper'
 # API controller. Deliberately does NOT use the 'API v3 Store' shared context
 # — that stubs +current_store+, which is the mechanic under test here.
 RSpec.describe Spree::Api::V3::Store::CountriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
-  let(:other_store) { create(:store) }
+  let(:other_store) { spree_stores(:other) }
 
   context 'with a publishable key of a non-default store' do
-    let(:api_key) { create(:api_key, :publishable, store: other_store) }
+    let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'publishable', store: other_store) }
 
     before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
@@ -40,7 +42,15 @@ RSpec.describe Spree::Api::V3::Store::CountriesController, type: :controller do
   end
 
   context 'with a revoked key' do
-    let(:api_key) { create(:api_key, :publishable, store: other_store, revoked_at: 1.day.ago) }
+    let(:api_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 2',
+        server_side: false,
+        key_type: 'publishable',
+        store: other_store,
+        revoked_at: 1.day.ago
+      )
+    end
 
     before { request.headers['X-Spree-Api-Key'] = api_key.token }
 

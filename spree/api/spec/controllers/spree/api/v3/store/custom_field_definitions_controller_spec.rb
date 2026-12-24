@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -8,11 +10,30 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
   let!(:delivery_date) do
-    create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', label: 'Delivery date',
-                                                              storefront_writable: true, validations: { required: true, min: '2026-01-01' })
+    Spree::CustomFieldDefinition.create!(
+      storefront_visible: true,
+      resource_type: 'Spree::Order',
+      field_type: 'Spree::CustomFields::Date',
+      key: 'delivery_date',
+      store: store,
+      namespace: 'checkout',
+      label: 'Delivery date',
+      storefront_writable: true,
+      validations: { required: true, min: '2026-01-01' }
+    )
   end
   let!(:gender) do
-    create(:custom_field_definition, :for_user, :choice_field, store: store, namespace: 'profile', key: 'gender', storefront_writable: true)
+    Spree::CustomFieldDefinition.create!(
+      store: store,
+      namespace: 'profile',
+      key: 'gender',
+      label: 'Gender',
+      field_type: 'Spree::CustomFields::Choice',
+      resource_type: Spree.customer_class.name,
+      storefront_visible: true,
+      storefront_writable: true,
+      validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] }
+    )
   end
 
   describe 'GET #index' do
@@ -61,9 +82,34 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
     end
 
     it "never lists a field shoppers only read, an admin-only one, or another store's" do
-      create(:custom_field_definition, :for_order, store: store, key: 'read_only')
-      create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'internal')
-      create(:custom_field_definition, :for_order, store: create(:store), key: 'foreign', storefront_writable: true)
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'read_only'
+      )
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        storefront_visible: false,
+        store: store,
+        key: 'internal'
+      )
+      Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: spree_stores(:other),
+        key: 'foreign',
+        storefront_writable: true
+      )
 
       subject
 

@@ -1,10 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::TeamMemberSerializer do
+  use_record_fixtures
+
   let!(:store) { @default_store }
-  let!(:other_store) { create(:store, name: 'Unrelated Store', code: 'unrelated') }
-  let(:seller) { create(:seller, store: store) }
-  let(:member) { create(:admin_user) }
+  let!(:other_store) do
+    Spree::Store.create!(
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      name: 'Unrelated Store',
+      code: 'unrelated'
+    )
+  end
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:member) { spree_admin_users(:admin) }
 
   subject(:payload) { described_class.new(member.reload, params: { store: store }).to_h }
 

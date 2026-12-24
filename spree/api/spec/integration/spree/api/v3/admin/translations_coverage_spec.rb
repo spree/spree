@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Translations Coverage API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
@@ -35,7 +37,13 @@ RSpec.describe 'Admin Translations Coverage API', type: :request, swagger_doc: '
 
         before do
           configure_supported_locales(store, %w[en de])
-          product = create(:product, store: store, name: 'Espresso Machine')
+          product = Spree::Product.create!(
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            status: 'active',
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            store: store,
+            name: 'Espresso Machine'
+          )
           Mobility.with_locale(:de) { product.update!(name: 'Espressomaschine') }
         end
 

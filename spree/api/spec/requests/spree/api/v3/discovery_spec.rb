@@ -3,6 +3,8 @@ require 'spec_helper'
 # A client that reaches the API without its docs, and without a key, must be
 # able to find out what it is talking to and where the docs are.
 RSpec.describe 'API discovery', type: :request do
+  use_record_fixtures
+
   def queries_during(&block)
     count = 0
     counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
@@ -201,7 +203,7 @@ RSpec.describe 'API discovery', type: :request do
     end
 
     it 'says it for a database number sent in the body' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
 
       patch "/api/v3/admin/orders/#{order.prefixed_id}", params: { preferred_stock_location_id: '123' }, headers: api_key_headers, as: :json
 
@@ -210,7 +212,12 @@ RSpec.describe 'API discovery', type: :request do
     end
 
     it 'leaves the message alone where digits can be a real identifier' do
-      publishable = { 'x-spree-api-key' => create(:api_key, :publishable, store: store).token }
+      publishable = { 'x-spree-api-key' => Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'publishable',
+        store: store
+      ).token }
 
       # A product slug made of digits.
       get '/api/v3/store/products/1984', headers: publishable

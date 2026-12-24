@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let!(:order) { spree_orders(:placed_pair) }
   let(:line_item) { order.line_items.first }
 
   before { request.headers.merge!(headers) }
@@ -25,7 +27,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a line item from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       post :preview, params: {
         order_id: order.prefixed_id,
@@ -36,7 +38,13 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a variant from another store' do
-      foreign_variant = create(:product, store: create(:store)).default_variant
+      foreign_variant = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: spree_stores(:other)
+      ).default_variant
 
       post :preview, params: {
         order_id: order.prefixed_id,
@@ -87,7 +95,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'answers the line each confirmed addition landed on' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
 
       post :create, params: {
         order_id: order.prefixed_id, confirm: true,
@@ -159,7 +167,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a draft order, which is edited directly' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
 
       post :create, params: {
         order_id: draft.prefixed_id, confirm: true,
@@ -265,7 +273,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'cannot reach another order’s change' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       patch :confirm, params: { order_id: other.prefixed_id, id: order_change.prefixed_id }, as: :json
 

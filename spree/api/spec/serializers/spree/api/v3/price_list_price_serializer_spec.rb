@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PriceListPriceSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:product) { create(:product, store: store) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   let(:rung) do
@@ -46,7 +48,7 @@ RSpec.describe Spree::Api::V3::PriceListPriceSerializer do
     end
 
     it 'is named when a catalog owns the list' do
-      catalog = create(:catalog, store: store, price_list: price_list)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, price_list: price_list)
 
       payload = described_class.new(price_list.reload, params: rung).to_h
 

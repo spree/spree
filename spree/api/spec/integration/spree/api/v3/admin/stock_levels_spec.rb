@@ -6,9 +6,19 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let(:product) { create(:product, store: store) }
-  let!(:variant) { create(:variant, product: product) }
-  let!(:stock_location) { create(:stock_location, store: store) }
+  let(:product) { Spree::Product.create!(name: 'Denim Shirt', sku: 'DENIM-SHIRT', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }]) }
+  let!(:variant) { Spree::Variant.create!(sku: 'DENIM-SHIRT-L', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:stock_location) do
+    Spree::StockLocation.create!(
+      name: 'Brooklyn warehouse',
+      country_code: 'US',
+      state_code: 'NY',
+      active: true,
+      backorderable_default: true,
+      propagate_all_variants: false,
+      store: store
+    )
+  end
 
   path '/api/v3/admin/stock_levels' do
     get 'List stock levels' do
@@ -41,7 +51,7 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
       response '200', 'stock levels found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let!(:stock_level) do
-          create(:stock_level, variant: variant, stock_location: stock_location, adjust_count_on_hand: false).tap do |level|
+          Spree::StockLevel.create!(variant: variant, stock_location: stock_location, backorderable: true).tap do |level|
             level.update_columns(count_on_hand: 40, allocated_count: 3, reserved_count: 2, incoming_count: 20)
           end
         end
@@ -119,7 +129,7 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
 
   path '/api/v3/admin/stock_levels/{id}' do
     let(:stock_level) do
-      create(:stock_level, variant: variant, stock_location: stock_location, adjust_count_on_hand: false).tap do |level|
+      Spree::StockLevel.create!(variant: variant, stock_location: stock_location, backorderable: true).tap do |level|
         level.update_columns(count_on_hand: 10)
       end
     end

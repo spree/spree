@@ -4,8 +4,18 @@ require 'spec_helper'
 # API saves directly. Everything else is written by its own workflow tool, and
 # these have to say so rather than quietly doing it a second way.
 RSpec.describe 'agent generic record writes' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      store: store,
+      scopes: ['write_all']
+    )
+  end
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(name)
@@ -13,7 +23,15 @@ RSpec.describe 'agent generic record writes' do
   end
 
   describe 'update_resource' do
-    let(:market) { store.markets.first || create(:market, store: store) }
+    let(:market) do
+      store.markets.first || Spree::Market.create!(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 1',
+        currency: 'USD',
+        default_locale: 'en',
+        store: store
+      )
+    end
 
     it 'persists a change through the model\'s own validations' do
       result = tool('update_resource').call(resource: 'markets', id: market.prefixed_id,
@@ -39,7 +57,7 @@ RSpec.describe 'agent generic record writes' do
     # write the same record; dispatched, this IS the controller's way, and
     # the controller runs whatever workflow it declares.
     it 'writes a resource whose controller declares a workflow' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       result = tool('update_resource').call(resource: 'products', id: product.prefixed_id,
                                             attributes: { 'name' => 'Renamed' })
@@ -49,7 +67,7 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'writes a resource whose controller calls a service' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
 
       result = tool('update_resource').call(resource: 'orders', id: order.prefixed_id,
                                             attributes: { 'email' => 'new@example.com' })
@@ -69,7 +87,14 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'does not reach another store\'s record' do
-      other = create(:market, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      other = Spree::Market.create!(
+        countries: [Spree::Country.by_iso('DE')],
+        name: 'Market 1',
+        currency: 'USD',
+        default_locale: 'en',
+        store: Spree::Store.create!(name: 'Other Store 1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
+                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}")
+      )
 
       result = tool('update_resource').call(resource: 'markets', id: other.prefixed_id,
                                             attributes: { 'name' => 'Taken Over' })
@@ -89,8 +114,8 @@ RSpec.describe 'agent generic record writes' do
   # the write had no documented attributes to be checked against: `price`
   # was accepted, ignored by the endpoint, and reported as changed.
   describe 'a variant\'s price' do
-    let(:product) { create(:product, store: store) }
-    let(:variant) { create(:variant, product: product, price: 15) }
+    let(:product) { spree_products(:shirt) }
+    let(:variant) { Spree::Variant.create!(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 15 }]) }
 
     it 'refuses an attribute the endpoint ignores and names the one that sets the price' do
       result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
@@ -123,7 +148,13 @@ RSpec.describe 'agent generic record writes' do
   # The create body names fields an update ignores; checked against it, an
   # update reported a change the endpoint never made.
   it 'checks an update against what an update accepts' do
-    credit = create(:store_credit, store: store)
+    credit = Spree::StoreCredit.create!(
+      customer: spree_customers(:jane),
+      amount: 150,
+      currency: 'USD',
+      created_by: spree_admin_users(:admin),
+      store: store
+    )
     customer = credit.customer
 
     result = tool('update_resource').call(resource: 'store_credits', id: credit.prefixed_id,
@@ -168,9 +199,21 @@ RSpec.describe 'agent generic record writes' do
   end
 
   describe 'a refund for a return' do
-    let(:order) { create(:shipped_order, store: store) }
+    let(:order) { spree_orders(:shipped) }
     let(:payment) { order.payments.first }
-    let(:return_record) { create(:received_return, store: store, order: order) }
+    let(:return_record) do
+      fulfillment_item = order.fulfillment_items.first
+      Spree::Return.create!(
+        order: order, store: store, stock_location: spree_stock_locations(:warehouse),
+        status: 'received', approved_at: 1.day.ago, received_at: Time.current,
+        return_line_items: [
+          Spree::ReturnLineItem.new(
+            fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, variant: fulfillment_item.variant, quantity: 1,
+            received_quantity: 1
+          )
+        ]
+      )
+    end
 
     def create_refund(attributes)
       tool('create_resource').call(resource: 'refunds', parent_id: order.prefixed_id,
@@ -198,7 +241,7 @@ RSpec.describe 'agent generic record writes' do
   # An order's items, discounts and fees exist only under their order, so
   # the generic tools take the order as parent_id and fill it into the path.
   describe 'a resource nested under an order' do
-    let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+    let(:order) { spree_orders(:draft) }
     let(:line_item) { order.line_items.first }
     let(:items_key) { Spree::AgentTools::ResourceMap.all.find { |entry| entry.model_name == 'Spree::LineItem' }.key }
 
@@ -211,7 +254,7 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'removes a line and leaves the order totals matching the lines that are left' do
-      kept = create(:line_item, order: order, quantity: 2, price: 24.50)
+      kept = Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, quantity: 2, price: 24.50)
       Spree::Orders::Recalculate.call(order: order)
 
       result = tool('delete_resource').call(resource: items_key, id: line_item.prefixed_id, parent_id: order.prefixed_id)
@@ -276,7 +319,12 @@ RSpec.describe 'agent generic record writes' do
   # catch the raise; dispatched, the controller decides what to do with it,
   # so the whole class of problem belongs to the endpoint.
   describe 'an attribute the controller translates rather than assigns' do
-    let(:profile) { store.delivery_profiles.first || create(:delivery_profile, store: store) }
+    let(:profile) do
+      store.delivery_profiles.first || Spree::DeliveryProfiles::Shipping.create!(
+        name: 'Delivery Profile 1',
+        store: store
+      )
+    end
 
     it 'leaves it to the endpoint rather than raising' do
       result = tool('update_resource').call(resource: 'delivery_profiles', id: profile.prefixed_id,
@@ -295,7 +343,15 @@ RSpec.describe 'agent generic record writes' do
   end
 
   describe 'what a read-only key is offered' do
-    let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_all']) }
+    let(:api_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 2',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: ['read_all']
+      )
+    end
 
     it 'is not offered the write tools at all' do
       names = Spree.admin_agent_tools.available_for(context).map(&:tool_name)
@@ -309,7 +365,17 @@ RSpec.describe 'agent generic record writes' do
   # trips and leaves the default variant behind, since a product write
   # reconciles its variant list rather than adding to it.
   describe 'a record with its nested records' do
-    let(:location) { store.stock_locations.first || create(:stock_location, store: store) }
+    let(:location) do
+      store.stock_locations.first || Spree::StockLocation.create!(
+        name: 'Location 1',
+        country_code: 'US',
+        state_code: 'NY',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: store
+      )
+    end
 
     def variant_row(size)
       {
@@ -338,7 +404,11 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'creates an order with its line items in one call' do
-      variant = create(:variant, product: create(:product, store: store))
+      variant = Spree::Variant.create!(
+        sku: 'SKU-2',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        product: spree_products(:shirt)
+      )
 
       result = tool('create_resource').call(
         resource: 'orders',
@@ -484,7 +554,7 @@ RSpec.describe 'agent generic record writes' do
     # batch is minted by the same write, so the merchant has codes to hand
     # out as soon as the promotion exists.
     it 'creates a multi-code promotion and generates its coupon batch' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       result = tool('create_resource').call(
         resource: 'promotions',
@@ -520,8 +590,11 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'reads a promotion\'s rules and actions through expand' do
-      promotion = create(:promotion_with_item_adjustment, store: store)
+      promotion = Spree::Promotion.create!(name: 'Promo', code: 'PROMO', starts_at: 1.hour.ago, store: store)
       promotion.rules.create!(type: 'Spree::Promotion::Rules::FirstOrder')
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+      )
 
       record = tool('get_resource').call(resource: 'promotions', id: promotion.prefixed_id, expand: %w[rules actions])[:record]
 
@@ -580,7 +653,15 @@ RSpec.describe 'agent generic record writes' do
     # A hint is only offered when the caller could follow it: a read-only key
     # is told how to read the rows, not how to write them.
     context 'with a read-only key' do
-      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_promotions']) }
+      let(:api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 3',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: ['read_promotions']
+        )
+      end
 
       it 'suggests only the calls the caller may make' do
         result = tool('search_resources').call(resource: 'promotion_rules')

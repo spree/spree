@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::VariantSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
-  let(:variant) { create(:variant, product: product) }
+  let(:product) { spree_products(:shirt) }
+  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'store serializer' do
@@ -49,8 +51,8 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
       end
 
       it 'is true for a variant priced only by a price list the shopper gets' do
-        price_list = create(:price_list, :active, store: store)
-        create(:price, variant: variant, currency: 'USD', amount: 50, price_list: price_list)
+        price_list = Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store)
+        Spree::Price.create!(variant: variant, currency: 'USD', amount: 50, price_list: price_list)
         variant.prices.base_prices.delete_all
 
         result = described_class.new(variant.reload, params: base_params.merge(price_list: price_list)).to_h
@@ -69,8 +71,8 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
       end
 
       context 'with price list discount applied' do
-        let(:price_list) { create(:price_list, :active, store: store) }
-        let!(:price_list_price) { create(:price, variant: variant, currency: 'USD', amount: 50.00, price_list: price_list) }
+        let(:price_list) { Spree::PriceList.create!(name: 'Price List 2', status: 'active', store: store) }
+        let!(:price_list_price) { Spree::Price.create!(variant: variant, currency: 'USD', amount: 50.00, price_list: price_list) }
 
         before do
           # Set base price higher than price list price
@@ -89,9 +91,11 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
 end
 
 RSpec.describe Spree::Api::V3::Admin::VariantSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
-  let(:variant) { create(:variant, product: product) }
+  let(:product) { spree_products(:shirt) }
+  let(:variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'admin serializer' do

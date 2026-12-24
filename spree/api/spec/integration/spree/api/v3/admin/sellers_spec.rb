@@ -3,11 +3,21 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:seller) do
-    create(:seller, store: store, name: 'Sparks Audio', contact_email: 'hello@sparks.example')
+    Spree::Seller.create!(store: store, name: 'Sparks Audio', contact_email: 'hello@sparks.example')
+  end
+
+  def create_transfer
+    order = spree_orders(:placed).tap { |order| order.update!(seller: seller) }
+    Spree::SellerTransfer.create!(
+      seller: seller, store: store, order: order, amount: 40, currency: 'USD',
+      kind: 'earning', provider: 'Spree::PayoutProvider::System', status: 'completed'
+    )
   end
 
   path '/api/v3/admin/sellers' do
@@ -35,6 +45,8 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
                 description: 'Sort by field. Prefix with `-` for descending (e.g., `-created_at`).'
 
       response '200', 'sellers found' do
+        before { Spree::Seller.where.not(id: seller.id).delete_all }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         schema SwaggerSchemaHelpers.paginated('Seller')
@@ -287,7 +299,14 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
       parameter name: :Authorization, in: :header, type: :string, required: true
       request_body_for
 
-      let(:seller) { create(:seller, :approved, store: store) }
+      let(:seller) do
+        Spree::Seller.create!(
+          name: 'Sparks Audio',
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store
+        )
+      end
       let(:seller_id) { seller.prefixed_id }
 
       response '201', 'invitation sent' do
@@ -336,7 +355,12 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       let(:invitation) do
-        create(:invitation, resource: seller, role: seller.default_user_role, inviter: admin_user)
+        Spree::Invitation.create!(
+          email: 'invitee@example.com',
+          resource: seller,
+          role: seller.default_user_role,
+          inviter: admin_user
+        )
       end
       let(:seller_id) { seller.prefixed_id }
       let(:id) { invitation.prefixed_id }
@@ -616,10 +640,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
 
-        before do
-          create(:seller_transfer, :completed, seller: seller, amount: 40,
-                                               order: create(:completed_order_with_totals, store: store, seller: seller))
-        end
+        before { create_transfer }
 
         schema type: :object,
                properties: {
@@ -711,10 +732,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
         let(:seller_id) { seller.prefixed_id }
         let(:body) { { payout_provider: 'system' } }
 
-        before do
-          create(:seller_transfer, :completed, seller: seller, amount: 40, currency: 'USD',
-                                               order: create(:completed_order_with_totals, store: store, seller: seller))
-        end
+        before { create_transfer }
 
         schema type: :object,
                properties: {
@@ -773,7 +791,12 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
       response '200', 'submissions listed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
-        let!(:submission) { create(:seller_requirement_submission, seller: seller) }
+        let!(:submission) do
+          Spree::SellerRequirementSubmission.create!(
+            requirement: Spree::SellerRequirements::Attestation.create!(name: 'Confirm your return policy'),
+            seller: seller
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('SellerRequirementSubmission')
 
@@ -805,7 +828,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
       response '201', 'requirement waived' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
-        let(:requirement) { create(:operator_review_requirement, store: store, name: 'VAT number check') }
+        let(:requirement) { Spree::SellerRequirements::OperatorReview.create!(store: store, name: 'VAT number check') }
         let(:body) { { requirement_id: requirement.prefixed_id, review_note: 'Verified offline' } }
 
         schema '$ref' => '#/components/schemas/SellerRequirementSubmission'
@@ -823,8 +846,10 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
     let(:seller_id) { seller.prefixed_id }
     let(:submission) do
-      create(:seller_requirement_submission, seller: seller,
-                                             requirement: create(:operator_review_requirement, store: store, name: 'VAT number check'))
+      Spree::SellerRequirementSubmission.create!(
+        seller: seller,
+        requirement: Spree::SellerRequirements::OperatorReview.create!(store: store, name: 'VAT number check')
+      )
     end
     let(:id) { submission.prefixed_id }
 
@@ -861,8 +886,10 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
     let(:seller_id) { seller.prefixed_id }
     let(:submission) do
-      create(:seller_requirement_submission, seller: seller,
-                                             requirement: create(:operator_review_requirement, store: store, name: 'VAT number check'))
+      Spree::SellerRequirementSubmission.create!(
+        seller: seller,
+        requirement: Spree::SellerRequirements::OperatorReview.create!(store: store, name: 'VAT number check')
+      )
     end
     let(:id) { submission.prefixed_id }
 
@@ -917,8 +944,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'transfers listed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
-        let!(:transfer) { create(:seller_transfer, :completed, seller: seller, amount: 40, order: order) }
+        let!(:transfer) { create_transfer }
 
         schema SwaggerSchemaHelpers.paginated('SellerTransfer')
 
@@ -952,7 +978,15 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'payouts listed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:seller_payout) { create(:seller_payout, seller: seller, store: store, amount: 40, currency: 'USD') }
+        let!(:seller_payout) do
+          Spree::SellerPayout.create!(
+            provider: 'Spree::PayoutProvider::System',
+            seller: seller,
+            store: store,
+            amount: 40,
+            currency: 'USD'
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('SellerPayout')
 
@@ -997,7 +1031,15 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'payout completed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:seller_payout) { create(:seller_payout, seller: seller, store: store, amount: 40, currency: 'USD') }
+        let(:seller_payout) do
+          Spree::SellerPayout.create!(
+            provider: 'Spree::PayoutProvider::System',
+            seller: seller,
+            store: store,
+            amount: 40,
+            currency: 'USD'
+          )
+        end
         let(:id) { seller_payout.prefixed_id }
         let(:body) { { reference: 'TRF-8842' } }
 

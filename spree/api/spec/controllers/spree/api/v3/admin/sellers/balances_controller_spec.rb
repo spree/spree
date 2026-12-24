@@ -1,23 +1,46 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Sellers::BalancesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it "answers the seller's position per currency" do
-      create(:seller_transfer, :completed, seller: seller, amount: 25,
-                                           order: create(:completed_order_with_totals, store: store, seller: seller))
+      Spree::SellerTransfer.create!(
+        currency: 'USD',
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 25,
+        order: spree_orders(:placed).tap { |order| order.update!(seller: seller) }
+      )
       # A settlement claims the earnings it covers; one claiming none is not
       # something the sweep can produce.
-      settled = create(:seller_payout, :completed, seller: seller, amount: 15)
-      create(:seller_transfer, :completed, seller: seller, amount: 15, payout: settled,
-                                           order: create(:completed_order_with_totals, store: store, seller: seller))
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 15
+      )
+      Spree::SellerTransfer.create!(
+        currency: 'USD',
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 15,
+        payout: settled,
+        order: spree_orders(:other_placed).tap { |order| order.update!(seller: seller) }
+      )
 
       get :index, params: { seller_id: seller.prefixed_id }, as: :json
 
@@ -47,7 +70,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::BalancesController, type: :contro
     end
 
     it "404s on another marketplace's seller" do
-      other = create(:seller, store: create(:store))
+      other = Spree::Seller.create!(name: 'Seller 1', store: spree_stores(:other))
 
       get :index, params: { seller_id: other.prefixed_id }, as: :json
 

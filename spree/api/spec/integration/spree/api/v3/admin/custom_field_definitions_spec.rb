@@ -6,10 +6,24 @@ RSpec.describe 'Admin Custom Field Definitions API', type: :request, swagger_doc
   include_context 'API v3 Admin'
 
   let!(:product_definition) do
-    create(:custom_field_definition, :short_text_field, namespace: 'specs', key: 'fabric')
+    Spree::CustomFieldDefinition.create!(
+      resource_type: 'Spree::Product',
+      storefront_visible: true,
+      field_type: 'Spree::CustomFields::ShortText',
+      label: 'Title',
+      namespace: 'specs',
+      key: 'fabric'
+    )
   end
   let!(:order_definition) do
-    create(:custom_field_definition, :for_order)
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      field_type: 'Spree::CustomFields::ShortText',
+      storefront_visible: true,
+      resource_type: 'Spree::Order',
+      key: 'order_notes',
+      label: 'Order Notes'
+    )
   end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 

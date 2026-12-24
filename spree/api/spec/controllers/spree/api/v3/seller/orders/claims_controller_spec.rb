@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::ClaimsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,9 +16,9 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ClaimsController, type: :controll
     )
   end
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:line_item) { order.line_items.first }
-  let(:other_seller) { create(:seller, :approved, store: store) }
+  let(:other_seller) { spree_sellers(:northwind) }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -41,7 +43,12 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ClaimsController, type: :controll
     end
 
     it 'refuses a replacement variant belonging to another seller' do
-      theirs = create(:variant, seller: other_seller)
+      theirs = Spree::Variant.create!(
+        product: spree_products(:shirt),
+        sku: 'SKU-1',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        seller: other_seller
+      )
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -56,7 +63,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ClaimsController, type: :controll
     end
 
     it 'cannot open a claim on another seller’s order' do
-      their_order = create(:shipped_order, store: store, seller: other_seller, line_items_count: 1)
+      their_order = spree_orders(:other_shipped).tap { |order| order.update!(seller: other_seller) }
 
       post :create, params: {
         order_id: their_order.prefixed_id,

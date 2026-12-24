@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -45,7 +47,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'says which single-instance kinds the store already has' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       get :types, params: { format: :json }
 
@@ -54,8 +56,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'says what may still be added, so the picker does not restate the rule' do
-      create(:accept_terms_requirement, store: store)
-      create(:document_requirement, store: store, name: 'Business registration')
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      Spree::SellerRequirements::Document.create!(store: store, name: 'Business registration')
 
       get :types, params: { format: :json }
 
@@ -70,8 +72,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
 
   describe 'GET #index' do
     it 'lists this store’s checklist in the operator’s order' do
-      first = create(:accept_terms_requirement, store: store)
-      second = create(:billing_address_requirement, store: store)
+      first = Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      second = Spree::SellerRequirements::BillingAddress.create!(store: store)
 
       get :index, params: { format: :json }
 
@@ -82,7 +84,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'never shows another marketplace’s checklist' do
-      create(:accept_terms_requirement, store: create(:store))
+      Spree::SellerRequirements::AcceptTerms.create!(store: spree_stores(:other))
 
       get :index, params: { format: :json }
 
@@ -112,7 +114,14 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'attaches the custom fields the operator picked' do
-      definition = create(:custom_field_definition, resource_type: 'Spree::Seller')
+      definition = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'custom_field_1',
+        label: 'Custom Field',
+        field_type: 'Spree::CustomFields::ShortText',
+        storefront_visible: true,
+        resource_type: 'Spree::Seller'
+      )
 
       post :create, params: {
         type: 'required_custom_fields',
@@ -132,7 +141,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'refuses a second row of a kind that answers one question' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       post :create, params: { type: 'accept_terms', format: :json }
 
@@ -141,7 +150,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
   end
 
   describe 'PATCH #update' do
-    let(:requirement) { create(:minimum_products_requirement, store: store) }
+    let(:requirement) { Spree::SellerRequirements::MinimumProducts.create!(store: store) }
 
     it 'changes what the requirement asks for' do
       patch :update, params: { id: requirement.prefixed_id, preferences: { minimum_count: 5 } }, as: :json
@@ -163,8 +172,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it 'reorders the checklist' do
-      first = create(:accept_terms_requirement, store: store)
-      second = create(:billing_address_requirement, store: store)
+      first = Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      second = Spree::SellerRequirements::BillingAddress.create!(store: store)
 
       patch :update, params: { id: second.prefixed_id, position: 1, format: :json }
 
@@ -181,7 +190,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
     end
 
     it '404s on another marketplace’s requirement' do
-      other = create(:accept_terms_requirement, store: create(:store))
+      other = Spree::SellerRequirements::AcceptTerms.create!(store: spree_stores(:other))
 
       patch :update, params: { id: other.prefixed_id, active: false, format: :json }
 
@@ -191,7 +200,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerRequirementsController, type: :contr
 
   describe 'DELETE #destroy' do
     it 'drops a requirement the marketplace no longer asks for' do
-      requirement = create(:accept_terms_requirement, store: store)
+      requirement = Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       delete :destroy, params: { id: requirement.prefixed_id, format: :json }
 

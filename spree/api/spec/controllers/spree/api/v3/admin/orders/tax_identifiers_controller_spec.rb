@@ -1,18 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::TaxIdentifiersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:vat_number) { eu_vat_number(0) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #show' do
     it 'returns the snapshot with the verdict and the evidence behind it' do
-      create(:tax_identifier, :on_order, :verified, owner: order, kind: 'eu_vat', value: vat_number)
+      Spree::TaxIdentifier.create!(
+        owner: order, kind: 'eu_vat', value: vat_number, source: 'customer', validation_status: 'verified',
+        validated_at: Time.current, validation_evidence: { 'registry' => 'vies', 'name' => 'Musterfirma GmbH' }
+      )
 
       get :show, params: { order_id: order.prefixed_id }, as: :json
 
@@ -33,8 +38,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::TaxIdentifiersController, type: :c
     end
 
     it '404s on an order from another store' do
-      other_order = create(:completed_order_with_totals, store: create(:store))
-      create(:tax_identifier, :on_order, owner: other_order)
+      other_order = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other), status: 'placed', completed_at: Time.current)
+      Spree::TaxIdentifier.create!(owner: other_order, kind: 'eu_vat', value: vat_number, source: 'customer')
 
       get :show, params: { order_id: other_order.prefixed_id }, as: :json
 

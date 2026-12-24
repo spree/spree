@@ -5,8 +5,20 @@ require 'spec_helper'
 # record embedded in it — honors it, so a guest can't recover a hidden catalog
 # price through the cart, order, or any of their nested serializers.
 RSpec.describe 'v3 Store serializer price gating' do
-  let(:store) { @default_store || create(:store, default: true) }
-  let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:store) do
+    @default_store || Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      default: true
+    )
+  end
+  let(:order) { spree_orders(:draft) }
 
   # Derives the currency from the record so nested-serializer examples don't
   # have to build the (expensive) order fixture just to read its currency.
@@ -17,8 +29,18 @@ RSpec.describe 'v3 Store serializer price gating' do
     )
   end
 
+  # A purchase split into one order for each seller, with its item and the parcel that ships it.
+  def create_split_checkout
+    group = Spree::OrderGroup.create!(store: store, customer: spree_customers(:sam), currency: 'USD', email: 'sam@example.com')
+    spree_orders(:draft, :other_draft).zip(spree_sellers(:northwind, :lakeside)) do |order, seller|
+      order.update!(order_group: group, seller: seller, customer: group.customer, status: 'placed', completed_at: Time.current)
+      order.line_items.each { |line_item| line_item.update_columns(seller_id: seller.id) }
+    end
+    group.tap { group.orders.reload }
+  end
+
   describe Spree::Api::V3::CartSerializer do
-    let(:cart) { create(:cart_with_line_items, store: store, line_items_count: 1) }
+    let(:cart) { spree_carts(:filled) }
 
     it 'nulls totals, store-credit, and nested line-item prices for gated guests' do
       hash = serialize(described_class, cart, hide: true)
@@ -37,14 +59,14 @@ RSpec.describe 'v3 Store serializer price gating' do
     # A threshold and a shortfall are amounts. A storefront hiding prices from
     # guests must not hand them "$180 short of $500" instead.
     context 'with an order minimum in force' do
-      let(:customer) { create(:user) }
-      let(:company) { create(:company, store: store) }
-      let(:catalog) { create(:catalog, store: store) }
+      let(:customer) { spree_customers(:jane) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
       before do
-        create(:company_membership, company: company, customer: customer)
-        create(:catalog_assignment, catalog: catalog, assignable: company)
-        create(:catalog_order_minimum, catalog: catalog, currency: cart.currency, amount: 500)
+        Spree::CompanyMembership.create!(company: company, customer: customer)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+        Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: cart.currency, amount: 500)
         cart.update!(customer: customer, company: company)
         Spree::Current.store = store
         Spree::Current.reset_catalog_memos
@@ -78,7 +100,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     end
 
     it 'nulls fee amounts and the fee total for gated guests' do
-      create(:fee, cart: cart, order: nil, amount: 7, label: 'Import duty', kind: 'duty')
+      Spree::Fee.create!(cart: cart, order: nil, amount: 7, label: 'Import duty', kind: 'duty')
 
       hash = serialize(described_class, cart.reload, hide: true)
 
@@ -88,7 +110,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     end
 
     it 'itemizes fees so a storefront can show duties broken out' do
-      create(:fee, cart: cart, order: nil, amount: 7, label: 'Import duty', kind: 'duty')
+      Spree::Fee.create!(cart: cart, order: nil, amount: 7, label: 'Import duty', kind: 'duty')
 
       hash = serialize(described_class, cart.reload, hide: false)
 
@@ -113,7 +135,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     end
 
     it 'keeps fees itemized after placement' do
-      create(:fee, order: order, amount: 7, label: 'Import duty', kind: 'duty')
+      Spree::Fee.create!(order: order, amount: 7, label: 'Import duty', kind: 'duty')
 
       hash = serialize(described_class, order.reload, hide: false)
 
@@ -123,9 +145,19 @@ RSpec.describe 'v3 Store serializer price gating' do
   end
 
   describe Spree::Api::V3::OrderGroupSerializer do
-    let(:group) { create(:order_group, :with_parcels, store: store) }
+    let(:group) { create_split_checkout }
 
-    before { create(:payment, order: nil, order_group: group, amount: group.reload.total, status: 'completed') }
+    before do
+      Spree::Payment.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        response_code: 'BGS-1',
+        order: nil,
+        order_group: group,
+        amount: group.reload.total,
+        status: 'completed'
+      )
+    end
 
     it 'nulls the summary and the payment amounts for gated guests' do
       hash = serialize(described_class, Spree::OrderGroup.find(group.id), hide: true)
@@ -148,7 +180,15 @@ RSpec.describe 'v3 Store serializer price gating' do
   # or an applied gift card.
   describe 'nested cart/order serializers' do
     describe Spree::Api::V3::PaymentSerializer do
-      let(:payment) { create(:payment) }
+      let(:payment) do
+        Spree::Payment.create!(
+          order: spree_orders(:placed),
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          amount: 45.75,
+          response_code: 'BGS-2'
+        )
+      end
 
       it 'nulls the amount for gated guests' do
         hash = serialize(described_class, payment, hide: true)
@@ -163,7 +203,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     end
 
     describe Spree::Api::V3::FulfillmentSerializer do
-      let(:shipment) { create(:fulfillment) }
+      let(:shipment) { spree_fulfillments(:empty_parcel) }
 
       it 'nulls every money field for gated guests' do
         hash = serialize(described_class, shipment, hide: true)
@@ -183,7 +223,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     end
 
     describe Spree::Api::V3::GiftCardSerializer do
-      let(:gift_card) { create(:gift_card) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 10) }
 
       it 'nulls every balance field for gated guests' do
         hash = serialize(described_class, gift_card, hide: true)

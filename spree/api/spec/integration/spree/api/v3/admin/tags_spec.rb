@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Tags API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
@@ -28,7 +30,12 @@ RSpec.describe 'Admin Tags API', type: :request, swagger_doc: 'api-reference/adm
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         before do
-          user = create(:user)
+          user = Spree.customer_class.create!(
+            email: "customer#{SecureRandom.hex(3)}@example.com",
+            password: 'secret123',
+            first_name: 'Jane',
+            last_name: 'Doe'
+          )
           user.tag_list.add('vip', 'wholesale')
           user.save!
         end

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::EmailTemplates::SampleRecordsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -11,8 +13,8 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::SampleRecordsController, t
   before { request.headers.merge!(headers) }
 
   it "lists the store's latest records to preview with, newest first" do
-    orders = create_list(:order, 6, store: store)
-    create(:order, store: create(:store))
+    orders = Array.new(6) { Spree::Order.create!(customer: spree_customers(:jane), store: store) }
+    Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other))
 
     get :index, params: { email_template_id: id }, as: :json
 
@@ -22,7 +24,15 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::SampleRecordsController, t
   end
 
   context 'without permission to read the records' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_email_templates]).plaintext_token } }
+    let(:headers) do
+      { 'x-spree-api-key' => Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: %w[write_email_templates]
+      ).plaintext_token }
+    end
 
     before { allow(Spree::TestingSupport::EmailTemplateSample).to receive(:required_permissions).and_return(%w[read_orders]) }
 

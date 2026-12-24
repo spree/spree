@@ -1,20 +1,34 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
   let!(:wholesale) do
-    create(:channel, store: store, code: 'wholesale', name: 'Wholesale',
-                     preferred_storefront_access: 'login_required',
-                     preferred_guest_checkout: false)
+    Spree::Channel.create!(
+      store: store,
+      code: 'wholesale',
+      name: 'Wholesale',
+      preferred_storefront_access: 'login_required',
+      preferred_guest_checkout: false
+    )
   end
-  let(:bound_key) { create(:api_key, :publishable, store: store, channel: wholesale) }
+  let(:bound_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'publishable',
+      store: store,
+      channel: wholesale
+    )
+  end
 
-  let!(:dtc_product) { create(:product, status: 'active', name: 'DTC Only') }
+  let!(:dtc_product) { spree_products(:shirt).tap { |product| product.update!(status: 'active', name: 'DTC Only') } }
   let!(:wholesale_product) do
-    create(:product, status: 'active', name: 'Wholesale Only').tap do |product|
+    spree_products(:cap).tap { |product| product.update!(status: 'active', name: 'Wholesale Only') }.tap do |product|
       store.default_channel.remove_products([product.id])
       wholesale.add_products([product.id])
     end

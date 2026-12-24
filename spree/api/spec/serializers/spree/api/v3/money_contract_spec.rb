@@ -6,12 +6,24 @@ require 'spec_helper'
 # is a decimal string with exactly its currency's decimals, unit prices keep up
 # to four, rates are decimal strings, and nothing money-shaped is a JSON number.
 RSpec.describe 'API v3 money contract' do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def money_name = /(\A|_)(amount|price|total|cost|fee|payout|discount|tax|revenue|balance|refund|credit|minimum|earned|payable|paid|pending|subtotal)(\z|_)/
   def rate_name = /(\A|_)(rate|percent|percentage)\z/
   def not_money = /(\A|_)(id|ids|count|quantity|status|kind|type|code|label|name|at|unit|method|methods|provider|currency)\z|\Adisplay_|\Atotal_(quantity|units|cartons|on_hand)\z|delivery_count|_in_cents\z/
   def unit_price_keys = %w[price compare_at_amount cost_price unit_cost catalog_price original_price new_variant_price]
+
+  # A purchase split into one order for each seller, with its item and the parcel that ships it.
+  def create_split_checkout
+    group = Spree::OrderGroup.create!(store: store, customer: spree_customers(:sam), currency: 'USD', email: 'sam@example.com')
+    spree_orders(:draft, :other_draft).zip(spree_sellers(:northwind, :lakeside)) do |order, seller|
+      order.update!(order_group: group, seller: seller, customer: group.customer, status: 'placed', completed_at: Time.current)
+      order.line_items.each { |line_item| line_item.update_columns(seller_id: seller.id) }
+    end
+    group.tap { group.orders.reload }
+  end
 
   # Walks a payload and yields every money- or rate-named scalar with the
   # currency of the hash it sits in.
@@ -59,7 +71,7 @@ RSpec.describe 'API v3 money contract' do
   %w[USD KWD JPY].each do |currency|
     context "in #{currency}" do
       let(:order) do
-        create(:completed_order_with_totals, store: store).tap do |order|
+        spree_orders(:placed).tap do |order|
           order.update_columns(currency: currency)
           order.line_items.update_all(currency: currency)
         end.reload
@@ -71,15 +83,28 @@ RSpec.describe 'API v3 money contract' do
       end
 
       it 'writes payments and refunds to the currency' do
-        payment = create(:payment, order: order, amount: order.total, status: 'completed')
-        refund = create(:refund, payment: payment, amount: 1)
+        payment = Spree::Payment.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-1',
+          order: order,
+          amount: order.total,
+          status: 'completed'
+        )
+        refund = Spree::Refund.create!(
+          transaction_id: 'refund-1',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+          status: 'completed',
+          payment: payment,
+          amount: 1
+        )
 
         expect_contract(serialize(Spree::Api::V3::Admin::PaymentSerializer, payment))
         expect_contract(serialize(Spree::Api::V3::Admin::RefundSerializer, refund))
       end
 
       it 'writes prices as unit prices in the currency' do
-        variant = create(:variant)
+        variant = spree_variants(:large_mug)
         variant.set_price(currency, BigDecimal('19.5'), BigDecimal('25'))
         price = variant.prices.find_by!(currency: currency, price_list_id: nil)
 
@@ -88,7 +113,13 @@ RSpec.describe 'API v3 money contract' do
       end
 
       it 'writes store credit to the currency' do
-        credit = create(:store_credit, store: store, currency: currency, amount: BigDecimal('15'))
+        credit = Spree::StoreCredit.create!(
+          customer: spree_customers(:jane),
+          created_by: spree_admin_users(:admin),
+          store: store,
+          currency: currency,
+          amount: BigDecimal('15')
+        )
 
         expect_contract(serialize(Spree::Api::V3::Admin::StoreCreditSerializer, credit))
       end
@@ -98,10 +129,17 @@ RSpec.describe 'API v3 money contract' do
   # The dashboards format money in the admin's own language, so the
   # back-office APIs send amounts only.
   it 'leaves formatted money out of the Admin and Seller APIs, nested records included' do
-    order = create(:completed_order_with_totals, store: store)
+    order = spree_orders(:placed)
     variant = order.line_items.first.variant
-    group = create(:order_group, :with_parcels, store: store, sellers_count: 2)
-    create(:payment, order: nil, order_group: group, amount: group.reload.total)
+    group = create_split_checkout
+    Spree::Payment.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      response_code: 'BGS-2',
+      order: nil,
+      order_group: group,
+      amount: group.reload.total
+    )
     expand = { expand: %w[prices default_variant variants line_items] }
 
     found = {
@@ -135,7 +173,7 @@ RSpec.describe 'API v3 money contract' do
   # Earnings are in the sale currency; what the account holds is in the one
   # it settles in, so a yen sale settled in dollars has no yen cents.
   it 'writes a converted seller balance in the currency of each side' do
-    balance = Spree::SellerBalance.new(seller: build(:seller), currency: 'JPY', settlement_currency: 'USD',
+    balance = Spree::SellerBalance.new(seller: Spree::Seller.new(name: 'Seller 1'), currency: 'JPY', settlement_currency: 'USD',
                                        earned: BigDecimal('1500'), pending: BigDecimal('200'),
                                        payable: BigDecimal('9.87'), paid: BigDecimal('4'))
 
@@ -146,7 +184,12 @@ RSpec.describe 'API v3 money contract' do
   end
 
   it 'writes rates as decimal strings without trailing zeros' do
-    rate = create(:tax_rate, amount: BigDecimal('0.23'))
+    rate = Spree::TaxRate.create!(
+      tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1'),
+      name: 'Tax Rate 1',
+      country_code: 'US',
+      amount: BigDecimal('0.23')
+    )
     payload = serialize(Spree::Api::V3::Admin::TaxRateSerializer, rate)
 
     expect(payload['rate']).to eq('0.23')

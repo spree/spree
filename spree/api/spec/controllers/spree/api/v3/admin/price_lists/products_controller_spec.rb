@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:price_list) { create(:price_list, store: store) }
+  let!(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
   it_behaves_like 'a product membership surface' do
     let(:parent_route_params) { { price_list_id: price_list.prefixed_id } }
     let(:foreign_parent_route_params) do
-      { price_list_id: create(:price_list, store: create(:store)).prefixed_id }
+      { price_list_id: Spree::PriceList.create!(name: 'Price List 2', store: spree_stores(:other)).prefixed_id }
     end
 
     def seed_member(product)
@@ -25,12 +27,18 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
   end
 
   describe 'GET #index' do
-    let(:product) { create(:product, store: store, price: 100) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) } }
 
     before do
       price_list.add_products([product.id])
       price_list.bulk_update_prices(price_list.prices.where(currency: 'USD', min_quantity: 1).map { |row| { id: row.id, amount: '60' } })
-      create(:price, variant: product.default_variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 50)
+      Spree::Price.create!(
+        variant: product.default_variant,
+        price_list: price_list,
+        currency: 'USD',
+        min_quantity: 24,
+        amount: 50
+      )
     end
 
     it 'lists plain products without the price reading' do
@@ -47,8 +55,14 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
     # edit reaches for (docs/plans/6.0-volume-pricing.md).
     it 'prices the page without a query per variant' do
       3.times do
-        product = create(:product, store: store)
-        create(:variant, product: product)
+        product = Spree::Product.create!(
+          name: "Product #{SecureRandom.hex(3)}",
+          sku: "PRODUCT-#{SecureRandom.hex(3)}",
+          status: 'active',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          store: store
+        )
+        Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product)
         price_list.add_products([product.id])
       end
 
@@ -92,7 +106,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
 
   describe 'POST #create' do
     it 'materializes a placeholder price per variant and store currency' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       post :create,
            params: { price_list_id: price_list.prefixed_id, product_ids: [product.prefixed_id] },
@@ -109,7 +123,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
     # A product joins the scope once per price row (variant x currency), so
     # the count must still say 1 per product, not per row.
     it 'counts products, not price rows' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       price_list.add_products([product.id])
       price_list.prices.update_all(amount: 10)
 

@@ -1,12 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let!(:store_credit) { create(:store_credit, customer: customer, store: store, amount: 50.00) }
+  let(:customer) { spree_customers(:jane) }
+  let!(:store_credit) do
+    Spree::StoreCredit.create!(
+      currency: 'USD',
+      created_by: spree_admin_users(:admin),
+      customer: customer,
+      store: store,
+      amount: 50.00
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -65,7 +75,15 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   # `read_store_credits` key must be rejected on any write at the scope-check
   # layer, while `write_store_credits` succeeds.
   describe 'secret API key scope enforcement on writes' do
-    let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: [granted_scope]) }
+    let(:secret_api_key) do
+      Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: [granted_scope]
+      )
+    end
     let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
     let(:create_params) do
@@ -125,7 +143,15 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
     # A credit issued by an integration names the key it called with, as the
     # order operations do.
     context 'with a secret API key' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_store_credits]) }
+      let(:secret_api_key) do
+        Spree::ApiKey.create!(
+          name: 'API key 2',
+          server_side: false,
+          key_type: 'secret',
+          store: store,
+          scopes: %w[write_store_credits]
+        )
+      end
       let(:headers) { api_key_headers }
 
       it 'records the key as the issuer' do
@@ -182,9 +208,16 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   end
 
   describe 'cross-store isolation' do
-    let(:other_store) { create(:store) }
+    let(:other_store) { spree_stores(:other) }
     let!(:foreign_credit) do
-      create(:store_credit, customer: create(:user, store: other_store), store: other_store, amount: 99.00).
+      Spree::StoreCredit.create!(
+        currency: 'USD',
+        created_by: spree_admin_users(:admin),
+        customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
+                                               store: other_store),
+        store: other_store,
+        amount: 99.00
+      ).
         tap { |legacy| legacy.update_column(:customer_id, customer.id) }
     end
 

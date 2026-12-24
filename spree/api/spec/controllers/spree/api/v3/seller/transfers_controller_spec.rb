@@ -3,6 +3,8 @@ require 'spec_helper'
 # A seller reads their own earnings and never anyone else's: the isolation is
 # the scope, so another seller's row is a 404 rather than a 403.
 RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -10,7 +12,7 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
   # A role holding only the ledger key, so the catalog entry is what lets
   # these requests through.
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -18,11 +20,28 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
     )
   end
 
-  let(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
-  let!(:mine) { create(:seller_transfer, :completed, seller: seller, order: order, amount: 42) }
-  let(:other_seller) { create(:seller, :approved, store: store) }
+  let(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+  let!(:mine) do
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      status: 'completed',
+      seller: seller,
+      order: order,
+      amount: 42
+    )
+  end
+  let(:other_seller) { spree_sellers(:northwind) }
   let!(:theirs) do
-    create(:seller_transfer, seller: other_seller, order: create(:completed_order_with_totals, store: store, seller: other_seller))
+    Spree::SellerTransfer.create!(
+      currency: 'USD',
+      amount: 20,
+      kind: 'earning',
+      provider: 'Spree::PayoutProvider::System',
+      seller: other_seller,
+      order: spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) }
+    )
   end
 
   before do
@@ -46,8 +65,15 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
     end
 
     it 'filters to one order' do
-      other_order = create(:completed_order_with_totals, store: store, seller: seller)
-      create(:seller_transfer, seller: seller, order: other_order)
+      other_order = spree_orders(:third_placed).tap { |order| order.update!(seller: seller) }
+      Spree::SellerTransfer.create!(
+        currency: 'USD',
+        amount: 20,
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        order: other_order
+      )
 
       get :index, params: { q: { order_id_eq: other_order.prefixed_id } }, as: :json
 
@@ -55,9 +81,17 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
     end
 
     it 'filters to the earnings one settlement covers' do
-      payout = create(:seller_payout, seller: seller)
-      settled = create(:seller_transfer, :completed, seller: seller, payout: payout,
-                                                     order: create(:completed_order_with_totals, store: store, seller: seller))
+      payout = Spree::SellerPayout.create!(currency: 'USD', amount: 20, provider: 'Spree::PayoutProvider::System', seller: seller)
+      settled = Spree::SellerTransfer.create!(
+        currency: 'USD',
+        amount: 20,
+        kind: 'earning',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        payout: payout,
+        order: spree_orders(:third_placed).tap { |order| order.update!(seller: seller) }
+      )
 
       get :index, params: { q: { payout_id_eq: payout.prefixed_id } }, as: :json
 
@@ -66,7 +100,7 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
 
     context 'without the ledger key' do
       let(:seller_role) do
-        create(:role, name: 'Seller', resource: seller, permissions: %w[write_orders write_seller_profile])
+        Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_orders write_seller_profile])
       end
 
       it 'is refused' do
