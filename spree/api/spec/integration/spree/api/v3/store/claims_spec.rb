@@ -3,10 +3,22 @@
 require 'swagger_helper'
 
 RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:order) { create(:shipped_order, store: store, customer: user) }
-  let!(:claim) { create(:claim, order: order) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: user) } }
+  let!(:claim) do
+    line_item = order.line_items.first
+    Spree::Claim.create!(
+      order: order, store: store, memo: 'Arrived with a cracked screen',
+      claim_line_items: [
+        Spree::ClaimLineItem.new(
+          line_item: line_item, variant: line_item.variant, quantity: 1, refund_amount: line_item.price, description: 'Screen is cracked'
+        )
+      ]
+    )
+  end
 
   path '/api/v3/store/orders/{order_id}/claims' do
     parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
@@ -25,7 +37,7 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       filter_parameters_for
 
       response '200', 'claims listed (guest via order token)' do
-        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }
@@ -65,7 +77,7 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       request_body_for
 
       response '201', 'claim opened (guest via order token)' do
-        let(:claimable_order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:claimable_order) { spree_orders(:other_shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { claimable_order.token }
         let(:order_id) { claimable_order.prefixed_id }
@@ -81,9 +93,9 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       response '201', 'claim opened' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let(:claimable_order) { create(:shipped_order, store: store, customer: user) }
+        let(:claimable_order) { spree_orders(:other_shipped).tap { |order| order.update!(customer: user) } }
         let(:order_id) { claimable_order.prefixed_id }
-        let(:claim_reason) { create(:claim_reason, store: store) }
+        let(:claim_reason) { Spree::ClaimReason.create!(name: 'Arrived damaged', store: store) }
         let(:body) do
           {
             items: [{ line_item_id: claimable_order.line_items.first.prefixed_id, quantity: 1, description: 'Arrived with a cracked screen' }],
@@ -118,7 +130,7 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
                 description: 'Order token for guest access'
 
       response '200', 'claim found (guest via order token)' do
-        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }

@@ -1,45 +1,47 @@
 require 'spec_helper'
 
 describe Spree::Seller do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe 'slug' do
     it 'derives from the name when absent' do
-      expect(create(:seller, name: 'Bright Sparks Ltd').slug).to eq('bright-sparks-ltd')
+      expect(Spree::Seller.create!(name: 'Bright Sparks Ltd').slug).to eq('bright-sparks-ltd')
     end
 
     it 'keeps an explicit slug' do
-      expect(create(:seller, name: 'Bright Sparks', slug: 'sparks').slug).to eq('sparks')
+      expect(Spree::Seller.create!(name: 'Bright Sparks', slug: 'sparks').slug).to eq('sparks')
     end
 
     it 'is unique within a store but may repeat on another' do
-      create(:seller, slug: 'sparks', store: store)
+      Spree::Seller.create!(name: 'Seller 3', slug: 'sparks', store: store)
 
-      expect(build(:seller, slug: 'sparks', store: store)).not_to be_valid
-      expect(build(:seller, slug: 'sparks', store: create(:store))).to be_valid
+      expect(Spree::Seller.new(name: 'Seller 4', slug: 'sparks', store: store)).not_to be_valid
+      expect(Spree::Seller.new(name: 'Seller 5', slug: 'sparks', store: spree_stores(:other))).to be_valid
     end
 
     it 'is released when the seller is destroyed' do
-      seller = create(:seller, slug: 'sparks', store: store)
+      seller = Spree::Seller.create!(name: 'Seller 6', slug: 'sparks', store: store)
       seller.destroy
 
       expect(seller.reload.slug).to start_with('deleted-sparks-')
-      expect(create(:seller, slug: 'sparks', store: store).slug).to eq('sparks')
+      expect(Spree::Seller.create!(name: 'Seller 7', slug: 'sparks', store: store).slug).to eq('sparks')
     end
   end
 
   describe '#sellable?' do
     it 'is true once approved' do
-      expect(create(:seller, :approved)).to be_sellable
+      expect(spree_sellers(:northwind)).to be_sellable
     end
 
     it 'is false while unapproved' do
-      expect(create(:seller, :onboarding)).not_to be_sellable
+      expect(Spree::Seller.create!(name: 'Seller 8', status: 'onboarding')).not_to be_sellable
     end
 
     # The catalog stays; what stops is selling.
     it 'is false while on holiday' do
-      seller = create(:seller, :on_holiday)
+      seller = Spree::Seller.create!(name: 'Seller 9', status: 'approved', holiday_mode_until: 2.weeks.from_now)
 
       expect(seller).to be_on_holiday
       expect(seller).not_to be_sellable
@@ -47,7 +49,12 @@ describe Spree::Seller do
     end
 
     it 'resumes once the holiday has passed' do
-      seller = create(:seller, :approved, holiday_mode_until: 1.day.ago)
+      seller = Spree::Seller.create!(
+        name: 'Seller 10',
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        holiday_mode_until: 1.day.ago
+      )
 
       expect(seller).not_to be_on_holiday
       expect(described_class.sellable).to include(seller)
@@ -55,32 +62,32 @@ describe Spree::Seller do
   end
 
   describe 'teams' do
-    let(:seller) { create(:seller, :approved) }
-    let(:staffer) { create(:admin_user, :without_admin_role) }
+    let(:seller) { spree_sellers(:northwind) }
+    let(:staffer) { Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123') }
 
     it 'owns its own roles, separate from the store' do
-      role = create(:role, name: 'Packer', resource: seller)
+      role = Spree::Role.create!(name: 'Packer', resource: seller)
 
       expect(seller.roles).to include(role)
       expect(store.roles).not_to include(role)
     end
 
     it 'adds a user through a role it owns' do
-      seller.add_user(staffer, create(:role, name: 'Packer', resource: seller))
+      seller.add_user(staffer, Spree::Role.create!(name: 'Packer', resource: seller))
 
       expect(seller.users).to include(staffer)
       expect(staffer.sellers).to include(seller)
     end
 
     it 'refuses a role belonging to the store' do
-      store_role = create(:role, name: 'Packer', resource: store)
+      store_role = Spree::Role.create!(name: 'Packer', resource: store)
 
       expect { seller.add_user(staffer, store_role) }.to raise_error(ArgumentError)
     end
 
     # Membership on a seller is not membership of the store's back office.
     it 'does not make its team store staff' do
-      seller.add_user(staffer, create(:role, name: 'Packer', resource: seller))
+      seller.add_user(staffer, Spree::Role.create!(name: 'Packer', resource: seller))
 
       expect(staffer.stores).not_to include(store)
       expect(Spree::Ability.new(staffer, store: store).permission_keys).to be_empty
@@ -91,13 +98,13 @@ describe Spree::Seller do
     it 'marks its team as seller members' do
       expect(staffer).not_to be_seller_member
 
-      seller.add_user(staffer, create(:role, name: 'Packer', resource: seller))
+      seller.add_user(staffer, Spree::Role.create!(name: 'Packer', resource: seller))
 
       expect(staffer.reload).to be_seller_member
     end
 
     it 'does not mark store staff as seller members' do
-      store.add_user(staffer, create(:role, name: 'Support', resource: store))
+      store.add_user(staffer, Spree::Role.create!(name: 'Support', resource: store))
 
       expect(staffer.reload).not_to be_seller_member
     end
@@ -107,30 +114,49 @@ describe Spree::Seller do
     # Every seller-scoped read is rooted in this association, so a seller from
     # another store would put one store's catalog inside another store's seller.
     it 'refuses a seller from another store' do
-      foreign = create(:seller, :approved, store: create(:store))
+      foreign = Spree::Seller.create!(
+        name: 'Seller 11',
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        store: spree_stores(:other)
+      )
 
-      expect(build(:product, store: store, seller: foreign)).not_to be_valid
+      expect(Spree::Product.new(
+               name: 'Product 1',
+               sku: 'PRODUCT-1',
+               status: 'active',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               store: store,
+               seller: foreign
+             )).not_to be_valid
     end
 
     it 'accepts a seller from the same store' do
-      expect(build(:product, store: store, seller: create(:seller, :approved, store: store))).to be_valid
+      expect(Spree::Product.new(
+               name: 'Product 2',
+               sku: 'PRODUCT-2',
+               status: 'active',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               store: store,
+               seller: spree_sellers(:northwind)
+             )).to be_valid
     end
 
     # A product's store is not frozen after create, so the pair can also be
     # broken from the other side — by moving the product and leaving the
     # seller behind.
     it 'refuses moving to a store the seller does not belong to' do
-      product = create(:product, store: store, seller: create(:seller, :approved, store: store))
+      product = spree_products(:shirt).tap { |product| product.update!(seller: spree_sellers(:northwind)) }
 
-      product.store = create(:store)
+      product.store = spree_stores(:other)
 
       expect(product).not_to be_valid
       expect(product.errors[:seller]).to be_present
     end
 
     it 'keeps them when the seller is destroyed' do
-      seller = create(:seller, :approved)
-      product = create(:product, store: store, seller: seller)
+      seller = spree_sellers(:northwind)
+      product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
       seller.destroy
 
@@ -138,9 +164,9 @@ describe Spree::Seller do
     end
 
     it 'counts them by status, every status present' do
-      seller = create(:seller, :approved, store: store)
-      create_list(:product, 2, store: store, seller: seller, status: 'active')
-      create(:product, store: store, seller: seller, status: 'proposed')
+      seller = spree_sellers(:northwind)
+      Array.new(2) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, seller: seller) }
+      spree_products(:shirt).tap { |product| product.update!(seller: seller, status: 'proposed') }
 
       expect(seller.products_count_by_status).to eq(
         'draft' => 0, 'active' => 2, 'archived' => 0, 'proposed' => 1, 'rejected' => 0
@@ -149,15 +175,15 @@ describe Spree::Seller do
     end
 
     it "counts none for an unsaved seller, not the operator's own" do
-      create(:product, store: store, status: 'active')
+      spree_products(:shirt).tap { |product| product.update!(status: 'active') }
 
-      expect(build(:seller, store: store).products_count).to eq(0)
+      expect(Spree::Seller.new(name: 'Seller 12', store: store).products_count).to eq(0)
     end
   end
 
   describe 'translations' do
     it 'stores a translated name and about per locale' do
-      seller = create(:seller, name: 'Bright Sparks', about: '<p>We make lamps.</p>')
+      seller = Spree::Seller.create!(name: 'Bright Sparks', about: '<p>We make lamps.</p>')
 
       Mobility.with_locale(:fr) do
         seller.update!(name: 'Étincelles', about: '<p>Nous fabriquons des lampes.</p>')
@@ -181,16 +207,16 @@ describe Spree::Seller do
   end
 
   describe 'settlement configuration' do
-    let(:seller) { create(:seller, :approved, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
 
     it 'rejects an unknown remittance or interval' do
-      expect(build(:seller, tax_remittance: 'someone_else')).not_to be_valid
-      expect(build(:seller, payouts_schedule_interval: 'fortnightly')).not_to be_valid
+      expect(Spree::Seller.new(name: 'Seller 14', tax_remittance: 'someone_else')).not_to be_valid
+      expect(Spree::Seller.new(name: 'Seller 15', payouts_schedule_interval: 'fortnightly')).not_to be_valid
     end
 
     # Nil means "use the store's default", so it stays valid.
     it 'allows both to be unset' do
-      expect(build(:seller, payouts_schedule_interval: nil, minimum_payout_amount: nil)).to be_valid
+      expect(Spree::Seller.new(name: 'Seller 16', payouts_schedule_interval: nil, minimum_payout_amount: nil)).to be_valid
     end
 
     it 'falls back to the store’s schedule and threshold' do
@@ -207,7 +233,7 @@ describe Spree::Seller do
   end
 
   describe 'addresses' do
-    let(:seller) { create(:seller) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     it 'writes an address from nested attributes' do
       seller.update!(billing_address: { company: 'Sparks Trading Ltd',
@@ -254,7 +280,7 @@ describe Spree::Seller do
       end
 
       it "writes it onto the seller's returns location" do
-        location = create(:stock_location, store: store, seller: seller, returns_enabled: true)
+        location = create_stock_location(name: 'Location 1', store: store, seller: seller, returns_enabled: true)
 
         seller.update!(returns_address: returns_address)
 
@@ -273,8 +299,7 @@ describe Spree::Seller do
       end
 
       it 'keeps the state when the same country comes in another case' do
-        location = create(:stock_location, store: store, seller: seller, returns_enabled: true,
-                                           country_code: 'US', state_code: 'NY')
+        location = create_stock_location(name: 'Location 2', store: store, seller: seller, returns_enabled: true)
 
         seller.update!(returns_address: { country_code: 'us', address1: '2 Returns Way' })
 
@@ -284,9 +309,9 @@ describe Spree::Seller do
       # Until the seller has an id, the location's name would be checked
       # against the operator's own locations.
       it "creates one named like an operator's own location" do
-        create(:stock_location, store: store, name: 'Sparks Audio')
+        create_stock_location(store: store, name: 'Sparks Audio')
 
-        seller = build(:seller, store: store, name: 'Sparks Audio')
+        seller = Spree::Seller.new(store: store, name: 'Sparks Audio')
         seller.returns_address = returns_address
 
         expect(seller.save).to be(true)
@@ -296,7 +321,7 @@ describe Spree::Seller do
       # An inactive location is never the returns location, so a new one is
       # made — under a name this seller already uses.
       it "reports the location's errors under the address" do
-        create(:stock_location, store: store, seller: seller, name: seller.name, active: false)
+        create_stock_location(store: store, seller: seller, name: seller.name, active: false)
 
         seller.returns_address = returns_address
 
@@ -323,13 +348,13 @@ describe Spree::Seller do
   end
 
   describe 'deletion' do
-    let(:seller) { create(:seller) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     # A role refuses deletion while anyone holds it. That guard is for deleting
     # a role on its own; when the whole seller goes, its team goes with it.
     it 'takes its team with it, so an invited seller stays deletable' do
       Spree::Sellers::Invite.call(seller: seller, email: 'seller@example.com',
-                                  inviter: create(:admin_user))
+                                  inviter: spree_admin_users(:admin))
 
       expect(seller.destroy).to be_truthy
       expect(Spree::Role.where(resource: seller)).to be_empty
@@ -344,7 +369,7 @@ describe Spree::Seller do
       end
       stub_const('SellerSpec::IndexingProvider', indexing_provider)
       allow(Spree).to receive(:search_provider).and_return('SellerSpec::IndexingProvider')
-      product = create(:product, store: seller.store, seller: seller)
+      product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: seller.store, seller: seller)
 
       expect { seller.destroy }.to have_enqueued_job(Spree::SearchProvider::IndexJob).
         with('Spree::Product', product.id.to_s, seller.store.id.to_s)
@@ -353,14 +378,14 @@ describe Spree::Seller do
 
     # The Store API's filters cache key reads the products' latest update.
     it 'touches the products it releases' do
-      product = create(:product, store: seller.store, seller: seller)
+      product = create_product(name: 'Product 5', sku: 'PRODUCT-5', store: seller.store, seller: seller)
 
       expect { seller.destroy }.to(change { product.reload.updated_at })
     end
   end
 
   describe 'onboarding progress' do
-    let(:seller) { create(:seller, :onboarding, store: store) }
+    let(:seller) { Spree::Seller.create!(name: 'Seller 18', status: 'onboarding', store: store) }
 
     before { store.seller_requirements.destroy_all }
 
@@ -370,8 +395,8 @@ describe Spree::Seller do
     end
 
     it 'counts what is done over what is asked' do
-      create(:accept_terms_requirement, store: store)
-      create(:billing_address_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      Spree::SellerRequirements::BillingAddress.create!(store: store)
       seller.update!(terms_accepted_at: Time.current)
 
       seller.reload
@@ -380,8 +405,8 @@ describe Spree::Seller do
     end
 
     it 'is complete once every required requirement is met, whatever the optional ones say' do
-      create(:accept_terms_requirement, store: store, required: true)
-      create(:billing_address_requirement, store: store, required: false)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store, required: true)
+      Spree::SellerRequirements::BillingAddress.create!(store: store, required: false)
       seller.update!(terms_accepted_at: Time.current)
 
       seller.reload
@@ -390,7 +415,7 @@ describe Spree::Seller do
     end
 
     it 'forgets what it computed on reload' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
       seller.reload
       expect(seller.onboarding_progress).to eq(done: 0, total: 1)
 
@@ -402,7 +427,7 @@ describe Spree::Seller do
   end
 
   describe '#default_user_role' do
-    let(:seller) { create(:seller) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     # A store's admin role short-circuits through `activate_full_access`; a
     # seller's cannot (`Role#admin?` requires `staff?`), so without seeding the
@@ -426,7 +451,7 @@ describe Spree::Seller do
     # The operator's `sellers` key is not in the seller vocabulary, so holding
     # this role never lets a seller administer sellers — their own included.
     it 'does not let its holder manage the seller record' do
-      user = create(:admin_user)
+      user = spree_admin_users(:admin)
       seller.add_user(user)
 
       ability = Spree::Ability.new(user, resource: seller)
@@ -437,11 +462,16 @@ describe Spree::Seller do
   end
 
   describe '#balance' do
-    let(:seller) { create(:seller, :approved, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
 
     def earn(amount, currency: 'USD', status: 'completed')
-      create(:seller_transfer, seller: seller, currency: currency, amount: amount, status: status,
-                               order: create(:order, store: store, seller: seller, currency: currency))
+      create_seller_transfer(
+        seller: seller,
+        currency: currency,
+        amount: amount,
+        status: status,
+        order: Spree::Order.create!(store: store, seller: seller, currency: currency, email: 'buyer@example.com')
+      )
     end
 
     it 'is what has been earned less what has been settled' do
@@ -449,7 +479,13 @@ describe Spree::Seller do
       earn(30)
       # A settlement claims the earnings it covers; one claiming none is not
       # something the sweep can produce, and it is the claim that debits.
-      settled = create(:seller_payout, :completed, seller: seller, amount: 50)
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller,
+        amount: 50
+      )
       earn(50).update!(payout: settled)
 
       expect(seller.balance('USD')).to eq(70)
@@ -480,7 +516,13 @@ describe Spree::Seller do
       it 'is one position per currency the seller was ever paid or earned in, in order' do
         earn(40)
         earn(30, currency: 'EUR')
-        settled = create(:seller_payout, :completed, seller: seller, amount: 5, currency: 'GBP')
+        settled = Spree::SellerPayout.create!(
+          provider: 'Spree::PayoutProvider::System',
+          status: 'completed',
+          seller: seller,
+          amount: 5,
+          currency: 'GBP'
+        )
         earn(5, currency: 'GBP').update!(payout: settled)
 
         expect(seller.balances.map(&:currency)).to eq(%w[EUR GBP USD])
@@ -504,7 +546,7 @@ describe Spree::Seller do
       # that currency either.
       it 'leaves out a currency holding only an unsettled payout' do
         earn(40)
-        create(:seller_payout, seller: seller, amount: 5, currency: 'GBP')
+        Spree::SellerPayout.create!(provider: 'Spree::PayoutProvider::System', seller: seller, amount: 5, currency: 'GBP')
 
         expect(seller.balances.map(&:currency)).to eq(%w[USD])
       end
@@ -514,7 +556,7 @@ describe Spree::Seller do
   # The seller's identity in the system that pays them — recorded where every
   # other external identity is, rather than in a column of its own.
   describe 'the payout account' do
-    let(:seller) { create(:seller, :approved, store: @default_store) }
+    let(:seller) { spree_sellers(:northwind) }
 
     # A stand-in for a provider gem, which names itself when it files the
     # account it minted.
@@ -570,7 +612,7 @@ describe Spree::Seller do
     it 'does not find a seller in another marketplace' do
       seller.set_payout_account_reference(provider, 'acct_123')
 
-      expect(Spree::Seller.with_payout_account(create(:store), provider, 'acct_123')).to be_empty
+      expect(Spree::Seller.with_payout_account(spree_stores(:other), provider, 'acct_123')).to be_empty
     end
   end
 end

@@ -25,17 +25,14 @@ test.beforeAll(() => {
   fixture = JSON.parse(
     runRailsBootstrap(
       `
-      require 'factory_bot'
-      require 'spree/testing_support/factories'
       Spree::Events.disable!
-      include FactoryBot::Syntax::Methods
       store = Spree::Store.default
-      agent_order = create(:order, store: store, state: 'complete')
+      agent_order = Spree::Order.create!(store: store, email: 'buyer@example.com', currency: 'USD', status: 'placed', completed_at: Time.current)
       Spree::Order.where(id: agent_order.id).update_all(
         agent_user_agent: 'ExampleAgent-${stamp}/1.0', agent_profile_url: 'https://agent-${stamp}.example.com/profile',
         agent_verified: true, agent_handed_off_at: Time.current
       )
-      plain_order = create(:order, store: store, state: 'complete')
+      plain_order = Spree::Order.create!(store: store, email: 'buyer@example.com', currency: 'USD', status: 'placed', completed_at: Time.current)
       puts({ agent_order_id: agent_order.prefixed_id, agent_order_number: agent_order.number,
              plain_order_id: plain_order.prefixed_id, plain_order_number: plain_order.number }.to_json)
     `,

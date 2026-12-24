@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service do
+  use_record_fixtures :catalog
+
   subject { described_class.new(row) }
 
   let(:store) { Spree::Store.default }
-  let(:import) { create(:product_translation_import, store: store) }
-  let(:row) { create(:import_row, import: import, data: row_data.to_json) }
+  let(:import) { Spree::Imports::ProductTranslations.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/product_translations_import.csv')) }
+  let(:row) { Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json) }
   let(:csv_row_headers) { Spree::ImportSchemas::ProductTranslations.new.headers }
 
   before do
@@ -17,7 +19,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service
   end
 
   context 'when importing a German translation' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     let(:row_data) do
       csv_row_hash(
@@ -53,7 +55,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service
   end
 
   context 'when updating an existing translation' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     before do
       Mobility.with_locale(:de) { product.update!(name: 'Altes Jeanshemd') }
@@ -77,7 +79,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service
   end
 
   context 'when all translatable fields are blank' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     let(:row_data) do
       csv_row_hash(
@@ -108,7 +110,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service
   end
 
   context 'when locale is missing' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     let(:row_data) do
       csv_row_hash(
@@ -124,7 +126,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductTranslation, type: :service
   end
 
   context 'with partial fields' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt') } }
 
     let(:row_data) do
       csv_row_hash(

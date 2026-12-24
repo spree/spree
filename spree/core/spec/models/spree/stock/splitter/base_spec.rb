@@ -7,7 +7,7 @@ module Spree
         let(:splitter1) { described_class.new(packer) }
         let(:splitter2) { described_class.new(packer, splitter1) }
 
-        let(:packer) { build(:stock_packer) }
+        let(:packer) { Packer.new(Spree::StockLocation.new(name: 'Warehouse'), []) }
 
         let(:packages) { [] }
 

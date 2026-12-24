@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerRequirements::PayoutAccount do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
   let(:requirement) { described_class.create!(store: store, name: 'Payout account', required: true) }
 
   describe '#met_by_seller?' do

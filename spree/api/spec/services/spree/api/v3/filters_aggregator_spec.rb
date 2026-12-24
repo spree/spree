@@ -1,26 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::FiltersAggregator do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:currency) { 'USD' }
-  let(:category) { create(:category) }
-  let(:child_category) { create(:category, parent: category, name: 'Child') }
+  let(:category) { Spree::Category.create!(name: 'Category 1', channels: [store.default_channel]) }
+  let(:child_category) { Spree::Category.create!(parent: category, name: 'Child', channels: [store.default_channel]) }
 
-  let(:option_type) { create(:option_type, name: 'size', label: 'Size', filterable: true) }
-  let(:option_value_s) { create(:option_value, option_type: option_type, name: 'small', label: 'S') }
-  let(:option_value_m) { create(:option_value, option_type: option_type, name: 'medium', label: 'M') }
+  let(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size', filterable: true) }
+  let(:option_value_s) { Spree::OptionValue.create!(option_type: option_type, name: 'small', label: 'S') }
+  let(:option_value_m) { Spree::OptionValue.create!(option_type: option_type, name: 'medium', label: 'M') }
+
+  # Only the products of this file are for sale.
+  before { Spree::Product.where.not(id: [product1.id, product2.id]).update_all(status: 'draft') }
 
   let!(:product1) do
-    create(:product, status: 'active', categories: [child_category]).tap do |p|
+    spree_products(:shirt).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
       p.option_types << option_type
-      create(:variant, product: p, option_values: [option_value_s])
+      create_variant(sku: 'SKU-1', product: p, option_values: [option_value_s])
     end
   end
 
   let!(:product2) do
-    create(:product, status: 'active', categories: [child_category]).tap do |p|
+    spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
       p.option_types << option_type
-      create(:variant, product: p, option_values: [option_value_m])
+      create_variant(sku: 'SKU-2', product: p, option_values: [option_value_m])
     end
   end
 
@@ -84,9 +89,9 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
 
       # The range is public; a price list's rows belong to its own audience.
       it 'leaves price-list prices out of the range' do
-        price_list = create(:price_list, store: store)
-        create(:price, variant: product1.default_variant, price_list: price_list, amount: 0.5, currency: currency)
-        create(:price, variant: product2.default_variant, price_list: price_list, amount: 9_999, currency: currency)
+        price_list = Spree::PriceList.create!(name: 'Price List 1', store: store)
+        Spree::Price.create!(variant: product1.default_variant, price_list: price_list, amount: 0.5, currency: currency)
+        Spree::Price.create!(variant: product2.default_variant, price_list: price_list, amount: 9_999, currency: currency)
 
         price_filter = result[:filters].find { |f| f[:type] == 'price_range' }
 
@@ -151,13 +156,13 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       end
 
       context 'with color swatch option type' do
-        let(:color_type) { create(:option_type, :color_swatch, filterable: true) }
-        let(:red) { create(:option_value, option_type: color_type, name: 'red', label: 'Red', color_code: '#FF0000') }
+        let(:color_type) { Spree::OptionType.create!(name: 'color', label: 'Color', kind: 'color_swatch', filterable: true) }
+        let(:red) { Spree::OptionValue.create!(option_type: color_type, name: 'red', label: 'Red', color_code: '#FF0000') }
 
         let!(:red_product) do
-          create(:product, status: 'active').tap do |p|
+          spree_products(:belt).tap { |product| product.update!(status: 'active') }.tap do |p|
             p.option_types << color_type
-            create(:variant, product: p, option_values: [red])
+            create_variant(sku: 'SKU-3', product: p, option_values: [red])
           end
         end
 
@@ -174,8 +179,8 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       end
 
       it 'excludes option types with no values in scope' do
-        empty_option_type = create(:option_type, name: 'material', label: 'Material', filterable: true)
-        create(:option_value, option_type: empty_option_type, name: 'cotton')
+        empty_option_type = Spree::OptionType.create!(name: 'material', label: 'Material', filterable: true)
+        Spree::OptionValue.create!(label: 'Option Value 4', option_type: empty_option_type, name: 'cotton')
 
         material_filter = result[:filters].find { |f| f[:name] == 'material' }
         expect(material_filter).to be_nil
@@ -246,21 +251,21 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
     end
 
     describe 'disjunctive option facet counts' do
-      let(:color_type) { create(:option_type, name: 'color', label: 'Color', filterable: true) }
-      let(:blue) { create(:option_value, option_type: color_type, name: 'blue', label: 'Blue') }
-      let(:red) { create(:option_value, option_type: color_type, name: 'red', label: 'Red') }
+      let(:color_type) { Spree::OptionType.create!(name: 'color', label: 'Color', filterable: true) }
+      let(:blue) { Spree::OptionValue.create!(option_type: color_type, name: 'blue', label: 'Blue') }
+      let(:red) { Spree::OptionValue.create!(option_type: color_type, name: 'red', label: 'Red') }
 
       let!(:blue_product) do
-        create(:product, status: 'active', categories: [child_category]).tap do |p|
+        spree_products(:belt).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
           p.option_types << color_type << option_type
-          create(:variant, product: p, option_values: [blue, option_value_s])
+          create_variant(sku: 'SKU-4', product: p, option_values: [blue, option_value_s])
         end
       end
 
       let!(:red_product) do
-        create(:product, status: 'active', categories: [child_category]).tap do |p|
+        spree_products(:scarf).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
           p.option_types << color_type << option_type
-          create(:variant, product: p, option_values: [red, option_value_m])
+          create_variant(sku: 'SKU-5', product: p, option_values: [red, option_value_m])
         end
       end
 

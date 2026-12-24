@@ -3,69 +3,70 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AllowedOrigin, type: :model do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
 
   describe 'validations' do
-    subject { build(:allowed_origin, store: store) }
+    subject { Spree::AllowedOrigin.new(origin: 'https://storefront1.example.com', store: store) }
 
     it 'validates uniqueness of origin scoped to store' do
-      create(:allowed_origin, store: store, origin: 'https://example.com')
-      duplicate = build(:allowed_origin, store: store, origin: 'https://example.com')
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://example.com')
+      duplicate = Spree::AllowedOrigin.new(store: store, origin: 'https://example.com')
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:origin]).to include('has already been taken')
 
-      other_store = create(:store, code: 'other')
-      expect(build(:allowed_origin, store: other_store, origin: 'https://example.com')).to be_valid
+      expect(Spree::AllowedOrigin.new(store: @default_store, origin: 'https://example.com')).to be_valid
     end
   end
 
   describe 'origin format validation' do
     it 'accepts valid HTTPS origin' do
-      origin = build(:allowed_origin, store: store, origin: 'https://myshop.com')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com')
       expect(origin).to be_valid
     end
 
     it 'accepts valid HTTP origin' do
-      origin = build(:allowed_origin, store: store, origin: 'http://localhost')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'http://localhost')
       expect(origin).to be_valid
     end
 
     it 'accepts origin with port' do
-      origin = build(:allowed_origin, store: store, origin: 'http://localhost:3000')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'http://localhost:3000')
       expect(origin).to be_valid
     end
 
     it 'accepts origin with trailing slash' do
-      origin = build(:allowed_origin, store: store, origin: 'https://myshop.com/')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com/')
       expect(origin).to be_valid
     end
 
     it 'rejects origin with path' do
-      origin = build(:allowed_origin, store: store, origin: 'https://myshop.com/reset-password')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com/reset-password')
       expect(origin).not_to be_valid
       expect(origin.errors[:origin]).to include('must be an origin (scheme and host) without path, query, or fragment')
     end
 
     it 'rejects origin with query string' do
-      origin = build(:allowed_origin, store: store, origin: 'https://myshop.com?foo=bar')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com?foo=bar')
       expect(origin).not_to be_valid
       expect(origin.errors[:origin]).to include('must be an origin (scheme and host) without path, query, or fragment')
     end
 
     it 'rejects origin with fragment' do
-      origin = build(:allowed_origin, store: store, origin: 'https://myshop.com#section')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com#section')
       expect(origin).not_to be_valid
       expect(origin.errors[:origin]).to include('must be an origin (scheme and host) without path, query, or fragment')
     end
 
     it 'rejects non-HTTP scheme' do
-      origin = build(:allowed_origin, store: store, origin: 'ftp://myshop.com')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'ftp://myshop.com')
       expect(origin).not_to be_valid
       expect(origin.errors[:origin]).to include('is invalid')
     end
 
     it 'rejects invalid URI' do
-      origin = build(:allowed_origin, store: store, origin: 'not a url at all')
+      origin = Spree::AllowedOrigin.new(store: store, origin: 'not a url at all')
       expect(origin).not_to be_valid
     end
   end
@@ -90,18 +91,18 @@ RSpec.describe Spree::AllowedOrigin, type: :model do
 
   describe '#loopback?' do
     it 'is true for loopback hosts regardless of port' do
-      expect(build(:allowed_origin, store: store, origin: 'http://localhost').loopback?).to be true
-      expect(build(:allowed_origin, store: store, origin: 'http://127.0.0.1:3000').loopback?).to be true
-      expect(build(:allowed_origin, store: store, origin: 'http://[::1]:3000').loopback?).to be true
+      expect(Spree::AllowedOrigin.new(store: store, origin: 'http://localhost').loopback?).to be true
+      expect(Spree::AllowedOrigin.new(store: store, origin: 'http://127.0.0.1:3000').loopback?).to be true
+      expect(Spree::AllowedOrigin.new(store: store, origin: 'http://[::1]:3000').loopback?).to be true
     end
 
     it 'is false for public hosts' do
-      expect(build(:allowed_origin, store: store, origin: 'https://myshop.com').loopback?).to be false
+      expect(Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com').loopback?).to be false
     end
   end
 
   describe '#matches?' do
-    subject(:allowed_origin) { build(:allowed_origin, store: store, origin: stored) }
+    subject(:allowed_origin) { Spree::AllowedOrigin.new(store: store, origin: stored) }
 
     let(:stored) { 'https://myshop.com' }
 

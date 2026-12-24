@@ -4,12 +4,20 @@ require 'spec_helper'
 # that extensions and host apps call. Each keeps working for one release with
 # a warning, delegating to the workflow that replaced it.
 RSpec.describe 'deprecated transition verbs' do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
 
   before { allow(Spree::Deprecation).to receive(:warn) }
 
+  def create_import
+    Spree::Imports::Products.create!(
+      store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')
+    )
+  end
+
   describe Spree::Product do
-    let(:product) { create(:product, status: 'draft', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'draft') } }
 
     it 'activate! delegates to the workflow' do
       expect { product.activate! }.to change { product.reload.status }.from('draft').to('active')
@@ -28,7 +36,7 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::GiftCard do
-    let(:gift_card) { create(:gift_card, store: store, amount: 50) }
+    let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50) }
 
     it 'redeem! marks a spent card redeemed' do
       gift_card.update!(amount_used: 50)
@@ -58,7 +66,7 @@ RSpec.describe 'deprecated transition verbs' do
   # message is what leaks "#<ActiveModel::Errors:0x...>" into an API 422.
   describe 'the message a refusal raises' do
     it 'reads the errors rather than inspecting them' do
-      product = create(:product, store: store, status: 'draft')
+      product = spree_products(:shirt).tap { |product| product.update!(status: 'draft') }
       allow(product).to receive(:save).and_return(false)
       product.errors.add(:name, 'is bad')
 
@@ -69,7 +77,7 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::PriceList do
-    let(:price_list) { create(:price_list, store: store) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
 
     it 'activate keeps the old event\'s literal behaviour' do
       expect { price_list.activate }.to change { price_list.reload.status }.from('draft').to('active')
@@ -97,7 +105,14 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::Invitation do
-    let(:invitation) { create(:invitation, invitee: create(:admin_user, :without_admin_role)) }
+    let(:invitation) do
+      Spree::Invitation.create!(
+        email: 'invitee@example.com',
+        inviter: spree_admin_users(:admin),
+        role: store.default_user_role,
+        invitee: Spree.admin_user_class.create!(email: 'invitee@example.com', password: 'secret123')
+      )
+    end
 
     it 'accept! delegates to the workflow' do
       expect { invitation.accept! }.to change { invitation.reload.status }.from('pending').to('accepted')
@@ -118,7 +133,7 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::Import do
-    let(:import) { create(:product_import, store: store) }
+    let(:import) { create_import }
 
     it 'start_mapping! delegates to the workflow' do
       expect { import.start_mapping! }.to change { import.reload.status }.from('pending').to('mapping')
@@ -133,8 +148,8 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::ImportRow do
-    let(:import) { create(:product_import, store: store) }
-    let(:row) { create(:import_row, import: import) }
+    let(:import) { create_import }
+    let(:row) { import.rows.create!(data: { 'slug' => 'test-product' }.to_json, row_number: 1) }
 
     it 'complete! writes the status and publishes' do
       expect { row.complete! }.to change { row.reload.status }.from('pending').to('completed')
@@ -146,7 +161,7 @@ RSpec.describe 'deprecated transition verbs' do
   end
 
   describe Spree::FulfillmentItem do
-    let(:order) { create(:order_ready_to_ship) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:item) { order.fulfillments.first.fulfillment_items.first }
 
     it 'return! moves a shipped item to returned' do

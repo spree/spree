@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Fulfillments::MarkDelivered do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
 
     before { Spree.fulfillment_fulfill_workflow.call(fulfillment: fulfillment) }

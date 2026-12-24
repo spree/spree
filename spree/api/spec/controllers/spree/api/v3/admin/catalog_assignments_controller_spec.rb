@@ -1,12 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:catalog) { create(:catalog, store: store) }
-  let!(:assignment) { create(:catalog_assignment, catalog: catalog) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+  let!(:assignment) do
+    Spree::CatalogAssignment.create!(
+      assignable: Spree::Company.create!(name: 'Acme Corp 1'),
+      catalog: catalog
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -19,7 +26,10 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
     end
 
     it '404s an assignment of another store catalog' do
-      foreign = create(:catalog_assignment, catalog: create(:catalog, store: create(:store)))
+      foreign = Spree::CatalogAssignment.create!(
+        assignable: Spree::Company.create!(name: 'Acme Corp 2', store: spree_stores(:other)),
+        catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: spree_stores(:other))
+      )
 
       delete :destroy, params: { id: foreign.prefixed_id }, as: :json
 

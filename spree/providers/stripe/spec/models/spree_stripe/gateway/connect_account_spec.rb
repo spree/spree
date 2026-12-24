@@ -8,8 +8,15 @@ require 'spec_helper'
 # while failing every real request. These record what Stripe actually said.
 RSpec.describe SpreeStripe::Gateway::Connect do
   let(:store) { @default_store }
-  let(:gateway) { create(:stripe_gateway, store: store) }
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
 
   describe 'creating a seller their account' do
     it 'opens an Express account Stripe accepts', vcr: { cassette_name: 'connect_create_express_account' } do

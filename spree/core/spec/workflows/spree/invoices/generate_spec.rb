@@ -1,12 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invoices::Generate do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let!(:entity) { create(:business_entity, store: store) }
+  let(:order) { spree_orders(:placed) }
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
 
   def generate(**options)
     described_class.call(order: order, **options)
+  end
+
+  def request_invoice(**attributes)
+    Spree::InvoiceRequest.create!(order: order, store: store, status: 'open', company_name: 'Acme GmbH', **attributes)
   end
 
   it 'issues a receipt for a consumer, numbered from the entity series, with a PDF' do
@@ -33,7 +46,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'issues an invoice for a buyer with a tax number' do
-    create(:tax_identifier, owner: order)
+    Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: order)
     order.reload
 
     expect(generate.value.kind).to eq('invoice')
@@ -54,7 +67,7 @@ RSpec.describe Spree::Invoices::Generate do
 
   it 'issues the requested invoice in place of the receipt, and fulfils the request' do
     receipt = generate.value
-    request = create(:invoice_request, order: order)
+    request = request_invoice
 
     invoice = generate.value
 
@@ -68,7 +81,7 @@ RSpec.describe Spree::Invoices::Generate do
 
     expect(result).to be_failure
     expect(result.error.to_s).to include('already has this document')
-    other = create(:completed_order_with_totals, store: store)
+    other = spree_orders(:other_placed)
     expect(described_class.call(order: other, kind: 'invoice').value.number).to end_with('-0002')
   end
 
@@ -103,7 +116,19 @@ RSpec.describe Spree::Invoices::Generate do
 
   it 'counts uploaded credit notes, the same rule an upload meets' do
     invoice = generate(kind: 'invoice').value
-    create(:invoice, :credit_note, order: order, original_invoice: invoice, total: -(order.total - 10), net_total: nil, tax_total: nil)
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: entity,
+      original_invoice: invoice,
+      kind: 'credit_note',
+      source: 'uploaded',
+      number: 'CREDIT-1',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: -(order.total - 10),
+      file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'credit.pdf', content_type: 'application/pdf' }
+    )
 
     expect(generate(kind: 'credit_note', amount: '10.01'.to_d)).to be_failure
     expect(generate(kind: 'credit_note').value.total).to eq(-10)
@@ -139,7 +164,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it "moves the buyer's request to the invoice that reissues it" do
-    request = create(:invoice_request, order: order)
+    request = request_invoice
     generate
     generate(kind: 'credit_note')
 
@@ -149,7 +174,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'names the company the buyer gave on an invoice issued again by hand' do
-    request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH')
+    request = request_invoice(company_name: 'Nordwind Handel GmbH')
     generate
     generate(kind: 'credit_note')
     expect(Spree::Invoices::BuildDocument).to receive(:new).with(hash_including(invoice_request: request)).and_call_original
@@ -194,7 +219,12 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'numbers and saves as one business entity when the market moves while the logo is read' do
-    moved_to = create(:business_entity, store: store)
+    moved_to = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 2 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
     allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
       Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
       nil
@@ -208,7 +238,13 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'issues the kind the new business entity gives when the market moves while the logo is read' do
-    moved_to = create(:business_entity, store: store, preferred_consumer_document: 'none')
+    moved_to = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 3 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '3 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      preferred_consumer_document: 'none'
+    )
     allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
       Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
       nil
@@ -220,7 +256,7 @@ RSpec.describe Spree::Invoices::Generate do
 
   it 'corrects a replaced receipt through the invoice that replaced it' do
     receipt = generate.value
-    create(:invoice_request, order: order)
+    request_invoice
     generate
 
     expect(receipt.reload.remaining_total).to eq(receipt.total)
@@ -281,7 +317,12 @@ RSpec.describe Spree::Invoices::Generate do
 
   it 'issues a correction from the entity that issued the original, after the market moved' do
     invoice = generate(kind: 'invoice').value
-    order.market.update!(business_entity: create(:business_entity, store: store))
+    order.market.update!(business_entity: Spree::BusinessEntity.create!(
+      name: 'Acme Trading 4 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '4 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    ))
 
     note = generate(kind: 'credit_note', amount: 5).value
 
@@ -290,7 +331,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'addresses a credit note to the company its invoice was issued to' do
-    create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
+    request_invoice(company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
     generate(kind: 'invoice')
     allow(Spree::Invoices::BuildDocument).to receive(:new).and_call_original
 
@@ -332,7 +373,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'refuses an order its seller invoices' do
-    seller = create(:seller, store: store)
+    seller = spree_sellers(:newcomer)
     order.update_column(:seller_id, seller.id)
 
     result = generate
@@ -342,7 +383,7 @@ RSpec.describe Spree::Invoices::Generate do
   end
 
   it 'refuses a cart' do
-    expect(described_class.call(order: create(:order, store: store))).to be_failure
+    expect(described_class.call(order: spree_orders(:empty))).to be_failure
   end
 
   it 'refuses a store that has entered no company details' do

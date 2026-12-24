@@ -1,20 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Sellers::Invitations::AcceptanceLinksController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin'
 
-  let(:seller) { create(:seller, store: store) }
+  let(:seller) { spree_sellers(:newcomer) }
   let(:invitation) do
-    create(:invitation, resource: seller, role: seller.default_user_role, inviter: admin_user)
+    Spree::Invitation.create!(
+      email: 'invitee1@example.com',
+      resource: seller,
+      role: seller.default_user_role,
+      inviter: admin_user
+    )
   end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #show' do
     context 'with a key that can change sellers' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['write_sellers']) }
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_sellers']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'returns the link with its token' do
@@ -26,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::Invitations::AcceptanceLinksContr
     end
 
     context 'with a key that can only read sellers' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['read_sellers']) }
+      let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_sellers']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden' do

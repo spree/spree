@@ -7,8 +7,13 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let!(:data_feed) { create(:google_data_feed, store: store, name: 'Google Shopping', slug: 'google-shopping') }
-  let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'Google Shopping', active: true, store: store, slug: 'google-shopping') }
+  let!(:feed_file) do
+    Spree::DataFeedFile.create!(
+      data_feed: data_feed, market: store.default_market, locale: store.default_market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
 
   before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
 

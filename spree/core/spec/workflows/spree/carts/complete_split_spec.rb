@@ -4,20 +4,52 @@ module Spree
   # The marketplace half of completion: a basket holding several sellers' goods
   # becomes one order per seller, under a group that holds the single payment.
   describe Carts::Complete, 'splitting by seller' do
-    let(:store) { @default_store }
-    let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-    let(:other_seller) { create(:seller, :approved, store: store, name: 'Quill Books') }
+    use_record_fixtures
 
-    # A cart of three items, whose sellers the caller decides.
+    let(:store) { @default_store }
+    let(:seller) do
+      Spree::Seller.create!(
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        store: store,
+        name: 'Sparks Audio'
+      )
+    end
+    let(:other_seller) do
+      Spree::Seller.create!(
+        status: 'approved',
+        terms_accepted_at: Time.current,
+        store: store,
+        name: 'Quill Books'
+      )
+    end
+
+    def cart_with_lines(count)
+      cart = spree_carts(:ready_for_delivery)
+      %i[shirt cap].first(count - 1).each do |name|
+        Spree::LineItem.create!(cart: cart, variant: spree_variants(name), quantity: 1, price: 10)
+      end
+      cart.reload.rebuild_fulfillments!
+      cart.recalculate_totals!
+      cart
+    end
+
+    # A cart of up to three items, whose sellers the caller decides.
     def cart_for(*sellers)
-      cart = create(:cart_ready_for_delivery, store: store, line_items_count: sellers.size)
+      cart = cart_with_lines(sellers.size)
       cart.line_items.reload.each_with_index do |line_item, index|
         assigned = sellers[index]
         line_item.variant.update!(seller: assigned)
         line_item.update_columns(seller_id: assigned&.id)
       end
       cart.reload.recalculate_totals!
-      create(:payment, cart: cart, order: nil, payment_method: Spree::PaymentMethod.first, amount: cart.reload.total)
+      create_payment(
+        response_code: "BGS-#{SecureRandom.hex(3)}",
+        cart: cart,
+        order: nil,
+        payment_method: Spree::PaymentMethod.first,
+        amount: cart.reload.total
+      )
       cart.reload
     end
 
@@ -200,8 +232,14 @@ module Spree
 
       context 'when the shopper filled in order fields' do
         before do
-          definition = create(:custom_field_definition, :for_order, store: cart.store, namespace: 'checkout',
-                                                                    key: 'delivery_date', storefront_writable: true)
+          definition = create_custom_field_definition(
+            resource_type: 'Spree::Order',
+            label: 'Order Notes',
+            store: cart.store,
+            namespace: 'checkout',
+            key: 'delivery_date',
+            storefront_writable: true
+          )
           cart.set_custom_field(definition, 'Friday')
         end
 
@@ -295,10 +333,15 @@ module Spree
       # kept the original parcel is taxed on delivery it no longer provides and
       # the sibling ships with none at all.
       context 'when the delivery was taxed' do
-        let!(:tax_category) { create(:tax_category, store: store, is_default: true) }
+        let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1', store: store, is_default: true) }
         let!(:tax_rate) do
-          create(:tax_rate, store: store, country_code: cart.tax_country&.iso, amount: 0.2,
-                            tax_category: tax_category)
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 1',
+            store: store,
+            country_code: cart.tax_country&.iso,
+            amount: 0.2,
+            tax_category: tax_category
+          )
         end
 
         let(:cart) do
@@ -365,8 +408,12 @@ module Spree
     # rates. The customer has already paid the answer the checkout gave.
     describe 'money the checkout already settled' do
       let(:promotion) do
-        create(:promotion, :with_order_adjustment, store: store,
-                                                   weighted_order_adjustment_amount: 6, code: 'SAVE6')
+        Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, store: store, code: 'SAVE6').tap do |promotion|
+          Spree::Promotion::Actions::CreateAdjustment.create!(
+            promotion: promotion,
+            calculator: Spree::Calculator::FlatRate.new(preferred_amount: 6)
+          )
+        end
       end
 
       let(:cart) do
@@ -395,7 +442,7 @@ module Spree
         let(:cart) { cart_for(nil, seller, other_seller) }
 
         before do
-          create(:fee, order: nil, cart: cart, amount: 9, kind: 'payment', label: 'Card surcharge')
+          Spree::Fee.create!(order: nil, cart: cart, amount: 9, kind: 'payment', label: 'Card surcharge')
           cart.reload.recalculate_totals!
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
@@ -427,13 +474,18 @@ module Spree
       # holds a third of the amount overstates one child and leaves its
       # siblings untaxed.
       context 'when an order-level fee was taxed' do
-        let!(:tax_category) { create(:tax_category, store: store, is_default: true) }
+        let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 2', store: store, is_default: true) }
         let(:cart) { cart_for(nil, seller, other_seller) }
 
         before do
-          create(:tax_rate, store: store, country_code: cart.tax_country&.iso, amount: 0.2,
-                            tax_category: tax_category)
-          create(:fee, order: nil, cart: cart, amount: 9, kind: 'payment', label: 'Card surcharge')
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 2',
+            store: store,
+            country_code: cart.tax_country&.iso,
+            amount: 0.2,
+            tax_category: tax_category
+          )
+          Spree::Fee.create!(order: nil, cart: cart, amount: 9, kind: 'payment', label: 'Card surcharge')
           cart.reload.recalculate_totals!
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
@@ -468,14 +520,25 @@ module Spree
       # to travel too — nothing else moves it, since the tax line names no line
       # item and no parcel of its own.
       context 'when a fee on one seller’s item was taxed' do
-        let!(:tax_category) { create(:tax_category, store: store, is_default: true) }
+        let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 3', store: store, is_default: true) }
         let(:cart) { cart_for(nil, seller) }
 
         before do
-          create(:tax_rate, store: store, country_code: cart.tax_country&.iso, amount: 0.2,
-                            tax_category: tax_category)
-          create(:fee, order: nil, cart: cart, line_item: cart.line_items.reload.last,
-                       amount: 10, kind: 'gift_wrap', label: 'Gift wrap')
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 3',
+            store: store,
+            country_code: cart.tax_country&.iso,
+            amount: 0.2,
+            tax_category: tax_category
+          )
+          Spree::Fee.create!(
+            order: nil,
+            cart: cart,
+            line_item: cart.line_items.reload.last,
+            amount: 10,
+            kind: 'gift_wrap',
+            label: 'Gift wrap'
+          )
           cart.reload.recalculate_totals!
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
@@ -504,14 +567,25 @@ module Spree
       # charge it only half carries and its sibling pays none — and because
       # nothing is lost in aggregate, totals alone never show it.
       context 'when a fee on a shared parcel was taxed' do
-        let!(:tax_category) { create(:tax_category, store: store, is_default: true) }
+        let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 4', store: store, is_default: true) }
         let(:cart) { cart_for(nil, seller) }
 
         before do
-          create(:tax_rate, store: store, country_code: cart.tax_country&.iso, amount: 0.2,
-                            tax_category: tax_category)
-          create(:fee, order: nil, cart: cart, fulfillment: cart.fulfillments.first,
-                       amount: 10, kind: 'handling', label: 'Handling')
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 4',
+            store: store,
+            country_code: cart.tax_country&.iso,
+            amount: 0.2,
+            tax_category: tax_category
+          )
+          Spree::Fee.create!(
+            order: nil,
+            cart: cart,
+            fulfillment: cart.fulfillments.first,
+            amount: 10,
+            kind: 'handling',
+            label: 'Handling'
+          )
           cart.reload.recalculate_totals!
           cart.payments.each { |payment| payment.update!(amount: cart.reload.total) }
         end
@@ -599,23 +673,30 @@ module Spree
       # part-credited basket overstating what the gateway holds against one
       # seller.
       context 'when a gift card pays part of it' do
-        let(:customer) { create(:user) }
-        let(:gift_card) { create(:gift_card, store: store, amount: 12, customer: customer) }
+        let(:customer) { spree_customers(:jane) }
+        let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 12, customer: customer) }
 
         let(:cart) do
-          built = create(:cart_ready_for_delivery, store: store, line_items_count: 2, customer: customer)
+          built = cart_with_lines(2)
+          built.update!(customer: customer)
           seller_line = built.line_items.reload.last
           seller_line.variant.update!(seller: seller)
           seller_line.update_columns(seller_id: seller.id)
 
-          create(:store_credit_payment_method, store: store) if Spree::PaymentMethod::StoreCredit.none?
+          if Spree::PaymentMethod::StoreCredit.none?
+            Spree::PaymentMethod::StoreCredit.create!(
+              name: 'Store Credit 1',
+              auto_capture: true,
+              store: store
+            )
+          end
           built.apply_gift_card(gift_card)
           built.reload.recalculate_totals!
 
           outstanding = built.total - built.payments.sum(:amount)
           if outstanding.positive?
             card = Spree::PaymentMethod.where.not(type: 'Spree::PaymentMethod::StoreCredit').first
-            create(:payment, cart: built, order: nil, payment_method: card, amount: outstanding)
+            create_payment(response_code: 'BGS-2', cart: built, order: nil, payment_method: card, amount: outstanding)
           end
 
           built.reload
@@ -695,7 +776,15 @@ module Spree
     describe 'commission', :events do
       let(:cart) { cart_for(nil, seller) }
 
-      before { create(:commission_rate, store: store, kind: 'percentage', value: 10, enabled: true) }
+      before do
+        Spree::CommissionRate.create!(
+          name: 'Commission rate 1',
+          store: store,
+          kind: 'percentage',
+          value: 10,
+          enabled: true
+        )
+      end
 
       it 'charges the seller’s order and leaves first-party alone' do
         group = described_class.call(cart: cart).value
@@ -712,12 +801,16 @@ module Spree
       let(:cart) { cart_for(seller, other_seller) }
 
       it 'returns the same group rather than splitting twice' do
-        first = described_class.call(cart: cart).value
-        second = described_class.call(cart: cart.reload).value
+        first = second = nil
+        cart
+
+        expect do
+          first = described_class.call(cart: cart).value
+          second = described_class.call(cart: cart.reload).value
+        end.to change(Spree::Order, :count).by(2)
 
         expect(second.id).to eq(first.id)
         expect(Spree::OrderGroup.count).to eq(1)
-        expect(Spree::Order.count).to eq(2)
       end
     end
 

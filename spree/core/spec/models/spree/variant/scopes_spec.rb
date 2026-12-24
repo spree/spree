@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 describe 'Variant scopes', type: :model do
-  let!(:product_1) { create(:product, name: 'First product') }
-  let!(:product_2) { create(:product, name: 'Second product') }
-  let!(:product_3) { create(:product, name: 'Third product') }
+  use_record_fixtures :catalog
 
-  let!(:variant_1) { create(:variant, product: product_1, sku: 'first_variant_red') }
-  let!(:variant_2) { create(:variant, product: product_2, sku: 'second_variant_green') }
-  let!(:variant_3) { create(:variant, product: product_3, sku: 'third_variant_blue') }
+  let!(:product_1) { spree_products(:shirt).tap { |record| record.update!(name: 'First product') } }
+  let!(:product_2) { spree_products(:cap).tap { |record| record.update!(name: 'Second product') } }
+  let!(:product_3) { spree_products(:belt).tap { |record| record.update!(name: 'Third product') } }
+
+  let!(:variant_1) { create_variant(product: product_1, sku: 'first_variant_red') }
+  let!(:variant_2) { create_variant(product: product_2, sku: 'second_variant_green') }
+  let!(:variant_3) { create_variant(product: product_3, sku: 'third_variant_blue') }
 
   describe '#product_name_or_sku_cont' do
     it 'returns variants based on products name' do

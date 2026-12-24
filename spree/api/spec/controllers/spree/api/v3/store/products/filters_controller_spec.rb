@@ -1,45 +1,49 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:category) { create(:category) }
-  let!(:child_taxon1) { create(:category, parent: category, name: 'Shirts') }
-  let!(:child_taxon2) { create(:category, parent: category, name: 'Pants') }
+  let!(:category) { Spree::Category.create!(name: 'Category 1', channels: [store.default_channel]) }
+  let!(:child_taxon1) { Spree::Category.create!(parent: category, name: 'Shirts', channels: [store.default_channel]) }
+  let!(:child_taxon2) { Spree::Category.create!(parent: category, name: 'Pants', channels: [store.default_channel]) }
 
-  let(:option_type_size) { create(:option_type, name: 'size', label: 'Size', filterable: true, position: 1) }
-  let(:option_type_color) { create(:option_type, name: 'color', label: 'Color', filterable: true, position: 2) }
-  let(:option_value_small) { create(:option_value, option_type: option_type_size, name: 'small', label: 'S', position: 1) }
-  let(:option_value_medium) { create(:option_value, option_type: option_type_size, name: 'medium', label: 'M', position: 2) }
-  let(:option_value_red) { create(:option_value, option_type: option_type_color, name: 'red', label: 'Red', position: 1) }
-  let(:option_value_blue) { create(:option_value, option_type: option_type_color, name: 'blue', label: 'Blue', position: 2) }
+  let(:option_type_size) { Spree::OptionType.create!(name: 'size', label: 'Size', filterable: true, position: 1) }
+  let(:option_type_color) { Spree::OptionType.create!(name: 'color', label: 'Color', filterable: true, position: 2) }
+  let(:option_value_small) { Spree::OptionValue.create!(option_type: option_type_size, name: 'small', label: 'S', position: 1) }
+  let(:option_value_medium) { Spree::OptionValue.create!(option_type: option_type_size, name: 'medium', label: 'M', position: 2) }
+  let(:option_value_red) { Spree::OptionValue.create!(option_type: option_type_color, name: 'red', label: 'Red', position: 1) }
+  let(:option_value_blue) { Spree::OptionValue.create!(option_type: option_type_color, name: 'blue', label: 'Blue', position: 2) }
 
   let!(:product1) do
-    create(:product, status: 'active', categories: [child_taxon1]).tap do |p|
+    spree_products(:shirt).tap { |product| product.update!(status: 'active', categories: [child_taxon1]) }.tap do |p|
       p.option_types << option_type_size
       p.option_types << option_type_color
-      create(:variant, product: p, option_values: [option_value_small, option_value_red])
+      create_variant(sku: 'SKU-1', product: p, option_values: [option_value_small, option_value_red])
     end
   end
 
   let!(:product2) do
-    create(:product, status: 'active', categories: [child_taxon1]).tap do |p|
+    spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_taxon1]) }.tap do |p|
       p.option_types << option_type_size
-      create(:variant, product: p, option_values: [option_value_medium])
+      create_variant(sku: 'SKU-2', product: p, option_values: [option_value_medium])
     end
   end
 
   let!(:product3) do
-    create(:product, status: 'active', categories: [child_taxon2]).tap do |p|
+    spree_products(:belt).tap { |product| product.update!(status: 'active', categories: [child_taxon2]) }.tap do |p|
       p.option_types << option_type_color
-      create(:variant, product: p, option_values: [option_value_blue])
+      create_variant(sku: 'SKU-3', product: p, option_values: [option_value_blue])
     end
   end
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
+    # Leaves three products to list.
+    Spree::Product.where.not(id: [product1, product2, product3]).update_all(status: 'draft')
   end
 
   describe 'GET #index' do
@@ -115,7 +119,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     # Every product here is listed, since each has something to sell, but a
     # value carried only by a variant the shopper cannot buy is not on offer.
     context 'with variants a shopper cannot buy' do
-      let!(:product3_red) { create(:variant, product: product3, option_values: [option_value_red]) }
+      let!(:product3_red) { create_variant(sku: 'SKU-4', product: product3, option_values: [option_value_red]) }
       let(:product3_blue) { product3.variants.detect { |variant| variant.option_values.include?(option_value_blue) } }
 
       before do
@@ -165,13 +169,13 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     # Facets describe the listing the buyer gets, so a buyer narrowed to a
     # catalog must not learn about products outside it.
     context 'for a buyer narrowed to a company catalog' do
-      let(:company) { create(:company, store: store) }
-      let(:catalog) { create(:catalog, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
       before do
-        create(:catalog_assignment, catalog: catalog, assignable: company)
+        Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
         catalog.add_products([product2.id])
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         request.headers['Authorization'] = "Bearer #{jwt_token}"
       end
 
@@ -194,7 +198,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it 'does not serve one channel the facets cached for another' do
-        other_channel = create(:channel, store: store, code: 'wholesale')
+        other_channel = Spree::Channel.create!(name: 'Channel 1', store: store, code: 'wholesale')
         other_channel.publish_records(Spree::Category, Spree::Category.ids, publish_events: false)
         other_channel.add_products([product2.id, product3.id])
         store.default_channel.remove_products([product3.id])
@@ -209,8 +213,8 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it 'does not serve one market the facets cached for another' do
-        market_a = create(:market, store: store, currency: 'USD')
-        market_b = create(:market, store: store, currency: 'USD')
+        market_a = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
+        market_b = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store)
         product1.update!(market_availability: 'only', market_ids: [market_a.prefixed_id])
         product3.update!(market_availability: 'only', market_ids: [market_b.prefixed_id])
         Spree::Product.update_all(updated_at: 1.hour.ago)
@@ -225,7 +229,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it 'refreshes after a product changes within the same second' do
-        seller = create(:seller, store: store, status: 'approved')
+        seller = Spree::Seller.create!(name: 'Seller 1', store: store, status: 'approved')
         product1.update!(seller: seller)
         written_at = Time.current.change(usec: 0)
         Spree::Product.update_all(updated_at: written_at)
@@ -253,8 +257,12 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       get :index
       expect(json_response['sort_options'].map { |s| s['id'] }).not_to include('cf_custom_weight')
 
-      create(:custom_field_definition, :number_field, :sortable,
-             namespace: 'custom', key: 'weight', label: 'Weight')
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Number',
+        sortable: true,
+        key: 'weight',
+        label: 'Weight'
+      )
 
       get :index
       expect(json_response['sort_options'].map { |s| s['id'] }).to include(
@@ -286,7 +294,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it 'defaults a category to manual sort (category does not drive default_sort in 6.0)' do
-        category.update!(sort_order: 'price asc')
+        category.update!(sort_order: 'price asc', channels: [store.default_channel])
 
         get :index, params: { category_id: category.prefixed_id }
 
@@ -314,7 +322,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     end
 
     context 'with collection_id parameter' do
-      let!(:collection) { create(:collection, store: store, sort_order: 'price asc') }
+      let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store, sort_order: 'price asc', channels: [store.default_channel]) }
 
       before { Spree::ProductCollection.create!(collection: collection, product: product1, source: 'manual') }
 
@@ -357,7 +365,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it "counts only a seller's products on their page" do
-        seller = create(:seller, store: store, status: 'approved')
+        seller = Spree::Seller.create!(name: 'Seller 2', store: store, status: 'approved')
         product2.update!(seller: seller)
 
         get :index, params: { q: { seller_id_eq: seller.prefixed_id } }

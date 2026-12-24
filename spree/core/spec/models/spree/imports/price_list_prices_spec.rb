@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::PriceListPrices, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:import) { create(:price_list_prices_import, store: store, price_list: price_list) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:import) { described_class.create!(store: store, user: spree_admin_users(:admin), price_list: price_list) }
 
   it 'processes rows with the price-list row processor, grouped by SKU' do
     expect(import.row_processor_class).to eq(Spree::Imports::RowProcessors::PriceListPrice)
@@ -17,13 +19,13 @@ RSpec.describe Spree::Imports::PriceListPrices, type: :model do
     it 'reads the list through the store' do
       expect(import.price_list).to eq(price_list)
 
-      foreign = create(:price_list, store: create(:store))
+      foreign = Spree::PriceList.create!(name: 'Price List 2', store: spree_stores(:other))
       import.price_list = foreign
       expect(import.price_list).to be_nil
     end
 
     it 'is required to create the import, and only then' do
-      fresh = described_class.new(store: store, user: create(:admin_user))
+      fresh = described_class.new(store: store, user: spree_admin_users(:admin))
       expect(fresh).not_to be_valid
       expect(fresh.errors[:price_list]).to be_present
 

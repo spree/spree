@@ -3,10 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Store Credits API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
   let(:cart_id) { order.prefixed_id }
 
   path '/api/v3/store/carts/{cart_id}/store_credits' do
@@ -27,8 +28,13 @@ RSpec.describe 'Cart Store Credits API', type: :request, swagger_doc: 'api-refer
       request_body_for
 
       response '200', 'store credit applied' do
-        let(:store_credit_payment_method) { create(:store_credit_payment_method) }
-        let(:store_credit) { create(:store_credit, customer: user, store: store, amount: 50) }
+        let(:store_credit_payment_method) do
+          Spree::PaymentMethod::StoreCredit.create!(
+            name: 'Store Credit',
+            auto_capture: true
+          )
+        end
+        let(:store_credit) { create_store_credit(customer: user, store: store, amount: 50) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { amount: '10.00' } }

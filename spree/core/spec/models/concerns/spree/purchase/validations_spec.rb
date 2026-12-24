@@ -71,7 +71,7 @@ RSpec.describe Spree::Purchase::Validations do
 
   context 'included in Spree::Cart' do
     def new_record(**attributes)
-      build(:cart, store: @default_store, **attributes)
+      Spree::Cart.new(store: @default_store, currency: 'USD', **attributes)
     end
 
     it_behaves_like 'a purchase validations host'
@@ -79,7 +79,7 @@ RSpec.describe Spree::Purchase::Validations do
 
   context 'included in Spree::Order' do
     def new_record(**attributes)
-      build(:order, store: @default_store, email: 'buyer@example.com', **attributes)
+      Spree::Order.new(store: @default_store, currency: 'USD', email: 'buyer@example.com', **attributes)
     end
 
     it_behaves_like 'a purchase validations host'

@@ -1,11 +1,37 @@
 require 'spec_helper'
 
 describe Spree::Address, type: :model do
-  it_behaves_like 'metadata'
+  use_record_fixtures
+
+  it_behaves_like 'metadata' do
+    let(:new_record) do
+      Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        phone: '555-555-0199',
+        country_code: 'US',
+        state_code: 'NY'
+      )
+    end
+  end
 
   describe 'after_commit :async_geocode' do
-    let(:address) { build(:address) }
-
+    let(:address) do
+      Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199'
+      )
+    end
 
     it 'geocodes the address in the background' do
       expect { address.save! }.
@@ -28,7 +54,7 @@ describe Spree::Address, type: :model do
 
   context 'default values' do
     context 'with a customer owner' do
-      let(:user) { create(:user, first_name: 'John', last_name: 'Snow') }
+      let(:user) { create_customer(email: 'customer1@example.com', first_name: 'John', last_name: 'Snow') }
       let(:address) { Spree::Address.new(owner: user) }
 
       it 'sets owner_id and first/last name from the customer' do
@@ -43,28 +69,29 @@ describe Spree::Address, type: :model do
     before { allow(Spree::Deprecation).to receive(:warn) }
 
     it 'warns and points at #snapshot' do
-      create(:address).clone
+      spree_addresses(:home).clone
 
       expect(Spree::Deprecation).to have_received(:warn).with(/#snapshot/)
     end
 
     it 'creates a copy of the address with the exception of the id, label, owner, updated_at and created_at attributes' do
-      state = create(:state)
-      original = create(:address,
-                        label: 'Home',
-                        customer: create(:customer),
-                        address1: FFaker::Address.street_address,
-                        address2: FFaker::Address.secondary_address,
-                        alternative_phone: FFaker::PhoneNumberAU.mobile_phone_number,
-                        city: FFaker::AddressUS.city,
-                        country: Spree::Country.by_iso('US'),
-                        first_name: FFaker::Name.first_name,
-                        last_name: FFaker::Name.last_name,
-                        company: FFaker::Company.name,
-                        phone: FFaker::PhoneNumber.short_phone_number,
-                        state: state,
-                        state_name: state.name,
-                        postal_code: Spree::TestingSupport::CountryPool.postal_code_for('US'))
+      state = Spree::State.resolve('US', 'MD')
+      original = create_address(
+        owner: spree_customers(:jane),
+        country_code: Spree::Country.by_iso('US').iso,
+        state_code: state.abbr,
+        label: 'Home',
+        address1: FFaker::Address.street_address,
+        address2: FFaker::Address.secondary_address,
+        alternative_phone: FFaker::PhoneNumberAU.mobile_phone_number,
+        city: FFaker::AddressUS.city,
+        first_name: FFaker::Name.first_name,
+        last_name: FFaker::Name.last_name,
+        company: FFaker::Company.name,
+        phone: FFaker::PhoneNumber.short_phone_number,
+        state_name: state.name,
+        postal_code: Spree::TestingSupport::CountryPool.postal_code_for('US')
+      )
 
       cloned = original.clone
 
@@ -93,7 +120,7 @@ describe Spree::Address, type: :model do
   describe 'delegated method' do
     context 'Country' do
       let(:country) { @default_store.default_country }
-      let(:address) { create(:address, country: country) }
+      let(:address) { spree_addresses(:home).tap { |home| home.update!(country_code: country.iso) } }
 
       context '#country_iso3' do
         it 'return proper country_iso_name' do
@@ -110,7 +137,19 @@ describe Spree::Address, type: :model do
     let(:country) { Spree::Country.by_iso('US') }
     let(:state) { Spree::State.resolve('US', 'MD') }
     let(:stateless_country) { Spree::Country.by_iso('PL') }
-    let(:address) { build(:address, country: country, state: nil) }
+    let(:address) do
+      Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '3 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        country_code: country.iso,
+        state_code: nil
+      )
+    end
 
     it 'state_name is not nil and country does not have any states' do
       address.country_code = stateless_country.iso
@@ -131,8 +170,18 @@ describe Spree::Address, type: :model do
     # The formatter indexes backwards to place the separator and raises on a
     # short one — saving such a row has to fail validation, not blow up.
     it 'refuses a postcode too short for its country without raising' do
-      short = build(:address, country_code: 'GB', state_code: nil, state_name: 'London',
-                              postal_code: 'NW')
+      short = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '4 Lovely Street',
+        city: 'New York',
+        company: 'Company',
+        phone: '555-555-0199',
+        country_code: 'GB',
+        state_code: nil,
+        state_name: 'London',
+        postal_code: 'NW'
+      )
 
       expect { short.valid? }.not_to raise_error
       expect(short).not_to be_valid
@@ -172,7 +221,7 @@ describe Spree::Address, type: :model do
     end
 
     it 'lets a state_name sent with a country change replace a code that is valid in both countries' do
-      address = create(:address, country_code: 'US', state_code: 'NY')
+      address = create_address(address1: '5 Lovely Street')
       address.update!(country_code: 'HU', state_name: 'Budapest', postal_code: '1011')
 
       expect(address.reload.state_code).to eq('BU')
@@ -326,8 +375,8 @@ describe Spree::Address, type: :model do
   describe 'after create' do
     context 'when user is assigned and it has default name' do
       it 'should assign address name to the user' do
-        user = create(:user, first_name: nil, last_name: nil)
-        create(:address, customer: user, first_name: 'John', last_name: 'Doe')
+        user = create_customer(email: 'customer2@example.com', first_name: nil, last_name: nil)
+        create_address(address1: '6 Lovely Street', owner: user)
 
         expect(user.reload.first_name).to eq 'John'
         expect(user.reload.last_name).to eq 'Doe'
@@ -337,7 +386,7 @@ describe Spree::Address, type: :model do
 
   context '#full_name' do
     context 'both first and last names are present' do
-      let(:address) { create(:address, first_name: 'Michael', last_name: 'Jackson') }
+      let(:address) { create_address(address1: '7 Lovely Street', first_name: 'Michael', last_name: 'Jackson') }
 
       specify { expect(address.full_name).to eq('Michael Jackson') }
     end
@@ -349,13 +398,21 @@ describe Spree::Address, type: :model do
 
     context 'state is blank' do
       # A country that requires no subdivision keeps free text as-is.
-      let(:address) { create(:address, country: Spree::Country.by_iso('PL'), postal_code: '00-001', state: nil, state_name: 'Somewhere Else') }
+      let(:address) do
+        create_address(
+          address1: '8 Lovely Street',
+          country_code: Spree::Country.by_iso('PL').iso,
+          state_code: nil,
+          postal_code: '00-001',
+          state_name: 'Somewhere Else'
+        )
+      end
 
       specify { expect(address.state_text).to eq('Somewhere Else') }
     end
 
     context 'the subdivision is known' do
-      let(:address) { create(:address, state: virginia) }
+      let(:address) { create_address(address1: '9 Lovely Street', state_code: virginia.abbr) }
 
       specify { expect(address.state_text).to eq('VA') }
     end
@@ -365,20 +422,28 @@ describe Spree::Address, type: :model do
     let(:virginia) { Spree::State.resolve('US', 'VA') }
 
     context 'state_name is blank' do
-      let(:address) { create(:address, state: virginia, state_name: nil) }
+      let(:address) { create_address(address1: '10 Lovely Street', state_code: virginia.abbr, state_name: nil) }
 
       specify { expect(address.state_name_text).to eq('Virginia') }
     end
 
     context 'state is blank' do
-      let(:address) { create(:address, country: Spree::Country.by_iso('PL'), postal_code: '00-001', state: nil, state_name: 'Somewhere Else') }
+      let(:address) do
+        create_address(
+          address1: '11 Lovely Street',
+          country_code: Spree::Country.by_iso('PL').iso,
+          state_code: nil,
+          postal_code: '00-001',
+          state_name: 'Somewhere Else'
+        )
+      end
 
       specify { expect(address.state_name_text).to eq('Somewhere Else') }
     end
   end
 
   context '#clear_state' do
-    let (:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
 
     before { address.state_name = 'maryland' }
 
@@ -387,7 +452,7 @@ describe Spree::Address, type: :model do
   end
 
   context '#clear_state_name' do
-    let (:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
 
     before { address.state_name = 'maryland' }
 
@@ -396,12 +461,12 @@ describe Spree::Address, type: :model do
   end
 
   context '#clear_invalid_state_entities' do
-    # Pinned rather than drawn from the factory pool: the contexts below move
+    # Pinned: the contexts below move
     # the address to Japan to prove a foreign subdivision is dropped, which
     # only holds while the starting country isn't Japan itself.
     let(:country) { Spree::Country.by_iso('US') }
     let(:state) { Spree::State.resolve('US', 'NY') }
-    let (:address) { create(:address, country: country, state: state) }
+    let(:address) { create_address(address1: '12 Lovely Street', country_code: country.iso, state_code: state.abbr) }
 
     def clear_state_entities
       address.send(:clear_invalid_state_entities)
@@ -485,7 +550,7 @@ describe Spree::Address, type: :model do
   end
 
   context '#==' do
-    let(:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
     let(:address2) { address.snapshot }
 
     context 'same addresses' do
@@ -502,12 +567,12 @@ describe Spree::Address, type: :model do
   context 'editable & destroy' do
     subject(:destroy_address) { address.destroy }
 
-    let(:address) { create(:address, customer: user) }
-    let(:address2) { create(:address, customer: user) }
-    let(:address3) { create(:address, customer: user) }
+    let(:address) { create_address(address1: '13 Lovely Street', owner: user) }
+    let(:address2) { create_address(address1: '14 Lovely Street', owner: user) }
+    let(:address3) { create_address(address1: '15 Lovely Street', owner: user) }
 
-    let(:order) { create(:completed_order_with_totals) }
-    let(:user) { create(:user) }
+    let(:order) { spree_orders(:placed) }
+    let(:user) { spree_customers(:jane) }
 
     before { order.update_attribute(:bill_address, address2) }
 
@@ -534,7 +599,7 @@ describe Spree::Address, type: :model do
     end
 
     it 'can be deleted when there is an incomplete associated order' do
-      create(:order, customer: user, bill_address: address3)
+      spree_orders(:empty).tap { |order| order.update!(customer: user, bill_address: address3) }
 
       expect(address3).to be_can_be_deleted
     end
@@ -546,7 +611,9 @@ describe Spree::Address, type: :model do
 
     context 'when an incomplete order references the address' do
       let!(:incomplete_order) do
-        create(:order, customer: user, bill_address: address, ship_address: address, state: 'delivery')
+        spree_orders(:other_empty).tap do |order|
+          order.update!(customer: user, bill_address: address, ship_address: address)
+        end
       end
 
       it 'detaches the address from the order and resets it to the address step' do
@@ -564,7 +631,9 @@ describe Spree::Address, type: :model do
       end
 
       it "leaves another user's order referencing the same address untouched" do
-        other_order = create(:order, customer: create(:user), bill_address: address, ship_address: address, state: 'delivery')
+        other_order = spree_orders(:third_empty).tap do |order|
+          order.update!(customer: spree_customers(:sam), bill_address: address, ship_address: address)
+        end
 
         address.destroy
 
@@ -575,7 +644,7 @@ describe Spree::Address, type: :model do
 
       context 'when the address is also used by a completed order' do
         let!(:completed_order) do
-          create(:completed_order_with_totals, bill_address: address, ship_address: address)
+          spree_orders(:placed).tap { |order| order.update!(bill_address: address, ship_address: address) }
         end
 
         it 'soft-deletes the address and keeps it associated to all orders' do
@@ -605,8 +674,10 @@ describe Spree::Address, type: :model do
     describe '#assign_new_default_address_to_user' do
       shared_examples 'default address' do
         context 'when 2 addresses are available' do
-          let!(:address2_quick_checkout) { create(:address, customer: user, quick_checkout: true) }
-          let!(:address3) { create(:address, customer: user) }
+          let!(:address2_quick_checkout) do
+            create_address(address1: '16 Lovely Street', owner: user, quick_checkout: true)
+          end
+          let!(:address3) { create_address(address1: '17 Lovely Street', owner: user) }
 
           it 'assigns last available address as default to bill and ship address' do
             user.update!(bill_address: address, ship_address: address)
@@ -680,7 +751,7 @@ describe Spree::Address, type: :model do
       end
 
       context 'when address is soft deleted' do
-        let!(:order) { create(:completed_order_with_totals, bill_address: address, ship_address: address) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(bill_address: address, ship_address: address) } }
 
         it 'is soft deleted' do
           destroy_address
@@ -693,9 +764,35 @@ describe Spree::Address, type: :model do
   end
 
   describe 'destroying a company address book default' do
-    let(:company) { create(:company) }
-    let!(:remaining) { create(:company_address, owner: company, created_at: 2.days.ago) }
-    let!(:address) { create(:company_address, owner: company, created_at: 1.day.ago) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1') }
+    let!(:remaining) do
+      Spree::Address.create!(
+        address1: '18 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 18',
+        owner: company,
+        created_at: 2.days.ago
+      )
+    end
+    let!(:address) do
+      Spree::Address.create!(
+        address1: '19 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 19',
+        owner: company,
+        created_at: 1.day.ago
+      )
+    end
 
     before { company.update!(default_bill_address: address, default_ship_address: address) }
 
@@ -710,7 +807,18 @@ describe Spree::Address, type: :model do
     it 'only moves the slots the deleted address held' do
       # Older than `remaining`, so a wrongly moved billing slot would land on
       # `remaining` instead of staying here.
-      other = create(:company_address, owner: company, created_at: 3.days.ago)
+      other = Spree::Address.create!(
+        address1: '20 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 20',
+        owner: company,
+        created_at: 3.days.ago
+      )
       company.update!(default_bill_address: other)
 
       address.destroy
@@ -773,7 +881,7 @@ describe Spree::Address, type: :model do
 
     context 'when a placed order used the address, so it is only soft-deleted' do
       before do
-        order = create(:completed_order_with_totals)
+        order = spree_orders(:placed)
         order.update_column(:bill_address_id, address.id)
       end
 
@@ -788,10 +896,28 @@ describe Spree::Address, type: :model do
     end
 
     context 'on a division' do
-      let(:company) { create(:company_division) }
+      let(:company) do
+        Spree::Company.create!(
+          name: 'Division',
+          kind: 'division',
+          store: @default_store,
+          parent: Spree::Company.create!(name: 'Acme Corp', store: @default_store)
+        )
+      end
 
       it "hands the defaults to the division's own remaining entry" do
-        create(:company_address, owner: company.parent, created_at: Time.current)
+        Spree::Address.create!(
+          address1: '21 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 21',
+          owner: company.parent,
+          created_at: Time.current
+        )
 
         address.destroy
 
@@ -812,13 +938,33 @@ describe Spree::Address, type: :model do
 
   describe '#normalized_postal_code' do
     it 'strips spaces and dashes and upcases' do
-      expect(build(:address, postal_code: ' sw1a 1-aa ').normalized_postal_code).to eq('SW1A1AA')
-      expect(build(:address, postal_code: nil).normalized_postal_code).to eq('')
+      expect(Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '22 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        company: 'Company',
+        phone: '555-555-0199',
+        postal_code: ' sw1a 1-aa '
+      ).normalized_postal_code).to eq('SW1A1AA')
+      expect(Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '23 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        company: 'Company',
+        phone: '555-555-0199',
+        postal_code: nil
+      ).normalized_postal_code).to eq('')
     end
   end
 
   describe '#saved_change_to_destination?' do
-    let(:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
 
     it 'ignores a change to who receives the parcel' do
       address.update!(phone: '555-0000', first_name: 'Other')
@@ -832,33 +978,57 @@ describe Spree::Address, type: :model do
   end
 
   describe '#company' do
-    let(:company) { create(:company, name: 'Acme Logistics') }
+    let(:company) { Spree::Company.create!(name: 'Acme Logistics') }
 
     it 'is the stored line' do
-      expect(create(:company_address, owner: company, company: 'Acme Logistics — Dock B').company).to eq('Acme Logistics — Dock B')
+      expect(Spree::Address.create!(
+        address1: '24 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        phone: '555-555-0199',
+        label: 'Site 24',
+        owner: company,
+        company: 'Acme Logistics — Dock B'
+      ).company).to eq('Acme Logistics — Dock B')
     end
 
     it "tracks the owning node's current name when nothing is stored" do
-      address = create(:company_address, owner: company, company: nil)
+      address = Spree::Address.create!(
+        address1: '25 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        phone: '555-555-0199',
+        label: 'Site 25',
+        owner: company,
+        company: nil
+      )
       company.update!(name: 'Acme Freight')
 
       expect(address.reload.company).to eq('Acme Freight')
     end
 
     it 'is nil when nothing is stored and no company owns the address' do
-      expect(create(:address, company: nil).company).to be_nil
+      expect(create_address(address1: '26 Lovely Street', company: nil).company).to be_nil
     end
 
     # Stands in for a reader an app layers on the column, such as `encrypts :company, ignore_case: true`.
     it 'reads through the attribute reader rather than the raw column' do
-      address = create(:address, company: 'acme logistics')
+      address = create_address(address1: '27 Lovely Street', company: 'acme logistics')
       allow_any_instance_of(Spree::Address.send(:generated_attribute_methods)).to receive(:company).and_return('Acme Logistics')
 
       expect(address.company).to eq('Acme Logistics')
     end
 
     it 'does not load a customer owner to find no company' do
-      address = Spree::Address.find(create(:address, user: create(:user), company: nil).id)
+      address = Spree::Address.find(create_address(
+        address1: '28 Lovely Street',
+        owner: spree_customers(:jane),
+        company: nil
+      ).id)
 
       expect(address.company).to be_nil
       expect(address.association(:owner)).not_to be_loaded
@@ -866,7 +1036,7 @@ describe Spree::Address, type: :model do
   end
 
   describe '#to_s' do
-    let(:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
 
     it 'is displayed as string' do
       a = address
@@ -878,7 +1048,7 @@ describe Spree::Address, type: :model do
     context 'address contains HTML' do
       it 'properly escapes HTML' do
         dangerous_string = '<script>alert("BOOM!")</script>'
-        address = create(:address, first_name: dangerous_string)
+        address = create_address(address1: '29 Lovely Street', first_name: dangerous_string)
 
         expect(address.to_s).not_to include(dangerous_string)
       end
@@ -887,7 +1057,7 @@ describe Spree::Address, type: :model do
 
   context 'address validators' do
     it 'runs through all configured validators during validation' do
-      address = create(:address)
+      address = spree_addresses(:home)
       expect_any_instance_of(Spree::Addresses::PhoneValidator).to receive(:validate).with(address)
       address.valid?
     end
@@ -895,7 +1065,7 @@ describe Spree::Address, type: :model do
 
   context 'require_phone?' do
     context 'when quick_checkout is true' do
-      let(:address) { create(:address, quick_checkout: true) }
+      let(:address) { create_address(address1: '30 Lovely Street', quick_checkout: true) }
 
       it 'returns false' do
         expect(address.require_phone?).to be(false)
@@ -903,7 +1073,7 @@ describe Spree::Address, type: :model do
     end
 
     context 'when quick_checkout is false' do
-      let(:address) { build_stubbed(:address, quick_checkout: false) }
+      let(:address) { Spree::Address.new(quick_checkout: false) }
 
       context 'and the store requires a phone' do
         before { @default_store.update!(preferred_address_requires_phone: true) }
@@ -925,7 +1095,7 @@ describe Spree::Address, type: :model do
     end
 
     context 'when there is no current store' do
-      let(:address) { build_stubbed(:address, quick_checkout: false) }
+      let(:address) { Spree::Address.new(quick_checkout: false) }
 
       before { allow(Spree::Current).to receive(:store).and_return(nil) }
 
@@ -939,31 +1109,35 @@ describe Spree::Address, type: :model do
     let(:country) { Spree::Country.by_iso('US') }
     let!(:state) { Spree::State.resolve(country.iso, 'NY') }
 
+    def address_without_country
+      Spree::Address.new(first_name: 'John', last_name: 'Doe', address1: '1 Lovely Street', city: 'New York')
+    end
+
     describe '#country_code=' do
       it 'sets country from ISO code on validation' do
-        address = build(:address, country: nil)
+        address = address_without_country
         address.country_code = 'US'
         address.valid?
         expect(address.country).to eq(country)
       end
 
       it 'is case-insensitive' do
-        address = build(:address, country: nil)
+        address = address_without_country
         address.country_code = 'us'
         address.valid?
         expect(address.country).to eq(country)
       end
 
       it 'clears the country when blank — a posted empty value means empty' do
-        original_country = create(:country)
-        address = build(:address, country: original_country)
+        address = address_without_country
+        address.country_code = 'FR'
         address.country_code = ''
         address.valid?
         expect(address.country).to be_nil
       end
 
       it 'sets country to nil when ISO is not found' do
-        address = build(:address, country: nil)
+        address = address_without_country
         address.country_code = 'XX'
         address.valid?
         expect(address.country).to be_nil
@@ -972,38 +1146,78 @@ describe Spree::Address, type: :model do
 
     describe '#state_code=' do
       it 'sets state from abbreviation on validation' do
-        address = build(:address, country: country, state: nil)
+        address = Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '31 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: country.iso,
+          state_code: nil
+        )
         address.state_code = 'NY'
         address.valid?
         expect(address.state).to eq(state)
       end
 
       it 'requires country to be set first' do
-        address = build(:address, country: nil, state: nil)
+        address = address_without_country
         address.state_code = 'NY'
         address.valid?
         expect(address.state).to be_nil
       end
 
       it 'does nothing when abbreviation is blank' do
-        address = build(:address, country: country, state: nil)
+        address = Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '32 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: country.iso,
+          state_code: nil
+        )
         address.state_code = ''
         address.valid?
         expect(address.state).to be_nil
       end
 
       it 'sets state to nil when abbreviation is not found for country' do
-        address = build(:address, country: country, state: nil)
+        address = Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '33 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: country.iso,
+          state_code: nil
+        )
         address.state_code = 'XX'
         address.valid?
         expect(address.state).to be_nil
       end
 
       it 'only finds states belonging to the address country' do
-        other_country = create(:country, iso: 'CA')
-        other_state = create(:state, country: other_country, abbr: 'NY', name: 'Not York')
+        other_country = Spree::Country.by_iso('CA')
+        other_state = Spree::State.new(abbr: 'NY', name: 'Not York', country_code: other_country.iso)
 
-        address = build(:address, country: country, state: nil)
+        address = Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '34 Lovely Street',
+          city: 'New York',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          country_code: country.iso,
+          state_code: nil
+        )
         address.state_code = 'NY'
         address.valid?
         expect(address.state).to eq(state)
@@ -1013,7 +1227,7 @@ describe Spree::Address, type: :model do
 
     describe 'combined country_code and state_abbr' do
       it 'sets both country and state when both are provided' do
-        address = build(:address, country: nil, state: nil)
+        address = address_without_country
         address.country_code = 'US'
         address.state_abbr = 'NY'
         address.valid?
@@ -1038,7 +1252,7 @@ describe Spree::Address, type: :model do
       end
 
       it 'works with address update via assign_attributes' do
-        address = create(:address)
+        address = spree_addresses(:home)
         address.assign_attributes(country_code: 'US', state_abbr: 'NY')
         address.valid?
         expect(address.country).to eq(country)
@@ -1057,7 +1271,17 @@ describe Spree::Address, type: :model do
     end
 
     it 'normalizes this address through the instance shell' do
-      address = build(:address, postal_code: ' sw1a 1-aa ')
+      address = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '35 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        company: 'Company',
+        phone: '555-555-0199',
+        postal_code: ' sw1a 1-aa '
+      )
       expect(Spree::Deprecation).to receive(:warn).with(/normalized_zipcode/)
 
       expect(address.normalized_zipcode).to eq('SW1A1AA')
@@ -1080,9 +1304,9 @@ describe Spree::Address, type: :model do
   end
 
   describe '.find_duplicate' do
-    let(:country) { create(:country, iso: 'US') }
-    let(:state) { create(:state, country: country, abbr: 'NY', name: 'New York') }
-    let!(:address) { create(:address, country: country, state: state, address1: '1 Dup Lane') }
+    let(:country) { Spree::Country.by_iso('US') }
+    let(:state) { Spree::State.new(abbr: 'NY', name: 'New York', country_code: country.iso) }
+    let!(:address) { create_address(country_code: country.iso, state_code: state.abbr, address1: '1 Dup Lane') }
 
     it 'finds an address matching the given attributes' do
       attributes = address.attributes.symbolize_keys.slice(:first_name, :last_name, :address1, :city, :postal_code, :country_code, :state_code)
@@ -1129,8 +1353,8 @@ describe Spree::Address, type: :model do
   end
 
   describe '#snapshot' do
-    let(:customer) { create(:customer) }
-    let(:address) { create(:address, owner: customer, label: 'Home') }
+    let(:customer) { spree_customers(:jane) }
+    let(:address) { create_address(address1: '37 Lovely Street', owner: customer, label: 'Home') }
 
     subject(:snapshot) { address.snapshot }
 
@@ -1155,9 +1379,16 @@ describe Spree::Address, type: :model do
     end
 
     context 'of a company site' do
-      let(:company) { create(:company, name: 'Acme Logistics') }
+      let(:company) { Spree::Company.create!(name: 'Acme Logistics') }
       let(:address) do
-        create(:company_address, owner: company, company: nil, first_name: 'Dana', last_name: 'Reyes')
+        create_address(
+          address1: '38 Lovely Street',
+          label: 'Site 38',
+          owner: company,
+          company: nil,
+          first_name: 'Dana',
+          last_name: 'Reyes'
+        )
       end
 
       it 'freezes the company line the owner was supplying' do
@@ -1174,7 +1405,15 @@ describe Spree::Address, type: :model do
       # it from needing a name. The copy has to stay exempt or placing the
       # order fails on a first name the site never had.
       context 'with no contact name on it' do
-        let(:address) { create(:company_address, owner: company, first_name: nil, last_name: nil) }
+        let(:address) do
+          create_address(
+            address1: '39 Lovely Street',
+            label: 'Site 39',
+            owner: company,
+            first_name: nil,
+            last_name: nil
+          )
+        end
 
         it 'is valid and saveable' do
           expect(snapshot).to be_valid
@@ -1195,13 +1434,13 @@ describe Spree::Address, type: :model do
   end
 
   describe '#duplicate_in_address_book' do
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
     let(:attributes) do
       { first_name: 'John', last_name: 'Doe', company: 'Company', address1: '1 Main St',
         address2: 'Northwest', city: 'New York', postal_code: '10001', state_code: 'NY',
         country_code: 'US', phone: '555-1212', alternative_phone: '555-1213' }
     end
-    let!(:saved) { create(:address, attributes.merge(owner: customer)) }
+    let!(:saved) { described_class.create!(attributes.merge(owner: customer)) }
 
     def build_for(owner, overrides = {})
       described_class.new(attributes.merge(overrides)).tap do |address|
@@ -1231,7 +1470,7 @@ describe Spree::Address, type: :model do
     end
 
     it 'never reaches into another owner\'s book' do
-      expect(build_for(create(:customer)).duplicate_in_address_book).to be_nil
+      expect(build_for(spree_customers(:sam)).duplicate_in_address_book).to be_nil
     end
 
     it 'returns nil without an owner' do

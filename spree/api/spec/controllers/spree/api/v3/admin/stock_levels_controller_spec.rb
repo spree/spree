@@ -1,19 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:stock_location) { Spree::StockLocation.first || create(:stock_location) }
-  let!(:variant) { create(:variant) }
-  let!(:stock_level) { variant.stock_levels.find_by(stock_location: stock_location) || create(:stock_level, variant: variant, stock_location: stock_location) }
+  let!(:stock_location) { spree_stock_locations(:shop) }
+  let!(:variant) { spree_variants(:large_mug) }
+  let!(:stock_level) { Spree::StockLevel.create!(variant: variant, stock_location: stock_location, count_on_hand: 10) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'returns stock items' do
-      get :index, as: :json
+      get :index, params: { limit: 100 }, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].map { |s| s['id'] }).to include(stock_level.prefixed_id)
@@ -22,7 +24,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     it 'reads every figure on the Inventory page from the row' do
       stock_level.update_columns(count_on_hand: 40, allocated_count: 3, reserved_count: 2, incoming_count: 20)
 
-      get :index, as: :json
+      get :index, params: { limit: 100 }, as: :json
 
       row = json_response['data'].find { |level| level['id'] == stock_level.prefixed_id }
       expect(row).to include(
@@ -40,14 +42,11 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     # both images, and a longer page must not cost more queries than a
     # shorter one.
     it 'costs the same number of queries however long the page is' do
-      create_list(:stock_level, 2, stock_location: stock_location)
       # The first request of an example pays for lookups later ones have
       # cached, and those are not what is being measured.
       get :index, params: { limit: 3 }, as: :json
 
       queries_for_three = count_selects { get :index, params: { limit: 3 }, as: :json }
-
-      create_list(:stock_level, 5, stock_location: stock_location)
 
       queries_for_eight = count_selects { get :index, params: { limit: 8 }, as: :json }
 
@@ -70,10 +69,10 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     # they only work if the model's scope allowlist lets a request reach them.
     it 'filters by the availability scopes the Inventory page sends' do
       stock_level.update_columns(count_on_hand: 10, allocated_count: 2, reserved_count: 3, incoming_count: 4)
-      empty = create(:stock_level, adjust_count_on_hand: false)
+      empty = spree_stock_levels(:shirt)
       empty.update_columns(count_on_hand: 0, allocated_count: 0, reserved_count: 0, incoming_count: 0)
 
-      get :index, params: { q: { with_stock_status: ['in_stock'] } }, as: :json
+      get :index, params: { q: { with_stock_status: ['in_stock'] }, limit: 100 }, as: :json
       expect(response).to have_http_status(:ok)
       ids = json_response['data'].map { |level| level['id'] }
       expect(ids).to include(stock_level.prefixed_id)
@@ -81,15 +80,15 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
 
       # Several states read as "any of these", which is what the page's
       # multi-select means.
-      get :index, params: { q: { with_stock_status: %w[out_of_stock with_incoming] } }, as: :json
+      get :index, params: { q: { with_stock_status: %w[out_of_stock with_incoming] }, limit: 100 }, as: :json
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].map { |level| level['id'] }).to include(empty.prefixed_id)
       expect(json_response['data'].map { |level| level['id'] }).to include(stock_level.prefixed_id)
     end
 
     it 'filters by stock_location_id' do
-      other_location = create(:stock_location)
-      _other_item = create(:stock_level, stock_location: other_location)
+      other_location = create_stock_location(name: 'Location 2')
+      _other_item = Spree::StockLevel.create!(variant: variant, stock_location: other_location, count_on_hand: 10)
 
       get :index, params: { q: { stock_location_id_eq: stock_location.id } }, as: :json
 
@@ -217,8 +216,8 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     end
 
     it 'ignores variant_id and stock_location_id' do
-      other_variant = create(:variant)
-      other_location = create(:stock_location)
+      other_variant = spree_variants(:large_hoodie)
+      other_location = create_stock_location(name: 'Location 3')
 
       patch :update, params: {
         id: stock_level.prefixed_id,
@@ -236,9 +235,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
 
   describe 'DELETE #destroy' do
     it 'destroys the stock item' do
-      target = create(:stock_level, stock_location: create(:stock_location))
-
-      expect { delete :destroy, params: { id: target.prefixed_id }, as: :json }.
+      expect { delete :destroy, params: { id: stock_level.prefixed_id }, as: :json }.
         to change(Spree::StockLevel, :count).by(-1)
 
       expect(response).to have_http_status(:no_content)
@@ -248,12 +245,11 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
   describe 'POST #bulk_upsert' do
     # Shadows the file-level rows: the feed scenarios need a location owned by
     # this store and a known starting count, with no leftover levels.
-    let!(:stock_location) { create(:stock_location, store: store) }
+    let!(:stock_location) { create_stock_location(name: 'Location 5', store: store) }
 
     before do
       variant.stock_levels.destroy_all
-      create(:stock_level, variant: variant, stock_location: stock_location,
-                           count_on_hand: 5, adjust_count_on_hand: false)
+      Spree::StockLevel.create!(variant: variant, stock_location: stock_location, count_on_hand: 5)
       variant.stock_levels.reload
     end
 
@@ -295,10 +291,9 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     end
 
     it 'writes many pairs in one call' do
-      second = create(:variant)
+      second = spree_variants(:large_hoodie)
       second.stock_levels.destroy_all
-      create(:stock_level, variant: second, stock_location: stock_location, count_on_hand: 0,
-                          adjust_count_on_hand: false)
+      Spree::StockLevel.create!(variant: second, stock_location: stock_location, count_on_hand: 0)
 
       post :bulk_upsert, params: {
         stock_levels: [
@@ -331,10 +326,9 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     end
 
     it 'refuses a row whose reason is too long, names it, and writes nothing' do
-      second = create(:variant)
+      second = spree_variants(:large_hoodie)
       second.stock_levels.destroy_all
-      create(:stock_level, variant: second, stock_location: stock_location, count_on_hand: 0,
-                           adjust_count_on_hand: false)
+      Spree::StockLevel.create!(variant: second, stock_location: stock_location, count_on_hand: 0)
 
       expect do
         post :bulk_upsert, params: {
@@ -356,8 +350,8 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     end
 
     it 'refuses to write another store stock' do
-      other_store = create(:store)
-      other_location = create(:stock_location, store: other_store)
+      other_store = spree_stores(:other)
+      other_location = create_stock_location(name: 'Location 6', store: other_store)
 
       post :bulk_upsert, params: {
         stock_levels: [{ variant_id: variant.prefixed_id, stock_location_id: other_location.prefixed_id,

@@ -6,8 +6,20 @@ module Spree
   module Webhooks
     describe DeliverWebhook do
       let(:store) { @default_store }
-      let(:webhook_endpoint) { create(:webhook_endpoint, store: store) }
-      let(:delivery) { create(:webhook_delivery, :pending, webhook_endpoint: webhook_endpoint) }
+      let(:webhook_endpoint) do
+        Spree::WebhookEndpoint.create!(
+          name: 'Endpoint 1',
+          url: 'https://example.com/webhooks/1',
+          store: store
+        )
+      end
+      let(:delivery) do
+        Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          webhook_endpoint: webhook_endpoint
+        )
+      end
       let(:secret_key) { webhook_endpoint.secret_key }
 
       # The Net::HTTP connections a delivery opens on its direct path.
@@ -22,8 +34,7 @@ module Spree
       describe '.call' do
         context 'when the payload had credentials withheld from the log' do
           let(:delivery) do
-            create(
-              :webhook_delivery, :pending,
+            Spree::WebhookDelivery.create!(
               webhook_endpoint: webhook_endpoint,
               event_name: 'customer.password_reset_requested',
               payload: { 'name' => 'customer.password_reset_requested',
@@ -305,7 +316,11 @@ module Spree
 
         context 'when the endpoint host is an allowed internal host' do
           let(:webhook_endpoint) do
-            create(:webhook_endpoint, store: store, url: 'http://storefront.shop.svc.cluster.local/api/webhooks/spree')
+            Spree::WebhookEndpoint.create!(
+              name: 'Endpoint 2',
+              store: store,
+              url: 'http://storefront.shop.svc.cluster.local/api/webhooks/spree'
+            )
           end
 
           before do
@@ -356,7 +371,7 @@ module Spree
 
         context 'when the endpoint is an allowed IPv6 address' do
           let(:webhook_endpoint) do
-            create(:webhook_endpoint, store: store, url: 'http://[::1]/api/webhooks/spree')
+            Spree::WebhookEndpoint.create!(name: 'Endpoint 3', store: store, url: 'http://[::1]/api/webhooks/spree')
           end
 
           before do

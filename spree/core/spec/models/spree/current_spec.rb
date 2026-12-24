@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Current do
+  use_record_fixtures
+
   after do
     described_class.reset
   end
@@ -15,7 +17,15 @@ RSpec.describe Spree::Current do
 
   describe '#currency' do
     context 'when currency is not set' do
-      let!(:store) { create(:store, default: true, default_currency: 'GBP') }
+      let!(:store) do
+        create_store(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          default: true,
+          default_currency: 'GBP'
+        )
+      end
 
       it 'returns the default currency from the store' do
         expect(described_class.currency).to eq('GBP')
@@ -25,8 +35,8 @@ RSpec.describe Spree::Current do
 
   describe '#tax_country' do
     context 'when tax_country is not set' do
-      let!(:store) { create(:store, default: true) }
-      let(:market) { create(:market, store: store) }
+      let!(:store) { create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: true) }
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       it 'falls back to the market being browsed' do
         described_class.market = market
@@ -45,8 +55,24 @@ RSpec.describe Spree::Current do
 
   describe '#locale' do
     context 'when locale is not set but market has a default locale' do
-      let!(:store) { create(:store, default: true, default_locale: 'en') }
-      let!(:market) { create(:market, store: store, default: true, default_locale: 'de') }
+      let!(:store) do
+        create_store(
+          name: 'Other Store 3',
+          code: 'other-3',
+          url: 'other3.example.com',
+          default: true,
+          default_locale: 'en'
+        )
+      end
+      let!(:market) do
+        create_market(
+          countries: [Spree::Country.by_iso('DE')],
+          name: 'Market 2',
+          store: store,
+          default: true,
+          default_locale: 'de'
+        )
+      end
 
       it 'returns the market default locale' do
         expect(described_class.locale).to eq('de')
@@ -54,7 +80,15 @@ RSpec.describe Spree::Current do
     end
 
     context 'when locale is not set and no market exists' do
-      let!(:store) { create(:store, default: true, default_locale: 'en') }
+      let!(:store) do
+        create_store(
+          name: 'Other Store 4',
+          code: 'other-4',
+          url: 'other4.example.com',
+          default: true,
+          default_locale: 'en'
+        )
+      end
 
       it 'returns the store default locale' do
         expect(described_class.locale).to eq('en')
@@ -62,7 +96,15 @@ RSpec.describe Spree::Current do
     end
 
     context 'when the store has no default locale' do
-      let!(:store) { create(:store, default: true, default_locale: nil) }
+      let!(:store) do
+        create_store(
+          name: 'Other Store 5',
+          code: 'other-5',
+          url: 'other5.example.com',
+          default: true,
+          default_locale: nil
+        )
+      end
 
       it 'falls back to the I18n default locale' do
         expect(described_class.locale).to eq(I18n.default_locale.to_s)
@@ -80,7 +122,13 @@ RSpec.describe Spree::Current do
         # Outside a request nothing assigns the content locale; deriving it
         # from the store would silently change how jobs and rake tasks read
         # translated attributes.
-        create(:store, default: true, default_locale: 'de')
+        create_store(
+          name: 'Other Store 6',
+          code: 'other-6',
+          url: 'other6.example.com',
+          default: true,
+          default_locale: 'de'
+        )
         expect(described_class.content_locale).to eq(I18n.default_locale.to_s)
       end
     end
@@ -88,8 +136,10 @@ RSpec.describe Spree::Current do
 
   describe '#market' do
     context 'when market is not set' do
-      let!(:store) { create(:store, default: true) }
-      let!(:market) { create(:market, store: store, default: true) }
+      let!(:store) { create_store(name: 'Other Store 7', code: 'other-7', url: 'other7.example.com', default: true) }
+      let!(:market) do
+        create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store, default: true)
+      end
 
       it 'returns the default market from the store' do
         expect(described_class.market).to eq(market)
@@ -98,8 +148,8 @@ RSpec.describe Spree::Current do
   end
 
   describe '#global_pricing_context' do
-    let!(:store) { create(:store, default: true, default_currency: 'USD') }
-    let(:market) { create(:market, store: store) }
+    let!(:store) { create_store(name: 'Other Store 8', code: 'other-8', url: 'other8.example.com', default: true) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: store) }
 
     before do
       described_class.store = store
@@ -116,7 +166,7 @@ RSpec.describe Spree::Current do
     end
 
     it 'uses the country whose tax applies' do
-      described_class.tax_country = create(:country, iso: 'PT', name: 'Portugal')
+      described_class.tax_country = Spree::Country.by_iso('PT')
 
       expect(described_class.global_pricing_context.country.iso).to eq('PT')
     end
@@ -138,12 +188,21 @@ RSpec.describe Spree::Current do
   end
 
   describe '#price_lists' do
-    let!(:store) { create(:store, default: true) }
-    let!(:other_store) { create(:store) }
-    let!(:active_price_list) { create(:price_list, :active, store: store, position: 1) }
-    let!(:scheduled_price_list) { create(:price_list, :scheduled, store: store, position: 2, starts_at: 1.day.ago, ends_at: 1.day.from_now) }
-    let!(:inactive_price_list) { create(:price_list, :inactive, store: store) }
-    let!(:other_store_price_list) { create(:price_list, :active, store: other_store) }
+    let!(:store) { create_store(name: 'Other Store 9', code: 'other-9', url: 'other9.example.com', default: true) }
+    let!(:other_store) { spree_stores(:other) }
+    let!(:active_price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store, position: 1) }
+    let!(:scheduled_price_list) do
+      Spree::PriceList.create!(
+        name: 'Price List 2',
+        status: 'scheduled',
+        store: store,
+        position: 2,
+        starts_at: 1.day.ago,
+        ends_at: 1.day.from_now
+      )
+    end
+    let!(:inactive_price_list) { Spree::PriceList.create!(name: 'Price List 3', status: 'inactive', store: store) }
+    let!(:other_store_price_list) { Spree::PriceList.create!(name: 'Price List 4', status: 'active', store: other_store) }
 
     before do
       described_class.store = store
@@ -163,7 +222,12 @@ RSpec.describe Spree::Current do
     end
 
     it 'excludes catalog-owned price lists — pricing reaches them through the catalog walk' do
-      owned = create(:price_list, :active, store: store, catalog: create(:catalog, store: store))
+      owned = Spree::PriceList.create!(
+        name: 'Price List 5',
+        status: 'active',
+        store: store,
+        catalog: Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+      )
 
       expect(described_class.price_lists).not_to include(owned)
     end
@@ -181,12 +245,12 @@ RSpec.describe Spree::Current do
 
   describe '#catalogs_for' do
     let(:store) { @default_store }
-    let!(:company) { create(:company, store: store) }
-    let!(:assigned_catalog) { create(:catalog, store: store) }
-    let!(:other_catalog) { create(:catalog, store: store) }
+    let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let!(:assigned_catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store) }
+    let!(:other_catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 3', active: true, store: store) }
 
     before do
-      create(:catalog_assignment, catalog: assigned_catalog, assignable: company)
+      Spree::CatalogAssignment.create!(catalog: assigned_catalog, assignable: company)
       described_class.store = store
     end
 
@@ -202,9 +266,9 @@ RSpec.describe Spree::Current do
     end
 
     it 'does not reuse one buyer set for another' do
-      other_company = create(:company, store: store)
-      other_assigned = create(:catalog, store: store)
-      create(:catalog_assignment, catalog: other_assigned, assignable: other_company)
+      other_company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+      other_assigned = Spree::Catalog.create!(name: 'Wholesale Catalog 4', active: true, store: store)
+      Spree::CatalogAssignment.create!(catalog: other_assigned, assignable: other_company)
 
       expect(described_class.catalogs_for(company: company)).to eq([assigned_catalog])
       expect(described_class.catalogs_for(company: other_company)).to eq([other_assigned])
@@ -213,8 +277,8 @@ RSpec.describe Spree::Current do
     it 'drops the memoized set when a catalog is written' do
       expect(described_class.catalogs_for(company: company)).to eq([assigned_catalog])
 
-      created = create(:catalog, store: store)
-      create(:catalog_assignment, catalog: created, assignable: company)
+      created = Spree::Catalog.create!(name: 'Wholesale Catalog 5', active: true, store: store)
+      Spree::CatalogAssignment.create!(catalog: created, assignable: company)
 
       expect(described_class.catalogs_for(company: company)).to contain_exactly(assigned_catalog, created)
     end
@@ -222,14 +286,18 @@ RSpec.describe Spree::Current do
 
   describe '.with_store' do
     it 'keeps who is acting, which does not change with the store' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
       described_class.actor = admin
 
-      expect(described_class.with_store(create(:store)) { described_class.actor }).to eq(admin)
+      expect(described_class.with_store(spree_stores(:other)) { described_class.actor }).to eq(admin)
     end
 
-    let(:store) { create(:store, default_currency: 'GBP') }
-    let(:other_store) { create(:store, default_currency: 'PLN') }
+    let(:store) do
+      create_store(name: 'Other Store 10', code: 'other-10', url: 'other10.example.com', default_currency: 'GBP')
+    end
+    let(:other_store) do
+      create_store(name: 'Other Store 11', code: 'other-11', url: 'other11.example.com', default_currency: 'PLN')
+    end
 
     it 'runs the block in the store and restores the previous context afterwards' do
       described_class.store = store
@@ -277,8 +345,8 @@ RSpec.describe Spree::Current do
   end
 
   describe '.reset' do
-    let(:store) { create(:store) }
-    let(:country) { create(:country) }
+    let(:store) { spree_stores(:other) }
+    let(:country) { Spree::Country.by_iso('NL') }
 
     before do
       described_class.store = store
@@ -343,7 +411,7 @@ RSpec.describe Spree::Current do
 
   describe '#integrations' do
     it 'loads the current store\'s active integrations once and serves the snapshot' do
-      active = create(:integration, store: @default_store, active: true)
+      active = Spree::Integration.create!(type: 'Spree::Integration', store: @default_store, active: true)
 
       expect(described_class.integrations).to eq([active])
       expect(described_class.integrations.object_id).to eq(described_class.integrations.object_id)
@@ -354,7 +422,7 @@ RSpec.describe Spree::Current do
     it 'drops the snapshot when an integration is written' do
       expect(described_class.integrations).to eq([])
 
-      connected = create(:integration, store: @default_store, active: true)
+      connected = Spree::Integration.create!(type: 'Spree::Integration', store: @default_store, active: true)
 
       expect(described_class.integrations).to eq([connected])
     end

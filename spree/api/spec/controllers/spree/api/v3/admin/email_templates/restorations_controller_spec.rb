@@ -1,14 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::EmailTemplates::RestorationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
   include_context 'with an editable email template'
 
   let(:id) { editable_key.tr('/', '.') }
-  let(:template) { create(:email_template, store: store, key: editable_key) }
-  let(:revision) { create(:email_template_revision, email_template: template, subject: 'Old subject', body: 'Old body') }
+  let(:template) do
+    Spree::EmailTemplate.create!(
+      locale: 'any',
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      base_subject: 'Reset {{ store.name }}',
+      base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+      published_at: Time.current,
+      store: store,
+      key: editable_key
+    )
+  end
+  let(:revision) { Spree::EmailTemplateRevision.create!(email_template: template, subject: 'Old subject', body: 'Old body') }
 
   before { request.headers.merge!(headers) }
 
@@ -27,7 +40,15 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::RestorationsController, ty
   end
 
   it "does not restore another store's revision" do
-    other = create(:email_template_revision, email_template: create(:email_template, store: create(:store), key: editable_key))
+    other = Spree::EmailTemplateRevision.create!(
+      subject: 'Reset {{ store.name }}',
+      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+      email_template: Spree::EmailTemplate.create!(locale: 'any', subject: 'Reset {{ store.name }}',
+                                                   body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+                                                   base_subject: 'Reset {{ store.name }}',
+                                                   base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+                                                   published_at: Time.current, store: spree_stores(:other), key: editable_key)
+    )
 
     post :create, params: { email_template_id: id, revision_id: other.prefixed_id }, as: :json
 

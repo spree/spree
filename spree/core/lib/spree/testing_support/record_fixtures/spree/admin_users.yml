@@ -1,0 +1,9 @@
+<% password_digest = BCrypt::Password.create('secret123', cost: BCrypt::Engine::MIN_COST) %>
+<% %w[admin other_admin].each do |admin| %>
+<%= admin %>:
+  email: <%= admin %>@example.com
+  password_digest: "<%= password_digest %>"
+  failed_attempts: 0
+  first_name: Ada
+  last_name: Admin
+<% end %>

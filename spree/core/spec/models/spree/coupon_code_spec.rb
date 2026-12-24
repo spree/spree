@@ -1,8 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CouponCode, type: :model do
-  let!(:promotion) { create(:promotion, multi_codes: true, number_of_codes: 1) }
-  let(:coupon_code) { create(:coupon_code, promotion: promotion) }
+  let!(:promotion) do
+    Spree::Promotion.create!(
+      name: 'Promo',
+      code: 'CODE-1',
+      starts_at: 1.hour.ago,
+      multi_codes: true,
+      number_of_codes: 1
+    )
+  end
+  let(:coupon_code) { Spree::CouponCode.create!(code: 'PROMO1', promotion: promotion) }
 
   describe 'validations' do
     describe 'code' do

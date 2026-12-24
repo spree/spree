@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Category, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   # The permalink is the category's full path, so it alone identifies a category
   # within a store. Names are unconstrained — the path disambiguates them.
   describe 'permalink uniqueness' do
     it 'allows the same permalink in different stores' do
-      other = create(:store)
+      other = spree_stores(:other)
       described_class.create!(name: 'Shoes', store: store)
 
       expect(described_class.new(name: 'Shoes', store: other)).to be_valid
@@ -59,7 +61,7 @@ RSpec.describe Spree::Category, type: :model do
 
   describe 'parent store boundary' do
     it 'rejects a parent owned by another store' do
-      foreign_parent = described_class.create!(name: 'Foreign', store: create(:store))
+      foreign_parent = described_class.create!(name: 'Foreign', store: spree_stores(:other))
       child = described_class.new(name: 'Child', store: store, parent: foreign_parent)
 
       expect(child).not_to be_valid
@@ -77,7 +79,10 @@ RSpec.describe Spree::Category, type: :model do
     it 'decrements ancestors when a subcategory is destroyed' do
       parent = described_class.create!(name: 'Electronics', store: store)
       child = described_class.create!(name: 'Phones', parent: parent)
-      create(:product_category, category: child, product: create(:product, store: store))
+      Spree::ProductCategory.create!(
+        category: child,
+        product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store)
+      )
       expect(parent.reload.products_count).to eq(1)
 
       child.destroy
@@ -89,8 +94,14 @@ RSpec.describe Spree::Category, type: :model do
       parent = described_class.create!(name: 'Electronics', store: store)
       phones = described_class.create!(name: 'Phones', parent: parent)
       laptops = described_class.create!(name: 'Laptops', parent: parent)
-      create(:product_category, category: phones, product: create(:product, store: store))
-      create(:product_category, category: laptops, product: create(:product, store: store))
+      Spree::ProductCategory.create!(
+        category: phones,
+        product: create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store)
+      )
+      Spree::ProductCategory.create!(
+        category: laptops,
+        product: create_product(name: 'Product 3', sku: 'PRODUCT-3', store: store)
+      )
       expect(parent.reload.products_count).to eq(2)
 
       phones.destroy
@@ -102,7 +113,10 @@ RSpec.describe Spree::Category, type: :model do
       root = described_class.create!(name: 'Root', store: store)
       mid = described_class.create!(name: 'Mid', parent: root)
       leaf = described_class.create!(name: 'Leaf', parent: mid)
-      create(:product_category, category: leaf, product: create(:product, store: store))
+      Spree::ProductCategory.create!(
+        category: leaf,
+        product: create_product(name: 'Product 4', sku: 'PRODUCT-4', store: store)
+      )
       expect(root.reload.products_count).to eq(1)
 
       mid.destroy # removes the mid + leaf subtree
@@ -114,9 +128,9 @@ RSpec.describe Spree::Category, type: :model do
       root = described_class.create!(name: 'Root', store: store)
       a = described_class.create!(name: 'A', parent: root)
       b = described_class.create!(name: 'B', parent: root)
-      product = create(:product, store: store)
-      create(:product_category, category: a, product: product)
-      create(:product_category, category: b, product: product)
+      product = create_product(name: 'Product 5', sku: 'PRODUCT-5', store: store)
+      Spree::ProductCategory.create!(category: a, product: product)
+      Spree::ProductCategory.create!(category: b, product: product)
       expect(root.reload.products_count).to eq(1)
 
       a.destroy
@@ -146,7 +160,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'prefers an explicit store over the current store' do
-      other = create(:store)
+      other = spree_stores(:other)
       Spree::Current.store = other
 
       category = described_class.create!(name: 'Kitchen', store: store)
@@ -155,7 +169,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'prefers the parent store over the current store' do
-      other = create(:store)
+      other = spree_stores(:other)
       Spree::Current.store = other
       parent = described_class.create!(name: 'Kitchen', store: store)
 
@@ -167,7 +181,7 @@ RSpec.describe Spree::Category, type: :model do
 
   describe '.for_store / .for_stores' do
     it 'excludes categories owned by another store' do
-      other = create(:store)
+      other = spree_stores(:other)
       mine = described_class.create!(name: 'Mine', store: store)
       theirs = described_class.create!(name: 'Theirs', store: other)
 
@@ -177,7 +191,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'finds categories across multiple stores' do
-      other = create(:store)
+      other = spree_stores(:other)
       mine = described_class.create!(name: 'Mine', store: store)
       theirs = described_class.create!(name: 'Theirs', store: other)
 
@@ -195,15 +209,15 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'counts a directly-assigned product on the category' do
-      add(create(:product, store: store), phones)
+      add(create_product(name: 'Product 6', sku: 'PRODUCT-6', store: store), phones)
 
       expect(phones.reload.products_count).to eq(1)
       expect(phones.product_categories.count).to eq(1) # direct
     end
 
     it 'rolls subcategory products up to ancestors' do
-      add(create(:product, store: store), phones)
-      add(create(:product, store: store), laptops)
+      add(create_product(name: 'Product 7', sku: 'PRODUCT-7', store: store), phones)
+      add(create_product(name: 'Product 8', sku: 'PRODUCT-8', store: store), laptops)
 
       expect(electronics.reload.products_count).to eq(2) # inclusive
       expect(electronics.product_categories.count).to eq(0) # nothing direct
@@ -212,7 +226,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'de-duplicates a product reachable through several nodes' do
-      product = create(:product, store: store)
+      product = create_product(name: 'Product 9', sku: 'PRODUCT-9', store: store)
       add(product, phones)
       add(product, electronics) # also directly on the ancestor
 
@@ -220,7 +234,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'decrements ancestors when a product is removed' do
-      product = create(:product, store: store)
+      product = create_product(name: 'Product 10', sku: 'PRODUCT-10', store: store)
       add(product, phones)
       expect(electronics.reload.products_count).to eq(1)
 
@@ -231,8 +245,8 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'maintains the count on a direct Classification create/destroy' do
-      product = create(:product, store: store)
-      classification = create(:product_category, category: phones, product: product)
+      product = create_product(name: 'Product 11', sku: 'PRODUCT-11', store: store)
+      classification = Spree::ProductCategory.create!(category: phones, product: product)
       expect(electronics.reload.products_count).to eq(1)
 
       classification.destroy
@@ -241,7 +255,7 @@ RSpec.describe Spree::Category, type: :model do
 
     it 'updates both ancestor chains when a subtree moves' do
       other_root = described_class.create!(name: 'Office', store: store)
-      add(create(:product, store: store), phones)
+      add(create_product(name: 'Product 12', sku: 'PRODUCT-12', store: store), phones)
       expect(electronics.reload.products_count).to eq(1)
 
       phones.reload.move_to_child_of(other_root.reload)
@@ -250,13 +264,15 @@ RSpec.describe Spree::Category, type: :model do
       expect(other_root.reload.products_count).to eq(1)  # gained it
     end
   end
-  let(:category) { build(:category, name: 'Ruby on Rails', parent: nil) }
+  let(:category) { Spree::Category.new(name: 'Ruby on Rails', parent: nil) }
+
+  let(:new_record) { Spree::Category.new(name: 'Kitchen') }
 
   it_behaves_like 'metadata'
 
   describe '#to_param' do
     it 'is the permalink, so category URLs use the full path' do
-      category = create(:category, name: 'Ruby on Rails')
+      category = Spree::Category.create!(name: 'Ruby on Rails')
 
       expect(category.to_param).to eq(category.permalink)
       expect(category.to_param).to eq('ruby-on-rails')
@@ -266,8 +282,8 @@ RSpec.describe Spree::Category, type: :model do
 
   context 'Scopes' do
     describe '.with_matching_name' do
-      let!(:category1) { create(:category, name: 'shoes') }
-      let!(:category2) { create(:category, name: 'Premium Shoes') }
+      let!(:category1) { Spree::Category.create!(name: 'shoes') }
+      let!(:category2) { Spree::Category.create!(name: 'Premium Shoes') }
 
       it 'returns the category with the matching name', :aggregate_failures do
         expect(described_class.with_matching_name('SHOES')).to eq([category1])
@@ -304,7 +320,7 @@ RSpec.describe Spree::Category, type: :model do
 
   context 'when using another locale' do
     before do
-      root_category = create(:category, name: 'EN parent', store: store)
+      root_category = Spree::Category.create!(name: 'EN parent', store: store)
       category.update!(name: 'EN name', parent: root_category)
 
       Mobility.with_locale(:pl) do
@@ -345,7 +361,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     context 'with parent category' do
-      let(:parent) { FactoryBot.build(:category, permalink: 'brands') }
+      let(:parent) { Spree::Category.new(name: 'Category 6', permalink: 'brands') }
 
       before       { allow(category).to receive_messages parent: parent }
 
@@ -387,12 +403,12 @@ RSpec.describe Spree::Category, type: :model do
 
   # Regression test for #13395
   describe 'permalink uniqueness after normalization' do
-    let!(:parent) { create(:category, name: 'Parent', store: store) }
+    let!(:parent) { Spree::Category.create!(name: 'Parent', store: store) }
 
     it 'returns a validation error instead of raising RecordNotUnique when normalized permalink conflicts' do
-      create(:category, name: 'Foo Bar', parent: parent)
+      Spree::Category.create!(name: 'Foo Bar', parent: parent)
 
-      sibling = create(:category, name: 'Other', parent: parent)
+      sibling = Spree::Category.create!(name: 'Other', parent: parent)
       sibling.permalink = "#{parent.permalink}/Foo Bar"
 
       expect { sibling.save }.not_to raise_error
@@ -400,7 +416,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'normalizes permalink before validation on update' do
-      category = create(:category, name: 'Test', parent: parent)
+      category = Spree::Category.create!(name: 'Test', parent: parent)
       category.permalink = "#{parent.permalink}/Héllo Wörld"
       category.valid?
 
@@ -410,7 +426,7 @@ RSpec.describe Spree::Category, type: :model do
 
   # Regression test for #2620
   context 'creating a child node using first_or_create' do
-    let!(:parent) { create(:category, name: 'Parent', store: store) }
+    let!(:parent) { Spree::Category.create!(name: 'Parent', store: store) }
 
     it 'does not error out' do
       expect { parent.children.unscoped.where(name: 'Some name', parent_id: parent.id).first_or_create }.not_to raise_error
@@ -423,9 +439,24 @@ RSpec.describe Spree::Category, type: :model do
   end
 
   describe '#localized_slugs_for_store' do
-    let(:store) { create(:store, default_locale: 'fr', supported_locales: 'en,pl,fr') }
-    let!(:root_category) { create(:category, name: 'Categories', store: store) }
-    let(:category) { create(:category, permalink: 'test_slug_en', parent: root_category, store: store) }
+    let(:store) do
+      create_store(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        default_locale: 'fr',
+        supported_locales: 'en,pl,fr'
+      )
+    end
+    let!(:root_category) { Spree::Category.create!(name: 'Categories', store: store) }
+    let(:category) do
+      Spree::Category.create!(
+        name: 'Category 13',
+        permalink: 'test_slug_en',
+        parent: root_category,
+        store: store
+      )
+    end
     let!(:category_translation_fr) { category.translations.create(slug: 'test_slug_fr', locale: 'fr') }
 
     before { Spree::Locales::SetFallbackLocaleForStore.new.call(store: store) }
@@ -499,8 +530,8 @@ RSpec.describe Spree::Category, type: :model do
   end
 
   describe '#regenerate_pretty_name_and_permalink' do
-    let!(:parent) { create(:category, name: 'Parent', store: store) }
-    let!(:category) { create(:category, name: 'Category#1', parent: parent, store: store) }
+    let!(:parent) { Spree::Category.create!(name: 'Parent', store: store) }
+    let!(:category) { Spree::Category.create!(name: 'Category#1', parent: parent, store: store) }
 
     it 'regenerates pretty name and permalink' do
       expect(category.pretty_name).to eq("#{category.parent.pretty_name} -> #{category.name}")
@@ -548,8 +579,8 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     context 'when category is moved' do
-      let(:parent2) { create(:category, name: 'Parent2', permalink: 'parent2', parent: parent) }
-      let(:category2) { create(:category, name: 'Child', parent: parent2, permalink: 'child') }
+      let(:parent2) { Spree::Category.create!(name: 'Parent2', permalink: 'parent2', parent: parent) }
+      let(:category2) { Spree::Category.create!(name: 'Child', parent: parent2, permalink: 'child') }
 
       before do
         category.parent.update!(name: 'Grandparent', permalink: 'grandparent')
@@ -606,7 +637,7 @@ RSpec.describe Spree::Category, type: :model do
       end
 
       it 'suffixes the permalink when the top level already uses it' do
-        create(:category, name: 'Child', permalink: 'child', store: store)
+        Spree::Category.create!(name: 'Child', permalink: 'child', store: store)
 
         category2.move_to_root
 
@@ -614,7 +645,7 @@ RSpec.describe Spree::Category, type: :model do
       end
 
       it 'suffixes a translated permalink another category holds in a different case' do
-        other = create(:category, name: 'Other', store: store)
+        other = Spree::Category.create!(name: 'Other', store: store)
         Mobility.with_locale(:pl) { other.update!(name: 'Inny') }
         other.translations.find_by!(locale: 'pl').update_columns(permalink: 'DZIECKO')
 
@@ -626,8 +657,8 @@ RSpec.describe Spree::Category, type: :model do
       end
 
       it 'suffixes a descendant permalink another category already holds' do
-        grandchild = create(:category, name: 'Grandchild', parent: category2, permalink: 'grandchild')
-        create(:category, name: 'Legacy', store: store).update_columns(permalink: 'child/grandchild')
+        grandchild = Spree::Category.create!(name: 'Grandchild', parent: category2, permalink: 'grandchild')
+        Spree::Category.create!(name: 'Legacy', store: store).update_columns(permalink: 'child/grandchild')
 
         category2.move_to_root
 
@@ -635,11 +666,11 @@ RSpec.describe Spree::Category, type: :model do
       end
 
       it 'keeps a permalink typed for a top-level category whole' do
-        expect(create(:category, name: 'Sale', permalink: 'summer/sale', store: store).permalink).to eq('summer-slash-sale')
+        expect(Spree::Category.create!(name: 'Sale', permalink: 'summer/sale', store: store).permalink).to eq('summer-slash-sale')
       end
 
       it 'rebuilds translated permalinks of the moved subtree from the new path' do
-        grandchild = create(:category, name: 'Grandchild', parent: category2, permalink: 'grandchild')
+        grandchild = Spree::Category.create!(name: 'Grandchild', parent: category2, permalink: 'grandchild')
         Mobility.with_locale(:pl) { grandchild.update!(name: 'Wnuk') }
 
         category2.move_to_root
@@ -667,7 +698,7 @@ RSpec.describe Spree::Category, type: :model do
   end
 
   describe '#pretty_name' do
-    let!(:category) { create(:category, name: 'Category#1') }
+    let!(:category) { Spree::Category.create!(name: 'Category#1') }
 
     context 'top level' do
       it 'is just the category name' do
@@ -677,10 +708,10 @@ RSpec.describe Spree::Category, type: :model do
   end
 
   describe '#active_products_with_descendants' do
-    let(:root_category) { create(:category) }
+    let(:root_category) { Spree::Category.create!(name: 'Category 25') }
 
     context 'when category has products' do
-      let!(:product) { create(:product, categories: [root_category]) }
+      let!(:product) { spree_products(:shirt).tap { |product| product.update!(categories: [root_category]) } }
 
       it 'returns true' do
         expect(root_category.reload.active_products_with_descendants.exists?).to be true
@@ -688,9 +719,9 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     context 'when only children categories have products' do
-      let(:parent_category) { create(:category, parent: root_category) }
-      let(:child_category) { create(:category, parent: parent_category) }
-      let!(:product) { create(:product, categories: [child_category]) }
+      let(:parent_category) { Spree::Category.create!(name: 'Category 26', parent: root_category) }
+      let(:child_category) { Spree::Category.create!(name: 'Category 27', parent: parent_category) }
+      let!(:product) { spree_products(:shirt).tap { |product| product.update!(categories: [child_category]) } }
 
       it 'returns true' do
         expect(root_category.reload.active_products_with_descendants.exists?).to be true
@@ -710,9 +741,9 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     context 'when category has products but children categories have no products' do
-      let(:parent_category) { create(:category, parent: root_category) }
-      let!(:child_category) { create(:category, parent: parent_category) }
-      let!(:product) { create(:product, categories: [root_category]) }
+      let(:parent_category) { Spree::Category.create!(name: 'Category 28', parent: root_category) }
+      let!(:child_category) { Spree::Category.create!(name: 'Category 29', parent: parent_category) }
+      let!(:product) { spree_products(:shirt).tap { |product| product.update!(categories: [root_category]) } }
 
       it 'returns true' do
         expect(root_category.reload.active_products_with_descendants.exists?).to be true
@@ -726,8 +757,8 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     context 'when children categories also have no products' do
-      let(:parent_category) { create(:category, parent: root_category) }
-      let!(:child_category) { create(:category, parent: parent_category) }
+      let(:parent_category) { Spree::Category.create!(name: 'Category 30', parent: root_category) }
+      let!(:child_category) { Spree::Category.create!(name: 'Category 31', parent: parent_category) }
 
       it 'returns false' do
         expect(root_category.reload.active_products_with_descendants.exists?).to be false
@@ -738,20 +769,20 @@ RSpec.describe Spree::Category, type: :model do
   # acts_as_nested_set is scoped by store, so each store owns an independent
   # tree rather than sharing one global lft/rgt sequence.
   describe 'per-store nested set' do
-    let(:other_store) { create(:store) }
+    let(:other_store) { spree_stores(:other) }
 
     it 'numbers each store from the start instead of continuing the previous one' do
-      create(:category, name: 'A', store: store)
-      other_root = create(:category, name: 'B', store: other_store)
+      Spree::Category.create!(name: 'A', store: store)
+      other_root = Spree::Category.create!(name: 'B', store: other_store)
 
       expect(other_root.reload.lft).to eq(1)
     end
 
     it 'leaves another store untouched when a tree is reordered' do
-      first = create(:category, name: 'A1', store: store)
-      create(:category, name: 'A2', store: store)
-      other_root = create(:category, name: 'B1', store: other_store)
-      create(:category, name: 'B2', parent: other_root, store: other_store)
+      first = Spree::Category.create!(name: 'A1', store: store)
+      Spree::Category.create!(name: 'A2', store: store)
+      other_root = Spree::Category.create!(name: 'B1', store: other_store)
+      Spree::Category.create!(name: 'B2', parent: other_root, store: other_store)
 
       before_bounds = described_class.unscoped.where(store: other_store).order(:id).pluck(:lft, :rgt)
       first.reload.move_to_root
@@ -761,9 +792,9 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'keeps subtree reads inside the owning store' do
-      root = create(:category, name: 'Root', store: store)
-      child = create(:category, name: 'Child', parent: root, store: store)
-      create(:category, name: 'Foreign', store: other_store)
+      root = Spree::Category.create!(name: 'Root', store: store)
+      child = Spree::Category.create!(name: 'Child', parent: root, store: store)
+      Spree::Category.create!(name: 'Foreign', store: other_store)
 
       expect(root.reload.self_and_descendants).to contain_exactly(root, child)
     end

@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 describe Spree::Authentication::Strategies::EmailPasswordStrategy do
-  let(:user) { create(:user, email: 'user@example.com', password: 'password123') }
+  let(:user) { create_customer(email: 'user@example.com', password: 'password123') }
   let(:params) { { email: 'user@example.com', password: 'password123' } }
   let(:request_env) { {} }
 
@@ -182,7 +182,14 @@ describe Spree::Authentication::Strategies::EmailPasswordStrategy do
   end
 
   describe 'with custom user class' do
-    let(:admin_user) { create(:admin_user, email: 'admin@example.com', password: 'admin123') }
+    let(:admin_user) do
+      Spree.admin_user_class.create!(
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'admin@example.com',
+        password: 'admin123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+    end
     let(:params) { { email: 'admin@example.com', password: 'admin123' } }
     let(:user_class) { Spree.admin_user_class }
 

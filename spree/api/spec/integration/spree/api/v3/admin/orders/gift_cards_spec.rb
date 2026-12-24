@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Gift Cards API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_with_line_items, store: store, state: 'cart') }
-  let!(:gift_card) { create(:gift_card, store: store) }
-  let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
+  let!(:order) { spree_orders(:draft) }
+  let!(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store) }
+  let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/orders/{order_id}/gift_cards' do

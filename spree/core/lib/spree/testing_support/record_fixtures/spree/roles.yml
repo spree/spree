@@ -1,0 +1,6 @@
+admin:
+  name: admin
+  resource_type: Spree::Store
+  resource_id: <%= Spree::Store.default.id %>
+  mutable: false
+  permissions: <%= Spree::Role.default_admin_permissions_for(Spree::Store.default).to_json %>

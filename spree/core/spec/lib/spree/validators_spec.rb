@@ -77,7 +77,17 @@ RSpec.describe 'Spree.validators.addresses' do
     end)
     Spree.validators.addresses.register(SpecPostBoxValidator)
 
-    address = build(:address, address1: 'PO Box 123')
+    address = Spree::Address.new(
+      first_name: 'John',
+      last_name: 'Doe',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      address1: 'PO Box 123'
+    )
 
     expect(address).not_to be_valid
     expect(address.errors['address1']).to include('cannot be a PO box')

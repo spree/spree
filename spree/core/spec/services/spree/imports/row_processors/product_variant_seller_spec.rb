@@ -6,21 +6,24 @@ require 'spec_helper'
 # in a controller, because rows are processed in a background job long after
 # any request scope is gone.
 RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owned import', type: :service do
+  use_record_fixtures
+
   subject { described_class.new(row) }
 
   let(:store) { Spree::Store.default }
-  let(:seller) { create(:seller, store: store) }
-  let(:other_seller) { create(:seller, store: store) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:other_seller) { spree_sellers(:other_newcomer) }
 
   # A real seller's staff member: their role is held on the seller, never on
-  # the store. The factory's default user is a store admin, whose blanket
+  # the store. The other examples' user is a store admin, whose blanket
   # access would hide whether the scoping below actually works.
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products]) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products]) }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, seller_role) }
+    Spree.admin_user_class.create!(email: 'staff@example.com', password: 'secret123').
+      tap { |user| seller.add_user(user, seller_role) }
   end
-  let(:import) { create(:product_import, store: store, seller: seller, user: seller_user) }
-  let(:row) { create(:import_row, import: import, data: row_data.to_json) }
+  let(:import) { Spree::Imports::Products.create!(store: store, seller: seller, user: seller_user, attachment: attachable_fixture('files/products_import.csv')) }
+  let(:row) { Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json) }
   let(:csv_row_headers) { Spree::ImportSchemas::Products.new.headers }
 
   before do
@@ -61,7 +64,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the import is the operator\'s own' do
-      let(:import) { create(:product_import, store: store) }
+      let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
 
       it 'still honours the column' do
         expect(subject.process!.status).to eq('active')
@@ -71,7 +74,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
   describe 'reach' do
     let!(:theirs) do
-      create(:product, slug: 'denim-shirt', name: 'Their Shirt', seller: other_seller, store: store)
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Their Shirt', seller: other_seller) }
     end
 
     let(:row_data) do
@@ -101,7 +104,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
   # is ordinary on a marketplace.
   describe 'a SKU another seller already uses' do
     let!(:theirs) do
-      create(:product, slug: 'their-lamp', seller: other_seller, store: store).tap do |product|
+      spree_products(:shirt).tap { |product| product.update!(slug: 'their-lamp', seller: other_seller) }.tap do |product|
         product.default_variant.update!(sku: 'LAMP-1')
       end
     end
@@ -140,7 +143,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the import is the operator\'s own' do
-      let(:import) { create(:product_import, store: store) }
+      let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
 
       it 'still creates the type it was given' do
         expect { subject.process! }.to change(Spree::ProductType, :count).by(1)
@@ -151,10 +154,14 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
   # The columns the seller products endpoint refuses are dropped too, on a
   # product the marketplace already approved as much as on a new one.
   describe 'what the seller API withholds' do
-    let!(:mine) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', seller: seller, store: store, status: 'active') }
-    let!(:reduced) { create(:tax_category, store: store, name: 'Reduced') }
+    let!(:mine) do
+      spree_products(:shirt).tap do |product|
+        product.update!(slug: 'denim-shirt', name: 'Denim Shirt', seller: seller, status: 'active')
+      end
+    end
+    let!(:reduced) { Spree::TaxCategory.create!(store: store, name: 'Reduced') }
     let!(:definition) do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal', key: 'margin')
+      create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'internal', key: 'margin')
     end
 
     let(:row_data) do
@@ -164,7 +171,11 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     before do
-      create(:import_mapping, import: import, schema_field: 'custom_field.internal.margin', file_column: 'custom_field.internal.margin')
+      Spree::ImportMapping.create!(
+        import: import,
+        schema_field: 'custom_field.internal.margin',
+        file_column: 'custom_field.internal.margin'
+      )
     end
 
     it 'leaves the tax category alone' do
@@ -184,7 +195,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the import is the operator\'s own' do
-      let(:import) { create(:product_import, store: store) }
+      let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
 
       it 'still writes them' do
         expect { subject.process! }.to have_enqueued_job(Spree::Images::SaveFromUrlJob)
@@ -198,7 +209,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
   # name the rule refuses fails the row with nothing written. The operator's
   # import creates them as it always has.
   describe 'option types and values' do
-    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', seller: seller, store: store) }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Denim Shirt', seller: seller) } }
     let(:row_data) do
       csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN', 'price' => '1.00',
                    'option1_name' => 'Finish', 'option1_value' => 'Green')
@@ -217,7 +228,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     it 'fails the row on a value the option type does not offer, creating nothing' do
-      create(:option_type, store: store, name: 'finish', label: 'Finish')
+      Spree::OptionType.create!(store: store, name: 'finish', label: 'Finish')
       before = vocabulary_and_variant_counts
 
       expect { described_class.new(row).process! }.
@@ -226,15 +237,15 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     it "builds the variant from the marketplace's option type and value" do
-      finish = create(:option_type, store: store, name: 'finish', label: 'Finish')
-      green = create(:option_value, option_type: finish, name: 'green', label: 'Green')
+      finish = Spree::OptionType.create!(store: store, name: 'finish', label: 'Finish')
+      green = Spree::OptionValue.create!(option_type: finish, name: 'green', label: 'Green')
 
       expect { subject.process! }.not_to change(Spree::OptionType, :count)
       expect(product.variants.find_by(sku: 'DENIM-GREEN').option_values).to eq([green])
     end
 
     context 'when the import is the operator\'s own' do
-      let(:import) { create(:product_import, store: store) }
+      let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/products_import.csv')) }
 
       it 'still creates the option type and value it was given' do
         expect { subject.process! }.to change(Spree::OptionType, :count).by(1).
@@ -244,8 +255,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the store lets approved sellers add values' do
-      let(:seller) { create(:seller, :approved, store: store) }
-      let!(:finish) { create(:option_type, store: store, name: 'finish', label: 'Finish') }
+      let(:seller) { spree_sellers(:northwind) }
+      let!(:finish) { Spree::OptionType.create!(store: store, name: 'finish', label: 'Finish') }
 
       before { allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('values') }
 
@@ -276,7 +287,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       # The variant is saved with its new options in one transaction, so a
       # row refused at that point adds nothing to the shared list.
       it 'adds nothing when the variant is refused for a taken SKU' do
-        create(:variant, product: create(:product, store: store, seller: seller), sku: 'DENIM-GREEN')
+        create_variant(
+          product: spree_products(:cap).tap { |product| product.update!(seller: seller) },
+          sku: 'DENIM-GREEN'
+        )
 
         expect { described_class.new(row).process! }.to raise_error(ActiveRecord::RecordInvalid, /SKU/i)
         expect(finish.option_values.reload).to be_empty
@@ -295,7 +309,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
       it 'gives back what another import added after this row reserved it' do
         processor = described_class.new(row)
-        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+        Spree::OptionValue.create!(option_type: finish, name: 'green', label: 'Green')
 
         processor.process!
         expect(import.reload.added_option_values_count).to eq(0)
@@ -321,7 +335,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       end
 
       it 'checks again before refusing a value its cached answer still counts as new' do
-        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+        Spree::OptionValue.create!(option_type: finish, name: 'green', label: 'Green')
         import.update_column(:added_option_values_count, described_class::MAX_ADDED_OPTION_VALUES)
         allow_any_instance_of(described_class).to receive(:cached_lookup).and_call_original
         allow_any_instance_of(described_class).to receive(:cached_lookup).
@@ -334,7 +348,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
         described_class.new(row).process!
         data = csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN-2', 'price' => '1.00',
                             'option1_name' => 'Finish', 'option1_value' => 'Green')
-        second = create(:import_row, import: import, data: data.to_json)
+        second = Spree::ImportRow.create!(import: import, row_number: 2, data: data.to_json)
 
         expect { described_class.new(second) }.not_to(change { import.reload.added_option_values_count })
       end
@@ -355,7 +369,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       end
 
       context 'with an approved seller' do
-        let(:seller) { create(:seller, :approved, store: store) }
+        let(:seller) { spree_sellers(:northwind) }
 
         it 'adds the type out of the storefront filters, and its value' do
           subject.process!
@@ -370,8 +384,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
   describe 'inventory' do
     let!(:seller_location) do
-      create(:stock_location, seller: seller, store: store, name: "#{seller.name} warehouse",
-                              default: false)
+      create_stock_location(seller: seller, store: store, name: "#{seller.name} warehouse", default: false)
     end
 
     let(:row_data) do
@@ -400,11 +413,11 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the row names a location' do
-      let(:marketplace_namesake) { create(:stock_location, store: store, name: 'Shared name') }
+      let(:marketplace_namesake) { create_stock_location(store: store, name: 'Shared name') }
       # Created after its namesake, so an unscoped lookup would find the marketplace's first.
       let!(:seller_location) do
         marketplace_namesake
-        create(:stock_location, seller: seller, store: store, name: 'Shared name', default: false)
+        create_stock_location(seller: seller, store: store, name: 'Shared name', default: false)
       end
 
       let(:row_data) do
@@ -432,7 +445,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
   describe 'updating' do
     let!(:mine) do
-      create(:product, slug: 'denim-shirt', name: 'Old Name', seller: seller, store: store)
+      spree_products(:shirt).tap { |product| product.update!(slug: 'denim-shirt', name: 'Old Name', seller: seller) }
     end
 
     let(:row_data) do

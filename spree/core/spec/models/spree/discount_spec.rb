@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Discount, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
 
   it 'is valid with an order owner and a line item adjustable' do
@@ -21,7 +23,7 @@ describe Spree::Discount, type: :model do
     expect(discount.errors[:base]).to include(I18n.t('spree.errors.messages.exactly_one_adjustable'))
 
     discount.line_item = line_item
-    discount.fulfillment = create(:fulfillment, order: order)
+    discount.fulfillment = order.fulfillments.first
     expect(discount).not_to be_valid
   end
 
@@ -32,9 +34,18 @@ describe Spree::Discount, type: :model do
   end
 
   it 'keeps provenance snapshots when the promotion is gone' do
-    promotion = create(:promotion)
-    discount = create(:discount, order: order, line_item: line_item, amount: -2, kind: 'promotion',
-                      promotion: promotion, code: 'SUMMER10', value: 10, value_type: 'percent')
+    promotion = Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago)
+    discount = Spree::Discount.create!(
+      label: 'Discount',
+      order: order,
+      line_item: line_item,
+      amount: -2,
+      kind: 'promotion',
+      promotion: promotion,
+      code: 'SUMMER10',
+      value: 10,
+      value_type: 'percent'
+    )
 
     promotion.destroy!
 
@@ -43,8 +54,24 @@ describe Spree::Discount, type: :model do
   end
 
   describe 'scopes' do
-    let!(:line_discount) { create(:discount, order: order, line_item: line_item, kind: 'promotion') }
-    let!(:manual_discount) { create(:discount, order: order, line_item: line_item, kind: 'manual') }
+    let!(:line_discount) do
+      Spree::Discount.create!(
+        amount: -5,
+        label: 'Discount',
+        order: order,
+        line_item: line_item,
+        kind: 'promotion'
+      )
+    end
+    let!(:manual_discount) do
+      Spree::Discount.create!(
+        amount: -5,
+        label: 'Discount',
+        order: order,
+        line_item: line_item,
+        kind: 'manual'
+      )
+    end
 
     it 'filters by kind and adjustable' do
       expect(described_class.promotion).to contain_exactly(line_discount)
@@ -56,7 +83,7 @@ describe Spree::Discount, type: :model do
 
   describe '#owner' do
     it 'returns the order' do
-      discount = build(:discount, order: order, line_item: line_item)
+      discount = Spree::Discount.new(amount: -5, label: 'Discount', kind: 'manual', order: order, line_item: line_item)
       expect(discount.owner).to eq(order)
     end
   end

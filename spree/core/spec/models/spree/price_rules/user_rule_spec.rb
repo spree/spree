@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 describe Spree::PriceRules::UserRule, type: :model do
-  let(:price_list) { create(:price_list) }
-  let(:rule) { create(:user_price_rule, price_list: price_list) }
-  let(:user) { create(:user) }
-  let(:variant) { create(:variant) }
+  use_record_fixtures :catalog
+
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
+  let(:rule) { Spree::PriceRules::UserRule.create!(price_list: price_list) }
+  let(:user) { spree_customers(:jane) }
+  let(:variant) { spree_variants(:large_mug) }
 
   # Grandfathered: hidden from the picker, but it keeps working for the
   # stores already using it — no warning, no removal date.
@@ -12,7 +14,7 @@ describe Spree::PriceRules::UserRule, type: :model do
     it 'is flagged superseded yet still matches its buyer' do
       expect(described_class.superseded?).to be true
 
-      created = create(:user_price_rule, price_list: price_list, user_ids: [user.id])
+      created = Spree::PriceRules::UserRule.create!(price_list: price_list, preferred_user_ids: [user.id])
 
       context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', user: user)
       expect(created.applicable?(context)).to be true
@@ -38,7 +40,7 @@ describe Spree::PriceRules::UserRule, type: :model do
       end
 
       it 'returns false when context user does not match' do
-        other_user = create(:user)
+        other_user = spree_customers(:sam)
         context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', user: other_user)
         expect(rule.applicable?(context)).to be false
       end
@@ -58,7 +60,7 @@ describe Spree::PriceRules::UserRule, type: :model do
       end
 
       it 'returns false when context user does not match' do
-        other_user = create(:user)
+        other_user = spree_customers(:sam)
         context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', user: other_user)
         expect(rule.applicable?(context)).to be false
       end
@@ -72,14 +74,14 @@ describe Spree::PriceRules::UserRule, type: :model do
     end
 
     it 'accepts a mix of prefixed and raw IDs' do
-      other_user = create(:user)
+      other_user = spree_customers(:sam)
       rule.preferred_user_ids = [user.prefixed_id, other_user.id.to_s]
       expect(rule.preferred_user_ids).to contain_exactly(user.id.to_s, other_user.id.to_s)
     end
   end
 
   describe '#users' do
-    let(:other_user) { create(:user) }
+    let(:other_user) { spree_customers(:sam) }
 
     it 'returns the users matching the preferred IDs' do
       rule.preferred_user_ids = [user.id, other_user.id]

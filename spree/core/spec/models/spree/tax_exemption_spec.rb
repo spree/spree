@@ -1,9 +1,10 @@
 require 'spec_helper'
 
 describe Spree::TaxExemption, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 2) }
-  let(:line_item) { order.line_items.first }
-  let(:other_line_item) { order.line_items.last }
+  use_record_fixtures
+
+  let(:line_item) { spree_line_items(:draft_pair_first) }
+  let(:other_line_item) { spree_line_items(:draft_pair_second) }
 
   it 'requires a reason' do
     expect(described_class.new(reason_code: 'resale')).to be_valid

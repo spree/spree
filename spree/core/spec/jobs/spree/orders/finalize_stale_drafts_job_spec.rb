@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Orders::FinalizeStaleDraftsJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:other_store) { create(:store) }
+  let(:other_store) { spree_stores(:other) }
   let(:workflow) { Spree::Dependencies.carts_complete_workflow.constantize }
 
   def stale_draft(store)
-    cart = create(:cart, store: store)
-    create(:order, store: store, cart: cart, status: 'draft', created_at: 1.hour.ago)
+    cart = Spree::Cart.create!(currency: 'USD', store: store)
+    Spree::Order.create!(email: 'buyer@example.com', store: store, cart: cart, status: 'draft', created_at: 1.hour.ago)
   end
 
   after { Spree::Config.store_scope_guard = nil }

@@ -1,17 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CollectionRules::Category, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:collection) { create(:automatic_collection, store: store) }
-  let(:parent) { create(:category, store: store) }
-  let(:child) { create(:category, store: store, parent: parent) }
-  let!(:in_parent) { create(:product, store: store, categories: [parent]) }
-  let!(:in_child) { create(:product, store: store, categories: [child]) }
-  let!(:elsewhere) { create(:product, store: store) }
-  let(:scope) { store.products }
+  let(:collection) do
+    Spree::Collection.create!(
+      name: 'Automatic Collection 1',
+      automatic: true,
+      rules_match_policy: 'all',
+      store: store
+    )
+  end
+  let(:parent) { Spree::Category.create!(name: 'Category 1', store: store) }
+  let(:child) { Spree::Category.create!(name: 'Category 2', store: store, parent: parent) }
+  let!(:in_parent) { spree_products(:shirt).tap { |product| product.update!(categories: [parent]) } }
+  let!(:in_child) { spree_products(:cap).tap { |product| product.update!(categories: [child]) } }
+  let!(:elsewhere) { spree_products(:belt) }
+  let(:scope) { store.products.where(id: [in_parent.id, in_child.id, elsewhere.id]) }
 
   def rule(**attributes)
-    build(:category_collection_rule, collection: collection, value: parent.prefixed_id, **attributes)
+    described_class.new(match_policy: 'is_equal_to', collection: collection, value: parent.prefixed_id, **attributes)
   end
 
   it 'stores the raw id and reads back the prefixed one' do
@@ -39,7 +48,7 @@ RSpec.describe Spree::CollectionRules::Category, type: :model do
   end
 
   it 'refuses a category of another store' do
-    foreign = create(:category, store: create(:store))
+    foreign = Spree::Category.create!(name: 'Category 3', store: spree_stores(:other))
 
     expect(rule(value: foreign.prefixed_id)).not_to be_valid
   end

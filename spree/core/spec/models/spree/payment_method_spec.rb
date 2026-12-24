@@ -1,6 +1,10 @@
 require 'spec_helper'
 
 describe Spree::PaymentMethod, type: :model do
+  use_record_fixtures
+
+  let(:new_record) { Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: @default_store) }
+
   it_behaves_like 'metadata'
 
   let(:store) { @default_store }
@@ -19,20 +23,22 @@ describe Spree::PaymentMethod, type: :model do
 
   describe 'validations' do
     it 'requires a name unique within the store' do
-      create(:check_payment_method, name: 'Check', store: store)
+      Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store)
 
-      expect(build(:check_payment_method, name: 'Check', store: store)).not_to be_valid
-      expect(build(:check_payment_method, name: 'Check', store: create(:store))).to be_valid
+      expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: store)).not_to be_valid
+      expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: spree_stores(:other))).to be_valid
     end
 
     it 'frees the name of a soft-deleted method' do
-      create(:check_payment_method, name: 'Check', store: store).destroy
+      Spree::PaymentMethod::Check.create!(name: 'Bank transfer', store: store).destroy
 
-      expect(build(:check_payment_method, name: 'Check', store: store)).to be_valid
+      expect(Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: store)).to be_valid
     end
   end
 
   context 'visibility scopes' do
+    without_record_fixtures
+
     let!(:visible_method) do
       store.payment_methods.create!(
         type: 'Spree::Gateway::Test', name: 'Visible', active: true, description: 'foofah'
@@ -71,7 +77,13 @@ describe Spree::PaymentMethod, type: :model do
 
     describe '.for_store' do
       it 'excludes methods belonging to another store' do
-        store_2 = create(:store)
+        store_2 = Spree::Store.create!(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com',
+          mail_from_address: 'no-reply@example.com',
+          default_currency: 'USD'
+        )
         method_from_other_store = store_2.payment_methods.create!(
           type: 'Spree::Gateway::Test',
           name: 'Display Both',
@@ -86,8 +98,8 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe 'legacy display_on bridge' do
-    let(:visible_method) { build(:check_payment_method) }
-    let(:admin_only_method) { build(:check_payment_method, storefront_visible: false) }
+    let(:visible_method) { Spree::PaymentMethod::Check.new(name: 'Check 6') }
+    let(:admin_only_method) { Spree::PaymentMethod::Check.new(name: 'Check 7', storefront_visible: false) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -98,7 +110,7 @@ describe Spree::PaymentMethod, type: :model do
     end
 
     it 'writes back_end as hidden and every other value as visible' do
-      method = build(:check_payment_method)
+      method = Spree::PaymentMethod::Check.new(name: 'Check 8')
 
       method.display_on = 'back_end'
       expect(method.storefront_visible).to be false
@@ -124,7 +136,7 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe 'agent payments' do
-    let(:payment_method) { create(:credit_card_payment_method, store: store) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
                                         version: '2026-08-25', instruments: ['card'])
@@ -153,7 +165,7 @@ describe Spree::PaymentMethod, type: :model do
     end
 
     describe '#agent_payments_supported?' do
-      let(:check) { create(:check_payment_method, store: store) }
+      let(:check) { Spree::PaymentMethod::Check.create!(name: 'Check 9', store: store) }
 
       it 'is false until a method says agents can pay with it' do
         expect(check.agent_payments_supported?).to be(false)
@@ -254,7 +266,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'keeps the stored switch when a stale copy saves other settings' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(agent_payments_enabled: true)
 
@@ -264,7 +276,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'turns the switch off when a stale copy asks to, alone or with other settings' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 3', store: store)
         stale = described_class.find(gateway.id)
         other_stale = described_class.find(gateway.id)
         gateway.update!(agent_payments_enabled: true)
@@ -278,7 +290,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it "keeps another save's provider settings when a stale copy sets the switch" do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 4', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
 
@@ -288,7 +300,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'checks the requirements on the settings another save stored meanwhile' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 5', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(preferred_dummy_key: '')
         allow(stale).to receive(:agent_payment_requirements) do
@@ -299,7 +311,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'never reads a stored value as its own change when validated twice' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 6', store: store)
         copy = described_class.find(gateway.id)
         gateway.update!(agent_payments_enabled: true)
         copy.preferred_dummy_key = 'COPYKEY'
@@ -312,7 +324,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'removes a key the caller drops after validating a change to it' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 7', store: store)
         gateway.preferred_dummy_key = 'NEWKEY'
         expect(gateway).to be_valid
 
@@ -323,7 +335,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'checks the requirements on the credential another save stored meanwhile' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 8', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(preferred_dummy_secret_key: '')
         allow(stale).to receive(:agent_payment_requirements) do
@@ -334,7 +346,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'keeps a newer secret over one assigned in the whole hash before validating' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 9', store: store)
         gateway.preferences = gateway.preferences.merge('dummy_secret_key' => 'sk_old')
         expect(gateway).to be_valid
 
@@ -346,7 +358,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'never brings back a legacy plaintext secret over a newer one' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 10', store: store)
         described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
         gateway = described_class.find(gateway.id)
         expect(gateway).to be_valid
@@ -359,7 +371,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'keeps a secret another save rotated when a stale copy sets the switch' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 11', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(preferred_dummy_secret_key: 'sk_rotated')
 
@@ -369,7 +381,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'never writes a legacy secret back over one another save rotated' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 12', store: store)
         described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
         stale = described_class.find(gateway.id)
         described_class.find(gateway.id).update!(preferred_dummy_secret_key: 'sk_rotated')
@@ -380,7 +392,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'merges a stale save that changes only a secret' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 13', store: store)
         stale = described_class.find(gateway.id)
         gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
 
@@ -391,7 +403,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'forgets a refused switch assignment on reload' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 14', store: store)
         allow(gateway).to receive(:agent_payment_requirements).and_return([requirement('unmet')])
         expect(gateway.update(agent_payments_enabled: true)).to be(false)
         gateway.reload
@@ -403,7 +415,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'sees a value changed in place after validating' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 15', store: store)
         gateway.agent_payments_enabled = false
         expect(gateway).to be_valid
 
@@ -414,7 +426,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'never restores a key another save removed' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 16', store: store)
         gateway.update!(preferred_dummy_key: 'CUSTOM')
         stale = described_class.find(gateway.id)
         described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.except('dummy_key', :dummy_key))
@@ -425,7 +437,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'merges again when a validated copy saves without validation' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 17', store: store)
         copy = described_class.find(gateway.id)
         copy.preferred_dummy_key = 'COPYKEY'
 
@@ -437,7 +449,7 @@ describe Spree::PaymentMethod, type: :model do
       end
 
       it 'checks the requirements when a stale copy turns the switch on' do
-        gateway = create(:credit_card_payment_method, store: store)
+        gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 18', store: store)
         gateway.update!(agent_payments_enabled: true)
         stale = described_class.find(gateway.id)
         gateway.update!(agent_payments_enabled: false)
@@ -479,7 +491,7 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe '#webhook_url' do
-    let(:payment_method) { create(:credit_card_payment_method) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 19') }
 
     it 'is an absolute url when the store url is a bare host' do
       store.update!(url: 'shop.example.com')
@@ -615,7 +627,7 @@ describe Spree::PaymentMethod, type: :model do
     end
 
     it 'is queryable' do
-      create(:payment_method, store: store, capture_method: 'on_dispatch')
+      Spree::PaymentMethod.create!(name: 'Test 1', store: store, capture_method: 'on_dispatch')
 
       expect(Spree::PaymentMethod.where(capture_method: 'on_dispatch')).to be_present
     end
@@ -624,29 +636,38 @@ describe Spree::PaymentMethod, type: :model do
   describe '#available_for_order?' do
     subject { payment_method.available_for_order?(order) }
 
-    let(:payment_method) { create(:credit_card_payment_method) }
-    let(:order) { create(:order, total: 100) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 20') }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 100) } }
+
+    def pay_with_store_credit(amount)
+      create_payment(
+        order: order,
+        amount: amount,
+        payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
+        source: Spree::StoreCredit.create!(customer: order.customer, amount: 150, currency: 'USD')
+      )
+    end
 
     context 'when the order is not covered by store credit' do
       it { is_expected.to be(true) }
     end
 
     context 'when the order is partially covered by store credit' do
-      let!(:store_credit_payment) { create(:store_credit_payment, order: order, amount: 50) }
+      let!(:store_credit_payment) { pay_with_store_credit(50) }
 
       it { is_expected.to be(true) }
     end
 
     context 'when the order is fully covered by store credit' do
-      let!(:store_credit_payment) { create(:store_credit_payment, order: order, amount: 100) }
+      let!(:store_credit_payment) { pay_with_store_credit(100) }
 
       it { is_expected.to be(false) }
     end
   end
 
   describe '#rules=' do
-    let(:payment_method) { create(:check_payment_method, store: store) }
-    let(:channel) { create(:channel, store: store) }
+    let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 10', store: store) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
     it 'saves typed rule rows with the method, and drops rows left out' do
       payment_method.update!(rules: [{ type: 'channel_rule', preferences: { channel_ids: [channel.prefixed_id] } },
@@ -670,7 +691,7 @@ describe Spree::PaymentMethod, type: :model do
     end
 
     it 'buffers rows on a new method until it is saved' do
-      new_method = build(:check_payment_method, store: store, rules: [{ type: 'company_rule' }])
+      new_method = Spree::PaymentMethod::Check.new(name: 'Check 11', store: store, rules: [{ type: 'company_rule' }])
       new_method.save!
 
       expect(new_method.payment_method_rules.map(&:class)).to eq([Spree::PaymentMethodRules::CompanyRule])
@@ -678,13 +699,13 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe '#eligible_for_order?' do
-    let(:payment_method) { create(:check_payment_method, store: store) }
-    let(:cart) { create(:cart_with_line_items, store: store) }
+    let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 12', store: store) }
+    let(:cart) { spree_carts(:filled) }
 
     it 'requires the gateway hook and every rule to pass' do
       expect(payment_method.eligible_for_order?(cart)).to be(true)
 
-      rule = create(:company_payment_method_rule, payment_method: payment_method)
+      rule = Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method)
       expect(payment_method.reload.eligible_for_order?(cart)).to be(false)
 
       rule.destroy!
@@ -696,8 +717,8 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe '#available_for_store?' do
-    let!(:store_1) { create(:store) }
-    let!(:pm) { create(:credit_card_payment_method) }
+    let!(:store_1) { spree_stores(:other) }
+    let!(:pm) { Spree::Gateway::Bogus.create!(name: 'Credit Card 21') }
 
     it 'returns true when passed a nil value' do
       eligible = pm.available_for_store?(nil)
@@ -716,10 +737,23 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   context 'when payment method is destroyed' do
-    let(:payment_method) { create(:credit_card_payment_method) }
-    let!(:payment) { create(:payment, payment_method: payment_method, source: credit_card) }
-    let!(:credit_card) { create(:credit_card, payment_method: payment_method) }
-    let!(:gateway_customer) { create(:gateway_customer, payment_method: payment_method) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 22') }
+    let!(:payment) do
+      create_payment(
+        order: spree_orders(:placed),
+        response_code: 'BGS-1',
+        payment_method: payment_method,
+        source: credit_card
+      )
+    end
+    let!(:credit_card) { create_credit_card(payment_method: payment_method) }
+    let!(:gateway_customer) do
+      Spree::GatewayCustomer.create!(
+        customer: spree_customers(:jane),
+        profile_id: 'cus_1',
+        payment_method: payment_method
+      )
+    end
 
     it 'destroys the payment method' do
       expect { payment_method.destroy }.to change(Spree::PaymentMethod, :count).by(-1).and change(Spree::CreditCard, :count).by(-1).and change(Spree::GatewayCustomer, :count).by(-1)
@@ -731,10 +765,10 @@ describe Spree::PaymentMethod, type: :model do
 
   describe 'position scoping' do
     it 'numbers positions per store, not across the whole table' do
-      create(:payment_method, store: @default_store)
-      other_store = create(:store)
+      Spree::PaymentMethod.create!(name: 'Test 2', store: @default_store)
+      other_store = spree_stores(:other)
 
-      first_in_other_store = create(:payment_method, store: other_store)
+      first_in_other_store = Spree::PaymentMethod.create!(name: 'Test 3', store: other_store)
 
       expect(first_in_other_store.position).to eq(1)
     end
@@ -894,7 +928,7 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe 'secret preferences' do
-    let(:gateway) { create(:credit_card_payment_method) }
+    let(:gateway) { Spree::Gateway::Bogus.create!(name: 'Credit Card 23') }
     let(:raw_secret_column) do
       ActiveRecord::Base.connection.select_value("SELECT secret_preferences FROM spree_payment_methods WHERE id = #{gateway.id}")
     end

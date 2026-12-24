@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let!(:company) do
-    create(:company, store: store, name: 'Acme Industrial').tap { |record| record.set_external_id('erp', 'ACME-1') }
+    Spree::Company.create!(store: store, name: 'Acme Industrial').tap { |record| record.set_external_id('erp', 'ACME-1') }
   end
 
   before { request.headers.merge!(headers) }
@@ -25,7 +27,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'hides companies belonging to another store' do
-      other = create(:company, store: create(:store))
+      other = Spree::Company.create!(name: 'Acme Corp 2', store: spree_stores(:other))
 
       get :index, as: :json
 
@@ -33,9 +35,9 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'counts children, and members across the whole subtree' do
-      division = create(:company, store: store, parent: company, kind: 'division')
-      create(:company_membership, company: company)
-      create(:company_membership, company: division)
+      division = Spree::Company.create!(name: 'Acme Corp 3', store: store, parent: company, kind: 'division')
+      Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company)
+      Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: division)
 
       get :index, as: :json
 
@@ -48,7 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'filters roots and children through Ransack' do
-      child = create(:company, store: store, parent: company, kind: 'division')
+      child = Spree::Company.create!(name: 'Acme Corp 4', store: store, parent: company, kind: 'division')
 
       get :index, params: { q: { parent_id_null: 1 } }, as: :json
       expect(json_response['data'].map { |r| r['id'] }).to contain_exactly(company.prefixed_id)
@@ -60,7 +62,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
 
   describe 'GET #show' do
     it 'expands children on request' do
-      child = create(:company, store: store, parent: company, kind: 'division', name: 'Berlin Division')
+      child = Spree::Company.create!(store: store, parent: company, kind: 'division', name: 'Berlin Division')
 
       get :show, params: { id: company.prefixed_id, expand: 'children' }, as: :json
 
@@ -70,8 +72,18 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'expands the address book and memberships on request' do
-      create(:company_address, owner: company, label: 'HQ')
-      create(:company_membership, company: company)
+      Spree::Address.create!(
+        address1: '1 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: company,
+        label: 'HQ'
+      )
+      Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company)
 
       get :show, params: { id: company.prefixed_id, expand: 'addresses,memberships' }, as: :json
 
@@ -80,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it '404s for another store company' do
-      get :show, params: { id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :show, params: { id: Spree::Company.create!(name: 'Acme Corp 6', store: spree_stores(:other)).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -105,7 +117,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it '404s a parent belonging to another store' do
-      foreign = create(:company, store: create(:store))
+      foreign = Spree::Company.create!(name: 'Acme Corp 7', store: spree_stores(:other))
 
       post :create, params: { name: 'X', parent_id: foreign.prefixed_id }, as: :json
 
@@ -184,7 +196,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'does not reach a company in another store through its external id' do
-      other = create(:company, store: create(:store))
+      other = Spree::Company.create!(name: 'Acme Corp 8', store: spree_stores(:other))
       other.set_external_id('erp', 'OTHER-1')
 
       patch :update, params: { id: 'external:erp:OTHER-1', name: 'Hijacked' }, as: :json
@@ -194,8 +206,8 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 're-parents a node, revalidating the tree' do
-      other_root = create(:company, store: store)
-      child = create(:company, store: store, parent: company, kind: 'division')
+      other_root = Spree::Company.create!(name: 'Acme Corp 9', store: store)
+      child = Spree::Company.create!(name: 'Acme Corp 10', store: store, parent: company, kind: 'division')
 
       patch :update, params: { id: child.prefixed_id, parent_id: other_root.prefixed_id }, as: :json
 
@@ -204,7 +216,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     end
 
     it 'refuses a cycle' do
-      child = create(:company, store: store, parent: company)
+      child = Spree::Company.create!(name: 'Acme Corp 11', store: store, parent: company)
 
       patch :update, params: { id: company.prefixed_id, parent_id: child.prefixed_id }, as: :json
 
@@ -214,7 +226,7 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
 
   describe 'DELETE #destroy' do
     it 'removes the node and its subtree' do
-      create(:company, store: store, parent: company, kind: 'division')
+      Spree::Company.create!(name: 'Acme Corp 12', store: store, parent: company, kind: 'division')
 
       delete :destroy, params: { id: company.prefixed_id }, as: :json
 

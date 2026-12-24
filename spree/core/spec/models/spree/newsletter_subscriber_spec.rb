@@ -1,9 +1,13 @@
 require 'spec_helper'
 
 describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
-  subject(:subscriber) { build(:newsletter_subscriber, email: email) }
+  use_record_fixtures
+
+  subject(:subscriber) { Spree::NewsletterSubscriber.new(email: email) }
 
   let(:email) { 'joe#example.com' }
+
+  let(:new_record) { Spree::NewsletterSubscriber.new(email: 'reader@example.com') }
 
   it_behaves_like 'lifecycle events'
 
@@ -23,19 +27,19 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
 
   describe 'callbacks' do
     describe 'set_store' do
-      let(:current_store) { create(:store) }
+      let(:current_store) { spree_stores(:other) }
 
       before { allow(Spree::Current).to receive(:store).and_return(current_store) }
 
       it 'sets store from Spree::Current.store when store is not set' do
-        record = build(:newsletter_subscriber, store: nil)
+        record = Spree::NewsletterSubscriber.new(email: 'reader2@example.com', store: nil)
         record.valid?
         expect(record.store).to eq(current_store)
       end
 
       it 'does not override store when already set' do
-        existing_store = create(:store)
-        record = build(:newsletter_subscriber, store: existing_store)
+        existing_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
+        record = Spree::NewsletterSubscriber.new(email: 'reader3@example.com', store: existing_store)
         record.valid?
         expect(record.store).to eq(existing_store)
       end
@@ -43,8 +47,8 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
   end
 
   describe 'scopes' do
-    let!(:verified_subscriber) { create(:newsletter_subscriber, :verified) }
-    let!(:unverified_subscriber) { create(:newsletter_subscriber, :unverified) }
+    let!(:verified_subscriber) { Spree::NewsletterSubscriber.create!(email: 'verified@example.com', verified_at: Time.current) }
+    let!(:unverified_subscriber) { Spree::NewsletterSubscriber.create!(email: 'unverified@example.com') }
 
     describe 'verified' do
       it 'returns verified subscribers only' do
@@ -65,8 +69,8 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
     context 'with user and store' do
       subject { described_class.subscribe(email: email, customer: user, store: store) }
 
-      let(:user) { create(:user) }
-      let(:store) { create(:store) }
+      let(:user) { spree_customers(:jane) }
+      let(:store) { spree_stores(:other) }
 
       before do
         allow(Spree::Newsletter::Subscribe).to receive(:new).with(email: email, current_user: user, current_store: store, redirect_url: nil).and_return(subscribe_service)
@@ -82,7 +86,7 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
     context 'without user and store' do
       subject { described_class.subscribe(email: email) }
 
-      let(:current_store) { create(:store) }
+      let(:current_store) { spree_stores(:other) }
 
       before do
         allow(Spree::Current).to receive(:store).and_return(current_store)
@@ -101,7 +105,7 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
     subject { described_class.verify(token: token) }
 
     context 'when subscriber is found' do
-      let(:subscriber) { create(:newsletter_subscriber, :unverified) }
+      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com') }
       let(:token) { subscriber.verification_token }
       let(:verify_service) { double(Spree::Newsletter::Verify) }
 
@@ -129,13 +133,13 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
     subject { subscriber.verified? }
 
     context 'when email is not verified' do
-      let(:subscriber) { create(:newsletter_subscriber, :unverified) }
+      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com') }
 
       it { is_expected.to be_falsy }
     end
 
     context 'when email is verified' do
-      let(:subscriber) { create(:newsletter_subscriber, :verified) }
+      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', verified_at: Time.current) }
 
       it { is_expected.to be_truthy }
     end

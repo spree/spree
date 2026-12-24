@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product, name: 'Espresso Machine', store: store) }
-  let!(:option_type) { create(:option_type, name: 'size', label: 'Size') }
-  let!(:option_value) { create(:option_value, name: 'small', label: 'Small', option_type: option_type) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') } }
+  let!(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size') }
+  let!(:option_value) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: option_type) }
 
   before do
     configure_supported_locales(store, %w[en de fr])
@@ -70,8 +72,27 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
     end
 
     context 'with custom fields' do
-      let(:definition) { create(:custom_field_definition, :choice_field, store: store) }
-      let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care instructions') }
+      let(:definition) do
+        Spree::CustomFieldDefinition.create!(
+          store: store,
+          namespace: 'custom',
+          key: 'zone',
+          label: 'Zone',
+          field_type: 'Spree::CustomFields::Choice',
+          resource_type: 'Spree::Product',
+          validations: {
+            choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }]
+          }
+        )
+      end
+      let(:care) do
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::LongText',
+          store: store,
+          key: 'care',
+          label: 'Care instructions'
+        )
+      end
       let(:care_value) { product.set_custom_field(care, 'Machine wash') }
 
       it 'translates a label, a choice and a value in one request' do
@@ -96,7 +117,15 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       end
 
       it 'refuses a value that is not text, naming the entry' do
-        number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+        number = product.set_custom_field(
+          create_custom_field_definition(
+            field_type: 'Spree::CustomFields::Number',
+            key: 'priority',
+            label: 'Priority',
+            store: store
+          ),
+          '5'
+        )
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: number.prefixed_id, values: { de: { value: '6' } } }]
@@ -120,8 +149,11 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       end
 
       it "refuses another store's value" do
-        other_store = create(:store)
-        foreign = create(:product, store: other_store).set_custom_field(create(:custom_field_definition, store: other_store), 'x')
+        other_store = spree_stores(:other)
+        foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store).set_custom_field(
+          create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', store: other_store),
+          'x'
+        )
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: foreign.prefixed_id, values: { de: { value: 'y' } } }]
@@ -134,15 +166,25 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       # The editor of a category saves its name and its text fields together.
       context 'as staff who may write categories and nothing else' do
         let(:staffer) do
-          create(:admin_user, :without_admin_role).tap do |user|
-            create(:role_user, user: user, role: create(:role, name: 'merchandiser', permissions: %w[write_categories], resource: store))
+          Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+            Spree::RoleUser.create!(
+              user: user,
+              role: Spree::Role.create!(name: 'merchandiser', permissions: %w[write_categories], resource: store)
+            )
           end
         end
         let(:headers) do
           { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
         end
-        let(:category) { create(:category, store: store, name: 'Clothing') }
-        let(:blurb) { create(:custom_field_definition, store: store, resource_type: 'Spree::Category', key: 'blurb') }
+        let(:category) { Spree::Category.create!(store: store, name: 'Clothing') }
+        let(:blurb) do
+          create_custom_field_definition(
+            label: 'Custom Field',
+            store: store,
+            resource_type: 'Spree::Category',
+            key: 'blurb'
+          )
+        end
 
         it "translates a category's value with its name, and is denied a product's" do
           category_value = category.set_custom_field(blurb, 'Everyday wear')
@@ -164,7 +206,7 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
 
       # A value has no permission of its own: it is written with its record's.
       context 'with a key that grants write_products only' do
-        let(:api_key) { create(:api_key, :secret, store: store, scopes: %w[write_products]) }
+        let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_products]) }
         let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
 
         it "translates a product's value" do
@@ -176,8 +218,18 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
         end
 
         it "is denied a settings record's value, a label and a choice, naming the permission" do
-          note = create(:custom_field_definition, store: store, resource_type: 'Spree::TaxRate', key: 'note')
-          tax_note = create(:tax_rate).set_custom_field(note, 'Hi')
+          note = create_custom_field_definition(
+            label: 'Custom Field',
+            store: store,
+            resource_type: 'Spree::TaxRate',
+            key: 'note'
+          )
+          tax_note = Spree::TaxRate.create!(
+            tax_category: Spree::TaxCategory.create!(name: 'Tax Category 1'),
+            name: 'Tax Rate 1',
+            country_code: 'US',
+            amount: 0.1
+          ).set_custom_field(note, 'Hi')
 
           records = { 'custom_field' => tax_note, 'custom_field_definition' => definition, 'custom_field_choice' => definition.choices.first }
           records.each do |type, record|

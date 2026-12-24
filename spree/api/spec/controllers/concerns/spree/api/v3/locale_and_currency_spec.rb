@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -109,8 +111,10 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     describe 'market-aware locale resolution' do
-      let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
-      let!(:eu_market) { create(:market, store: store, name: 'Europe', default_locale: 'de', currency: 'EUR', countries: [germany]) }
+      let!(:germany) { Spree::Country.by_iso('DE') }
+      let!(:eu_market) do
+        create_market(store: store, name: 'Europe', default_locale: 'de', currency: 'EUR', countries: [germany])
+      end
 
       before do
         allow(store).to receive(:supported_locales_list).and_return(%w[en de fr])

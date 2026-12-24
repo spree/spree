@@ -4,8 +4,10 @@ require 'spec_helper'
 # from the OpenAPI document, and a call is a request to the endpoint. See
 # docs/plans/6.0-agent-tools-from-openapi.md.
 RSpec.describe Spree::AgentTools::OperationTool do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
   let(:names) { Spree::AgentTools::OperationCatalog.all.map(&:name) }
 
@@ -59,7 +61,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'offers nothing to a key without the scope' do
-      reader = create(:api_key, :secret, store: store, scopes: ['read_orders'])
+      reader = create_api_key(name: 'API key 2', store: store, scopes: ['read_orders'])
       reader_context = Spree::AgentTools::Context.new(store: store, api_key: reader,
                                                       request_headers: agent_headers_for_key(reader))
 
@@ -96,7 +98,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
 
   describe 'a call' do
     it 'runs the operation through its endpoint' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
 
       result = tool('orders_cancel').call(id: order.prefixed_id, cancel_note: 'Duplicate order')
 
@@ -106,14 +108,14 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'takes the order by its number' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
 
       expect(tool('orders_cancel').call(id: order.number)[:error]).to be_nil
       expect(order.reload.status).to eq('canceled')
     end
 
     it 'does not reach a record in another store' do
-      theirs = create(:order_ready_to_ship, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      theirs = spree_orders(:other_ready_to_ship).tap { |order| order.update_columns(store_id: spree_stores(:other).id) }
 
       result = tool('orders_cancel').call(id: theirs.prefixed_id)
 
@@ -124,8 +126,8 @@ RSpec.describe Spree::AgentTools::OperationTool do
 
     # The caller named the payment; the order it belongs to follows from it.
     it 'reads a parent segment off the record the call names' do
-      order = create(:order_with_line_items, store: store)
-      payment = create(:payment, order: order, amount: 10)
+      order = spree_orders(:draft)
+      payment = create_payment(response_code: 'BGS-1', order: order, amount: 10)
 
       result = tool('payments_void').call(id: payment.prefixed_id)
 
@@ -134,7 +136,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'names back an argument the operation does not take' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
 
       result = tool('orders_cancel').call(id: order.prefixed_id, reason_code: 'duplicate')
 
@@ -148,7 +150,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'moves a product through its status workflow' do
-      product = create(:product, store: store, status: 'active')
+      product = spree_products(:shirt).tap { |product| product.update!(status: 'active') }
 
       result = tool('products_draft').call(id: product.prefixed_id)
 
@@ -209,8 +211,11 @@ RSpec.describe Spree::AgentTools::OperationTool do
   # working, and the result says what to send instead.
   describe 'a call written for 6.0.0' do
     it 'maps a renamed parameter and says so' do
-      order = create(:order_ready_to_ship, store: store)
-      reason = store.order_cancellation_reasons.first || create(:order_cancellation_reason, store: store)
+      order = spree_orders(:ready_to_ship)
+      reason = store.order_cancellation_reasons.first || Spree::OrderCancellationReason.create!(
+        name: 'Order Cancellation Reason 1',
+        store: store
+      )
 
       result = tool('orders_cancel').call(order: order.prefixed_id, reason: reason.prefixed_id)
 
@@ -228,7 +233,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'ignores a parameter the endpoint never read, and says so' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
 
       result = tool('orders_cancel').call(order: order.prefixed_id, canceled_at: Time.current.iso8601)
 
@@ -237,7 +242,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'still answers to a name no longer listed' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       sku = "SKU-#{SecureRandom.hex(3)}"
 
       old = Spree.admin_agent_tools.find_for('variants_create', context)
@@ -249,7 +254,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'ignores an attributes argument that is not a hash, and says so' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       old = Spree.admin_agent_tools.find_for('variants_create', context)
       result = old.call(product: product.prefixed_id, attributes: '{"sku":"X1"}')
@@ -262,7 +267,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'fills a parent segment from the record an old parameter named' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
 
       old = Spree.admin_agent_tools.find_for('shipping_labels_purchase', context)
       result = old.call(owner: order.fulfillments.first.prefixed_id)

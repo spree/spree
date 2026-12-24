@@ -2,17 +2,28 @@ require 'spec_helper'
 
 module Spree
   describe StockTransfer, type: :model do
-    let(:store) { Spree::Store.default }
-    let(:source_location) { create(:stock_location, store: store) }
-    let(:destination_location) { create(:stock_location, store: store) }
+    use_record_fixtures
 
-    let(:stock_transfer) do
-      create(:stock_transfer,
-             store: store,
-             reference: 'PO123',
-             source_location: source_location,
-             destination_location: destination_location)
+    let(:store) { Spree::Store.default }
+    let(:source_location) { create_stock_location(name: 'Location 1', store: store) }
+    let(:destination_location) { create_stock_location(name: 'Location 2', store: store) }
+
+    let(:stock_transfer) { build_transfer(store: store, reference: 'PO123').tap(&:save!) }
+
+    def build_item(variant = spree_variants(:large_mug))
+      Spree::StockTransferItem.new(variant: variant, quantity_shipped: 5)
     end
+
+    def build_transfer(**attributes)
+      described_class.new(
+        source_location: source_location,
+        destination_location: destination_location,
+        items: [build_item],
+        **attributes
+      )
+    end
+
+    let(:new_record) { Spree::StockTransfer.new(source_location: spree_stock_locations(:shop), destination_location: spree_stock_locations(:warehouse)) }
 
     it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
@@ -31,7 +42,7 @@ module Spree
         transfer = described_class.create!(
           source_location: source_location,
           destination_location: destination_location,
-          items: [build(:stock_transfer_item, stock_transfer: nil)]
+          items: [build_item]
         )
 
         expect(transfer.store).to eq(destination_location.store)
@@ -41,8 +52,7 @@ module Spree
 
     describe 'validations' do
       it 'refuses a transfer to the location it leaves from' do
-        transfer = build(:stock_transfer, source_location: source_location,
-                                          destination_location: source_location)
+        transfer = build_transfer(destination_location: source_location)
 
         expect(transfer).to be_invalid
         expect(transfer.errors[:source_location]).to include(I18n.t('spree.stock_transfer.errors.same_location'))
@@ -51,9 +61,8 @@ module Spree
       # Two locations from different stores would take units out of one
       # tenant's inventory and put them into another's.
       it 'refuses two warehouses belonging to different stores' do
-        other_store_location = create(:stock_location, store: create(:store))
-        transfer = build(:stock_transfer, source_location: source_location,
-                                          destination_location: other_store_location)
+        other_store_location = create_stock_location(name: 'Location 3', store: spree_stores(:other))
+        transfer = build_transfer(destination_location: other_store_location)
 
         expect(transfer).to be_invalid
         expect(transfer.errors[:destination_location]).to include(
@@ -62,13 +71,7 @@ module Spree
       end
 
       it 'refuses two lines for the same variant' do
-        variant = create(:variant)
-        transfer = build(:stock_transfer, source_location: source_location,
-                                          destination_location: destination_location)
-        transfer.items = [
-          build(:stock_transfer_item, stock_transfer: nil, variant: variant),
-          build(:stock_transfer_item, stock_transfer: nil, variant: variant)
-        ]
+        transfer = build_transfer(items: [build_item(spree_variants(:shirt)), build_item(spree_variants(:shirt))])
 
         expect(transfer).to be_invalid
         expect(transfer.errors[:items]).to include(I18n.t('spree.errors.messages.duplicate_variant'))
@@ -77,8 +80,7 @@ module Spree
       # A draft is a packing list the merchant is still filling in; anything
       # past draft describes a box that physically exists.
       it 'allows an empty draft but not an empty shipped transfer' do
-        transfer = build(:stock_transfer, source_location: source_location,
-                                          destination_location: destination_location, quantity: 0)
+        transfer = build_transfer(items: [])
 
         expect(transfer).to be_valid
 
@@ -88,14 +90,11 @@ module Spree
     end
 
     describe 'totals' do
-      subject(:transfer) do
-        create(:stock_transfer, store: store, source_location: source_location,
-                                destination_location: destination_location, quantity: 0)
-      end
+      subject(:transfer) { build_transfer(items: []).tap(&:save!) }
 
       before do
-        transfer.items.create!(variant: create(:variant), quantity_shipped: 10, quantity_received: 7)
-        transfer.items.create!(variant: create(:variant), quantity_shipped: 5, quantity_received: 5)
+        transfer.items.create!(variant: spree_variants(:large_mug), quantity_shipped: 10, quantity_received: 7)
+        transfer.items.create!(variant: spree_variants(:large_hoodie), quantity_shipped: 5, quantity_received: 5)
       end
 
       it 'sums what was promised and what arrived' do
@@ -121,8 +120,11 @@ module Spree
 
     describe 'scopes' do
       it 'separates the trips still running from the ones that are over' do
-        draft = create(:stock_transfer, store: store)
-        received = create(:stock_transfer, :received, store: store)
+        draft = build_transfer.tap(&:save!)
+        received = build_transfer.tap(&:save!)
+        source_location.restock(spree_variants(:large_mug), 5)
+        Spree::StockTransfers::MarkInTransit.call(stock_transfer: received)
+        Spree::StockTransfers::Receive.call(stock_transfer: received.reload)
 
         expect(described_class.open).to include(draft)
         expect(described_class.open).not_to include(received)
@@ -147,8 +149,8 @@ module Spree
 
     describe '#editable?' do
       it 'is true only while the box can still be repacked' do
-        expect(create(:stock_transfer, store: store)).to be_editable
-        expect(create(:stock_transfer, :ready_to_ship, store: store)).not_to be_editable
+        expect(build_transfer).to be_editable
+        expect(build_transfer(status: 'ready_to_ship')).not_to be_editable
       end
     end
   end

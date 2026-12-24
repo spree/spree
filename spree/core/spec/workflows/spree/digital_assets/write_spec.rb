@@ -5,8 +5,10 @@ require 'spec_helper'
 # this covers the workflow's own contract: where a file lands, what a handler
 # sees, and that the operator's writes are not subject to the seller rules.
 RSpec.describe 'Spree::DigitalAssets write workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
+  let(:product) { spree_products(:shirt) }
 
   # Hooks registered by one example would otherwise fire in the next.
   after { Spree.hooks.clear! }
@@ -31,8 +33,8 @@ RSpec.describe 'Spree::DigitalAssets write workflows' do
     end
 
     it "resolves the variant through the product's own variants" do
-      variant = create(:variant, product: product)
-      other = create(:variant, product: create(:product, store: store))
+      variant = create_variant(sku: 'SKU-1', product: product)
+      other = create_variant(sku: 'SKU-2', product: spree_products(:cap))
 
       result = described_class.call(product: product, attributes: { signed_id: private_blob.signed_id, variant_id: variant.prefixed_id })
       expect(result.value.variant).to eq(variant)
@@ -77,7 +79,7 @@ RSpec.describe 'Spree::DigitalAssets write workflows' do
     # a seller's product is who those settings protect.
     it "does not hold the operator's own write to the seller rules" do
       stub_store_preferences(seller_digital_assets_enabled: false, seller_digital_asset_content_types: [])
-      listing = create(:product, store: store, seller: create(:seller, :approved, store: store), status: 'active')
+      listing = spree_products(:cap).tap { |product| product.update!(seller: spree_sellers(:northwind), status: 'active') }
 
       result = described_class.call(product: listing, attributes: { signed_id: private_blob.signed_id })
 
@@ -87,7 +89,13 @@ RSpec.describe 'Spree::DigitalAssets write workflows' do
   end
 
   describe Spree::DigitalAssets::Update do
-    let(:digital_asset) { create(:digital_asset, variant: product.default_variant, authorized_days: 7) }
+    let(:digital_asset) do
+      Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: product.default_variant,
+        authorized_days: 7
+      )
+    end
 
     it 'shows a validate handler the pending edit and the replacement file' do
       seen = nil

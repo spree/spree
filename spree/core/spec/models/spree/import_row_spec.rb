@@ -1,9 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ImportRow, :job, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:import) { create(:product_import, store: store) }
-  let(:import_row) { build(:import_row, import: import, row_number: 1, data: '{"slug": "test-product", "name": "Test Product", "price": "10.00"}') }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin)) }
+  let(:import_row) do
+    Spree::ImportRow.new(
+      import: import,
+      row_number: 1,
+      data: '{"slug": "test-product", "name": "Test Product", "price": "10.00"}'
+    )
+  end
 
   let(:csv_content) { File.read(File.join(Spree::Core::Engine.root, 'spec/fixtures/files', 'products_import.csv')) }
 
@@ -22,10 +30,10 @@ RSpec.describe Spree::ImportRow, :job, type: :model do
   end
 
   describe 'Scopes' do
-    let!(:pending_row) { create(:import_row, import: import, status: 'pending') }
-    let!(:failed_row) { create(:import_row, import: import, status: 'failed') }
-    let!(:completed_row) { create(:import_row, import: import, status: 'completed') }
-    let!(:processing_row) { create(:import_row, import: import, status: 'processing') }
+    let!(:pending_row) { import.rows.create!(row_number: 1, data: '{"slug": "test-product"}', status: 'pending') }
+    let!(:failed_row) { import.rows.create!(row_number: 2, data: '{"slug": "test-product"}', status: 'failed') }
+    let!(:completed_row) { import.rows.create!(row_number: 3, data: '{"slug": "test-product"}', status: 'completed') }
+    let!(:processing_row) { import.rows.create!(row_number: 4, data: '{"slug": "test-product"}', status: 'processing') }
 
     describe '.pending_and_failed' do
       it 'returns pending and failed rows' do
@@ -94,7 +102,7 @@ RSpec.describe Spree::ImportRow, :job, type: :model do
 
   describe '#process!' do
     let(:processor) { double('processor') }
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     before do
       import_row.save!

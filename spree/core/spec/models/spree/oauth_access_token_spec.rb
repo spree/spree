@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OauthAccessToken do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:application) do
     store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://example.test/cb', confidential: false)
   end

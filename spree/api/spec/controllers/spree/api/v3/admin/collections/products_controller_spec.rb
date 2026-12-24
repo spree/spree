@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
+  let!(:collection) { Spree::Collection.create!(store: store, name: 'Summer Sale') }
 
   before { request.headers.merge!(headers) }
 
@@ -14,11 +16,11 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
   end
 
   describe 'GET #index' do
-    let!(:product_a) { create(:product, store: store) }
-    let!(:product_b) { create(:product, store: store) }
-    let!(:product_c) { create(:product, store: store) }
-    let!(:other_collection) { create(:collection, store: store) }
-    let!(:other_product) { create(:product, store: store) }
+    let!(:product_a) { spree_products(:shirt) }
+    let!(:product_b) { spree_products(:cap) }
+    let!(:product_c) { spree_products(:belt) }
+    let!(:other_collection) { Spree::Collection.create!(name: 'Collection 2', store: store) }
+    let!(:other_product) { spree_products(:scarf) }
 
     before do
       Spree::ProductCollection.create!(collection: collection, product: product_b, position: 1, source: 'manual')
@@ -49,7 +51,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
     end
 
     it 'returns an empty list for a collection with no products' do
-      empty = create(:collection, store: store)
+      empty = Spree::Collection.create!(name: 'Collection 3', store: store)
       get :index, params: { collection_id: empty.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
@@ -57,8 +59,13 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
     end
 
     it 'lists the rule-materialized products of an automatic collection' do
-      automatic = create(:automatic_collection, store: store)
-      member = create(:product, store: store)
+      automatic = Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+      member = spree_products(:gloves)
       Spree::ProductCollection.create!(collection: automatic, product: member, position: 1, source: 'rule')
 
       get :index, params: { collection_id: automatic.prefixed_id }, as: :json
@@ -71,7 +78,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
   it_behaves_like 'a product membership surface' do
     let(:parent_route_params) { { collection_id: collection.prefixed_id } }
     let(:foreign_parent_route_params) do
-      { collection_id: create(:collection, store: create(:store)).prefixed_id }
+      { collection_id: Spree::Collection.create!(name: 'Collection 4', store: spree_stores(:other)).prefixed_id }
     end
 
     def seed_member(product)
@@ -84,10 +91,17 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
   end
 
   describe 'collections with rules' do
-    let!(:product) { create(:product, store: store) }
-    let!(:ruled) { create(:automatic_collection, store: store) }
+    let!(:product) { spree_products(:shirt) }
+    let!(:ruled) do
+      Spree::Collection.create!(
+        name: 'Automatic Collection 2',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+    end
 
-    before { create(:tag_collection_rule, collection: ruled, value: 'nothing-matches') }
+    before { Spree::CollectionRules::Tag.create!(collection: ruled, value: 'nothing-matches') }
 
     it 'hand-picks a product, marking the membership manual' do
       post :create, params: { collection_id: ruled.prefixed_id, product_ids: [product.prefixed_id] }, as: :json
@@ -125,7 +139,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
     end
 
     it 'repositions a product' do
-      other = create(:product, store: store)
+      other = spree_products(:cap)
       Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
       Spree::ProductCollection.create!(collection: ruled, product: other, position: 2, source: 'manual')
 
@@ -137,9 +151,9 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
   end
 
   describe 'PATCH #reposition' do
-    let!(:first)  { create(:product, store: store) }
-    let!(:second) { create(:product, store: store) }
-    let!(:third)  { create(:product, store: store) }
+    let!(:first)  { spree_products(:shirt) }
+    let!(:second) { spree_products(:cap) }
+    let!(:third)  { spree_products(:belt) }
 
     before do
       Spree::ProductCollection.create!(collection: collection, product: first, position: 1, source: 'manual')

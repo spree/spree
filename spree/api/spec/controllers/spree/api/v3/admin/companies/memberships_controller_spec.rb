@@ -1,17 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the members with who they are' do
-      membership = create(:company_membership, company: company)
+      membership = Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company)
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -23,8 +25,8 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
     end
 
     it 'includes the customer when expanded' do
-      customer = create(:customer, first_name: 'Ada', last_name: 'Lovelace')
-      create(:company_membership, company: company, customer: customer)
+      customer = create_customer(email: 'customer1@example.com', first_name: 'Ada', last_name: 'Lovelace')
+      Spree::CompanyMembership.create!(company: company, customer: customer)
 
       get :index, params: { company_id: company.prefixed_id, expand: 'customer' }, as: :json
 
@@ -35,7 +37,10 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
     end
 
     it '404s under another store company' do
-      get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(
+        name: 'Acme Corp 2',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -43,7 +48,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
 
   describe 'POST #create' do
     context 'when the email belongs to an existing customer' do
-      let!(:customer) { create(:customer, email: 'buyer@example.com') }
+      let!(:customer) { create_customer(email: 'buyer@example.com') }
 
       it 'creates the membership immediately' do
         post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
@@ -55,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
       end
 
       it 'rejects a duplicate membership' do
-        create(:company_membership, company: company, customer: customer)
+        Spree::CompanyMembership.create!(company: company, customer: customer)
 
         post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
 
@@ -64,7 +69,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
     end
 
     context 'when given an existing customer by id' do
-      let!(:customer) { create(:customer) }
+      let!(:customer) { spree_customers(:jane) }
 
       it 'creates the membership immediately' do
         post :create, params: { company_id: company.prefixed_id, customer_id: customer.prefixed_id }, as: :json
@@ -97,7 +102,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
   end
 
   describe 'roles' do
-    let!(:customer) { create(:customer, email: 'buyer@example.com') }
+    let!(:customer) { create_customer(email: 'buyer@example.com') }
 
     it 'creates a Buyer when no role is given' do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
@@ -118,14 +123,17 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
 
     it "404s another company's role" do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com',
-                              role_id: create(:company, store: store).admin_role.prefixed_id }, as: :json
+                              role_id: Spree::Company.create!(
+                                name: 'Acme Corp 3',
+                                store: store
+                              ).admin_role.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
 
     # Staff are exempt from the storefront's "a manager remains" rule.
     it 'changes the role, even of the last manager' do
-      membership = create(:company_membership, :admin, company: company, customer: customer)
+      membership = Spree::CompanyMembership.create!(company: company, customer: customer, role: company.admin_role)
 
       patch :update, params: { company_id: company.prefixed_id, id: membership.prefixed_id, role_id: company.buyer_role.prefixed_id },
                      as: :json

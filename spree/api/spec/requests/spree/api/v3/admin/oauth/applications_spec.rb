@@ -3,9 +3,11 @@ require 'spec_helper'
 # The screen this feeds exists to decide whether to take access away, so it
 # has to answer both halves: what the application may do, and who allowed it.
 RSpec.describe 'Admin connected applications', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:admin) { spree_admin_users(:admin) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:application) do
     store.oauth_applications.create!(
       name: 'Claude', redirect_uri: 'https://example.test/cb', confidential: false
@@ -39,7 +41,7 @@ RSpec.describe 'Admin connected applications', type: :request do
   # it, so the oldest live consent is the one still in force.
   it 'keeps naming the original approver after a refresh' do
     first = token_for(admin)
-    token_for(create(:admin_user))
+    token_for(spree_admin_users(:other_admin))
 
     expect(Time.iso8601(list['data'].first['authorized_at'])).
       to be_within(2.seconds).of(first.created_at)
@@ -106,7 +108,7 @@ RSpec.describe 'Admin connected applications', type: :request do
   # is why revoking is the nested tokens resource: it deletes one person's
   # credentials, not the client.
   describe 'revoking one person' do
-    let(:colleague) { create(:admin_user) }
+    let(:colleague) { spree_admin_users(:other_admin) }
 
     it 'stops that person without disconnecting their colleagues' do
       mine = token_for(admin)

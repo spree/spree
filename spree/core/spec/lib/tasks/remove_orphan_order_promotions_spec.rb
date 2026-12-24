@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:remove_orphan_order_promotions' do
+  use_record_fixtures
+
   subject { Rake::Task['spree:remove_orphan_order_promotions'] }
 
   before(:all) do
@@ -12,10 +14,17 @@ describe 'spree:remove_orphan_order_promotions' do
   before { subject.reenable }
 
   let(:store) { @default_store }
-  let(:promotion) do
-    create(:promotion_with_order_adjustment, code: 'save10', weighted_order_adjustment_amount: 10, store: store)
+  let(:promotion) { promotion_taking_off(10, code: 'save10') }
+  let(:cart) { spree_carts(:filled) }
+
+  def promotion_taking_off(amount, code:)
+    Spree::Promotion.create!(name: 'Promo', code: code, starts_at: 1.hour.ago, store: store).tap do |promotion|
+      Spree::Promotion::Actions::CreateAdjustment.create!(
+        promotion: promotion,
+        calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount)
+      )
+    end
   end
-  let(:cart) { create(:cart_with_line_items, line_items_count: 1, store: store) }
 
   before do
     cart.coupon_code = promotion.code
@@ -23,8 +32,8 @@ describe 'spree:remove_orphan_order_promotions' do
   end
 
   it 'removes order promotions whose promotion is gone and keeps the others' do
-    kept_cart = create(:cart_with_line_items, line_items_count: 1, store: store)
-    other = create(:promotion_with_order_adjustment, code: 'other5', weighted_order_adjustment_amount: 5, store: store)
+    kept_cart = spree_carts(:other_filled)
+    other = promotion_taking_off(5, code: 'other5')
     kept_cart.coupon_code = other.code
     Spree::PromotionHandler::Coupon.new(kept_cart).apply
     Spree::Promotion.unscoped.where(id: promotion.id).delete_all

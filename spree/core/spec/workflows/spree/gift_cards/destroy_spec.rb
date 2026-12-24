@@ -1,13 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCards::Destroy do
+  use_record_fixtures
+
   subject(:result) { described_class.call(gift_card: gift_card) }
 
   let(:store) { Spree::Store.default }
-  let(:gift_card) { create(:gift_card, amount: 60, store: store) }
+  let(:gift_card) { Spree::GiftCard.create!(amount: 60, store: store) }
 
   def apply_to(record, total:)
-    record.update_columns(total: total, currency: 'USD')
+    record.line_items.sole.update!(price: total)
+    record.update_columns(total: total)
     expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: record)).to be_success
     gift_card.reload
   end
@@ -23,8 +26,8 @@ RSpec.describe Spree::GiftCards::Destroy do
 
   # V-3836: a $30 card on a $20 draft order.
   context 'when a draft order holds the card' do
-    let(:gift_card) { create(:gift_card, amount: 30, store: store) }
-    let(:draft) { create(:order_with_totals, store: store, customer: create(:user), line_items_price: 20) }
+    let(:gift_card) { Spree::GiftCard.create!(amount: 30, store: store) }
+    let(:draft) { spree_orders(:unpacked) }
 
     before { apply_to(draft, total: 20) }
 
@@ -48,7 +51,7 @@ RSpec.describe Spree::GiftCards::Destroy do
 
   # Holds never expire, so refusing here would strand the card for good.
   context 'when an abandoned guest cart holds the card' do
-    let(:cart) { create(:cart_with_line_items, store: store, line_items_price: 60) }
+    let(:cart) { spree_carts(:filled) }
 
     before { apply_to(cart, total: 60) }
 
@@ -61,8 +64,8 @@ RSpec.describe Spree::GiftCards::Destroy do
   end
 
   context 'when a checkout is completing with the card' do
-    let(:cart) { create(:cart_with_line_items, store: store, line_items_price: 30) }
-    let(:abandoned_cart) { create(:cart_with_line_items, store: store, line_items_price: 30) }
+    let(:cart) { spree_carts(:filled) }
+    let(:abandoned_cart) { spree_carts(:other_filled) }
 
     # Applying to one cart releases every other hold, so the claimed cart is
     # given the card directly.
@@ -83,7 +86,7 @@ RSpec.describe Spree::GiftCards::Destroy do
   end
 
   context 'when the card has been redeemed' do
-    let(:gift_card) { create(:gift_card, :redeemed, store: store) }
+    let(:gift_card) { Spree::GiftCard.create!(amount: 10, amount_used: 10, status: 'redeemed', redeemed_at: Time.current, store: store) }
 
     it 'refuses with the model error' do
       expect(result).to be_failure

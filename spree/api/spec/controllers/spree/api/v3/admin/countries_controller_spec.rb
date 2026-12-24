@@ -38,11 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::CountriesController, type: :controller do
     context 'with expand=states' do
       subject { get :index, params: { expand: 'states' }, as: :json }
 
-      let!(:country_with_states) do
-        country = Spree::Country.by_iso('US')
-        create(:state, country: country) unless country.states.any?
-        country
-      end
+      let(:country_with_states) { Spree::Country.by_iso('US') }
 
       it 'includes nested states' do
         subject
@@ -81,8 +77,6 @@ RSpec.describe Spree::Api::V3::Admin::CountriesController, type: :controller do
     end
 
     context 'with expand=states' do
-      before { create(:state, country: country) unless country.states.any? }
-
       it 'includes nested states' do
         get :show, params: { id: country.iso, expand: 'states' }, as: :json
         expect(response).to have_http_status(:ok)

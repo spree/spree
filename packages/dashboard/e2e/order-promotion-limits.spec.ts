@@ -17,20 +17,26 @@ function bootstrapDraft(stamp: number) {
   return JSON.parse(
     runRailsBootstrap(
       `
-      require 'factory_bot'
-      require 'spree/testing_support/factories'
       Spree::Events.disable!
-      include FactoryBot::Syntax::Methods
       store = Spree::Store.default
       Spree::Current.store = store
-      promotion = create(:promotion, :with_order_adjustment, kind: :automatic, store: store,
-                         usage_limit: 2, name: 'Last use ${stamp}')
-      variant = create(:product, store: store, name: 'Promotion limit ${stamp}',
-                       sku: 'E2E-PROMO-LIMIT-${stamp}').default_variant
+      promotion = Spree::Promotion.create!(store: store, kind: 'automatic', usage_limit: 2, name: 'Last use ${stamp}')
+      Spree::Promotion::Actions::CreateAdjustment.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+      )
+      variant = Spree::Product.create!(store: store, channels: [store.default_channel], name: 'Promotion limit ${stamp}', status: 'active',
+                                       sku: 'E2E-PROMO-LIMIT-${stamp}', prices: [{ currency: 'USD', amount: 19.99 }]).default_variant
       variant.update!(track_inventory: false)
-      draft = create(:order_with_line_items, store: store, variants: [variant],
-                     email: 'e2e-promotion-limit-${stamp}@example.com')
-      other_order = create(:order_with_line_items, store: store, variants: [variant])
+      address = { first_name: 'John', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
+                  country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199' }
+      draft, other_order = %w[e2e-promotion-limit-${stamp} e2e-promotion-other-${stamp}].map do |buyer|
+        order = Spree::Order.create!(store: store, currency: 'USD', email: "#{buyer}@example.com",
+                                     bill_address: Spree::Address.new(address), ship_address: Spree::Address.new(address))
+        order.line_items.create!(variant: variant, quantity: 1, price: 10, currency: 'USD')
+        order.fulfillments.create!(cost: 100, stock_location: store.stock_locations.first)
+        order.recalculate_totals!
+        order
+      end
       [draft, other_order].each do |order|
         promotion.activate(order: order)
         order.recalculate_totals!

@@ -1,15 +1,17 @@
 require 'spec_helper'
 
 describe Spree::Order, type: :model do
+  use_record_fixtures
+
   let!(:store) { @default_store }
-  let(:order) { build(:order, store: store, accept_marketing: accept_marketing) }
-  let(:country) { store.default_country || create(:country_us) }
+  let(:order) { Spree::Order.new(customer: spree_customers(:jane), store: store, accept_marketing: accept_marketing) }
+  let(:country) { store.default_country || Spree::Country.by_iso('FR') }
   let(:accept_marketing) { false }
-  let!(:state) { country.states.first || create(:state, country: country, name: 'New York', abbr: 'NY') }
+  let!(:state) { country.states.first || Spree::State.new(abbr: 'NY', name: 'New York', country_code: country.iso) }
 
   describe '#assign_default_addresses!' do
-    let(:default_address) { create(:address, state: state) }
-    let(:order) { create(:order, store: store, ship_address: nil, bill_address: nil, customer: user) }
+    let(:default_address) { create_address(address1: '1 Lovely Street', state_code: state.abbr) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(ship_address: nil, bill_address: nil, customer: user) } }
 
     shared_examples 'it cloned the default address' do
       it do
@@ -24,18 +26,27 @@ describe Spree::Order, type: :model do
     end
 
     it_behaves_like 'it cloned the default address' do
-      let(:user) { create(:user, ship_address: default_address) }
+      let(:user) { create_customer(email: 'customer1@example.com', ship_address: default_address) }
       let(:address_kind) { 'ship' }
     end
 
     it_behaves_like 'it cloned the default address' do
-      let(:user) { create(:user, bill_address: default_address) }
+      let(:user) { create_customer(email: 'customer2@example.com', bill_address: default_address) }
       let(:address_kind) { 'bill' }
     end
 
     it "doesn't raise an error if the default address is invalid" do
-      order = create(:order, store: store, ship_address: nil, bill_address: nil)
-      order.customer = build(:user, ship_address: build(:address, city: nil), bill_address: build(:address, city: nil))
+      order = spree_orders(:other_empty).tap { |order| order.update!(ship_address: nil, bill_address: nil) }
+      order.customer = Spree.customer_class.new(
+        email: 'customer3@example.com',
+        password: 'secret123',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        ship_address: Spree::Address.new(first_name: 'John', last_name: 'Doe', address1: '2 Lovely Street', country_code: 'US', state_code: 'NY',
+                                         postal_code: '10118', company: 'Company', phone: '555-555-0199', city: nil),
+        bill_address: Spree::Address.new(first_name: 'John', last_name: 'Doe', address1: '3 Lovely Street', country_code: 'US', state_code: 'NY',
+                                         postal_code: '10118', company: 'Company', phone: '555-555-0199', city: nil)
+      )
 
       expect { order.assign_default_addresses! }.not_to raise_error
     end
@@ -43,9 +54,9 @@ describe Spree::Order, type: :model do
 
   describe 'completion side effects' do
     let(:order) do
-      create(:order_with_line_items, store: store, customer: user, email: email, accept_marketing: accept_marketing)
+      spree_orders(:draft).tap { |order| order.update!(customer: user, email: email, accept_marketing: accept_marketing) }
     end
-    let(:user) { create(:user) }
+    let(:user) { spree_customers(:sam) }
     let(:email) { user.email }
 
     describe 'newsletter subscription' do
@@ -69,7 +80,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when gift card is present' do
-      let(:gift_card) { create(:gift_card, amount: order.total, store: store) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: order.total, store: store) }
 
       before do
         order.recalculate_totals!
@@ -85,7 +96,7 @@ describe Spree::Order, type: :model do
       end
 
       context 'when gift card has amount bigger than order total' do
-        let(:gift_card) { create(:gift_card, amount: order.total + 1, store: store) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: order.total + 1, store: store) }
 
         it 'partially redeems the gift card' do
           expect { Spree.order_complete_workflow.call(order: order, payment_pending: true) }.to change { gift_card.reload.status }.from('active').to('partially_redeemed')

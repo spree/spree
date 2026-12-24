@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Carts::PriceItems do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:cart) { create(:cart, store: store) }
-  let(:variant) { create(:variant, price: 20) }
+  let(:cart) { spree_carts(:empty) }
+  let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
   let(:external_provider_class) do
     Class.new(Spree::PricingProvider::Base) do
@@ -26,7 +28,7 @@ RSpec.describe Spree::Carts::PriceItems do
 
   describe 'with Spree own catalog' do
     it 'prices from the catalog and records no provider' do
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
 
       result = described_class.new.call(cart: cart, line_items: [line_item])
       described_class.apply(result.value)
@@ -36,7 +38,7 @@ RSpec.describe Spree::Carts::PriceItems do
     end
 
     it 'never re-prices a completed order — what it sold at is a fact, not a question' do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
       line_item = order.line_items.first
       original = line_item.price
       line_item.variant.prices.each { |price| price.update!(amount: 999) }
@@ -51,9 +53,9 @@ RSpec.describe Spree::Carts::PriceItems do
     # amending a placed order still needs the new line priced through the
     # price lists (and a provider), or a contract customer is billed list.
     it 'still prices a line being added to a completed order' do
-      order = create(:completed_order_with_totals, store: store)
-      price_list = create(:price_list, :active, store: store)
-      create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 15)
+      order = spree_orders(:placed)
+      price_list = Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store)
+      Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 15)
       new_line = order.line_items.new(variant: variant, quantity: 1, currency: 'USD')
 
       result = described_class.new.call(cart: order, line_items: [new_line])
@@ -76,7 +78,7 @@ RSpec.describe Spree::Carts::PriceItems do
     after { Spree.pricing_providers.delete(external_provider_class) }
 
     it 'writes the provider price and names the provider on the line' do
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
 
       result = described_class.new.call(cart: cart, line_items: [line_item])
       described_class.apply(result.value)
@@ -86,7 +88,14 @@ RSpec.describe Spree::Carts::PriceItems do
     end
 
     it 'asks once per line and no more, so a large cart is one round per item' do
-      3.times { create(:line_item, order: cart, variant: create(:variant), quantity: 1) }
+      3.times do
+        Spree::LineItem.create!(
+          price: 10,
+          order: cart,
+          variant: create_variant(product: spree_products(:shirt), sku: "SKU-#{SecureRandom.hex(3)}"),
+          quantity: 1
+        )
+      end
 
       described_class.new.call(cart: cart)
 
@@ -95,7 +104,7 @@ RSpec.describe Spree::Carts::PriceItems do
 
     it 'refuses to price when the provider is down and the store is strict' do
       external_provider_class.fail_with = Timeout::Error
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
 
       result = described_class.new.call(cart: cart, line_items: [line_item])
 
@@ -105,7 +114,7 @@ RSpec.describe Spree::Carts::PriceItems do
     it 'falls back to the catalog price when the store opts into that, and says so on the line' do
       external_provider_class.fail_with = Timeout::Error
       stub_store_preferences(store, pricing_provider: 'contract', pricing_provider_failure_policy: 'fallback')
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
 
       result = described_class.new.call(cart: cart, line_items: [line_item])
       described_class.apply(result.value)
@@ -119,7 +128,7 @@ RSpec.describe Spree::Carts::PriceItems do
 
   describe 'applying' do
     it 'leaves a line item alone when the price has not moved' do
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
       result = described_class.new.call(cart: cart, line_items: [line_item])
       described_class.apply(result.value)
       before = line_item.reload.updated_at
@@ -142,8 +151,13 @@ RSpec.describe Spree::Carts::PriceItems do
 
   describe 'negotiated (manual) prices' do
     let(:manual_line_item) do
-      create(:line_item, order: cart, variant: variant, quantity: 1,
-                         price: 7.2, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE)
+      Spree::LineItem.create!(
+        order: cart,
+        variant: variant,
+        quantity: 1,
+        price: 7.2,
+        price_source: Spree::LineItem::MANUAL_PRICE_SOURCE
+      )
     end
 
     it 'never resolves a manual row — the provider is not even asked' do
@@ -171,7 +185,7 @@ RSpec.describe Spree::Carts::PriceItems do
       Spree.pricing_providers << external_provider_class
       stub_store_preferences(store, pricing_provider: 'contract')
       manual_line_item
-      plain_line_item = create(:line_item, order: cart, variant: create(:variant), quantity: 1)
+      plain_line_item = Spree::LineItem.create!(price: 10, order: cart, variant: spree_variants(:large_hoodie), quantity: 1)
 
       result = described_class.new.call(cart: cart)
       described_class.apply(result.value)
@@ -185,7 +199,7 @@ RSpec.describe Spree::Carts::PriceItems do
     end
 
     it 'refuses to write a resolution onto a manual row' do
-      plain_line_item = create(:line_item, order: cart, variant: variant, quantity: 1)
+      plain_line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 1)
       result = described_class.new.call(cart: cart, line_items: [plain_line_item])
       resolution = result.value.first
       # A probe-based flow resolves against a stand-in and applies onto the

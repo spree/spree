@@ -9,7 +9,10 @@ require 'spec_helper'
 UNSENT_CUSTOMER_EMAILS = ['spree/order_mailer/payment_link_email'].freeze
 
 RSpec.describe 'Customer email templates taken over by an integration' do
+  use_record_fixtures
+
   let(:store) { @default_store }
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
 
   let(:replacing_class) do
     Class.new(Spree::Integration) do
@@ -26,27 +29,68 @@ RSpec.describe 'Customer email templates taken over by an integration' do
   end
 
   def completed_order
-    create(:completed_order_with_totals, store: store)
+    spree_orders(:placed)
   end
 
   def order_with_downloads
     completed_order.tap do |order|
       line_item = order.line_items.first
-      create(:digital_link, digital_asset: create(:digital_asset, variant: line_item.variant), line_item: line_item)
+      Spree::DigitalLink.create!(
+        digital_asset: Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: line_item.variant),
+        line_item: line_item
+      )
     end
   end
 
   def issued_gift_card
-    line_item = create(:line_item, order: completed_order, product: create(:gift_card_product, store: store))
-    create(:gift_card, line_item: line_item, store: store)
+    product = spree_products(:shirt).tap { |product| product.update!(gift_card: true) }
+    line_item = Spree::LineItem.create!(order: completed_order, variant: product.default_variant, quantity: 1, price: 50)
+    Spree::GiftCard.create!(amount: 10, line_item: line_item, store: store)
+  end
+
+  def uploaded_invoice
+    order = completed_order
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: "INV-#{SecureRandom.hex(3)}",
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
+  end
+
+  def received_return
+    fulfillment_item = spree_fulfillment_items(:shipped)
+    Spree::Return.create!(
+      order: spree_orders(:shipped),
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'received',
+      approved_at: 1.day.ago,
+      received_at: Time.current,
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: fulfillment_item,
+        line_item: fulfillment_item.line_item,
+        variant: fulfillment_item.variant,
+        quantity: 1,
+        received_quantity: 1
+      )]
+    )
   end
 
   def refunded_return
-    create(:received_return, store: store).tap { |record| create(:store_credit, originator: record, amount: 10) }
+    received_return.tap do |record|
+      create_store_credit(customer: spree_customers(:jane), originator: record, amount: 10)
+    end
   end
 
   def finished_access_request
-    create(:data_request, store: store, customer: create(:user)).tap do |data_request|
+    Spree::DataRequest.create!(kind: 'access', store: store, customer: spree_customers(:sam)).tap do |data_request|
       Spree::DataRequests::Fulfill.call(data_request: data_request)
     end.reload
   end
@@ -63,9 +107,21 @@ RSpec.describe 'Customer email templates taken over by an integration' do
       },
       'spree/order_group_mailer/confirm_email' => {
         'order_group.completed' => lambda {
-          Spree::OrderGroupEmailSubscriber.new.send(:send_confirmation_email, event('id' => create(:order_group, store: store).prefixed_id))
+          Spree::OrderGroupEmailSubscriber.new.send(:send_confirmation_email, event('id' => Spree::OrderGroup.create!(
+            customer: spree_customers(:ana),
+            currency: 'USD',
+            email: 'buyer@example.com',
+            store: store
+          ).prefixed_id))
         },
-        'order_group.resend_confirmation_email' => -> { Spree::OrderGroupEmailSubscriber.new.send(:resend_confirmation_email, event('id' => create(:order_group, store: store).prefixed_id)) }
+        'order_group.resend_confirmation_email' => lambda {
+          Spree::OrderGroupEmailSubscriber.new.send(:resend_confirmation_email, event('id' => Spree::OrderGroup.create!(
+            customer: spree_customers(:lee),
+            currency: 'USD',
+            email: 'buyer@example.com',
+            store: store
+          ).prefixed_id))
+        }
       },
       'spree/fulfillment_mailer/fulfilled_email' => {
         'fulfillment.fulfilled' => lambda {
@@ -81,8 +137,8 @@ RSpec.describe 'Customer email templates taken over by an integration' do
         'gift_card.issued' => -> { Spree::GiftCardEmailSubscriber.new.handle(event('id' => issued_gift_card.prefixed_id)) }
       },
       'spree/invoice_mailer/invoice_email' => {
-        'invoice.created' => -> { Spree::InvoiceEmailSubscriber.new.deliver_new(event('id' => create(:invoice, order: completed_order).prefixed_id)) },
-        'invoice.delivery_requested' => -> { Spree::InvoiceEmailSubscriber.new.deliver_again(event('id' => create(:invoice, order: completed_order).prefixed_id)) }
+        'invoice.created' => -> { Spree::InvoiceEmailSubscriber.new.deliver_new(event('id' => uploaded_invoice.prefixed_id)) },
+        'invoice.delivery_requested' => -> { Spree::InvoiceEmailSubscriber.new.deliver_again(event('id' => uploaded_invoice.prefixed_id)) }
       },
       'spree/return_mailer/refunded_email' => {
         'return.refund_completed' => -> { Spree::ReturnEmailSubscriber.new.handle(event('id' => refunded_return.prefixed_id)) }
@@ -96,7 +152,9 @@ RSpec.describe 'Customer email templates taken over by an integration' do
       'spree/customer_mailer/password_reset_email' => {
         'customer.password_reset_requested' => lambda {
           Spree::CustomerEmailSubscriber.new.handle(
-            event('email' => create(:user).email, 'reset_token' => 'token', 'store_id' => store.prefixed_id)
+            event('email' => create_customer(
+              email: "customer#{SecureRandom.hex(3)}@example.com"
+            ).email, 'reset_token' => 'token', 'store_id' => store.prefixed_id)
           )
         }
       },
@@ -105,18 +163,29 @@ RSpec.describe 'Customer email templates taken over by an integration' do
       },
       'spree/customer_mailer/data_request_confirmation_email' => {
         'data_request.confirmation_requested' => lambda {
-          data_request = create(:data_request, :awaiting_confirmation, store: store, customer: create(:user))
+          data_request = Spree::DataRequest.create!(
+            status: 'awaiting_confirmation',
+            kind: 'access',
+            store: store,
+            customer: spree_customers(:kim)
+          )
           Spree::DataRequestConfirmationEmailSubscriber.new.handle(event('id' => data_request.prefixed_id, 'confirmation_token' => 'token'))
         }
       },
       'spree/newsletter_mailer/email_confirmation' => {
         'newsletter_subscriber.subscription_requested' => lambda {
-          Spree::NewsletterSubscriberEmailSubscriber.new.handle(event('id' => create(:newsletter_subscriber, store: store).prefixed_id))
+          Spree::NewsletterSubscriberEmailSubscriber.new.handle(event('id' => Spree::NewsletterSubscriber.create!(
+            email: "reader#{SecureRandom.hex(3)}@example.com",
+            store: store
+          ).prefixed_id))
         }
       },
       'spree/company_mailer/invitation_email' => {
         'company_invitation.created' => lambda {
-          invitation = create(:company_invitation, company: create(:company, store: store))
+          invitation = Spree::CompanyInvitation.create!(
+            email: "colleague#{SecureRandom.hex(3)}@example.com",
+            company: Spree::Company.create!(name: "Acme Corp #{SecureRandom.hex(3)}", store: store)
+          )
           Spree::CompanyEmailSubscriber.new.handle(event('id' => invitation.prefixed_id))
         }
       }

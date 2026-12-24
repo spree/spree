@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::DataRequestEventSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:data_request) { create(:data_request, store: store) }
+  let(:data_request) { Spree::DataRequest.create!(customer: spree_customers(:jane), kind: 'access', store: store) }
 
   before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 

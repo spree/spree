@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 describe Spree::PriceRules::MarketRule, type: :model do
-  let(:price_list) { create(:price_list) }
-  let(:rule) { create(:market_price_rule, price_list: price_list) }
+  use_record_fixtures
+
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
+  let(:rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
   # Markets are store-scoped via `parse_on_set: normalize_id_preference(scope: …)`,
   # so all markets referenced here live in the same store as the rule.
-  let(:market) { create(:market, store: price_list.store) }
-  let(:variant) { create(:variant) }
+  let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: price_list.store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   describe '#applicable?' do
     context 'when market_ids preference is empty' do
@@ -27,7 +29,11 @@ describe Spree::PriceRules::MarketRule, type: :model do
       end
 
       it 'returns false when context market does not match' do
-        other_market = create(:market, store: price_list.store)
+        other_market = create_market(
+          countries: [Spree::Country.by_iso('DE')],
+          name: 'Market 2',
+          store: price_list.store
+        )
         context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', market: other_market)
         expect(rule.applicable?(context)).to be false
       end
@@ -45,8 +51,8 @@ describe Spree::PriceRules::MarketRule, type: :model do
 
   describe '#preferred_market_ids=' do
     it 'rejects a market that belongs to another store' do
-      other_store = create(:store)
-      cross_store_market = create(:market, store: other_store)
+      other_store = spree_stores(:other)
+      cross_store_market = create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: other_store)
       expect {
         rule.preferred_market_ids = [cross_store_market.prefixed_id]
       }.to raise_error(ActiveRecord::RecordNotFound)
@@ -54,7 +60,9 @@ describe Spree::PriceRules::MarketRule, type: :model do
   end
 
   describe '#markets' do
-    let(:other_market) { create(:market, store: price_list.store) }
+    let(:other_market) do
+      create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: price_list.store)
+    end
 
     it 'returns the markets matching the preferred IDs' do
       rule.preferred_market_ids = [market.id, other_market.id]

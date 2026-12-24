@@ -1,13 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'checkout') }
-  let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, line_items_price: BigDecimal('10')) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store,
+      capture_method: 'checkout'
+    )
+  end
+  let(:cart) { spree_carts(:ready_for_delivery) }
   let(:paypal_order_id) { 'ORDER1234567890AB' }
 
   def session_for(cart, **attrs)
-    create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, amount: cart.total, **attrs)
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      amount: cart.total,
+      currency: cart.currency,
+      external_id: SecureRandom.alphanumeric(17).upcase,
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' },
+      **attrs
+    )
   end
 
   def approved_order(amount: format('%.2f', cart.total), currency: 'USD', **attrs)
@@ -50,7 +68,15 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
     end
 
     context 'with a method that captures on dispatch' do
-      let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'on_dispatch') }
+      let(:gateway) do
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 2',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store,
+          capture_method: 'on_dispatch'
+        )
+      end
 
       it 'asks for an authorization' do
         expect(payment_session.intent).to eq('AUTHORIZE')
@@ -109,8 +135,16 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
     end
 
     context 'with a digital cart and an authorizing method' do
-      let(:gateway) { create(:paypal_checkout_gateway, store: store, capture_method: 'on_dispatch') }
-      let(:cart) { create(:cart_with_line_items, store: store, line_items_price: BigDecimal('10')) }
+      let(:gateway) do
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 3',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store,
+          capture_method: 'on_dispatch'
+        )
+      end
+      let(:cart) { spree_carts(:filled) }
 
       it 'creates an order with the AUTHORIZE intent and no shipping', vcr: { cassette_name: 'create_order_authorize' } do
         allow(gateway).to receive(:create_paypal_order).and_call_original
@@ -365,7 +399,7 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
 
     context 'against PayPal' do
       # Recording needs a 10.00 USD order a sandbox buyer approved by hand.
-      let(:cart) { create(:cart_with_line_items, store: store, line_items_price: BigDecimal('10')) }
+      let(:cart) { spree_carts(:filled) }
 
       before do
         allow(gateway).to receive(:paypal_order).and_call_original

@@ -7,16 +7,24 @@ require 'spec_helper'
 # figures must survive the checkout tax rebuild (create_tax_charge!) that
 # writes the totals persisted onto completed orders.
 describe 'Promotion discounts and the taxable basis', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:tax_category) { create(:tax_category) }
+  let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
 
-
-  let(:product) { create(:product, price: item_price, tax_category: tax_category, store: store) }
-  let(:order) { create(:order, store: store, currency: 'USD') }
+  let(:product) { taxed_product(:shirt, item_price) }
+  let(:order) { spree_orders(:empty) }
   # Lazy on purpose: the tax rate must exist before the line item is created,
   # because Spree only creates tax adjustments from LineItem#update_tax_charge.
   # Each tax-mode context forces it in a before hook after its tax rate.
-  let(:line_item) { create(:line_item, order: order, variant: product.default_variant, price: item_price, quantity: 1) }
+  let(:line_item) { Spree::LineItem.create!(order: order, variant: product.default_variant, price: item_price, quantity: 1) }
+
+  # Reloaded, for the variant to see the new tax category.
+  def taxed_product(name, price)
+    product = spree_products(name)
+    product.update!(prices: [{ currency: 'USD', amount: price }], tax_category: tax_category)
+    product.reload
+  end
 
   def build_cart!
     line_item
@@ -27,13 +35,13 @@ describe 'Promotion discounts and the taxable basis', type: :model do
   end
 
   def line_item_promotion(calculator)
-    create(:promotion, code: 'DISCOUNT', store: store).tap do |promotion|
+    Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'DISCOUNT', store: store).tap do |promotion|
       Spree::Promotion::Actions::CreateItemAdjustments.create!(calculator: calculator, promotion: promotion)
     end
   end
 
   def whole_order_promotion(calculator)
-    create(:promotion, code: 'DISCOUNT', store: store).tap do |promotion|
+    Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'DISCOUNT', store: store).tap do |promotion|
       Spree::Promotion::Actions::CreateAdjustment.create!(calculator: calculator, promotion: promotion)
     end
   end
@@ -69,7 +77,7 @@ describe 'Promotion discounts and the taxable basis', type: :model do
   context 'with additional (US-style) tax of 10%' do
     let(:item_price) { 250 }
     let!(:tax_rate) do
-      create(:tax_rate, country_code: @default_country&.iso, tax_category: tax_category, amount: 0.10)
+      Spree::TaxRate.create!(name: 'Tax Rate 1', country_code: @default_country&.iso, tax_category: tax_category, amount: 0.10)
     end
 
     before { build_cart! }
@@ -136,9 +144,9 @@ describe 'Promotion discounts and the taxable basis', type: :model do
     end
 
     context 'with a whole-order promotion and several line items' do
-      let(:other_product) { create(:product, price: 150, tax_category: tax_category, store: store) }
+      let(:other_product) { taxed_product(:cap, 150) }
       let!(:other_line_item) do
-        create(:line_item, order: order, variant: other_product.default_variant, price: 150, quantity: 1)
+        Spree::LineItem.create!(order: order, variant: other_product.default_variant, price: 150, quantity: 1)
       end
       let!(:promotion) { whole_order_promotion(flat_calculator(80)) }
 
@@ -157,7 +165,7 @@ describe 'Promotion discounts and the taxable basis', type: :model do
   context 'with included (VAT-style) tax of 20%' do
     let(:item_price) { 350 }
     let!(:tax_rate) do
-      create(:tax_rate, country_code: @default_country&.iso, tax_category: tax_category, amount: 0.20)
+      Spree::TaxRate.create!(name: 'Tax Rate 2', country_code: @default_country&.iso, tax_category: tax_category, amount: 0.20)
     end
 
     before do

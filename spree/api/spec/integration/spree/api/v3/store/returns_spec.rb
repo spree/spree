@@ -3,10 +3,30 @@
 require 'swagger_helper'
 
 RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:order) { create(:shipped_order, store: store, customer: user) }
-  let!(:return_record) { create(:return, order: order) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: user) } }
+  let!(:return_record) do
+    fulfillment_item = order.fulfillment_items.first
+    Spree::Return.create!(
+      order: order, store: store, stock_location: spree_stock_locations(:warehouse), memo: 'Item did not fit',
+      return_line_items: [
+        Spree::ReturnLineItem.new(
+          fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, variant: fulfillment_item.variant, quantity: 1
+        )
+      ]
+    )
+  end
+
+  def create_label(return_record)
+    Spree::ShippingLabel.create!(
+      owner: return_record, store: store, source: 'purchased', status: 'purchased', carrier: 'ups', service: 'Ground',
+      tracking_number: '1Z879E930346830001', external_id: 'shp_1', cost: 7.25, currency: 'USD', format: 'pdf',
+      file: { io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf' }
+    )
+  end
 
   path '/api/v3/store/orders/{order_id}/returns' do
     parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
@@ -25,7 +45,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       filter_parameters_for
 
       response '200', 'returns listed (guest via order token)' do
-        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }
@@ -65,7 +85,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       request_body_for
 
       response '201', 'return opened (guest via order token)' do
-        let(:returnable_order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:returnable_order) { spree_orders(:other_shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { returnable_order.token }
         let(:order_id) { returnable_order.prefixed_id }
@@ -81,9 +101,9 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       response '201', 'return opened' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let(:returnable_order) { create(:shipped_order, store: store, customer: user) }
+        let(:returnable_order) { spree_orders(:other_shipped).tap { |order| order.update!(customer: user) } }
         let(:order_id) { returnable_order.prefixed_id }
-        let(:return_reason) { create(:return_reason, store: store) }
+        let(:return_reason) { Spree::ReturnReason.create!(name: 'Too small', store: store) }
         let(:body) do
           {
             items: [{ fulfillment_item_id: returnable_order.fulfillment_items.first.prefixed_id, quantity: 1 }],
@@ -118,7 +138,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
                 description: 'Order token for guest access'
 
       response '200', 'return found (guest via order token)' do
-        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }
@@ -164,13 +184,13 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
                 description: 'Order token for guest access'
 
       response '200', 'the label (guest via order token)' do
-        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { spree_orders(:shipped).tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }
         let(:id) { return_record.prefixed_id }
 
-        before { create(:shipping_label, :with_file, owner: return_record, store: store) }
+        before { create_label(return_record) }
 
         schema type: :string, format: :binary
 
@@ -183,7 +203,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
         let(:order_id) { order.prefixed_id }
         let(:id) { return_record.prefixed_id }
 
-        before { create(:shipping_label, :with_file, owner: return_record, store: store) }
+        before { create_label(return_record) }
 
         schema type: :string, format: :binary
 

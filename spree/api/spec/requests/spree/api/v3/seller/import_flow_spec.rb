@@ -5,11 +5,13 @@ require 'spec_helper'
 # to a seller's import, driven through the real endpoints rather than the row
 # processor directly.
 RSpec.describe 'Seller CSV import', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products]) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products]) }
   let(:owner) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, seller_role) }
+    Spree.admin_user_class.create!(email: 'owner@example.com', password: 'secret123').tap { |user| seller.add_user(user, seller_role) }
   end
   let(:headers) do
     {
@@ -67,8 +69,7 @@ RSpec.describe 'Seller CSV import', type: :request do
   # second product on a slug that is already taken. Re-importing is the normal
   # way a catalog is maintained, so this is the path that has to work.
   it 'updates a product it already imported' do
-    existing = create(:product, slug: 'seller-lamp', name: 'Original',
-                                seller: seller, store: store)
+    existing = spree_products(:shirt).tap { |product| product.update!(slug: 'seller-lamp', name: 'Original', seller: seller) }
 
     post '/api/v3/seller/imports',
          params: { type: 'products', attachment_signed_id: signed_id }, headers: headers
@@ -84,9 +85,9 @@ RSpec.describe 'Seller CSV import', type: :request do
   it 'imports a product with variants' do
     # A seller builds variants from the marketplace's options; an import never
     # adds to them.
-    size = create(:option_type, store: store, name: 'size', label: 'Size')
-    create(:option_value, option_type: size, name: 'small', label: 'Small')
-    create(:option_value, option_type: size, name: 'large', label: 'Large')
+    size = Spree::OptionType.create!(store: store, name: 'size', label: 'Size')
+    Spree::OptionValue.create!(option_type: size, name: 'small', label: 'Small')
+    Spree::OptionValue.create!(option_type: size, name: 'large', label: 'Large')
 
     # The shape `db/sample_data/products.csv` uses: a product header row with
     # no options, then one row per variant.
@@ -119,9 +120,8 @@ RSpec.describe 'Seller CSV import', type: :request do
   end
 
   it "never reaches another seller's catalog" do
-    other_seller = create(:seller, :approved, store: store)
-    theirs = create(:product, slug: 'seller-lamp', name: 'Their Lamp',
-                              seller: other_seller, store: store)
+    other_seller = spree_sellers(:lakeside)
+    theirs = spree_products(:shirt).tap { |product| product.update!(slug: 'seller-lamp', name: 'Their Lamp', seller: other_seller) }
 
     post '/api/v3/seller/imports',
          params: { type: 'products', attachment_signed_id: signed_id }, headers: headers

@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:api_key) { create(:api_key, :publishable, :server_side, store: store) }
+  let(:api_key) { create_api_key(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store) }
   let(:market) { store.default_market }
-  let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
-  let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+  let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
+  let!(:feed_file) { create_feed_file(data_feed: data_feed) }
 
   let(:slug) { 'google' }
   let(:country) { market.default_country.iso.downcase }
@@ -16,6 +18,14 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
   let(:'x-spree-api-key') { api_key.token }
 
   before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
+
+  def create_feed_file(**attributes)
+    Spree::DataFeedFile.create!(
+      market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false },
+      **attributes
+    )
+  end
 
   path '/api/v3/store/data_feeds/{slug}' do
     parameter name: :slug, in: :path, type: :string, required: true, description: "The feed's slug"
@@ -54,7 +64,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       end
 
       response '403', 'a key that is not server-side' do
-        let(:api_key) { create(:api_key, :publishable, store: store) }
+        let(:api_key) { create_api_key(name: 'Browser key', key_type: 'publishable', store: store) }
 
         # Errors are JSON, whatever the success response is.
         metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
@@ -147,11 +157,18 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it "serves the file of the country's market" do
-      europe = create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
-                               default_locale: 'de', supported_locales: %w[de fr])
-      create(:data_feed_file, data_feed: data_feed, market: europe, locale: 'fr').tap do |europe_file|
-        europe_file.file.attach(io: StringIO.new('<rss>europe</rss>'), filename: 'europe.xml', content_type: 'application/xml', identify: false)
-      end
+      europe = create_market(
+        store: store,
+        name: 'Europe',
+        currency: 'EUR',
+        countries: [Spree::Country.by_iso('DE')],
+        default_locale: 'de',
+        supported_locales: %w[de fr]
+      )
+      create_feed_file(
+        data_feed: data_feed, market: europe, locale: 'fr',
+        file: { io: StringIO.new('<rss>europe</rss>'), filename: 'europe.xml', content_type: 'application/xml', identify: false }
+      )
 
       get_feed(country: 'de', locale: 'fr')
 
@@ -159,8 +176,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it "is another store's feed only with that store's key" do
-      other_feed = create(:google_data_feed, store: create(:store), slug: 'other')
-      create(:data_feed_file, :generated, data_feed: other_feed)
+      other_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: spree_stores(:other), slug: 'other')
+      create_feed_file(data_feed: other_feed, market: spree_stores(:other).default_market)
 
       get '/api/v3/store/data_feeds/other', params: { country: country, locale: locale }, headers: headers
 
@@ -169,8 +186,14 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
     it "applies the default channel's login gate, whichever channel the key is bound to" do
       store.default_channel.update!(preferred_storefront_access: 'login_required')
-      open_channel = create(:channel, store: store)
-      bound_key = create(:api_key, :publishable, :server_side, store: store, channel: open_channel)
+      open_channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+      bound_key = create_api_key(
+        name: 'API key 3',
+        key_type: 'publishable',
+        server_side: true,
+        store: store,
+        channel: open_channel
+      )
 
       get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => bound_key.token }
 
@@ -178,8 +201,19 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it 'serves an open default channel with a key bound to a channel that requires a login' do
-      gated_channel = create(:channel, store: store, preferred_storefront_access: 'login_required')
-      bound_key = create(:api_key, :publishable, :server_side, store: store, channel: gated_channel)
+      gated_channel = Spree::Channel.create!(
+        name: 'Channel 2',
+        code: 'channel-2',
+        store: store,
+        preferred_storefront_access: 'login_required'
+      )
+      bound_key = create_api_key(
+        name: 'API key 4',
+        key_type: 'publishable',
+        server_side: true,
+        store: store,
+        channel: gated_channel
+      )
 
       get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => bound_key.token }
 
@@ -213,7 +247,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it 'refuses a secret key' do
-      secret_key = create(:api_key, :secret, store: store)
+      secret_key = create_api_key(name: 'API key 5', scopes: ['write_all'], store: store)
 
       get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => secret_key.token }
 

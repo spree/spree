@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Returns::EligibilityValidator do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store) }
+  let(:order) { spree_orders(:shipped) }
 
   def open_return(created_by: nil)
     Spree::Returns::Create.call(
@@ -48,7 +50,7 @@ RSpec.describe Spree::Returns::EligibilityValidator do
     # A supervisor making an exception is ordinary retail — and the override
     # is attributable, because created_by lands on the return.
     it 'lets staff open one anyway' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
 
       result = open_return(created_by: admin)
 
@@ -58,7 +60,9 @@ RSpec.describe Spree::Returns::EligibilityValidator do
   end
 
   describe 'the window comes from the market' do
-    let(:market) { order.market || create(:market, store: store) }
+    let(:market) do
+      order.market || create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
+    end
 
     before { order.update_columns(market_id: market.id, completed_at: 20.days.ago) }
 

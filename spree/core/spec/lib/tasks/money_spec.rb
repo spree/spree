@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:money:audit_capture_events' do
+  use_record_fixtures
+
   subject { Rake::Task['spree:money:audit_capture_events'] }
 
   before(:all) do
@@ -12,13 +14,21 @@ describe 'spree:money:audit_capture_events' do
   before { subject.reenable }
 
   let(:yen_payment) do
-    create(:payment, amount: 1000).tap { |payment| payment.order.update_columns(currency: 'JPY') }
+    create_payment(
+      order: spree_orders(:placed).tap { |order| order.update_columns(total: 1000, currency: 'JPY') },
+      response_code: 'BGS-1',
+      amount: 1000
+    )
   end
-  let(:dollar_payment) { create(:payment, amount: 10) }
+  let(:dollar_payment) { create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', amount: 10) }
   let!(:yen_event) { yen_payment.capture_events.create!(amount: 100_000) }
 
   let(:forint_payment) do
-    create(:payment, amount: 1000).tap { |payment| payment.order.update_columns(currency: 'HUF') }
+    create_payment(
+      order: spree_orders(:third_placed).tap { |order| order.update_columns(total: 1000, currency: 'HUF') },
+      response_code: 'BGS-3',
+      amount: 1000
+    )
   end
   let!(:forint_event) { forint_payment.capture_events.create!(amount: 100_000) }
 

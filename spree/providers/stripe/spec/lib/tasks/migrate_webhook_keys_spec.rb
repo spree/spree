@@ -6,7 +6,13 @@ load SpreeStripe::Engine.root.join('lib', 'tasks', 'migrate_webhook_keys.rake')
 
 describe SpreeStripe::WebhookKeysMigrator do
   let(:connection) { ActiveRecord::Base.connection }
-  let(:gateway) { create(:stripe_gateway) }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') }
+    )
+  end
 
   # The legacy tables are gone from 6.0 schemas, so they are built in the
   # shape a 5.x install left behind — once, outside the example's transaction,

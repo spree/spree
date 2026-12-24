@@ -3,10 +3,17 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Product Digital Assets API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product, store: store) }
-  let!(:digital_asset) { create(:digital_asset, variant: product.default_variant) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: product.default_variant
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/products/{product_id}/digital_assets' do

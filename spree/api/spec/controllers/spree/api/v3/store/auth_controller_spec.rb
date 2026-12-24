@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -10,7 +12,9 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
   end
 
   describe 'POST #create (login)' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
+    let!(:existing_user) do
+      create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
+    end
 
     it 'authenticates with email and password' do
       post :create, params: { provider: 'email', email: existing_user.email, password: 'password123' }
@@ -42,7 +46,12 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
     # Customers belong to a store: another store's account with this email
     # does not sign in here.
     it "refuses another store's customer" do
-      other = create(:user, store: create(:store), email: 'ada@example.com', password: 'password123', password_confirmation: 'password123')
+      other = create_customer(
+        store: spree_stores(:other),
+        email: 'ada@example.com',
+        password: 'password123',
+        password_confirmation: 'password123'
+      )
 
       post :create, params: { provider: 'email', email: other.email, password: 'password123' }
 
@@ -185,8 +194,16 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
   end
 
   describe 'POST #refresh' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
-    let!(:refresh_token) { create(:refresh_token, user: existing_user) }
+    let!(:existing_user) do
+      create_customer(email: 'customer3@example.com', password: 'password123', password_confirmation: 'password123')
+    end
+    let!(:refresh_token) do
+      Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: existing_user
+      )
+    end
 
     it 'returns a new access token and rotated refresh token' do
       post :refresh, params: { refresh_token: refresh_token.token }
@@ -218,7 +235,11 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
     end
 
     it "refuses a refresh token of another store's customer" do
-      other_token = create(:refresh_token, user: create(:user, store: create(:store)))
+      other_token = Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: create_customer(email: 'customer4@example.com', store: spree_stores(:other))
+      )
 
       post :refresh, params: { refresh_token: other_token.token }
 
@@ -263,8 +284,16 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
   end
 
   describe 'POST #logout' do
-    let!(:existing_user) { create(:user, password: 'password123', password_confirmation: 'password123') }
-    let!(:refresh_token) { create(:refresh_token, user: existing_user) }
+    let!(:existing_user) do
+      create_customer(email: 'customer5@example.com', password: 'password123', password_confirmation: 'password123')
+    end
+    let!(:refresh_token) do
+      Spree::RefreshToken.create!(
+        audience: 'store_api',
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: existing_user
+      )
+    end
 
     it 'revokes the refresh token' do
       expect {
@@ -289,7 +318,9 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
     end
 
     it 'leaves a token minted for another surface alone' do
-      admin_token = create(:refresh_token, :for_admin)
+      admin_token = Spree::RefreshToken.create!(
+        user: spree_admin_users(:admin), audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now
+      )
 
       expect {
         post :logout, params: { refresh_token: admin_token.token }

@@ -3,15 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Requirement Submissions API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let(:requirement) { create(:attestation_requirement, store: store) }
+  let(:requirement) { Spree::SellerRequirements::Attestation.create!(name: 'Confirm your return policy', store: store) }
 
   path '/api/v3/seller/requirements/{requirement_id}/submissions' do
     parameter name: :requirement_id, in: :path, type: :string,
@@ -59,7 +59,12 @@ RSpec.describe 'Seller Requirement Submissions API', type: :request, swagger_doc
       response '404', "a requirement belonging to another marketplace" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:requirement_id) { create(:attestation_requirement, store: create(:store)).prefixed_id }
+        let(:requirement_id) do
+          Spree::SellerRequirements::Attestation.create!(
+            name: 'Confirm your return policy',
+            store: spree_stores(:other)
+          ).prefixed_id
+        end
         let(:body) { { note: 'Confirmed.' } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -91,9 +96,9 @@ RSpec.describe 'Seller Requirement Submissions API', type: :request, swagger_doc
       response '404', "another seller's submission" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
+        let(:other_seller) { spree_sellers(:northwind) }
         let(:id) do
-          create(:seller_requirement_submission, seller: other_seller, requirement: requirement).prefixed_id
+          Spree::SellerRequirementSubmission.create!(seller: other_seller, requirement: requirement).prefixed_id
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'

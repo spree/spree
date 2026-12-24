@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,9 +16,9 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     )
   end
 
-  let!(:mine) { create(:completed_order_with_totals, store: store, seller: seller) }
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:completed_order_with_totals, store: store, seller: other_seller) }
+  let!(:mine) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) { spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) } }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -45,8 +47,8 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     # A draft carrying its cart is a checkout still in flight; it is nobody's
     # order yet and must not appear in a seller's list.
     it 'leaves out a checkout still in flight' do
-      cart = create(:cart, store: store)
-      create(:order, store: store, seller: seller, status: 'draft', cart: cart)
+      cart = spree_carts(:empty)
+      spree_orders(:draft).update!(seller: seller, cart: cart)
 
       get :index, as: :json
 
@@ -58,7 +60,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
   # is the operator's working document, not something the seller has sold.
   describe 'operator drafts' do
     let!(:backoffice_draft) do
-      create(:order, store: store, seller: seller, status: 'draft', cart: nil)
+      spree_orders(:draft).tap { |order| order.update!(seller: seller) }
     end
 
     it 'are left out of the list' do
@@ -224,10 +226,27 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'expands what the shopper filled in at checkout, read-only, and nothing admin-only' do
-      writable = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
-                                                              label: 'Gift message', storefront_writable: true)
-      visible = create(:custom_field_definition, :for_order, store: store, key: 'visible_only')
-      internal = create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'internal')
+      writable = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        store: store,
+        namespace: 'checkout',
+        key: 'gift_message',
+        label: 'Gift message',
+        storefront_writable: true
+      )
+      visible = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'visible_only'
+      )
+      internal = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        storefront_visible: false,
+        store: store,
+        key: 'internal'
+      )
       mine.set_custom_field(writable, 'Happy birthday')
       mine.set_custom_field(visible, 'shown on the storefront')
       mine.set_custom_field(internal, 'fraud check')
@@ -240,8 +259,19 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'expands what the shopper wrote on each line, read-only, and nothing staff wrote there' do
-      engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
-      packing_note = create(:custom_field_definition, store: store, resource_type: 'Spree::LineItem', key: 'packing_note')
+      engraving = create_custom_field_definition(
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store
+      )
+      packing_note = create_custom_field_definition(
+        label: 'Custom Field',
+        store: store,
+        resource_type: 'Spree::LineItem',
+        key: 'packing_note'
+      )
       line_item = mine.line_items.first
       line_item.set_custom_field(engraving, 'Anna')
       line_item.set_custom_field(packing_note, 'fragile')
@@ -254,7 +284,13 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'withholds a writable field that is no longer visible on the storefront' do
-      hidden = create(:custom_field_definition, :for_order, store: store, key: 'hidden', storefront_writable: true)
+      hidden = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'hidden',
+        storefront_writable: true
+      )
       mine.set_custom_field(hidden, 'typed before it was hidden')
       hidden.update_columns(storefront_visible: false)
 
@@ -267,11 +303,22 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     # this order has is a share of that payment. The seller reads the share
     # and nothing about the payment behind it.
     it "expands this order's share of the basket's payment, amounts only" do
-      group = create(:order_group, store: store)
+      group = Spree::OrderGroup.create!(
+        customer: spree_customers(:jane),
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: store
+      )
       mine.update_columns(order_group_id: group.id)
-      payment = create(:payment, order: nil, cart: nil, order_group: group, amount: 100)
-      split = create(:payment_split, payment: payment, order: mine, authorized_amount: 100,
-                                     captured_amount: 100, refunded_amount: 20)
+      payment = create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100)
+      split = Spree::PaymentSplit.create!(
+        currency: 'USD',
+        payment: payment,
+        order: mine,
+        authorized_amount: 100,
+        captured_amount: 100,
+        refunded_amount: 20
+      )
 
       get :show, params: { id: mine.prefixed_id, expand: 'payment_splits' }, as: :json
 
@@ -356,8 +403,8 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
   end
 
   describe 'PATCH #cancel with a reason' do
-    let!(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
-    let(:reason) { create(:order_cancellation_reason, store: store, name: 'Out of stock') }
+    let!(:order) { spree_orders(:third_placed).tap { |order| order.update!(seller: seller) } }
+    let(:reason) { Spree::OrderCancellationReason.create!(store: store, name: 'Out of stock') }
 
     it 'records the reason and note the seller picked' do
       patch :cancel, params: {
@@ -374,7 +421,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     # The vocabulary is the marketplace's, and a reason from another store
     # would label this order with words its operator never chose.
     it 'refuses a reason belonging to another store' do
-      elsewhere = create(:order_cancellation_reason, store: create(:store), name: 'Elsewhere')
+      elsewhere = Spree::OrderCancellationReason.create!(store: spree_stores(:other), name: 'Elsewhere')
 
       patch :cancel, params: { id: order.prefixed_id, cancel_reason_id: elsewhere.prefixed_id }, as: :json
 

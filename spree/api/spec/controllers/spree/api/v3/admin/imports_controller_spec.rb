@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -15,7 +17,22 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     ).signed_id
   end
 
-  let!(:product_import) { create(:product_import, store: store, user: admin_user) }
+  def products_import(**attributes)
+    Spree::Imports::Products.create!(store: store, user: admin_user, **attributes).tap do |import|
+      import.attachment.attach(
+        **attachable_fixture('files/products_import.csv'), filename: 'products_import.csv', content_type: 'text/csv'
+      )
+    end
+  end
+
+  def import_row(**attributes)
+    Spree::ImportRow.create!(
+      import: product_import,
+      data: { 'slug' => 'test-product', 'name' => 'Test Product', 'price' => '10.00' }.to_json, **attributes
+    )
+  end
+
+  let!(:product_import) { products_import }
 
   describe 'GET #index' do
     subject { get :index, as: :json }
@@ -27,7 +44,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     end
 
     it 'omits imports owned by other stores' do
-      other_import = create(:product_import, store: create(:store), user: admin_user)
+      other_import = products_import(store: spree_stores(:other))
 
       subject
       ids = json_response['data'].map { |i| i['id'] }
@@ -40,9 +57,9 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     context 'while processing' do
       before do
         product_import.update_columns(status: 'processing')
-        create(:import_row, import: product_import, row_number: 1, status: 'completed')
-        create(:import_row, import: product_import, row_number: 2, status: 'completed')
-        create(:import_row, import: product_import, row_number: 3, status: 'failed', validation_errors: 'boom')
+        import_row(row_number: 1, status: 'completed')
+        import_row(row_number: 2, status: 'completed')
+        import_row(row_number: 3, status: 'failed', validation_errors: 'boom')
       end
 
       it 'returns poll counters without the mapping payload' do
@@ -112,7 +129,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     end
 
     context 'for a price list' do
-      let(:price_list) { create(:price_list, store: store) }
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
       let(:csv) { csv_signed_id("sku,currency,min_quantity,price,compare_at_price\nW-1,USD,24,16.50,\n") }
 
       it 'binds the import to the store\'s list and reports it back' do
@@ -131,7 +148,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       end
 
       it 'returns 404 for another store\'s list' do
-        foreign = create(:price_list, store: create(:store))
+        foreign = Spree::PriceList.create!(name: 'Price List 2', store: spree_stores(:other))
 
         post :create, params: { type: 'price_list_prices', price_list_id: foreign.prefixed_id, attachment: csv }, as: :json
 
@@ -153,7 +170,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       # Same allowed-origins gate as ExportsController and the password-reset
       # redirect_url — see validated_results_url.
       it 'stores it when it matches an allowed origin' do
-        create(:allowed_origin, store: store, origin: 'https://admin.example.com')
+        Spree::AllowedOrigin.create!(store: store, origin: 'https://admin.example.com')
 
         post :create,
              params: {
@@ -221,7 +238,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
 
   describe 'PATCH #complete_mapping' do
     let(:import) do
-      create(:product_import, store: store, user: admin_user).tap do |imp|
+      Spree::Imports::Products.create!(store: store, user: admin_user).tap do |imp|
         imp.attachment.attach(
           io: StringIO.new(csv_content), filename: 'import.csv', content_type: 'text/csv'
         )
@@ -295,8 +312,8 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
   # sellers ran — that is what makes a failed seller upload debuggable without
   # impersonating them. Acting on one is a different question.
   describe 'a seller\'s import' do
-    let(:seller) { create(:seller, store: store) }
-    let!(:seller_import) { create(:product_import, store: store, seller: seller, user: admin_user) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let!(:seller_import) { products_import(seller: seller) }
 
     it 'appears in the operator\'s list' do
       get :index, as: :json
@@ -338,7 +355,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
 
     context 'with failed rows' do
       before do
-        create(:import_row, import: product_import, row_number: 1, status: 'failed', validation_errors: 'boom')
+        import_row(row_number: 1, status: 'failed', validation_errors: 'boom')
       end
 
       it 're-enters processing and re-dispatches the rows' do
@@ -452,7 +469,9 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
 
     context 'with a secret API key' do
       let(:headers) { api_key_headers }
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['write_products'], created_by: admin_user) }
+      let(:secret_api_key) do
+        create_api_key(name: 'API key 1', store: store, scopes: ['write_products'], created_by: admin_user)
+      end
 
       it 'allows creating a Products import with write_products, attributed to the key creator' do
         post :create,
@@ -476,7 +495,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       # Price lists have no scope of their own — their endpoints sit under
       # products, so a key that can write products can import prices.
       it 'gates price-list imports by the products scope' do
-        price_list = create(:price_list, store: store)
+        price_list = Spree::PriceList.create!(name: 'Price List 3', store: store)
 
         post :create,
              params: { type: 'price_list_prices', price_list_id: price_list.prefixed_id, attachment_signed_id: csv_signed_id("sku,price\nW-1,1\n") },
@@ -486,7 +505,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       end
 
       it 'filters the index to import types the key can write' do
-        customers_import = create(:customer_import, store: store, user: admin_user)
+        customers_import = Spree::Imports::Customers.create!(store: store, user: admin_user)
 
         get :index, as: :json
 
@@ -496,7 +515,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       end
 
       it 'hides imports of unwritable types from member actions' do
-        customers_import = create(:customer_import, store: store, user: admin_user)
+        customers_import = Spree::Imports::Customers.create!(store: store, user: admin_user)
 
         get :show, params: { id: customers_import.prefixed_id }, as: :json
 
@@ -504,7 +523,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       end
 
       context 'when the key has no admin creator' do
-        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['write_products']) }
+        let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['write_products']) }
 
         it 'rejects create with a user presence error' do
           post :create,

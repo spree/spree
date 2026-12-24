@@ -1,13 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Import, :job, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
+  let(:user) { spree_admin_users(:admin) }
 
   let(:csv_content) { File.read(File.join(Spree::Core::Engine.root, 'spec/fixtures/files', 'products_import.csv')) }
-  let(:import) { build(:product_import, store: store, user: user) }
+  let(:import) { Spree::Imports::Products.new(store: store, user: user) }
 
-  it_behaves_like 'lifecycle events', factory: :product_import
+  it_behaves_like 'lifecycle events' do
+    let(:new_record) { Spree::Imports::Products.new(store: store, user: user) }
+  end
 
   before do
     # Stub the file content reading since ActiveStorage doesn't persist files properly in transactional tests
@@ -142,7 +146,7 @@ RSpec.describe Spree::Import, :job, type: :model do
     # Listing imports reads these for every import being mapped, so they
     # come from the start of the file, never the whole of it.
     context 'with a file larger than the preview' do
-      let(:big_import) { create(:product_import, store: store, user: user) }
+      let(:big_import) { Spree::Imports::Products.create!(store: store, user: user) }
       let(:line) { "mug,MUG-1,Mug,#{'x' * 100}\n" }
 
       before do
@@ -172,7 +176,7 @@ RSpec.describe Spree::Import, :job, type: :model do
 
     # Offering a cut-off column name would map a column the rows do not have.
     context 'with a header row longer than the preview' do
-      let(:long_header_import) { build(:product_import, store: store, user: user) }
+      let(:long_header_import) { Spree::Imports::Products.new(store: store, user: user) }
 
       before do
         header = (1..8000).map { |index| "column_#{index}" }.join(',')
@@ -190,7 +194,7 @@ RSpec.describe Spree::Import, :job, type: :model do
     end
 
     context 'with an empty file' do
-      let(:empty_import) { create(:product_import, store: store, user: user) }
+      let(:empty_import) { Spree::Imports::Products.create!(store: store, user: user) }
 
       before do
         empty_import.attachment.attach(io: StringIO.new(''), filename: 'empty.csv', content_type: 'text/csv')
@@ -216,19 +220,9 @@ RSpec.describe Spree::Import, :job, type: :model do
   describe '#schema_fields' do
     context 'when model supports custom_fields' do
       let!(:custom_field_definition1) do
-        create(:custom_field_definition,
-               namespace: 'properties',
-               key: 'manufacturer',
-               label: 'Manufacturer',
-               resource_type: 'Spree::Product')
+        create_custom_field_definition(namespace: 'properties', key: 'manufacturer', label: 'Manufacturer')
       end
-      let!(:custom_field_definition2) do
-        create(:custom_field_definition,
-               namespace: 'custom',
-               key: 'brand',
-               label: 'Brand',
-               resource_type: 'Spree::Product')
-      end
+      let!(:custom_field_definition2) { create_custom_field_definition(key: 'brand', label: 'Brand') }
 
       before do
         import.type = 'Spree::Imports::Products'
@@ -262,10 +256,10 @@ RSpec.describe Spree::Import, :job, type: :model do
 
     # A seller's import drops custom field columns, so it does not offer them.
     context 'when a seller runs the import' do
-      let(:import) { build(:product_import, :for_seller, store: store, user: user) }
+      let(:import) { Spree::Imports::Products.new(store: store, user: user, seller: spree_sellers(:northwind)) }
 
       it 'offers no custom field columns' do
-        create(:custom_field_definition, resource_type: 'Spree::Product', store: store)
+        create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', store: store)
 
         expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
       end
@@ -278,10 +272,15 @@ RSpec.describe Spree::Import, :job, type: :model do
 
     # A purchase order takes custom fields, but its import writes none.
     context 'when the row processor writes no custom fields' do
-      let(:import) { build(:purchase_orders_import, store: store, user: user) }
+      let(:import) { Spree::Imports::PurchaseOrders.new(store: store, user: user) }
 
       it 'offers no custom field columns' do
-        create(:custom_field_definition, resource_type: 'Spree::PurchaseOrder', store: store)
+        create_custom_field_definition(
+          key: 'custom_field_4',
+          label: 'Custom Field',
+          resource_type: 'Spree::PurchaseOrder',
+          store: store
+        )
 
         expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
       end

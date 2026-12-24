@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:price_list) { create(:price_list, store: store, name: 'Wholesale') }
+  let!(:price_list) { Spree::PriceList.create!(store: store, name: 'Wholesale') }
 
   before { request.headers.merge!(headers) }
 
@@ -26,8 +28,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
     end
 
     it 'still exposes the fields, read-only in effect, on an owned list' do
-      catalog = create(:catalog, store: store)
-      owned = create(:price_list, store: store, catalog: catalog, price_adjustment_percentage: -15)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+      owned = Spree::PriceList.create!(name: 'Price List 2', store: store, catalog: catalog, price_adjustment_percentage: -15)
 
       get :show, params: { id: owned.prefixed_id }, as: :json
 
@@ -39,8 +41,15 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
   # Bands on the percentage: "5% off, 10% from ten, 20% from fifty" written
   # as one agreement (docs/plans/6.0-volume-pricing.md).
   describe 'quantity bands on the percentage' do
-    let(:catalog) { create(:catalog, store: store) }
-    let(:owned) { create(:price_list, store: store, catalog: catalog, price_adjustment_percentage: -5) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store) }
+    let(:owned) do
+      Spree::PriceList.create!(
+        name: 'Price List 3',
+        store: store,
+        catalog: catalog,
+        price_adjustment_percentage: -5
+      )
+    end
 
     it 'writes a ladder of bands and reads it back' do
       patch :update,
@@ -62,8 +71,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
     # The payload is the whole ladder, so a band left out is one the merchant
     # removed.
     it 'removes a band the payload leaves out' do
-      create(:price_adjustment_tier, price_list: owned, min_quantity: 10, percentage: -10)
-      create(:price_adjustment_tier, price_list: owned, min_quantity: 50, percentage: -20)
+      Spree::PriceAdjustmentTier.create!(price_list: owned, min_quantity: 10, percentage: -10)
+      Spree::PriceAdjustmentTier.create!(price_list: owned, min_quantity: 50, percentage: -20)
 
       patch :update,
             params: { id: owned.prefixed_id, price_adjustment_tiers: [{ min_quantity: 10, percentage: '-12.0' }] },
@@ -74,7 +83,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
     end
 
     it 'clears the ladder on an empty array' do
-      create(:price_adjustment_tier, price_list: owned, min_quantity: 10, percentage: -10)
+      Spree::PriceAdjustmentTier.create!(price_list: owned, min_quantity: 10, percentage: -10)
 
       patch :update, params: { id: owned.prefixed_id, price_adjustment_tiers: [] }, as: :json
 
@@ -96,8 +105,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
 
   describe 'GET #index' do
     it 'returns price lists in list order' do
-      create(:price_list, store: store, name: 'Second list')
-      third = create(:price_list, store: store, name: 'Third list')
+      Spree::PriceList.create!(store: store, name: 'Second list')
+      third = Spree::PriceList.create!(store: store, name: 'Third list')
       third.insert_at(1)
       price_list.insert_at(2)
 
@@ -109,9 +118,9 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
     end
 
     it 'counts a product priced on several variants once' do
-      product = create(:product, store: store)
-      [product.default_variant, create(:variant, product: product)].each do |variant|
-        create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: 10)
+      product = spree_products(:shirt)
+      [product.default_variant, create_variant(sku: 'SKU-1', product: product)].each do |variant|
+        Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 10)
       end
 
       get :index, as: :json
@@ -123,7 +132,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
   end
 
   describe 'POST #create — one-shot creation' do
-    let(:customer_group) { create(:customer_group, store: store) }
+    let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
 
     context 'admin UI shape (rules)' do
       it 'persists metadata and rules in one request' do
@@ -160,9 +169,9 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
       # The natural API shape when the caller already knows per-variant
       # prices. Variants in `prices` implicitly become part of the list
       # via the unique-key upsert — no separate membership round trip.
-      let(:product) { create(:product) }
+      let(:product) { spree_products(:shirt) }
       let(:variant_a) { product.default_variant }
-      let(:variant_b) { create(:variant, product: product) }
+      let(:variant_b) { create_variant(sku: 'SKU-2', product: product) }
 
       it 'persists metadata, rules, and prices in one request' do
         post :create,
@@ -202,8 +211,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
     end
 
     context 'cross-store IDOR — membership in another store' do
-      let(:other_store) { create(:store) }
-      let(:foreign_product) { create(:product, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:foreign_product) { spree_products(:elsewhere) }
       let(:foreign_variant) { foreign_product.default_variant }
 
       it 'ignores another store\'s variant in nested prices' do
@@ -268,16 +277,14 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
 
     # NOTE: market_rule wire-decoding is covered by the model spec —
     # `Spree::PriceRules::MarketRule#preferred_market_ids=` (see
-    # `spec/models/spree/price_rules/market_rule_spec.rb`). Creating
-    # markets through the factory in this controller suite leaks
-    # transactional state via the factory's `after(:build)` callback
-    # (Zone / ShippingMethod), so the controller-level coverage uses
-    # customer_group_rule instead.
+    # `spec/models/spree/price_rules/market_rule_spec.rb`). The
+    # controller-level coverage uses customer_group_rule, which needs no
+    # delivery zone or method.
 
     context 'customer_group_rule' do
       let(:list_name) { 'Customer group list' }
-      let(:customer_group) { create(:customer_group, store: store) }
-      let(:other_group) { create(:customer_group, store: store) }
+      let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store) }
+      let(:other_group) { Spree::CustomerGroup.create!(name: 'Customer Group 3', store: store) }
 
       it 'decodes prefixed customer-group IDs to raw IDs in storage' do
         post :create,
@@ -315,8 +322,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
       # Wire shorthand is `user_rule` (legacy preference column name);
       # the SPA labels it "Customer rule".
       let(:list_name) { 'User list' }
-      let(:user) { create(:user) }
-      let(:other_user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
+      let(:other_user) { spree_customers(:sam) }
 
       it 'decodes prefixed user IDs to raw IDs in storage' do
         post :create,
@@ -368,7 +375,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
   describe 'PATCH #update — rule reconciliation per rule type' do
     # The flat payload contract: existing rules update in place when
     # matched by id; rules omitted from the payload get destroyed.
-    let(:customer_group) { create(:customer_group, store: store) }
+    let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 4', store: store) }
 
     it 'updates a volume_rule in place when matched by id' do
       rule = price_list.price_rules.create!(
@@ -390,7 +397,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
       rule = price_list.price_rules.create!(type: 'Spree::PriceRules::CustomerGroupRule')
       rule.preferred_customer_group_ids = [customer_group.id]
       rule.save!
-      other_group = create(:customer_group, store: store)
+      other_group = Spree::CustomerGroup.create!(name: 'Customer Group 5', store: store)
 
       patch :update,
             params: {
@@ -503,7 +510,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
   end
 
   describe 'PATCH #update — prices nullability contract' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
     let(:variant) { product.default_variant }
     # Seed an existing override so we can prove it survives or gets
     # cleared depending on the request shape.
@@ -572,7 +579,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
       end
 
       it 'ignores rows whose id is not in this list' do
-        other_list = create(:price_list, store: store)
+        other_list = Spree::PriceList.create!(name: 'Price List 6', store: store)
         foreign_price = other_list.prices.create!(
           variant: variant, currency: 'USD', amount: BigDecimal('1.00')
         )

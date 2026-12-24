@@ -1,9 +1,17 @@
 require 'spec_helper'
 
 describe Spree::Promotions::DetachFromOwner do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion_with_order_adjustment, code: 'save10', weighted_order_adjustment_amount: 10, store: store) }
-  let(:cart) { create(:cart_with_line_items, line_items_count: 1, store: store) }
+  let(:promotion) do
+    Spree::Promotion.create!(name: 'Save 10', code: 'save10', starts_at: 1.hour.ago, store: store).tap do |promotion|
+      Spree::Promotion::Actions::CreateAdjustment.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+      )
+    end
+  end
+  let(:cart) { spree_carts(:filled) }
 
   before do
     cart.coupon_code = promotion.code
@@ -35,7 +43,7 @@ describe Spree::Promotions::DetachFromOwner do
   end
 
   context 'when the owner is a completed order' do
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
 
     before { Spree::OrderPromotion.create!(order: order, promotion: promotion) }
 

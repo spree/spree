@@ -1,10 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::GiftCardIssuedEventSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:line_item) { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
-  let(:gift_card) { create(:gift_card, line_item: line_item, store: store, amount: 50) }
+  let(:order) { spree_orders(:placed) }
+  let(:line_item) do
+    product = spree_products(:cap).tap { |cap| cap.update!(gift_card: true) }
+    Spree::LineItem.create!(order: order, variant: product.default_variant, quantity: 1, price: 10)
+  end
+  let(:gift_card) { Spree::GiftCard.create!(line_item: line_item, store: store, amount: 50) }
 
   subject(:payload) { JSON.parse(described_class.new(gift_card, params: { store: store, currency: order.currency }).serialize) }
 

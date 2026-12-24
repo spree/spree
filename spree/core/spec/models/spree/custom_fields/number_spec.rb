@@ -1,8 +1,12 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Number, type: :model do
-  let(:product) { create(:product) }
-  let(:custom_field_definition) { create(:custom_field_definition, :number_field) }
+  use_record_fixtures :catalog
+
+  let(:product) { spree_products(:shirt) }
+  let(:custom_field_definition) do
+    create_custom_field_definition(field_type: 'Spree::CustomFields::Number', key: 'priority', label: 'Priority')
+  end
   let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '123', resource: product) }
 
   describe 'Validations' do

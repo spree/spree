@@ -3,11 +3,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::HasListPosition do
+  use_record_fixtures
+
   it 'orders by position then id' do
-    store = create(:store)
-    first = create(:market, store: store, name: 'First')
-    second = create(:market, store: store, name: 'Second')
-    third = create(:market, store: store, name: 'Third')
+    store = spree_stores(:other)
+    first = create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'First')
+    second = create_market(countries: [Spree::Country.by_iso('DE')], store: store, name: 'Second')
+    third = create_market(countries: [Spree::Country.by_iso('IT')], store: store, name: 'Third')
 
     third.insert_at(1)
     first.insert_at(2)
@@ -17,9 +19,9 @@ RSpec.describe Spree::HasListPosition do
   end
 
   it 'keeps ordering unambiguous when a join is present' do
-    store = create(:store)
-    first = create(:collection, store: store, name: 'First', permalink: 'first-sale')
-    second = create(:collection, store: store, name: 'Second', permalink: 'second-sale')
+    store = spree_stores(:other)
+    first = Spree::Collection.create!(store: store, name: 'First', permalink: 'first-sale')
+    Spree::Collection.create!(store: store, name: 'Second', permalink: 'second-sale')
 
     first.insert_at(2)
 

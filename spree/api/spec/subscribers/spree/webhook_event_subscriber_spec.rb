@@ -4,8 +4,17 @@ require 'spec_helper'
 
 module Spree
   describe WebhookEventSubscriber do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let!(:webhook_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['order.created']) }
+    let!(:webhook_endpoint) do
+      Spree::WebhookEndpoint.create!(
+        name: 'Endpoint 1',
+        url: 'https://example.com/webhooks/1',
+        store: store,
+        subscriptions: ['order.created']
+      )
+    end
     let(:event_name) { 'order.created' }
     let(:event_payload) { { id: 1, number: 'R123456' } }
     let(:event_id) { SecureRandom.uuid }
@@ -19,7 +28,14 @@ module Spree
 
     describe '#handle' do
       context 'with a non-deliverable auth event' do
-        let!(:webhook_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['*']) }
+        let!(:webhook_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 2',
+            url: 'https://example.com/webhooks/2',
+            store: store,
+            subscriptions: ['*']
+          )
+        end
         let(:event_name) { 'admin_user.password_reset_requested' }
         let(:event_payload) { { reset_token: 'secret', email: 'admin@example.com' } }
 
@@ -39,7 +55,14 @@ module Spree
       end
 
       context 'with an event carrying a live credential' do
-        let!(:webhook_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['customer.password_reset_requested']) }
+        let!(:webhook_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 3',
+            url: 'https://example.com/webhooks/3',
+            store: store,
+            subscriptions: ['customer.password_reset_requested']
+          )
+        end
         let(:event_name) { 'customer.password_reset_requested' }
         let(:event_payload) { { reset_token: 'live-token', email: 'customer@example.com' } }
 
@@ -160,8 +183,22 @@ module Spree
       end
 
       context 'with multiple endpoints' do
-        let!(:second_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['order.created']) }
-        let!(:other_event_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['product.created']) }
+        let!(:second_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 4',
+            url: 'https://example.com/webhooks/4',
+            store: store,
+            subscriptions: ['order.created']
+          )
+        end
+        let!(:other_event_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 5',
+            url: 'https://example.com/webhooks/5',
+            store: store,
+            subscriptions: ['product.created']
+          )
+        end
 
         it 'creates deliveries for all subscribed endpoints' do
           expect {
@@ -177,7 +214,7 @@ module Spree
       end
 
       context 'with wildcard subscription' do
-        let!(:wildcard_endpoint) { create(:webhook_endpoint, :all_events, store: store) }
+        let!(:wildcard_endpoint) { Spree::WebhookEndpoint.create!(name: 'All events', url: 'https://example.com/webhooks/all', store: store, subscriptions: ['*']) }
 
         it 'creates delivery for any event' do
           random_event = double('Event', id: SecureRandom.uuid, name: 'random.event', store_id: store.id, payload: {}, metadata: {}, created_at: event_created_at)
@@ -189,7 +226,14 @@ module Spree
       end
 
       context 'with pattern subscription' do
-        let!(:pattern_endpoint) { create(:webhook_endpoint, store: store, subscriptions: ['order.*']) }
+        let!(:pattern_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 6',
+            url: 'https://example.com/webhooks/6',
+            store: store,
+            subscriptions: ['order.*']
+          )
+        end
         let(:event_name) { 'order.placed' }
 
         it 'creates delivery for matching pattern events' do
@@ -200,8 +244,15 @@ module Spree
       end
 
       context 'with store isolation' do
-        let(:other_store) { create(:store) }
-        let!(:other_store_endpoint) { create(:webhook_endpoint, store: other_store, subscriptions: ['order.created']) }
+        let(:other_store) { spree_stores(:other) }
+        let!(:other_store_endpoint) do
+          Spree::WebhookEndpoint.create!(
+            name: 'Endpoint 7',
+            url: 'https://example.com/webhooks/7',
+            store: other_store,
+            subscriptions: ['order.created']
+          )
+        end
 
         it 'only creates deliveries for endpoints in the event store' do
           expect {

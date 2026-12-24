@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Calculator::PercentOnLineItem, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::PercentOnLineItem.new }
-  let(:line_item) { create(:line_item) }
+  let(:line_item) { spree_line_items(:unpacked) }
 
   before { allow(calculator).to receive_messages preferred_percent: 10 }
 

@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CatalogProductSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   # A product can have nothing to price — its only variant soft-deleted, say.
   # That row still has to render; one degenerate product must not take the
   # whole assortment listing down with it.
   it 'renders an empty ladder for a product with no variant to price' do
-    catalog = create(:catalog, store: store)
-    product = create(:product, store: store, price: 50)
+    catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+    product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 50 }]) }
     allow(product).to receive(:variants).and_return(Spree::Variant.none)
     resolver = Spree::Catalogs::ResolvePrices.new(catalog: catalog, currency: 'USD')
 
@@ -28,8 +30,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogProductSerializer do
   # payload per row is what made the assortment page slow
   # (docs/plans/6.0-volume-pricing.md).
   it 'sends only the membership fields when the price is not expanded' do
-    catalog = create(:catalog, store: store)
-    product = create(:product, store: store, price: 50)
+    product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 50 }]) }
 
     hash = described_class.new(product, params: { store: store, currency: 'USD' }).to_h
 

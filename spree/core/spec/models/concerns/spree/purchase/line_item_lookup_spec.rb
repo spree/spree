@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.shared_examples 'a line item lookup host' do
   let(:record) { new_record_with_line_items }
   let(:line_item) { record.line_items.first }
-  let(:absent_variant) { create(:variant) }
+  let(:absent_variant) { spree_variants(:large_mug) }
 
   describe '#find_line_item_by_variant' do
     it 'finds the line item selling the variant' do
@@ -29,9 +29,11 @@ RSpec.shared_examples 'a line item lookup host' do
 end
 
 RSpec.describe Spree::Purchase::LineItemLookup do
+  use_record_fixtures
+
   context 'included in Spree::Cart' do
     def new_record_with_line_items
-      create(:cart_with_line_items, store: @default_store)
+      spree_carts(:filled)
     end
 
     it_behaves_like 'a line item lookup host'
@@ -39,7 +41,7 @@ RSpec.describe Spree::Purchase::LineItemLookup do
 
   context 'included in Spree::Order' do
     def new_record_with_line_items
-      create(:order_with_line_items, store: @default_store)
+      spree_orders(:draft)
     end
 
     it_behaves_like 'a line item lookup host'

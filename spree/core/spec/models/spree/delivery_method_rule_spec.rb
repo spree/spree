@@ -1,15 +1,13 @@
 require 'spec_helper'
 
 describe Spree::DeliveryMethodRule, type: :model do
+  use_record_fixtures
 
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:delivery_method) { create(:delivery_method) }
-  let(:package) do
-    order = create(:order_with_line_items, store: store, line_items_price: 20)
-    Spree::Stock::Coordinator.new(order).packages.first
-  end
+  let(:delivery_method) { spree_delivery_methods(:ups) }
+  let(:package) { Spree::Stock::Coordinator.new(spree_orders(:other_draft)).packages.first }
 
   describe 'validations' do
     it 'rejects unregistered types' do
@@ -48,10 +46,10 @@ describe Spree::DeliveryMethodRule, type: :model do
   end
 
   describe Spree::DeliveryMethodRules::ChannelRule do
-    let(:channel) { create(:channel, store: store) }
-    let(:other_channel) { create(:channel, store: store) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
+    let(:other_channel) { Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store) }
     let(:channel_package) do
-      order = create(:order_with_line_items, store: store, channel: channel)
+      order = spree_orders(:draft).tap { |order| order.update!(channel: channel) }
       Spree::Stock::Coordinator.new(order).packages.first
     end
 
@@ -75,11 +73,9 @@ describe Spree::DeliveryMethodRule, type: :model do
       rule = described_class.new(delivery_method: delivery_method)
       rule.preferred_channel_ids = [channel.id]
 
-      cart = create(:cart, store: store, channel: channel)
-      line_item = create(:line_item, cart: cart, order: nil)
-      fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
+      cart = spree_carts(:ready_for_delivery).tap { |cart| cart.update!(channel: channel) }
 
-      expect(rule.eligible?(fulfillment.to_package)).to be(true)
+      expect(rule.eligible?(cart.fulfillments.first.to_package)).to be(true)
     end
 
     it 'hides a channel-restricted method from carts with no channel' do
@@ -94,7 +90,7 @@ describe Spree::DeliveryMethodRule, type: :model do
       rule.preferred_channel_ids = [channel.prefixed_id]
       expect(rule.preferred_channel_ids.map(&:to_s)).to eq([channel.id.to_s])
 
-      foreign = create(:channel, store: create(:store))
+      foreign = Spree::Channel.create!(name: 'Channel 3', code: 'channel-3', store: spree_stores(:other))
       expect { rule.preferred_channel_ids = [foreign.id] }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end
@@ -110,12 +106,17 @@ describe Spree::DeliveryMethodRule, type: :model do
   end
 
   describe Spree::DeliveryMethodRules::VolumeRule do
-    let(:carton) { create(:carton_package_type, store: store, length: 100, width: 100, height: 100) }
+    let(:carton) { Spree::PackageType.create!(kind: 'carton', name: 'Carton', length: 100, width: 100, height: 100, dimensions_unit: 'cm') }
     # Two cartons at one cubic meter each.
     let(:freight_package) do
-      variant = create(:variant, units_per_carton: 6, carton_package_type: carton)
-      order = create(:order, store: store)
-      create(:line_item, order: order, variant: variant, quantity: 12)
+      variant = create_variant(
+        product: spree_products(:shirt),
+        sku: 'SKU-1',
+        units_per_carton: 6,
+        carton_package_type: carton
+      )
+      order = spree_orders(:empty)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 12)
       Spree::Stock::Coordinator.new(order.reload).packages.first
     end
 
@@ -126,9 +127,9 @@ describe Spree::DeliveryMethodRule, type: :model do
     # the same as a small shipment — failing a minimum on it would hide the
     # method with nothing for the merchant to diagnose.
     it 'offers the method when the goods were never measured' do
-      unmeasured = create(:variant, width: nil, height: nil, depth: nil, weight: 0)
-      order = create(:order, store: store)
-      create(:line_item, order: order, variant: unmeasured, quantity: 1)
+      unmeasured = spree_variants(:scarf)
+      order = spree_orders(:other_empty)
+      Spree::LineItem.create!(price: 10, order: order, variant: unmeasured, quantity: 1)
       package = Spree::Stock::Coordinator.new(order.reload).packages.first
 
       rule = described_class.new(delivery_method: delivery_method, preferred_minimum_volume: 1)
@@ -140,11 +141,16 @@ describe Spree::DeliveryMethodRule, type: :model do
     # load; failing a minimum on that hides the method from the wholesale
     # order it exists for.
     it 'offers the method when the measurement is only partial' do
-      measured = create(:variant, units_per_carton: 6, carton_package_type: carton)
-      unmeasured = create(:variant, width: nil, height: nil, depth: nil, weight: 0)
-      order = create(:order, store: store)
-      create(:line_item, order: order, variant: measured, quantity: 6)
-      create(:line_item, order: order, variant: unmeasured, quantity: 40)
+      measured = create_variant(
+        product: spree_products(:cap),
+        sku: 'SKU-2',
+        units_per_carton: 6,
+        carton_package_type: carton
+      )
+      unmeasured = spree_variants(:scarf)
+      order = spree_orders(:other_empty)
+      Spree::LineItem.create!(price: 10, order: order, variant: measured, quantity: 6)
+      Spree::LineItem.create!(price: 10, order: order, variant: unmeasured, quantity: 40)
       package = Spree::Stock::Coordinator.new(order.reload).packages.first
 
       rule = described_class.new(delivery_method: delivery_method, preferred_minimum_volume: 5)
@@ -170,15 +176,13 @@ describe Spree::DeliveryMethodRule, type: :model do
   end
 
   describe Spree::DeliveryMethodRules::CompanyRule do
-    let(:customer) { create(:user) }
-    let(:company) { create(:company, store: store) }
+    let(:customer) { spree_customers(:jane) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
     let(:company_package) do
-      create(:company_membership, company: company, customer: customer)
-      cart = create(:cart, store: store, customer: customer, company: company)
-      create(:line_item, cart: cart, order: nil)
-      fulfillment = create(:fulfillment, cart: cart, order: nil, stock_location: create(:stock_location))
-      fulfillment.to_package
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+      cart = spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer, company: company) }
+      cart.fulfillments.first.to_package
     end
 
     # Adding the rule at all is what states a split, so it defaults to the
@@ -208,7 +212,7 @@ describe Spree::DeliveryMethodRule, type: :model do
     end
 
     it 'passes packages containing none of the excluded products' do
-      rule = described_class.create!(delivery_method: delivery_method, products: [create(:product)])
+      rule = described_class.create!(delivery_method: delivery_method, products: [spree_products(:shirt)])
 
       expect(rule.eligible?(package)).to be(true)
     end
@@ -246,7 +250,7 @@ describe Spree::DeliveryMethodRule, type: :model do
     end
 
     it 'assigns products on a brand-new association-backed rule' do
-      product = create(:product)
+      product = spree_products(:shirt)
       method = Spree::DeliveryMethod.new(name: 'Express', store: store)
       method.rules = [{ type: 'excluded_products_rule', product_ids: [product.id] }]
       method.save!
@@ -256,7 +260,7 @@ describe Spree::DeliveryMethodRule, type: :model do
   end
 
   describe 'Estimator enforcement' do
-    let(:order) { create(:order_with_line_items, store: store, ship_address: create(:address)) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(ship_address: spree_addresses(:home)) } }
 
     it 'drops ineligible methods from rate estimation' do
       fulfillment = order.fulfillments.first || begin

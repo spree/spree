@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Channel, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe 'validations' do
@@ -28,13 +30,13 @@ RSpec.describe Spree::Channel, type: :model do
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:code]).to be_present
       # Auto-seeded 'online' channel is fine; we test the same arbitrary code.
-      expect(described_class.new(store: create(:store), name: 'POS', code: 'pos')).to be_valid
+      expect(described_class.new(store: spree_stores(:other), name: 'POS', code: 'pos')).to be_valid
     end
   end
 
   describe '.active scope' do
     it 'filters active channels only' do
-      fresh_store = create(:store).tap { |s| s.channels.delete_all }
+      fresh_store = spree_stores(:other).tap { |s| s.channels.delete_all }
       active = described_class.create!(store: fresh_store, name: 'A', code: 'a', active: true)
       described_class.create!(store: fresh_store, name: 'B', code: 'b', active: false)
 
@@ -82,7 +84,7 @@ RSpec.describe Spree::Channel, type: :model do
   end
 
   describe '#can_be_deleted?' do
-    let(:fresh_store) { create(:store).tap { |s| s.channels.delete_all } }
+    let(:fresh_store) { spree_stores(:other).tap { |s| s.channels.delete_all } }
     let!(:default_channel) { described_class.create!(store: fresh_store, name: 'Default', code: 'online', default: true) }
     let!(:secondary) { described_class.create!(store: fresh_store, name: 'POS', code: 'pos') }
 
@@ -105,7 +107,9 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     context 'with bound API keys' do
-      let!(:bound_key) { create(:api_key, :publishable, store: fresh_store, channel: secondary) }
+      let!(:bound_key) do
+        create_api_key(name: 'API key 1', key_type: 'publishable', store: fresh_store, channel: secondary)
+      end
 
       it 'is false while an active key is bound' do
         expect(secondary.can_be_deleted?).to be false
@@ -127,7 +131,7 @@ RSpec.describe Spree::Channel, type: :model do
   end
 
   describe '#ensure_publishable_api_key' do
-    let(:channel) { create(:channel, store: store, name: 'Point of Sale') }
+    let(:channel) { Spree::Channel.create!(code: 'channel-1', store: store, name: 'Point of Sale') }
 
     it 'creates a server-side publishable key bound to the channel, named after it' do
       expect(channel.ensure_publishable_api_key).to have_attributes(
@@ -146,14 +150,19 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     it "numbers the name when one of the store's keys has it" do
-      create(:api_key, :publishable, store: store, name: 'point of sale')
+      create_api_key(key_type: 'publishable', store: store, name: 'point of sale')
 
       expect(channel.ensure_publishable_api_key.name).to eq('Point of Sale 2')
     end
 
     it 'is called on create only when asked' do
-      expect(create(:channel, store: store).api_keys).to be_empty
-      expect(create(:channel, store: store, create_publishable_api_key: true).api_keys.count).to eq(1)
+      expect(Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store).api_keys).to be_empty
+      expect(Spree::Channel.create!(
+        name: 'Channel 3',
+        code: 'channel-3',
+        store: store,
+        create_publishable_api_key: true
+      ).api_keys.count).to eq(1)
     end
   end
 
@@ -180,8 +189,8 @@ RSpec.describe Spree::Channel, type: :model do
 
   describe '#add_products' do
     let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
-    let(:product) { create(:product) }
-    let(:other_product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
+    let(:other_product) { spree_products(:cap) }
 
     before { Spree::ProductPublication.where(channel: channel).delete_all }
 
@@ -236,9 +245,9 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
-  shared_examples 'publishes records on channels' do |factory, event_prefix|
+  shared_examples 'publishes records on channels' do |record_class, event_prefix|
     let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
-    let(:record) { create(factory, :unpublished, store: store) }
+    let(:record) { record_class.create!(name: 'Summer', store: store) }
     let(:model_class) { record.class }
 
     describe '#publish_records' do
@@ -331,12 +340,12 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
-  it_behaves_like 'publishes records on channels', :collection, 'collection'
-  it_behaves_like 'publishes records on channels', :category, 'category'
+  it_behaves_like 'publishes records on channels', Spree::Collection, 'collection'
+  it_behaves_like 'publishes records on channels', Spree::Category, 'category'
 
   describe '#remove_products' do
     let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     before { channel.add_products([product.id]) }
 
@@ -365,7 +374,7 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     it 'does not touch the channel when nothing was unpublished' do
-      stray = create(:product)
+      stray = spree_products(:cap)
       channel.update_column(:updated_at, 1.day.ago)
       old_updated_at = channel.reload.updated_at
 
@@ -376,9 +385,9 @@ RSpec.describe Spree::Channel, type: :model do
   end
   describe 'fulfillment-origin allowlist' do
     let(:store) { @default_store }
-    let(:channel) { create(:channel, store: store) }
-    let(:warehouse) { create(:stock_location, store: store, name: "Warehouse #{SecureRandom.hex(3)}") }
-    let(:shop) { create(:stock_location, store: store, name: "Shop #{SecureRandom.hex(3)}") }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 4', code: 'channel-4', store: store) }
+    let(:warehouse) { create_stock_location(store: store, name: "Warehouse #{SecureRandom.hex(3)}") }
+    let(:shop) { create_stock_location(store: store, name: "Shop #{SecureRandom.hex(3)}") }
 
     it 'serves every location when no allowlist is set' do
       expect(channel.serves_location?(warehouse)).to be true

@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::RefreshToken, type: :model do
-  let(:user) { create(:user) }
+  use_record_fixtures
+
+  let(:user) { spree_customers(:jane) }
 
   describe 'validations' do
     it 'requires an audience on create' do
@@ -158,7 +160,7 @@ RSpec.describe Spree::RefreshToken, type: :model do
     end
 
     it 'does not delete tokens for other users' do
-      other_user = create(:user)
+      other_user = spree_customers(:sam)
       described_class.create_for(user, audience: 'store_api')
       other_token = described_class.create_for(other_user, audience: 'store_api')
 

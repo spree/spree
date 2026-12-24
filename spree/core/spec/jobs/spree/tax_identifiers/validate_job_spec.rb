@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::TaxIdentifiers::ValidateJob do
-  let(:customer) { create(:user) }
-  let(:tax_identifier) { create(:tax_identifier, owner: customer, kind: 'eu_vat') }
+  use_record_fixtures
+
+  let(:customer) { spree_customers(:jane) }
+  let(:tax_identifier) { Spree::TaxIdentifier.create!(value: 'DE100000016', owner: customer, kind: 'eu_vat') }
 
   before do
     stub_const('SpecJobValidator', Class.new(Spree::TaxIdentifiers::Validator::Base) do

@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::StoreDataSources do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
 
   describe 'defaults' do
     it 'uses Spree own catalog and stock records' do

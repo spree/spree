@@ -2,13 +2,17 @@ require 'spec_helper'
 
 module Spree
   describe StockLocation, type: :model do
-    subject { create(:stock_location_with_items, backorderable_default: true) }
+    use_record_fixtures
 
-    let(:stock_level) { subject.stock_levels.order(:id).first }
+    subject { spree_stock_locations(:shop) }
+
+    let(:stock_level) { spree_stock_levels(:lamp) }
     let(:variant) { stock_level.variant }
 
     context 'handling the stock items creation after create' do
-      let!(:variant) { create(:variant) }
+      without_record_fixtures
+
+      let!(:variant) { Spree::Product.create!(name: 'Mug', status: 'active').variants.create!(sku: 'LARGE-MUG') }
 
       before do
         Spree::StockLevel.delete_all
@@ -17,7 +21,9 @@ module Spree
 
       it 'creates stock_levels for all variants' do
         expect do
-          perform_enqueued_jobs { create(:stock_location, propagate_all_variants: true) }
+          perform_enqueued_jobs do
+            create_stock_location(name: 'Location 1', propagate_all_variants: true)
+          end
         end.to(
           change { Variant.count }.by(0).and(
             change { described_class.count }.from(0).to(1).and(
@@ -29,7 +35,7 @@ module Spree
     end
 
     context 'handling stock items' do
-      let!(:variant) { create(:variant) }
+      let!(:variant) { spree_variants(:large_mug) }
 
       context 'given a variant' do
         subject { described_class.create(name: 'testing', propagate_all_variants: false) }
@@ -118,7 +124,7 @@ module Spree
 
     describe '#stock_level_or_create' do
       context 'without stock item' do
-        let!(:variant) { create(:variant) }
+        let!(:variant) { spree_variants(:large_mug) }
 
         before { variant.stock_levels.delete_all }
 
@@ -142,8 +148,8 @@ module Spree
       end
 
       context 'with stock item' do
-        let!(:variant) { create(:variant) }
-        let!(:stock_level) { create(:stock_level, variant: variant, stock_location: subject) }
+        let!(:variant) { spree_variants(:large_mug) }
+        let!(:stock_level) { subject.stock_levels.create!(variant: variant) }
 
         context 'variant instance passed' do
           it { expect { subject.stock_level_or_create(variant) }.not_to change(Spree::StockLevel, :count) }
@@ -158,8 +164,8 @@ module Spree
     end
 
     describe 'its country, which invoices read as where the goods shipped from' do
-      let(:location) { create(:stock_location, country_code: 'DE', state_code: nil) }
-      let(:fulfillment) { create(:fulfillment, stock_location: location) }
+      let(:location) { create_stock_location(name: 'Location 2', country_code: 'DE', state_code: nil) }
+      let(:fulfillment) { Spree::Fulfillment.create!(order: spree_orders(:empty), stock_location: location) }
 
       it 'changes freely until goods have shipped from the location' do
         fulfillment
@@ -236,8 +242,8 @@ module Spree
     end
 
     describe 'cause keys' do
-      let(:order) { create(:order) }
-      let(:fulfillment) { create(:fulfillment, order: order, stock_location: subject) }
+      let(:order) { spree_orders(:empty) }
+      let(:fulfillment) { Spree::Fulfillment.create!(order: order, stock_location: subject) }
 
       it 'carries the fulfillment and its order onto an allocation' do
         subject.allocate(variant, 1, fulfillment)
@@ -259,14 +265,15 @@ module Spree
     end
 
     it 'can be deactivated' do
-      create(:stock_location, active: true)
-      create(:stock_location, active: false)
-      expect(described_class.active.count).to eq 1
+      expect do
+        described_class.create!(name: 'Open warehouse', active: true)
+        described_class.create!(name: 'Closed warehouse', active: false)
+      end.to change { described_class.active.count }.by(1)
     end
 
     it 'ensures only one stock location is default at a time' do
-      first = create(:stock_location, active: true, default: true)
-      second = create(:stock_location, active: true, default: true)
+      first = create_stock_location(name: 'Location 5', default: true)
+      second = create_stock_location(name: 'Location 6', default: true)
 
       expect(first.reload.default).to eq false
       expect(second.reload.default).to eq true
@@ -279,7 +286,7 @@ module Spree
     end
 
     context 'fill_status' do
-      let(:zero_stock_level) { subject.stock_levels.order(:id).second }
+      let(:zero_stock_level) { spree_stock_levels(:chair) }
 
       before { allow(zero_stock_level).to receive_messages(backorderable?: true, count_on_hand: 0) }
 
@@ -335,9 +342,9 @@ module Spree
       end
 
       context 'without stock_levels' do
-        subject { create(:stock_location) }
+        subject { create_stock_location(name: 'Location 7') }
 
-        let(:variant) { create(:base_variant) }
+        let(:variant) { spree_variants(:shirt) }
 
         it 'zero on_hand and one backordered' do
           subject
@@ -441,7 +448,7 @@ module Spree
 
     describe '#country_code=' do
       let(:country) { Spree::Country.by_iso('US') }
-      let(:stock_location) { build(:stock_location, country: nil, state: nil) }
+      let(:stock_location) { Spree::StockLocation.new(name: 'Warehouse') }
 
       it 'resolves the country from an ISO code on validation' do
         stock_location.country_code = country.iso
@@ -460,7 +467,7 @@ module Spree
     describe '#state_code=' do
       let(:country) { Spree::Country.by_iso('US') }
       let!(:state) { Spree::State.resolve(country.iso, 'NY') }
-      let(:stock_location) { build(:stock_location, country: country, state: nil) }
+      let(:stock_location) { Spree::StockLocation.new(name: 'Warehouse', country_code: country.iso) }
 
       it 'resolves the state from an abbreviation scoped to the country' do
         stock_location.state_code = 'NY'

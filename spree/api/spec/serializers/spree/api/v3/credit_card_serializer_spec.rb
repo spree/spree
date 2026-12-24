@@ -1,16 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::CreditCardSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:credit_card) do
-    create(:credit_card,
-           cc_type: 'visa',
-           month: 12,
-           year: 1.year.from_now.year,
-           name: 'John Doe',
-           default: true,
-           gateway_payment_profile_id: 'pm_abc123')
-  end
+  let(:credit_card) { create_credit_card(name: 'John Doe', default: true, gateway_payment_profile_id: 'pm_abc123') }
   let(:base_params) { { store: store, currency: store.default_currency } }
 
   subject { described_class.new(credit_card, params: base_params).to_h }
@@ -52,7 +46,15 @@ RSpec.describe Spree::Api::V3::CreditCardSerializer do
 
   context 'without name' do
     let(:credit_card) do
-      card = build(:credit_card, name: nil)
+      card = Spree::CreditCard.new(
+        payment_method: spree_payment_methods(:credit_card),
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        name: nil
+      )
       card.save(validate: false)
       card
     end

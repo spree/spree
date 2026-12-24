@@ -1,19 +1,25 @@
 require 'spec_helper'
 
 describe Spree::TaxIdentifier, type: :model do
-  let(:customer) { create(:user) }
-  let(:cart) { create(:cart, customer: customer) }
-  let(:order) { create(:order, customer: customer) }
+  use_record_fixtures
+
+  let(:customer) { spree_customers(:jane) }
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: customer) } }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: customer) } }
+
+  def build_identifier(**attributes)
+    described_class.new(owner: customer, kind: 'eu_vat', value: 'DE100000016', **attributes)
+  end
 
   it 'rejects a validation status the platform never sets' do
-    expect(build(:tax_identifier, validation_status: 'verified')).to be_valid
-    expect(build(:tax_identifier, validation_status: nil)).to be_valid
-    expect(build(:tax_identifier, validation_status: 'probably_fine')).not_to be_valid
+    expect(build_identifier(validation_status: 'verified')).to be_valid
+    expect(build_identifier(validation_status: nil)).to be_valid
+    expect(build_identifier(validation_status: 'probably_fine')).not_to be_valid
   end
 
   describe 'the order snapshot' do
     it 'is immutable once written' do
-      snapshot = create(:tax_identifier, :on_order, owner: order)
+      snapshot = build_identifier(owner: order, source: 'customer').tap(&:save!)
 
       expect(snapshot).to be_readonly
       # A valid number, so it is the readonly guard that refuses the write and
@@ -24,24 +30,24 @@ describe Spree::TaxIdentifier, type: :model do
     end
 
     it 'is writable while unsaved' do
-      expect(build(:tax_identifier, :on_order, owner: order)).not_to be_readonly
+      expect(build_identifier(owner: order, source: 'customer')).not_to be_readonly
     end
   end
 
   it 'is editable while owned by a customer or a cart' do
-    expect(create(:tax_identifier, owner: customer)).not_to be_readonly
-    expect(create(:tax_identifier, :on_cart, owner: cart)).not_to be_readonly
+    expect(Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: customer)).not_to be_readonly
+    expect(build_identifier(owner: cart).tap(&:save!)).not_to be_readonly
   end
 
   describe 'normalization' do
     it 'strips whitespace and upcases, keeping punctuation' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'ch_vat', value: ' che-123.456.789 mwst ')
+      identifier = Spree::TaxIdentifier.create!(owner: customer, kind: 'ch_vat', value: ' che-123.456.789 mwst ')
 
       expect(identifier.value).to eq('CHE-123.456.789MWST')
     end
 
     it 'rejects a number longer than any real registration' do
-      expect(build(:tax_identifier, value: 'D' * 65)).not_to be_valid
+      expect(build_identifier(value: 'D' * 65)).not_to be_valid
     end
   end
 
@@ -61,25 +67,25 @@ describe Spree::TaxIdentifier, type: :model do
     end
 
     it 'rejects a malformed number as a typo to fix' do
-      identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: '123456789')
+      identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: '123456789')
 
       expect(identifier).not_to be_valid
       expect(identifier.errors[:value]).to be_present
     end
 
     it 'accepts a well-formed one' do
-      expect(build(:tax_identifier, owner: customer, kind: 'eu_vat', value: 'DE123456789')).to be_valid
+      expect(Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: 'DE123456789')).to be_valid
     end
 
     it 'accepts any number for a kind nothing here can check' do
-      expect(build(:tax_identifier, owner: customer, kind: 'au_abn', value: 'anything')).to be_valid
+      expect(Spree::TaxIdentifier.new(owner: customer, kind: 'au_abn', value: 'anything')).to be_valid
     end
   end
 
   # No stubbed validator here on purpose: this is what a stock install does.
   describe 'the EU VAT format check core ships' do
     it 'rejects a mistyped VAT number' do
-      identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: 'DE123')
+      identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: 'DE123')
 
       expect(identifier).not_to be_valid
       expect(identifier.errors[:value]).to be_present
@@ -87,15 +93,14 @@ describe Spree::TaxIdentifier, type: :model do
 
     it 'accepts a well-formed one' do
       expect(
-        build(:tax_identifier, owner: customer, kind: 'eu_vat',
-                               value: eu_vat_number(0))
+        Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: eu_vat_number(0))
       ).to be_valid
     end
 
     # "is invalid" on a field labelled Number tells a merchant nothing they can
     # act on, and the attribute name is not what the form calls it.
     it 'says which regime the number failed as' do
-      identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: 'DE123')
+      identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: 'DE123')
       identifier.valid?
 
       expect(identifier.errors[:value]).to eq(['does not look like a valid EU VAT registration'])
@@ -105,7 +110,7 @@ describe Spree::TaxIdentifier, type: :model do
     end
 
     it 'reports one problem, not two, for a blank number' do
-      identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: '')
+      identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: '')
 
       expect(identifier).not_to be_valid
       expect(identifier.errors[:value]).to eq(identifier.errors[:value].uniq)
@@ -115,8 +120,12 @@ describe Spree::TaxIdentifier, type: :model do
     # A registration accepted before a rule tightened — or one whose country
     # has since left the VAT area — must not fail the order it was placed on.
     it 'does not re-check a number frozen onto an order' do
-      snapshot = build(:tax_identifier, owner: create(:order), kind: 'eu_vat',
-                                        value: 'GB123456789', source: 'customer')
+      snapshot = Spree::TaxIdentifier.new(
+        owner: spree_orders(:other_empty),
+        kind: 'eu_vat',
+        value: 'GB123456789',
+        source: 'customer'
+      )
 
       expect(snapshot).to be_valid
     end
@@ -126,7 +135,7 @@ describe Spree::TaxIdentifier, type: :model do
     # every admin serialization.
     it 'treats an unloadable registered validator as absent' do
       with_tax_identifier_validator('eu_vat', 'NoSuchValidatorConstant') do
-        identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: 'anything')
+        identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: 'anything')
 
         expect { identifier.valid? }.not_to raise_error
         expect(identifier).to be_valid
@@ -145,7 +154,7 @@ describe Spree::TaxIdentifier, type: :model do
       stub_const('LegacyRegistryValidator', legacy)
 
       with_tax_identifier_validator('eu_vat', 'LegacyRegistryValidator') do
-        identifier = build(:tax_identifier, owner: customer, kind: 'eu_vat', value: 'anything')
+        identifier = Spree::TaxIdentifier.new(owner: customer, kind: 'eu_vat', value: 'anything')
 
         expect { identifier.valid? }.not_to raise_error
         expect(identifier).to be_validatable
@@ -158,7 +167,7 @@ describe Spree::TaxIdentifier, type: :model do
     it 'records no verdict and queues nothing', events: true do
       identifier = nil
 
-      expect { identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat') }.not_to(
+      expect { identifier = Spree::TaxIdentifier.create!(value: 'DE100000137', owner: customer, kind: 'eu_vat') }.not_to(
         have_enqueued_job(Spree::TaxIdentifiers::ValidateJob)
       )
 
@@ -177,23 +186,22 @@ describe Spree::TaxIdentifier, type: :model do
     it 'is queued when a checkable number is entered, and marked pending' do
       identifier = nil
 
-      expect { identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat') }.to(
+      expect { identifier = Spree::TaxIdentifier.create!(value: 'DE100000145', owner: customer, kind: 'eu_vat') }.to(
         have_enqueued_job(Spree::TaxIdentifiers::ValidateJob)
       )
       expect(identifier.reload.validation_status).to eq('pending')
     end
 
     it 'is not queued again when something else on the row changes' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000153', owner: customer, kind: 'eu_vat')
 
       expect { identifier.update!(source: nil) }.not_to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob)
     end
 
     it 'is queued again when the number changes' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
-      # Derived from the row rather than a fixed index: the factory sequence is
-      # global and never resets, so a fixed one eventually IS the number already
-      # on the row, and a write that changes nothing enqueues nothing.
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000161', owner: customer, kind: 'eu_vat')
+      # Any number but the row's own: a write that changes nothing enqueues
+      # nothing.
       replacement = eu_vat_numbers.find { |number| number != identifier.value }
 
       expect { identifier.update!(value: replacement) }.to(
@@ -205,7 +213,7 @@ describe Spree::TaxIdentifier, type: :model do
     # the request that changed the number must not report a stale verdict, and it
     # must hold even where the event bus is switched off.
     it 'marks the row pending on the object that was saved, without reloading' do
-      identifier = Spree::Events.disable { create(:tax_identifier, owner: customer, kind: 'eu_vat') }
+      identifier = Spree::Events.disable { Spree::TaxIdentifier.create!(value: 'DE100000170', owner: customer, kind: 'eu_vat') }
 
       expect(identifier.validation_status).to eq('pending')
       expect(identifier.validated_at).to be_nil
@@ -214,7 +222,7 @@ describe Spree::TaxIdentifier, type: :model do
     # Purchase::Taxation#best_of prefers a verified row, so a verdict left behind
     # on a kind nothing can check would be actively chosen to decide tax.
     it 'clears the verdict when the kind becomes one nothing can check' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000188', owner: customer, kind: 'eu_vat')
       identifier.update_columns(validation_status: 'verified', validated_at: Time.current)
 
       identifier.update!(kind: 'au_abn', value: '51824753556')
@@ -226,7 +234,7 @@ describe Spree::TaxIdentifier, type: :model do
     end
 
     it 'clears an earlier verdict when the number changes' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000196', owner: customer, kind: 'eu_vat')
       identifier.update_columns(validation_status: 'verified', validated_at: Time.current)
 
       identifier.update!(value: eu_vat_numbers.find { |number| number != identifier.value })
@@ -236,14 +244,14 @@ describe Spree::TaxIdentifier, type: :model do
     end
 
     it 'is skipped for a kind nothing here can check' do
-      expect { create(:tax_identifier, owner: customer, kind: 'au_abn') }.not_to(
+      expect { Spree::TaxIdentifier.create!(value: 'DE100000207', owner: customer, kind: 'au_abn') }.not_to(
         have_enqueued_job(Spree::TaxIdentifiers::ValidateJob)
       )
       expect(described_class.last.validation_status).to be_nil
     end
 
     it 'is skipped for an order snapshot, frozen by definition' do
-      expect { create(:tax_identifier, :on_order, owner: order, kind: 'eu_vat') }.not_to(
+      expect { build_identifier(owner: order, source: 'customer').save! }.not_to(
         have_enqueued_job(Spree::TaxIdentifiers::ValidateJob)
       )
     end
@@ -263,7 +271,7 @@ describe Spree::TaxIdentifier, type: :model do
 
   describe '#validatable?' do
     it 'reports whether this installation can check the kind' do
-      identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000215', owner: customer, kind: 'eu_vat')
       expect(identifier).not_to be_validatable
 
       with_tax_identifier_validator('eu_vat', 'Spree::TaxIdentifiers::Validator::Base') do
@@ -273,23 +281,23 @@ describe Spree::TaxIdentifier, type: :model do
   end
 
   describe 'a company owner' do
-    let(:company) { create(:company, store: @default_store) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: @default_store) }
 
     it 'is a valid sole owner' do
-      expect(build(:tax_identifier, owner: company)).to be_valid
+      expect(Spree::TaxIdentifier.new(kind: 'eu_vat', value: 'DE100000223', owner: company)).to be_valid
     end
 
     it 'holds one registration per kind' do
-      create(:tax_identifier, owner: company, kind: 'eu_vat')
+      Spree::TaxIdentifier.create!(value: 'DE100000231', owner: company, kind: 'eu_vat')
 
-      expect(build(:tax_identifier, owner: company, kind: 'eu_vat')).not_to be_valid
+      expect(Spree::TaxIdentifier.new(value: 'DE100000240', owner: company, kind: 'eu_vat')).not_to be_valid
     end
   end
   # A seller's registration faces the other way from the rest: it is what the
   # marketplace's own commission invoice is made out to, and what makes EU
   # reverse charge on that fee possible.
   describe 'a seller owner' do
-    let(:seller) { create(:seller) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     it 'is a valid owner' do
       identifier = described_class.new(owner: seller, kind: 'eu_vat',

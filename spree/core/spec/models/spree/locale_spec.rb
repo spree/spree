@@ -34,7 +34,17 @@ RSpec.describe Spree::Locale, type: :model do
   # #default? compares the code against the current store's default locale
   # (Spree::Store.current, i.e. Spree::Current.store).
   describe '#default?' do
-    let(:store) { build(:store, default_locale: 'en') }
+    let(:store) do
+      Spree::Store.new(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        default_locale: 'en'
+      )
+    end
 
     before { allow(Spree::Current).to receive(:store).and_return(store) }
 

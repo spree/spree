@@ -1,20 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Purchases::AmountDueAtCheckout do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe 'the open-source answer' do
     it 'is the whole total, so a buyer pays for what they are taking' do
-      order = create(:order, store: store)
-      create(:line_item, order: order, price: 100, quantity: 2)
+      order = spree_orders(:empty)
+      Spree::LineItem.create!(order: order, price: 100, quantity: 2, variant: spree_variants(:shirt))
       Spree::Orders::RecalculateTotals.call(order: order.reload)
 
       expect(order.reload.amount_due_at_checkout).to eq(order.total)
     end
 
     it 'answers for a cart the same way it does for an order' do
-      cart = create(:cart, store: store)
-      create(:line_item, cart: cart, order: nil, price: 100, quantity: 1)
+      cart = spree_carts(:empty)
+      Spree::LineItem.create!(cart: cart, order: nil, price: 100, quantity: 1, variant: spree_variants(:shirt))
       Spree::Carts::RecalculateTotals.call(cart: cart.reload)
 
       expect(cart.reload.amount_due_at_checkout).to eq(cart.total)
@@ -42,17 +44,26 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     let(:cart) do
-      create(:cart, store: store, email: 'buyer@example.com').tap do |cart|
-        address = create(:address)
+      spree_carts(:empty).tap do |cart|
+        cart.update!(email: 'buyer@example.com')
+        address = spree_addresses(:home)
         cart.update!(ship_address: address, bill_address: address)
-        create(:line_item, cart: cart, order: nil, price: 100, quantity: 1)
-        create(:fulfillment, cart: cart, order: nil)
+        line_item = Spree::LineItem.create!(cart: cart, order: nil, price: 100, quantity: 1, variant: spree_variants(:shirt))
+        fulfillment = Spree::Fulfillment.create!(cart: cart, order: nil, cost: 100, stock_location: spree_stock_locations(:warehouse))
+        fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
+        fulfillment.fulfillment_items.create!(line_item: line_item, variant: line_item.variant, quantity: 1)
         Spree::Carts::RecalculateTotals.call(cart: cart.reload)
       end
     end
 
     it 'lets checkout stop asking once that part has been paid' do
-      create(:payment, cart: cart, order: nil, amount: cart.reload.amount_due_at_checkout, status: 'completed')
+      create_payment(
+        response_code: 'BGS-1',
+        cart: cart,
+        order: nil,
+        amount: cart.reload.amount_due_at_checkout,
+        status: 'completed'
+      )
 
       requirements = Spree::Checkout::DefaultRequirements.new(cart.reload).call
 
@@ -61,7 +72,13 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     it 'completes the order owing the rest' do
-      create(:payment, cart: cart, order: nil, amount: cart.reload.amount_due_at_checkout, status: 'completed')
+      create_payment(
+        response_code: 'BGS-2',
+        cart: cart,
+        order: nil,
+        amount: cart.reload.amount_due_at_checkout,
+        status: 'completed'
+      )
 
       result = Spree::Carts::Complete.call(cart: cart.reload)
 
@@ -71,7 +88,13 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     it 'dispatches an order that has paid only that part' do
-      create(:payment, cart: cart, order: nil, amount: cart.reload.amount_due_at_checkout, status: 'completed')
+      create_payment(
+        response_code: 'BGS-3',
+        cart: cart,
+        order: nil,
+        amount: cart.reload.amount_due_at_checkout,
+        status: 'completed'
+      )
       order = Spree::Carts::Complete.call(cart: cart.reload).value
       fulfillment = order.fulfillments.first
       fulfillment.inventory_units.each do |item|
@@ -87,7 +110,7 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     # The guard still has to refuse an underpaid order — the replacement moves
     # the line, it does not remove it.
     it 'still refuses a cart that has paid less than its arrangement asks' do
-      create(:payment, cart: cart, order: nil, amount: 1, status: 'completed')
+      create_payment(response_code: 'BGS-4', cart: cart, order: nil, amount: 1, status: 'completed')
 
       expect(Spree::Carts::Complete.call(cart: cart.reload)).to be_failure
     end

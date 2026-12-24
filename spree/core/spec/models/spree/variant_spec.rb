@@ -1,8 +1,15 @@
 require 'spec_helper'
 
 describe Spree::Variant, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant, product: create(:base_product)) }
+  let(:variant) { spree_variants(:large_mug) }
+
+  let(:new_record) do
+    option_value = Spree::OptionType.create!(name: 'fabric', label: 'Fabric').option_values.create!(name: 'linen', label: 'Linen')
+    Spree::Variant.new(product: spree_products(:shirt), option_values: [option_value], prices: [{ currency: 'USD', amount: 19.99 }])
+  end
 
   it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
@@ -20,19 +27,29 @@ describe Spree::Variant, type: :model do
     context 'SKU' do
       describe 'normalizes' do
         it 'strips leading and trailing whitespace' do
-          variant = build(:variant, sku: '  TEST-SKU  ')
+          variant = Spree::Variant.new(
+            product: spree_products(:shirt),
+            prices: [{ currency: 'USD', amount: 19.99 }],
+            sku: '  TEST-SKU  '
+          )
           expect(variant.sku).to eq('TEST-SKU')
         end
 
         it 'preserves empty string (does not convert to nil)' do
-          variant = build(:variant, sku: '   ')
+          variant = Spree::Variant.new(product: spree_products(:shirt), prices: [{ currency: 'USD', amount: 19.99 }], sku: '   ')
           expect(variant.sku).to eq('')
         end
       end
 
       context 'default behaviour' do
         context 'invalid' do
-          let(:variant_2) { build(:variant, sku: variant.sku) }
+          let(:variant_2) do
+            Spree::Variant.new(
+              product: spree_products(:shirt),
+              prices: [{ currency: 'USD', amount: 19.99 }],
+              sku: variant.sku
+            )
+          end
 
           it 'with the same SKU' do
             expect(variant_2.valid?).to eq(false)
@@ -40,7 +57,13 @@ describe Spree::Variant, type: :model do
         end
 
         context 'valid' do
-          let(:variant_2) { build(:variant, sku: 'OTHER-SKU') }
+          let(:variant_2) do
+            Spree::Variant.new(
+              product: spree_products(:shirt),
+              prices: [{ currency: 'USD', amount: 19.99 }],
+              sku: 'OTHER-SKU'
+            )
+          end
 
           it 'with different SKU' do
             expect(variant_2.valid?).to eq(true)
@@ -63,7 +86,13 @@ describe Spree::Variant, type: :model do
         end
 
         context 'valid' do
-          let(:variant_2) { build(:variant, sku: 'OTHER-SKU') }
+          let(:variant_2) do
+            Spree::Variant.new(
+              product: spree_products(:shirt),
+              prices: [{ currency: 'USD', amount: 19.99 }],
+              sku: 'OTHER-SKU'
+            )
+          end
 
           it 'with the same SKU' do
             expect(variant_2.valid?).to eq(true)
@@ -78,43 +107,122 @@ describe Spree::Variant, type: :model do
     end
 
     it 'validates the dimensions unit' do
-      expect(build(:variant, dimensions_unit: nil)).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:shirt),
+               sku: 'SKU-6',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: nil
+             )).to be_valid
 
-      expect(build(:variant, dimensions_unit: 'mm')).to be_valid
-      expect(build(:variant, dimensions_unit: 'cm')).to be_valid
-      expect(build(:variant, dimensions_unit: 'in')).to be_valid
-      expect(build(:variant, dimensions_unit: 'ft')).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:cap),
+               sku: 'SKU-7',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'mm'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:belt),
+               sku: 'SKU-8',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'cm'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:scarf),
+               sku: 'SKU-9',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'in'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:gloves),
+               sku: 'SKU-10',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'ft'
+             )).to be_valid
 
-      expect(build(:variant, dimensions_unit: 'oz')).to be_invalid
-      expect(build(:variant, dimensions_unit: 'lb')).to be_invalid
+      expect(Spree::Variant.new(
+               product: spree_products(:boots),
+               sku: 'SKU-11',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'oz'
+             )).to be_invalid
+      expect(Spree::Variant.new(
+               product: spree_products(:tee),
+               sku: 'SKU-12',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               dimensions_unit: 'lb'
+             )).to be_invalid
     end
 
     it 'validates the weight unit' do
-      expect(build(:variant, weight_unit: nil)).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:shirt),
+               sku: 'SKU-13',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: nil
+             )).to be_valid
 
-      expect(build(:variant, weight_unit: 'g')).to be_valid
-      expect(build(:variant, weight_unit: 'kg')).to be_valid
-      expect(build(:variant, weight_unit: 'lb')).to be_valid
-      expect(build(:variant, weight_unit: 'oz')).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:cap),
+               sku: 'SKU-14',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'g'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:belt),
+               sku: 'SKU-15',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'kg'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:scarf),
+               sku: 'SKU-16',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'lb'
+             )).to be_valid
+      expect(Spree::Variant.new(
+               product: spree_products(:gloves),
+               sku: 'SKU-17',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'oz'
+             )).to be_valid
 
-      expect(build(:variant, weight_unit: 'mm')).to be_invalid
-      expect(build(:variant, weight_unit: 'ft')).to be_invalid
+      expect(Spree::Variant.new(
+               product: spree_products(:boots),
+               sku: 'SKU-18',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'mm'
+             )).to be_invalid
+      expect(Spree::Variant.new(
+               product: spree_products(:tee),
+               sku: 'SKU-19',
+               prices: [{ currency: 'USD', amount: 19.99 }],
+               weight_unit: 'ft'
+             )).to be_invalid
     end
   end
 
   context 'after create' do
-    let!(:product) { create(:product) }
+    without_record_fixtures
+
+    let!(:stock_location) { Spree::StockLocation.create!(name: 'Warehouse', propagate_all_variants: false) }
+    let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1') }
 
     it 'propagate to stock items' do
+      stock_location.update!(propagate_all_variants: true)
+
       expect_any_instance_of(Spree::StockLocation).to receive(:propagate_variant)
-      create(:variant, product: product)
+      create_variant(sku: 'SKU-20', product: product)
     end
 
     it "does not propagate into another seller's location" do
-      seller = create(:seller, store: product.store)
-      location = create(:stock_location, store: product.store, seller: seller, propagate_all_variants: true)
+      seller = Spree::Seller.create!(name: 'Seller 1', store: product.store)
+      location = create_stock_location(
+        name: 'Location 1',
+        store: product.store,
+        seller: seller,
+        propagate_all_variants: true
+      )
 
-      # Not the factory: it seeds every location itself.
       variant = product.variants.create!(sku: 'SELLER-PROPAGATION')
 
       expect(location.stock_levels.where(variant_id: variant.id)).to be_empty
@@ -150,7 +258,7 @@ describe Spree::Variant, type: :model do
               track_inventory: track_inventory,
               stock_levels_attributes: {
                 '0' => {
-                  stock_location_id: create(:stock_location).id,
+                  stock_location_id: create_stock_location(name: 'Location 2').id,
                   count_on_hand: 10,
                   backorderable: true
                 }
@@ -178,7 +286,7 @@ describe Spree::Variant, type: :model do
       end
 
       context 'existing variant' do
-        let(:variant) { create(:variant, product: product, track_inventory: true) }
+        let(:variant) { create_variant(sku: 'SKU-21', product: product, track_inventory: true) }
 
         # clear out previous stock items
         before do
@@ -193,7 +301,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#set_stock' do
-    let!(:variant) { create(:variant) }
+    let!(:variant) { spree_variants(:large_mug) }
     let(:stock_location) { variant.stock_levels.first.stock_location }
     let(:stock_level) { variant.stock_levels.first }
 
@@ -218,13 +326,13 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'after_update_commit :handle_track_inventory_change' do
-    let!(:product) { create(:product) }
+    let!(:product) { spree_products(:shirt) }
 
     context 'when not tracking inventory' do
       subject { variant.update!(track_inventory: false) }
 
-      let!(:variant) { create(:variant, product: product, track_inventory: true) }
-      let!(:stock_level) { create(:stock_level, variant: variant, count_on_hand: 100) }
+      let!(:variant) { create_variant(sku: 'SKU-22', product: product, track_inventory: true) }
+      let!(:stock_level) { variant.stock_levels.first.tap { |stock_level| stock_level.set_count_on_hand(110) } }
 
       it 'updates stock level count on hand to 0' do
         expect { subject }.to change { stock_level.reload.count_on_hand }.from(110).to(0)
@@ -243,8 +351,8 @@ describe Spree::Variant, type: :model do
     context 'when tracking inventory' do
       subject { variant.update!(track_inventory: true) }
 
-      let!(:variant) { create(:variant, product: product, track_inventory: false) }
-      let!(:stock_level) { create(:stock_level, variant: variant, count_on_hand: 100) }
+      let!(:variant) { create_variant(sku: 'SKU-23', product: product, track_inventory: false) }
+      let!(:stock_level) { variant.stock_levels.first.tap { |stock_level| stock_level.set_count_on_hand(110) } }
 
       it 'keeps stock items' do
         expect { subject }.not_to change(variant.stock_levels, :count)
@@ -255,11 +363,11 @@ describe Spree::Variant, type: :model do
   describe 'scope' do
     describe '.available_at_stock_location' do
       let(:store) { Spree::Store.default }
-      let(:source) { create(:stock_location, store: store, propagate_all_variants: false) }
-      let(:elsewhere) { create(:stock_location, store: store, propagate_all_variants: false) }
-      let(:stocked) { create(:variant) }
-      let(:empty) { create(:variant) }
-      let(:stocked_elsewhere) { create(:variant) }
+      let(:source) { create_stock_location(name: 'Location 3', store: store) }
+      let(:elsewhere) { create_stock_location(name: 'Location 4', store: store) }
+      let(:stocked) { spree_variants(:large_mug) }
+      let(:empty) { spree_variants(:large_hoodie) }
+      let(:stocked_elsewhere) { spree_variants(:large_jacket) }
 
       before do
         source.restock(stocked, 4)
@@ -299,19 +407,19 @@ describe Spree::Variant, type: :model do
 
     describe '.not_discontinued' do
       context 'when discontinued' do
-        let!(:discontinued_variant) { create(:variant, discontinue_on: Time.current - 1.day) }
+        let!(:discontinued_variant) { spree_variants(:large_hoodie).tap { |variant| variant.update!(discontinue_on: 1.day.ago) } }
 
         it { expect(Spree::Variant.not_discontinued).not_to include(discontinued_variant) }
       end
 
       context 'when not discontinued' do
-        let!(:variant_2) { create(:variant, discontinue_on: Time.current + 1.day) }
+        let!(:variant_2) { spree_variants(:large_hoodie).tap { |variant| variant.update!(discontinue_on: 1.day.from_now) } }
 
         it { expect(Spree::Variant.not_discontinued).to include(variant_2) }
       end
 
       context 'when discontinue_on not present' do
-        let!(:variant_2) { create(:variant, discontinue_on: nil) }
+        let!(:variant_2) { spree_variants(:large_hoodie).tap { |variant| variant.update!(discontinue_on: nil) } }
 
         it { expect(Spree::Variant.not_discontinued).to include(variant_2) }
       end
@@ -319,13 +427,15 @@ describe Spree::Variant, type: :model do
 
     describe '.not_deleted' do
       context 'when deleted' do
-        let!(:deleted_variant) { create(:variant, deleted_at: Time.current) }
+        let!(:deleted_variant) do
+          create_variant(product: spree_products(:shirt), sku: 'SKU-24', deleted_at: Time.current)
+        end
 
         it { expect(Spree::Variant.not_deleted).not_to include(deleted_variant) }
       end
 
       context 'when not deleted' do
-        let!(:variant_2) { create(:variant, deleted_at: nil) }
+        let!(:variant_2) { create_variant(product: spree_products(:shirt), sku: 'SKU-25', deleted_at: nil) }
 
         it { expect(Spree::Variant.not_deleted).to include(variant_2) }
       end
@@ -336,7 +446,7 @@ describe Spree::Variant, type: :model do
 
       context 'when price with currency present' do
         context 'when price has amount' do
-          let!(:price_1) { create(:price, currency: currency, variant: variant, amount: 10) }
+          let!(:price_1) { Spree::Price.create!(currency: currency, variant: variant, amount: 10) }
 
           it { expect(Spree::Variant.for_currency_and_available_price_amount(currency)).to include(variant) }
         end
@@ -346,7 +456,7 @@ describe Spree::Variant, type: :model do
             allow(Spree::Config).to receive(:allow_empty_price_amount).and_return(true)
           end
 
-          let!(:price_1) { create(:price, currency: currency, variant: variant, amount: nil) }
+          let!(:price_1) { Spree::Price.create!(currency: currency, variant: variant, amount: nil) }
 
           it { expect(Spree::Variant.for_currency_and_available_price_amount(currency)).not_to include(variant) }
         end
@@ -356,7 +466,7 @@ describe Spree::Variant, type: :model do
         let!(:unavailable_currency) { 'INR' }
 
         context 'when price has amount' do
-          let!(:price_1) { create(:price, currency: unavailable_currency, variant: variant, amount: 10) }
+          let!(:price_1) { Spree::Price.create!(currency: unavailable_currency, variant: variant, amount: 10) }
 
           it { expect(Spree::Variant.for_currency_and_available_price_amount(currency)).not_to include(variant) }
         end
@@ -366,7 +476,7 @@ describe Spree::Variant, type: :model do
             allow(Spree::Config).to receive(:allow_empty_price_amount).and_return(true)
           end
 
-          let!(:price_1) { create(:price, currency: unavailable_currency, variant: variant, amount: nil) }
+          let!(:price_1) { Spree::Price.create!(currency: unavailable_currency, variant: variant, amount: nil) }
 
           it { expect(Spree::Variant.for_currency_and_available_price_amount(currency)).not_to include(variant) }
         end
@@ -384,10 +494,10 @@ describe Spree::Variant, type: :model do
       # variant's SKU, parent product's name, and any option-value
       # presentation. Backed by `Spree::Searchable#search_condition`, so
       # LIKE-wildcard escaping is handled centrally.
-      let(:product) { create(:product, name: 'Crewneck Sweater') }
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Crewneck Sweater') } }
 
       context 'with a product whose name reads like a boolean' do
-        let!(:true_product) { create(:product, name: 'True Religion Jeans') }
+        let!(:true_product) { spree_products(:cap).tap { |product| product.update!(name: 'True Religion Jeans') } }
 
         it 'returns nothing for a non-text query instead of searching its string form' do
           expect(described_class.search(true)).to be_empty
@@ -401,27 +511,27 @@ describe Spree::Variant, type: :model do
 
       let(:color_type) do
         Spree::OptionType.find_by(name: 'spec-color') ||
-          create(:option_type, name: 'spec-color', label: 'Color')
+          Spree::OptionType.create!(name: 'spec-color', label: 'Color')
       end
       let(:size_type) do
         Spree::OptionType.find_by(name: 'spec-size') ||
-          create(:option_type, name: 'spec-size', label: 'Size')
+          Spree::OptionType.create!(name: 'spec-size', label: 'Size')
       end
       let(:red) do
         color_type.option_values.find_by(name: 'red') ||
-          create(:option_value, option_type: color_type, name: 'red', label: 'Red')
+          Spree::OptionValue.create!(option_type: color_type, name: 'red', label: 'Red')
       end
       let(:xl) do
         size_type.option_values.find_by(name: 'xl') ||
-          create(:option_value, option_type: size_type, name: 'xl', label: 'XL')
+          Spree::OptionValue.create!(option_type: size_type, name: 'xl', label: 'XL')
       end
       let!(:red_xl_variant) do
-        v = create(:variant, product: product, sku: 'SWEATER-RED-XL')
+        v = create_variant(product: product, sku: 'SWEATER-RED-XL')
         v.option_values << [red, xl]
         v
       end
-      let!(:other_product) { create(:product, name: 'Plain Tee') }
-      let!(:other_variant) { create(:variant, product: other_product, sku: 'TEE-001') }
+      let!(:other_product) { spree_products(:belt).tap { |product| product.update!(name: 'Plain Tee') } }
+      let!(:other_variant) { create_variant(product: other_product, sku: 'TEE-001') }
 
       it 'matches by SKU substring' do
         expect(described_class.search('SWEATER')).to include(red_xl_variant)
@@ -436,8 +546,8 @@ describe Spree::Variant, type: :model do
         # "Red" hits the SKU too; assert against an option-value-only
         # variant to prove the option-value branch fires independently.
         blue = color_type.option_values.find_by(name: 'blue') ||
-               create(:option_value, option_type: color_type, name: 'blue', label: 'Blue')
-        plain_blue = create(:variant, product: other_product, sku: 'TEE-002', option_values: [blue])
+               Spree::OptionValue.create!(option_type: color_type, name: 'blue', label: 'Blue')
+        plain_blue = create_variant(product: other_product, sku: 'TEE-002', option_values: [blue])
         expect(described_class.search('Blue')).to include(plain_blue)
         expect(described_class.search('Blue')).not_to include(other_variant)
       end
@@ -461,21 +571,21 @@ describe Spree::Variant, type: :model do
 
       it 'escapes LIKE wildcards in the query' do
         # `john_doe` should not be treated as `john<any>doe`.
-        create(:variant, product: product, sku: 'JOHNxDOE')
+        create_variant(product: product, sku: 'JOHNxDOE')
         expect(described_class.search('john_doe').pluck(:sku)).not_to include('JOHNxDOE')
       end
     end
 
     describe '.active' do
-      def variant_priced_in_eur(attributes = {})
-        create(:variant, attributes).tap { |record| create(:price, variant: record, currency: 'EUR', amount: 10) }
+      def variant_priced_in_eur(**attributes)
+        Spree::Variant.create!(product: spree_products(:shirt), prices: [{ currency: 'EUR', amount: 10 }], **attributes)
       end
 
       it 'returns variants that are not discontinued, not deleted and priced in the currency' do
         active = variant_priced_in_eur
         discontinued = variant_priced_in_eur(discontinue_on: 1.day.ago)
         deleted = variant_priced_in_eur.tap(&:destroy)
-        unpriced = create(:variant)
+        unpriced = spree_variants(:large_mug)
 
         expect(Spree::Variant.active('EUR')).to include(active)
         expect(Spree::Variant.active('EUR')).not_to include(discontinued, deleted, unpriced)
@@ -486,7 +596,7 @@ describe Spree::Variant, type: :model do
   context 'product has other variants' do
     describe 'option value accessors' do
       before do
-        @multi_variant = FactoryBot.create :variant, product: variant.product
+        @multi_variant = create_variant(sku: 'SKU-30', product: variant.product)
         variant.product.reload
       end
 
@@ -511,7 +621,7 @@ describe Spree::Variant, type: :model do
       end
 
       it "leaves the option type's own position alone" do
-        option_type = create(:option_type, name: 'media_type', store: multi_variant.product.store)
+        option_type = Spree::OptionType.create!(label: 'Option Type 3', name: 'media_type', store: multi_variant.product.store)
 
         expect { multi_variant.set_option_value('media_type', 'DVD', 5) }.not_to(change { option_type.reload.position })
       end
@@ -540,7 +650,7 @@ describe Spree::Variant, type: :model do
       end
 
       it "never attaches another store's option type of the same name" do
-        foreign = create(:option_type, name: 'media_type', store: create(:store))
+        foreign = Spree::OptionType.create!(label: 'Option Type 4', name: 'media_type', store: spree_stores(:other))
 
         multi_variant.set_option_value('media_type', 'DVD')
 
@@ -589,7 +699,7 @@ describe Spree::Variant, type: :model do
   describe '#in_stock_or_backorderable?' do
     subject { variant.in_stock_or_backorderable? }
 
-    let!(:variant) { create(:variant) }
+    let!(:variant) { spree_variants(:large_mug) }
 
     context 'when variant has no stock items' do
       before { Spree::StockLevel.delete_all }
@@ -598,7 +708,7 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when variant has stock items' do
-      let!(:variant2) { create(:variant) }
+      let!(:variant2) { spree_variants(:large_hoodie) }
 
       before { Spree::StockLevel.update_all(backorderable: false) }
 
@@ -662,7 +772,7 @@ describe Spree::Variant, type: :model do
     subject { variant.price_in(currency).display_amount }
 
     before do
-      create(:price, variant: variant, currency: 'EUR', amount: 33.33)
+      Spree::Price.create!(variant: variant, currency: 'EUR', amount: 33.33)
     end
 
     context 'when currency is not specified' do
@@ -691,7 +801,7 @@ describe Spree::Variant, type: :model do
 
     context 'when the prices were preloaded and the variant has none' do
       it 'answers from memory without querying' do
-        unpriced = described_class.includes(:prices).find(create(:variant, price: nil).id)
+        unpriced = described_class.includes(:prices).find(Spree::Variant.create!(product: spree_products(:shirt)).id)
         queries = 0
         subscription = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
           queries += 1 if payload[:name].to_s.include?('Price') && !payload[:cached]
@@ -718,10 +828,10 @@ describe Spree::Variant, type: :model do
 
     context 'when price exists in a price list' do
       let(:currency) { 'GBP' }
-      let(:price_list) { create(:price_list) }
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
 
       before do
-        create(:price, variant: variant, currency: 'GBP', amount: 50.00, price_list: price_list)
+        Spree::Price.create!(variant: variant, currency: 'GBP', amount: 50.00, price_list: price_list)
       end
 
       it 'does not return price list price' do
@@ -730,7 +840,7 @@ describe Spree::Variant, type: :model do
 
       context 'when base price also exists' do
         before do
-          create(:price, variant: variant, currency: 'GBP', amount: 25.00)
+          Spree::Price.create!(variant: variant, currency: 'GBP', amount: 25.00)
         end
 
         it 'returns the base price, not the price list price' do
@@ -752,7 +862,7 @@ describe Spree::Variant, type: :model do
     end
 
     it 'updates existing base price' do
-      create(:price, variant: variant, currency: currency, amount: 10.00)
+      Spree::Price.create!(variant: variant, currency: currency, amount: 10.00)
 
       variant.set_price(currency, 30.00)
 
@@ -761,8 +871,8 @@ describe Spree::Variant, type: :model do
     end
 
     it 'does not update price list price' do
-      price_list = create(:price_list)
-      price_list_price = create(:price, variant: variant, currency: currency, amount: 50.00, price_list: price_list)
+      price_list = Spree::PriceList.create!(name: 'Price List 2')
+      price_list_price = Spree::Price.create!(variant: variant, currency: currency, amount: 50.00, price_list: price_list)
 
       variant.set_price(currency, 25.00)
 
@@ -789,7 +899,7 @@ describe Spree::Variant, type: :model do
       end
 
       it 'removes an existing base price' do
-        create(:price, variant: variant, currency: currency, amount: 10.00)
+        Spree::Price.create!(variant: variant, currency: currency, amount: 10.00)
 
         variant.set_price(currency, '')
 
@@ -797,8 +907,8 @@ describe Spree::Variant, type: :model do
       end
 
       it 'leaves a price list placeholder alone' do
-        price_list = create(:price_list)
-        placeholder = create(:price, variant: variant, currency: currency, amount: nil, price_list: price_list)
+        price_list = Spree::PriceList.create!(name: 'Price List 3')
+        placeholder = Spree::Price.create!(variant: variant, currency: currency, amount: nil, price_list: price_list)
 
         variant.set_price(currency, '')
 
@@ -817,7 +927,7 @@ describe Spree::Variant, type: :model do
     # to readers that branch on `prices.loaded?` (#price_in, #price_for)
     # WITHOUT a reload — the controller serializes the same in-memory variant.
     context 'when the prices association is already loaded' do
-      before { create(:price, variant: variant, currency: currency, amount: 10.00) }
+      before { Spree::Price.create!(variant: variant, currency: currency, amount: 10.00) }
 
       it 'reflects the update in the loaded collection and price readers' do
         variant.prices.load
@@ -836,8 +946,22 @@ describe Spree::Variant, type: :model do
   describe '#on_sale?' do
     subject { variant.on_sale?(currency) }
 
-    let!(:eur_price) { create(:price, variant: variant, currency: 'EUR', amount: 100.00, compare_at_amount: eur_compare_at_amount) }
-    let!(:gbp_price) { create(:price, variant: variant, currency: 'GBP', amount: 100.00, compare_at_amount: gbp_compare_at_amount) }
+    let!(:eur_price) do
+      Spree::Price.create!(
+        variant: variant,
+        currency: 'EUR',
+        amount: 100.00,
+        compare_at_amount: eur_compare_at_amount
+      )
+    end
+    let!(:gbp_price) do
+      Spree::Price.create!(
+        variant: variant,
+        currency: 'GBP',
+        amount: 100.00,
+        compare_at_amount: gbp_compare_at_amount
+      )
+    end
     let(:usd_compare_at_amount) { nil }
     let(:eur_compare_at_amount) { nil }
     let(:gbp_compare_at_amount) { nil }
@@ -889,7 +1013,7 @@ describe Spree::Variant, type: :model do
     subject { variant.amount_in(currency) }
 
     before do
-      variant.prices << create(:price, variant: variant, currency: 'EUR', amount: 33.33)
+      variant.prices << Spree::Price.create!(variant: variant, currency: 'EUR', amount: 33.33)
     end
 
     context 'when currency is not specified' do
@@ -918,12 +1042,17 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#options' do
-    let(:product) { create(:product, option_types: [option_type, option_type2]) }
-    let(:variant) { create(:variant, product: product, option_values: [option_value, option_value2]) }
-    let!(:option_type2) { create(:option_type, name: 'material') }
-    let!(:option_type) { Spree::OptionType.find_by(name: 'size') || create(:option_type, name: 'size') }
-    let(:option_value) { create(:option_value, name: 'medium', label: 'M', option_type: option_type) }
-    let(:option_value2) { create(:option_value, name: 'wool', label: 'Wool', option_type: option_type2) }
+    let(:product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', option_types: [option_type, option_type2]) }
+    let(:variant) { create_variant(sku: 'SKU-31', product: product, option_values: [option_value, option_value2]) }
+    let!(:option_type2) { Spree::OptionType.create!(label: 'Option Type 5', name: 'material') }
+    let!(:option_type) do
+      Spree::OptionType.find_by(name: 'size') || Spree::OptionType.create!(
+        label: 'Option Type 6',
+        name: 'size'
+      )
+    end
+    let(:option_value) { Spree::OptionValue.create!(name: 'medium', label: 'M', option_type: option_type) }
+    let(:option_value2) { Spree::OptionValue.create!(name: 'wool', label: 'Wool', option_type: option_type2) }
 
     it 'returns an array of hashes with option type name, value, and presentation ordered by option type position' do
       expect(variant.options).to eq([
@@ -945,7 +1074,14 @@ describe Spree::Variant, type: :model do
     subject(:options_text) { variant.options_text }
 
     context 'when the variant has no option values' do
-      let(:variant) { build(:variant, option_values: []) }
+      let(:variant) do
+        Spree::Variant.new(
+          product: spree_products(:shirt),
+          sku: 'SKU-32',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          option_values: []
+        )
+      end
 
       it 'returns an empty string' do
         expect(options_text).to eql ''
@@ -953,7 +1089,15 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when the variant has option values' do
-      let(:variant) { build(:variant, option_values: [create(:option_value, name: 'Foo', label: 'Foo', option_type: create(:option_type, position: 2, name: 'Foo Type', label: 'Foo Type'))]) }
+      let(:variant) do
+        Spree::Variant.new(
+          product: spree_products(:shirt),
+          sku: 'SKU-7',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          option_values: [Spree::OptionValue.create!(name: 'Foo', label: 'Foo',
+                                                     option_type: Spree::OptionType.create!(position: 2, name: 'Foo Type', label: 'Foo Type'))]
+        )
+      end
 
       it 'returns the options text of the variant' do
         expect(options_text).to eql 'Foo Type: Foo'
@@ -962,12 +1106,29 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'exchange_name' do
-    let!(:no_options_variant) { build(:variant, option_values: []) }
-    let!(:variant) { build(:variant, option_values: []) }
+    let!(:no_options_variant) do
+      Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-34',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        option_values: []
+      )
+    end
+    let!(:variant) do
+      Spree::Variant.new(
+        product: spree_products(:cap),
+        sku: 'SKU-35',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        option_values: []
+      )
+    end
 
     before do
-      variant.option_values << create(:option_value, name: 'Foo', label: 'Foo',
-                                                     option_type: create(:option_type, position: 2, name: 'Foo Type', label: 'Foo Type'))
+      variant.option_values << Spree::OptionValue.create!(
+        name: 'Foo',
+        label: 'Foo',
+        option_type: Spree::OptionType.create!(position: 2, name: 'Foo Type', label: 'Foo Type')
+      )
       variant.save
     end
 
@@ -985,12 +1146,29 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'descriptive_name' do
-    let!(:no_options_variant) { build(:variant, option_values: []) }
-    let!(:variant) { build(:variant, option_values: []) }
+    let!(:no_options_variant) do
+      Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-36',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        option_values: []
+      )
+    end
+    let!(:variant) do
+      Spree::Variant.new(
+        product: spree_products(:cap),
+        sku: 'SKU-37',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        option_values: []
+      )
+    end
 
     before do
-      variant.option_values << create(:option_value, name: 'Foo', label: 'Foo',
-                                                     option_type: create(:option_type, position: 2, name: 'Foo Type', label: 'Foo Type'))
+      variant.option_values << Spree::OptionValue.create!(
+        name: 'Foo',
+        label: 'Foo',
+        option_type: Spree::OptionType.create!(position: 2, name: 'Foo Type', label: 'Foo Type')
+      )
       variant.save
     end
 
@@ -1117,7 +1295,11 @@ describe Spree::Variant, type: :model do
 
     # The cart sells at a price list's or a pricing provider's quote.
     it 'is true for a variant priced only by the quote resolved for the shopper' do
-      expect(variant.purchasable_in?('EUR', quote: build(:price, currency: 'EUR', amount: 5))).to be true
+      expect(variant.purchasable_in?('EUR', quote: Spree::Price.new(
+        variant: spree_variants(:shirt),
+        currency: 'EUR',
+        amount: 5
+      ))).to be true
     end
 
     it 'is false for a priced variant nobody can buy' do
@@ -1128,9 +1310,9 @@ describe Spree::Variant, type: :model do
   end
 
   describe '.for_option_filters' do
-    let(:product) { create(:product) }
-    let!(:priced) { create(:variant, product: product) }
-    let!(:unpriced) { create(:variant, product: product, price: nil) }
+    let(:product) { spree_products(:shirt) }
+    let!(:priced) { create_variant(sku: 'SKU-38', product: product) }
+    let!(:unpriced) { Spree::Variant.create!(sku: 'UNPRICED', product: product) }
 
     it 'keeps only variants priced in the currency' do
       expect(described_class.for_option_filters('USD')).to include(priced)
@@ -1153,8 +1335,8 @@ describe Spree::Variant, type: :model do
     context 'when the shopper asks for stock' do
       subject(:variants) { described_class.for_option_filters('USD', in_stock: true) }
 
-      let!(:backorderable) { create(:variant, product: product) }
-      let!(:untracked) { create(:variant, product: product, track_inventory: false) }
+      let!(:backorderable) { create_variant(sku: 'SKU-39', product: product) }
+      let!(:untracked) { create_variant(sku: 'SKU-40', product: product, track_inventory: false) }
 
       before do
         Spree::StockLevel.where(variant: [priced, backorderable, untracked]).update_all(count_on_hand: 0, backorderable: false)
@@ -1177,14 +1359,32 @@ describe Spree::Variant, type: :model do
   describe '#total_on_hand' do
     it 'is infinite if track_inventory_levels is false' do
       stub_store_preferences(track_inventory_levels: false)
-      expect(build(:variant).total_on_hand).to eql(Float::INFINITY)
+      expect(Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-41',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      ).total_on_hand).to eql(Float::INFINITY)
     end
   end
 
   describe '#tax_category' do
     context 'when tax_category is nil' do
-      let(:product) { build(:product) }
-      let(:variant) { build(:variant, product: product, tax_category_id: nil) }
+      let(:product) do
+        Spree::Product.new(
+          name: 'Product 3',
+          sku: 'PRODUCT-3',
+          status: 'active',
+          prices: [{ currency: 'USD', amount: 19.99 }]
+        )
+      end
+      let(:variant) do
+        Spree::Variant.new(
+          sku: 'SKU-42',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product,
+          tax_category_id: nil
+        )
+      end
 
       it 'returns the parent products tax_category' do
         expect(variant.tax_category).to eq(product.tax_category)
@@ -1192,8 +1392,15 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when tax_category is set' do
-      let(:tax_category) { create(:tax_category) }
-      let(:variant) { build(:variant, tax_category: tax_category) }
+      let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
+      let(:variant) do
+        Spree::Variant.new(
+          product: spree_products(:shirt),
+          sku: 'SKU-43',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          tax_category: tax_category
+        )
+      end
 
       it 'returns the tax_category set on itself' do
         expect(variant.tax_category).to eq(tax_category)
@@ -1201,7 +1408,14 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when tax_category belongs to another store' do
-      let(:variant) { build(:variant, tax_category: create(:tax_category, store: create(:store))) }
+      let(:variant) do
+        Spree::Variant.new(
+          product: spree_products(:shirt),
+          sku: 'SKU-2',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          tax_category: Spree::TaxCategory.create!(name: 'Tax Category 2', store: spree_stores(:other))
+        )
+      end
 
       it 'is not valid' do
         expect(variant).not_to be_valid
@@ -1210,10 +1424,16 @@ describe Spree::Variant, type: :model do
     end
 
     context "when moved to a product in another store with the old store's tax category" do
-      let(:variant) { create(:variant, tax_category: create(:tax_category)) }
+      let(:variant) do
+        spree_variants(:large_mug).tap do |variant|
+          variant.update!(tax_category: Spree::TaxCategory.create!(
+            name: 'Tax Category 3'
+          ))
+        end
+      end
 
       it 'is not valid' do
-        variant.product = create(:product, store: create(:store))
+        variant.product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: spree_stores(:other))
 
         expect(variant).not_to be_valid
         expect(variant.errors[:tax_category]).to be_present
@@ -1221,8 +1441,15 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when tax category is deleted' do
-      let(:tax_category) { create(:tax_category) }
-      let(:variant) { build(:variant, tax_category: tax_category) }
+      let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 4') }
+      let(:variant) do
+        Spree::Variant.new(
+          product: spree_products(:shirt),
+          sku: 'SKU-45',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          tax_category: tax_category
+        )
+      end
 
       before do
         tax_category.destroy
@@ -1234,12 +1461,12 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when tax category is deleted also in product' do
-      let(:tax_category) { create(:tax_category) }
-      let!(:product) { create(:product, tax_category: tax_category) }
-      let!(:variant) { create(:variant, product: product, tax_category: tax_category) }
+      let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 5') }
+      let!(:product) { spree_products(:shirt).tap { |product| product.update!(tax_category: tax_category) } }
+      let!(:variant) { create_variant(sku: 'SKU-46', product: product, tax_category: tax_category) }
 
       context 'with default tax category' do
-        let!(:default_tax_category) { create(:tax_category, is_default: true) }
+        let!(:default_tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 6', is_default: true) }
 
         before do
           tax_category.destroy
@@ -1274,7 +1501,13 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when unlinking an option value' do
-      let(:option_value) { create(:option_value) }
+      let(:option_value) do
+        Spree::OptionValue.create!(
+          option_type: Spree::OptionType.create!(name: 'option-type-10', label: 'Option Type 10'),
+          name: 'option-value-9',
+          label: 'Option Value 9'
+        )
+      end
 
       before do
         variant.option_values << option_value
@@ -1294,19 +1527,27 @@ describe Spree::Variant, type: :model do
     it 'does not track inventory when global setting is off' do
       stub_store_preferences(track_inventory_levels: false)
 
-      expect(build(:variant).should_track_inventory?).to eq(false)
+      expect(Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-47',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      ).should_track_inventory?).to eq(false)
     end
 
     it 'does not track inventory when variant is turned off' do
       stub_store_preferences(track_inventory_levels: true)
 
-      expect(build(:on_demand_variant).should_track_inventory?).to eq(false)
+      expect(Spree::Variant.new(product: spree_products(:shirt), track_inventory: false).should_track_inventory?).to eq(false)
     end
 
     it 'tracks inventory when global and variant are on' do
       stub_store_preferences(track_inventory_levels: true)
 
-      expect(build(:variant).should_track_inventory?).to eq(true)
+      expect(Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-48',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      ).should_track_inventory?).to eq(true)
     end
   end
 
@@ -1320,7 +1561,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'stock movements' do
-    let!(:movement) { create(:stock_movement, stock_level: variant.stock_levels.first) }
+    let!(:movement) { Spree::StockMovement.create!(quantity: 1, kind: 'received', stock_level: variant.stock_levels.first) }
 
     it 'builds out collection just fine through stock items' do
       expect(variant.stock_movements.to_a).not_to be_empty
@@ -1328,13 +1569,9 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'in_stock scope' do
+    # Everything at the warehouse is out of stock, the shop's lamp and chair are not.
     it 'returns all in stock variants' do
-      in_stock_variant = create(:variant)
-      create(:variant) # out_of_stock_variant
-
-      in_stock_variant.stock_levels.first.update_column(:count_on_hand, 10)
-
-      expect(Spree::Variant.in_stock).to eq [in_stock_variant]
+      expect(Spree::Variant.in_stock).to contain_exactly(spree_variants(:lamp), spree_variants(:chair))
     end
   end
 
@@ -1342,28 +1579,28 @@ describe Spree::Variant, type: :model do
   # product of the raw columns, which reads inches as centimeters and is out
   # by a factor of sixteen.
   describe '#volume' do
-    let(:variant_zero_width) { create(:variant, width: 0) }
+    let(:variant_zero_width) { spree_variants(:large_mug).tap { |variant| variant.update!(width: 0) } }
 
     it 'is zero if any dimension parameter is zero' do
       expect(variant_zero_width.volume).to eq 0
     end
 
     it 'reports cubic meters from the recorded unit' do
-      variant = create(:variant, width: 100, height: 100, depth: 100, dimensions_unit: 'cm')
+      variant = spree_variants(:large_hoodie).tap { |variant| variant.update!(width: 100, height: 100, depth: 100, dimensions_unit: 'cm') }
 
       expect(variant.volume).to eq(BigDecimal('1'))
     end
 
     it 'reads the same numbers in inches as a larger volume' do
-      metric = create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'cm')
-      imperial = create(:variant, width: 10, height: 10, depth: 10, dimensions_unit: 'in')
+      metric = spree_variants(:large_hoodie).tap { |variant| variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'cm') }
+      imperial = spree_variants(:large_jacket).tap { |variant| variant.update!(width: 10, height: 10, depth: 10, dimensions_unit: 'in') }
 
       expect(imperial.volume / metric.volume).to be_within(0.01).of(16.387)
     end
   end
 
   describe '#dimension' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     it 'return the dimension if the dimension parameters are different of zero' do
       dimension_expected = variant.width + variant.depth + variant.height
@@ -1372,7 +1609,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#discontinue!' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     it 'sets the discontinued' do
       variant.discontinue!
@@ -1386,8 +1623,21 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#discontinued?' do
-    let(:variant_live) { build(:variant) }
-    let(:variant_discontinued) { build(:variant, discontinue_on: Time.now - 1.day) }
+    let(:variant_live) do
+      Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-49',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      )
+    end
+    let(:variant_discontinued) do
+      Spree::Variant.new(
+        product: spree_products(:cap),
+        sku: 'SKU-50',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        discontinue_on: 1.day.ago
+      )
+    end
 
     it 'is false' do
       expect(variant_live.discontinued?).to be(false)
@@ -1399,7 +1649,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#available?' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     context 'when discontinued' do
       before do
@@ -1447,7 +1697,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#backordered?' do
-    let!(:variant) { create(:variant) }
+    let!(:variant) { spree_variants(:shirt) }
 
     it 'returns true when out of stock and backorderable' do
       expect(variant.backordered?).to eq(true)
@@ -1465,8 +1715,8 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#ensure_not_in_complete_orders' do
-    let!(:order) { create(:completed_order_with_totals) }
-    let!(:line_item) { create(:line_item, order: order, variant: variant) }
+    let!(:order) { spree_orders(:placed) }
+    let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: variant) }
 
     it 'adds error on variant destroy' do
       expect(variant.destroy).to eq false
@@ -1475,9 +1725,9 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#remove_line_items_from_incomplete_orders' do
-    let!(:order) { create(:order) }
-    let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 2) }
-    let!(:line_item_2) { create(:line_item, order: order, variant: variant, quantity: 3) }
+    let!(:order) { spree_orders(:empty) }
+    let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2) }
+    let!(:line_item_2) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3) }
 
     before do
       variant.update(track_inventory: false)
@@ -1496,10 +1746,10 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#primary_media' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     context 'when variant has images' do
-      let!(:image) { create(:media, position: 1, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 1, viewable: variant) }
 
       it 'returns the first image' do
         expect(variant.reload.primary_media).to eq(image)
@@ -1514,13 +1764,13 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#secondary_image' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
     context 'with images pinned to the variant' do
-      let!(:image1) { create(:media, position: 1, viewable: variant) }
-      let!(:image2) { create(:media, position: 2, viewable: variant) }
+      let!(:image1) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 1, viewable: variant) }
+      let!(:image2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 2, viewable: variant) }
 
       it 'returns the second image' do
         expect(variant.secondary_image).to eq(image2)
@@ -1529,8 +1779,20 @@ describe Spree::Variant, type: :model do
     end
 
     context 'with product-level media linked to the variant' do
-      let!(:image1) { create(:media, position: 1, viewable: variant.product) }
-      let!(:image2) { create(:media, position: 2, viewable: variant.product) }
+      let!(:image1) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          position: 1,
+          viewable: variant.product
+        )
+      end
+      let!(:image2) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          position: 2,
+          viewable: variant.product
+        )
+      end
 
       before { variant.associated_media = [image1, image2] }
 
@@ -1541,10 +1803,10 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#additional_images' do
-    let(:variant) { create(:variant) }
-    let!(:image1) { create(:media, position: 1, viewable: variant) }
-    let!(:image2) { create(:media, position: 2, viewable: variant) }
-    let!(:image3) { create(:media, position: 3, viewable: variant) }
+    let(:variant) { spree_variants(:large_mug) }
+    let!(:image1) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 1, viewable: variant) }
+    let!(:image2) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 2, viewable: variant) }
+    let!(:image3) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), position: 3, viewable: variant) }
 
     it 'returns all images except the default' do
       expect(Spree::Deprecation).to receive(:warn).with(/Variant#additional_images is deprecated/)
@@ -1553,7 +1815,7 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#has_images?' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     context 'when variant has no images' do
       it 'returns false' do
@@ -1562,7 +1824,7 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when variant has images' do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 'returns true' do
         expect(variant.reload.has_images?).to be true
@@ -1570,7 +1832,7 @@ describe Spree::Variant, type: :model do
     end
 
     context 'when images are preloaded' do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 'uses loaded association' do
         loaded_variant = Spree::Variant.includes(:images).find(variant.id)
@@ -1591,11 +1853,11 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'counter cache' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     describe 'variant_count on product' do
       it 'decrements when a variant is destroyed' do
-        variant = create(:variant, product: product)
+        variant = create_variant(sku: 'SKU-51', product: product)
         expect {
           variant.destroy
         }.to change { product.reload.variant_count }.from(2).to(1)
@@ -1633,7 +1895,13 @@ describe Spree::Variant, type: :model do
     end
 
     context 'on new variant' do
-      let(:new_variant) { build(:variant, product: variant.product) }
+      let(:new_variant) do
+        Spree::Variant.new(
+          sku: 'SKU-52',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: variant.product
+        )
+      end
 
       it 'builds prices in memory and saves with variant' do
         new_variant.prices.clear
@@ -1650,7 +1918,7 @@ describe Spree::Variant, type: :model do
 
     context 'with Price objects' do
       it 'passes through to ActiveRecord setter' do
-        price = build(:price, currency: 'CAD', amount: 30)
+        price = Spree::Price.new(variant: spree_variants(:shirt), currency: 'CAD', amount: 30)
         variant.prices = [price]
         expect(variant.prices).to include(price)
       end
@@ -1658,8 +1926,10 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#stock_levels= (hash array)' do
-    let!(:stock_location) { Spree::StockLocation.first || create(:stock_location) }
-    let!(:stock_location_2) { create(:stock_location, name: 'Warehouse 2') }
+    let!(:stock_location) do
+      Spree::StockLocation.first || create_stock_location(name: 'Location 5')
+    end
+    let!(:stock_location_2) { create_stock_location(name: 'Warehouse 2') }
 
     context 'on persisted variant' do
       it 'upserts stock by location' do
@@ -1695,7 +1965,13 @@ describe Spree::Variant, type: :model do
     end
 
     context 'on new variant' do
-      let(:new_variant) { build(:variant, product: variant.product) }
+      let(:new_variant) do
+        Spree::Variant.new(
+          sku: 'SKU-53',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: variant.product
+        )
+      end
 
       it 'defers stock_levels creation to after_create' do
         new_variant.stock_levels = [
@@ -1711,7 +1987,7 @@ describe Spree::Variant, type: :model do
     # #stock_levels_attributes= already skips an id that does not resolve, so
     # the two write paths must agree rather than one raising a 500.
     it 'skips a stock location id that does not resolve' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
 
       expect {
         variant.stock_levels = [{ stock_location_id: 'sloc_DoesNotExist', count_on_hand: 4 }]
@@ -1721,7 +1997,7 @@ describe Spree::Variant, type: :model do
     # The id resolves globally, so without scoping to the product's own store
     # this write sets stock in another store's warehouse.
     it 'does not write stock into a stock location belonging to another store' do
-      foreign_location = create(:stock_location, store: create(:store), name: 'Foreign warehouse')
+      foreign_location = create_stock_location(store: spree_stores(:other), name: 'Foreign warehouse')
 
       variant.stock_levels = [{ stock_location_id: foreign_location.prefixed_id, count_on_hand: 7 }]
 
@@ -1730,7 +2006,7 @@ describe Spree::Variant, type: :model do
     end
 
     it 'does not write it through stock_levels_attributes= either' do
-      foreign_location = create(:stock_location, store: create(:store), name: 'Foreign warehouse')
+      foreign_location = create_stock_location(store: spree_stores(:other), name: 'Foreign warehouse')
 
       variant.stock_levels_attributes = [{ stock_location_id: foreign_location.prefixed_id, count_on_hand: 7 }]
 
@@ -1741,16 +2017,16 @@ describe Spree::Variant, type: :model do
 
   describe '#options=' do
     it 'calls set_option_value for each option hash' do
-      product = create(:product)
-      v = create(:variant, product: product)
+      product = spree_products(:shirt)
+      v = create_variant(sku: 'SKU-54', product: product)
 
       expect(v).to receive(:set_option_value).with('Color', 'Blue', nil)
       v.options = [{ name: 'Color', value: 'Blue' }]
     end
 
     it 'skips options with blank name or value' do
-      product = create(:product)
-      v = create(:variant, product: product)
+      product = spree_products(:shirt)
+      v = create_variant(sku: 'SKU-55', product: product)
 
       expect(v).not_to receive(:set_option_value)
       v.options = [{ name: '', value: 'Blue' }, { name: 'Color', value: '' }]
@@ -1765,7 +2041,13 @@ describe Spree::Variant, type: :model do
   end
 
   describe 'customs classification' do
-    let(:variant) { build(:variant) }
+    let(:variant) do
+      Spree::Variant.new(
+        product: spree_products(:shirt),
+        sku: 'SKU-56',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      )
+    end
 
     it 'is valid without any customs data' do
       variant.hs_code = nil

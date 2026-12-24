@@ -3,17 +3,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CustomFieldFilterable do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
-  let!(:product_1) { create(:product, name: 'Blue Shirt') }
-  let!(:product_2) { create(:product, name: 'Red Pants') }
-  let!(:product_3) { create(:product, name: 'Blue Jacket') }
+  let!(:product_1) { spree_products(:shirt).tap { |product| product.update!(name: 'Blue Shirt') } }
+  let!(:product_2) { spree_products(:cap).tap { |product| product.update!(name: 'Red Pants') } }
+  let!(:product_3) { spree_products(:belt).tap { |product| product.update!(name: 'Blue Jacket') } }
 
-  let!(:material) do
-    create(:custom_field_definition, :short_text_field, :searchable, namespace: 'custom', key: 'material')
-  end
+  # Only these three, of all the products there are.
+  let(:products) { Spree::Product.where(id: [product_1, product_2, product_3]) }
+
+  let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
   let!(:weight) do
-    create(:custom_field_definition, :number_field, :sortable, namespace: 'custom', key: 'weight')
+    create_custom_field_definition(
+      field_type: 'Spree::CustomFields::Number',
+      label: 'Priority',
+      sortable: true,
+      key: 'weight'
+    )
   end
 
   before do
@@ -29,13 +37,13 @@ RSpec.describe Spree::CustomFieldFilterable do
   end
 
   def filter(filters)
-    scope, remaining = Spree::Product.with_custom_field_filters(filters, schema: schema)
+    scope, remaining = products.with_custom_field_filters(filters, schema: schema)
     [scope.to_a, remaining]
   end
 
   describe '.with_custom_field_filters' do
     it 'returns the untouched scope and filters when no cf_* keys are present' do
-      scope, remaining = Spree::Product.with_custom_field_filters({'name_cont' => 'Blue'}, schema: schema)
+      scope, remaining = products.with_custom_field_filters({ 'name_cont' => 'Blue' }, schema: schema)
 
       expect(scope.to_a).to match_array([product_1, product_2, product_3])
       expect(remaining).to eq('name_cont' => 'Blue')
@@ -129,9 +137,26 @@ RSpec.describe Spree::CustomFieldFilterable do
   end
 
   describe 'date and choice fields' do
-    let!(:launch) { create(:custom_field_definition, :date_time_field, :sortable, namespace: 'custom', key: 'launch') }
-    let!(:zone) { create(:custom_field_definition, :choice_field, :searchable, namespace: 'custom', key: 'zone') }
-    let!(:zones) { create(:custom_field_definition, :multiple_choice_field, :searchable, namespace: 'custom', key: 'zones') }
+    def create_choice_field(key, **rules)
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Choice',
+        label: 'Zone',
+        searchable: true,
+        key: key,
+        validations: { choices: %w[a b c].map { |value| { value: value, label: "Zone #{value.upcase}" } }, **rules }
+      )
+    end
+
+    let!(:launch) do
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::DateTime',
+        label: 'Pickup at',
+        sortable: true,
+        key: 'launch'
+      )
+    end
+    let!(:zone) { create_choice_field('zone') }
+    let!(:zones) { create_choice_field('zones', multiple: true) }
 
     before do
       product_1.set_custom_field(launch, '2026-10-12T08:00:00Z')

@@ -3,16 +3,30 @@ require 'spec_helper'
 module Spree
   module Stock
     describe Prioritizer, type: :model do
-      let(:variant) { build(:variant, weight: 25.0) }
-      let(:stock_location) { build(:stock_location) }
-      let(:order) { build(:order) }
+      let(:variant) { Spree::Variant.new(sku: 'SKU-1', weight: 25.0) }
+      let(:stock_location) do
+        Spree::StockLocation.new(
+          name: 'Location 1',
+          country_code: 'US',
+          state_code: 'NY',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false
+        )
+      end
 
       def inventory_units
         @inventory_units ||= []
       end
 
       def build_inventory_unit
-        build(:fulfillment_item, variant: variant).tap do |unit|
+        # Units are told apart by the fulfillment they are in, so each has its own.
+        Spree::FulfillmentItem.new(
+          variant: variant,
+          line_item: Spree::LineItem.new(quantity: 1),
+          fulfillment: Spree::Fulfillment.new,
+          quantity: 1
+        ).tap do |unit|
           inventory_units << unit
         end
       end
@@ -24,7 +38,16 @@ module Spree
       end
 
       describe 'deliverability' do
-        let(:other_location) { build(:stock_location) }
+        let(:other_location) do
+          Spree::StockLocation.new(
+            name: 'Location 2',
+            country_code: 'US',
+            state_code: 'NY',
+            active: true,
+            backorderable_default: true,
+            propagate_all_variants: false
+          )
+        end
 
         def deliverable_only(*deliverable_packages)
           estimator = instance_double(Estimator)

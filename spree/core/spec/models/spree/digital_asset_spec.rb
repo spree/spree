@@ -1,10 +1,14 @@
 require 'spec_helper'
 
 describe Spree::DigitalAsset, type: :model do
+  use_record_fixtures
+
   include ActionDispatch::TestProcess::FixtureFile
 
   let(:file_upload) { fixture_file_upload(file_fixture('icon_256x256.png'), 'image/png') }
-  let(:variant) { create(:variant) }
+  let(:variant) { spree_variants(:large_mug) }
+
+  let(:new_record) { Spree::DigitalAsset.new(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }
 
   it_behaves_like 'lifecycle events'
 
@@ -93,7 +97,12 @@ describe Spree::DigitalAsset, type: :model do
   # The legacy names are the one-release webhook bridge; dropping them silently
   # would break every subscriber written before the rename.
   describe 'legacy digital.* events', events: true do
-    let(:digital_asset) { build(:digital_asset) }
+    let(:digital_asset) do
+      Spree::DigitalAsset.new(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: spree_variants(:shirt)
+      )
+    end
 
     it 'emits the legacy name alongside the canonical one on create' do
       expect(digital_asset).to receive(:publish_event).with('digital.created')
@@ -135,7 +144,12 @@ describe Spree::DigitalAsset, type: :model do
 
   describe 'effective limits' do
     let(:store) { @default_store }
-    let(:digital_asset) { create(:digital_asset) }
+    let(:digital_asset) do
+      Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: spree_variants(:shirt)
+      )
+    end
 
     before do
       store.update!(preferred_digital_asset_authorized_clicks: 5, preferred_digital_asset_authorized_days: 7)
@@ -163,8 +177,13 @@ describe Spree::DigitalAsset, type: :model do
 
   # Replacing a file must never revoke access for people who already bought it.
   describe 'replacing the attachment' do
-    let(:digital_asset) { create(:digital_asset) }
-    let!(:digital_link) { create(:digital_link, digital_asset: digital_asset) }
+    let(:digital_asset) do
+      Spree::DigitalAsset.create!(
+        attachment: attachable_fixture('thinking-cat.jpg'),
+        variant: spree_variants(:shirt)
+      )
+    end
+    let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: spree_line_items(:unpacked)) }
 
     it 'keeps existing links pointing at the new file' do
       digital_asset.attachment.attach(io: File.new(file_fixture('icon_256x256.png')), filename: 'replacement.png')

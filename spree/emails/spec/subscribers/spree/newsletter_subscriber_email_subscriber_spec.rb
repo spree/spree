@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::NewsletterSubscriberEmailSubscriber do
-  let(:store) { create(:store) }
-  let(:newsletter_subscriber) { create(:newsletter_subscriber, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:newsletter_subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader1@example.com', store: store) }
   let(:subscriber) { described_class.new }
 
   def mock_event(newsletter_subscriber, redirect_url: nil)
@@ -33,7 +35,7 @@ RSpec.describe Spree::NewsletterSubscriberEmailSubscriber do
     end
 
     context 'when subscriber is already verified' do
-      let(:newsletter_subscriber) { create(:newsletter_subscriber, :verified) }
+      let(:newsletter_subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader2@example.com', store: store, verified_at: Time.current) }
 
       it 'does not send email confirmation' do
         expect(Spree::NewsletterMailer).not_to receive(:email_confirmation)

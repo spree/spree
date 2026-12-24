@@ -3,29 +3,63 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSetupSession, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:user) }
-  let(:payment_method) { create(:bogus_payment_method) }
-  let(:payment_setup_session) { create(:payment_setup_session, customer: user, payment_method: payment_method) }
+  let(:user) { spree_customers(:jane) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let(:payment_setup_session) do
+    Spree::PaymentSetupSession.create!(
+      status: 'pending',
+      external_id: 'seti_test_1',
+      external_client_secret: 'seti_secret_1',
+      customer: user,
+      payment_method: payment_method
+    )
+  end
 
   describe 'validations' do
     it 'enforces unique external_id per payment_method' do
       payment_setup_session.update!(external_id: 'seti_123')
-      duplicate = build(:payment_setup_session, payment_method: payment_method, external_id: 'seti_123')
+      duplicate = Spree::PaymentSetupSession.new(
+        customer: spree_customers(:sam),
+        status: 'pending',
+        external_client_secret: 'seti_secret_2',
+        payment_method: payment_method,
+        external_id: 'seti_123'
+      )
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:external_id]).to be_present
     end
 
     it 'allows same external_id on different payment methods' do
       payment_setup_session.update!(external_id: 'seti_123')
-      other_pm = create(:bogus_payment_method)
-      other = build(:payment_setup_session, payment_method: other_pm, external_id: 'seti_123')
+      other_pm = Spree::Gateway::Bogus.create!(name: 'Credit Card 2')
+      other = Spree::PaymentSetupSession.new(
+        customer: spree_customers(:sam),
+        status: 'pending',
+        external_client_secret: 'seti_secret_3',
+        payment_method: other_pm,
+        external_id: 'seti_123'
+      )
       expect(other).to be_valid
     end
 
     it 'allows nil external_id' do
-      session1 = create(:payment_setup_session, customer: user, payment_method: payment_method, external_id: nil)
-      session2 = build(:payment_setup_session, customer: user, payment_method: payment_method, external_id: nil)
+      Spree::PaymentSetupSession.create!(
+        status: 'pending',
+        external_client_secret: 'seti_secret_4',
+        customer: user,
+        payment_method: payment_method,
+        external_id: nil
+      )
+      session2 = Spree::PaymentSetupSession.new(
+        status: 'pending',
+        external_client_secret: 'seti_secret_5',
+        customer: user,
+        payment_method: payment_method,
+        external_id: nil
+      )
       expect(session2).to be_valid
     end
   end
@@ -108,7 +142,13 @@ RSpec.describe Spree::PaymentSetupSession, type: :model do
       end
 
       it 'excludes expired sessions' do
-        expired = create(:payment_setup_session, :expired, customer: user, payment_method: payment_method)
+        expired = Spree::PaymentSetupSession.create!(
+          external_id: 'seti_test_6',
+          external_client_secret: 'seti_secret_6',
+          status: 'expired',
+          customer: user,
+          payment_method: payment_method
+        )
         expect(described_class.active).not_to include(expired)
       end
     end

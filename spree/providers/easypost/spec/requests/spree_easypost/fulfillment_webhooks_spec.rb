@@ -5,6 +5,8 @@ require 'spec_helper'
 # workflow records the update. Signatures here are real HMACs, not stubs —
 # the verification IS the subject.
 RSpec.describe 'EasyPost fulfillment webhooks', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:webhook_secret) { 'whsec_test_secret' }
 
@@ -20,7 +22,7 @@ RSpec.describe 'EasyPost fulfillment webhooks', type: :request do
     )
   end
 
-  let(:order) { create(:order_ready_to_ship, store: store) }
+  let(:order) { spree_orders(:ready_to_ship) }
   let(:fulfillment) { order.fulfillments.first }
 
   let(:delivery) { fulfillment.reload.primary_delivery }
@@ -30,6 +32,16 @@ RSpec.describe 'EasyPost fulfillment webhooks', type: :request do
     Spree::Deliveries::Create.new.call(owner: fulfillment, tracking_number: 'EZ1000000001')
     Spree.fulfillment_fulfill_workflow.call(fulfillment: fulfillment)
     host! store.url
+  end
+
+  def moved_to_other_store(order)
+    other_store = spree_stores(:other)
+    order.update_columns(
+      store_id: other_store.id,
+      channel_id: other_store.default_channel.id,
+      market_id: other_store.default_market.id
+    )
+    order.reload
   end
 
   def sign(body, secret: webhook_secret)
@@ -125,7 +137,7 @@ RSpec.describe 'EasyPost fulfillment webhooks', type: :request do
   # A tracking code can never address another tenant's parcel: the delivery
   # is resolved inside the verified integration's own store.
   it 'ignores a consignment belonging to another store' do
-    other_fulfillment = create(:order_ready_to_ship, store: create(:store, code: "other-#{SecureRandom.hex(4)}")).fulfillments.first
+    other_fulfillment = moved_to_other_store(spree_orders(:other_ready_to_ship)).fulfillments.first
     other_fulfillment.deliveries.destroy_all
     Spree::Deliveries::Create.new.call(owner: other_fulfillment, tracking_number: 'EZ_OTHER_STORE')
 
@@ -138,7 +150,8 @@ RSpec.describe 'EasyPost fulfillment webhooks', type: :request do
   # Carriers call back without an API key or store header, so the request
   # host names the default store — the integration decides the store.
   context 'when the integration belongs to another store' do
-    let(:store) { create(:store, code: "other-#{SecureRandom.hex(4)}") }
+    let(:store) { spree_stores(:other) }
+    let(:order) { moved_to_other_store(spree_orders(:ready_to_ship)) }
 
     before { host! @default_store.url }
 

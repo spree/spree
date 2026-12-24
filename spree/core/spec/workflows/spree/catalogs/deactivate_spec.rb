@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Catalogs::Deactivate do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
   it 'takes the agreement out of effect' do
     expect(described_class.call(catalog: catalog)).to be_success
@@ -11,9 +13,11 @@ RSpec.describe Spree::Catalogs::Deactivate do
 
   # Nothing is torn down: activating again resumes the same agreement.
   it 'leaves what the catalog holds untouched' do
-    assignment = create(:catalog_assignment, catalog: catalog,
-                                             assignable: create(:company, store: store))
-    product = create(:product, store: store)
+    assignment = Spree::CatalogAssignment.create!(
+      catalog: catalog,
+      assignable: Spree::Company.create!(name: 'Acme Corp 1', store: store)
+    )
+    product = spree_products(:shirt)
     catalog.add_products([product.id])
 
     described_class.call(catalog: catalog)
@@ -32,10 +36,10 @@ RSpec.describe Spree::Catalogs::Deactivate do
   # deactivating the agreement is what stops its prices — the list's own
   # status is left alone, and stays available if the catalog goes live again.
   describe 'the prices the agreement gave' do
-    let(:company) { create(:company, store: store) }
-    let(:product) { create(:product, store: store, price: 100) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) } }
 
-    before { create(:catalog_assignment, catalog: catalog, assignable: company) }
+    before { Spree::CatalogAssignment.create!(catalog: catalog, assignable: company) }
 
     def price_for(quantity: nil)
       context = Spree::Pricing::Context.new(
@@ -46,8 +50,13 @@ RSpec.describe Spree::Catalogs::Deactivate do
     end
 
     it 'stops applying, without touching the list itself' do
-      list = create(:price_list, :active, store: store, catalog: catalog,
-                                          price_adjustment_percentage: -20)
+      list = Spree::PriceList.create!(
+        name: 'Price List 1',
+        status: 'active',
+        store: store,
+        catalog: catalog,
+        price_adjustment_percentage: -20
+      )
       expect(price_for).to eq(80)
 
       described_class.call(catalog: catalog)
@@ -60,9 +69,14 @@ RSpec.describe Spree::Catalogs::Deactivate do
     # let it back into generic matching once the catalog is dormant — that is
     # the store-wide leak this design exists to close.
     it 'leaves a rule-bearing list unreachable rather than store-wide' do
-      list = create(:price_list, :active, store: store, catalog: catalog,
-                                          price_adjustment_percentage: -20)
-      create(:volume_price_rule, price_list: list, min_quantity: 1)
+      list = Spree::PriceList.create!(
+        name: 'Price List 2',
+        status: 'active',
+        store: store,
+        catalog: catalog,
+        price_adjustment_percentage: -20
+      )
+      Spree::PriceRules::VolumeRule.create!(price_list: list, preferred_min_quantity: 1)
 
       described_class.call(catalog: catalog)
 

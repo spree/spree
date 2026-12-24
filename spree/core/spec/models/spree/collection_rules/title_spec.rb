@@ -1,14 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CollectionRules::Title, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:collection) { create(:automatic_collection, store: store) }
-  let!(:shirt) { create(:product, store: store, name: 'Linen Shirt') }
-  let!(:jacket) { create(:product, store: store, name: 'Shirt Jacket') }
-  let!(:percent) { create(:product, store: store, name: '100% Wool') }
+  let(:collection) do
+    Spree::Collection.create!(
+      name: 'Automatic Collection 1',
+      automatic: true,
+      rules_match_policy: 'all',
+      store: store
+    )
+  end
+  let!(:shirt) { spree_products(:shirt).tap { |product| product.update!(name: 'Linen Shirt') } }
+  let!(:jacket) { spree_products(:cap).tap { |product| product.update!(name: 'Shirt Jacket') } }
+  let!(:percent) { spree_products(:belt).tap { |product| product.update!(name: '100% Wool') } }
+  let(:scope) { store.products.where(id: [shirt.id, jacket.id, percent.id]) }
 
   def matches(policy, value)
-    build(:title_collection_rule, collection: collection, match_policy: policy, value: value).apply(store.products)
+    described_class.new(collection: collection, match_policy: policy, value: value).apply(scope)
   end
 
   it 'compares the name case-insensitively' do

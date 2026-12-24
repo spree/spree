@@ -1,7 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Metadata do
-  let(:product) { build(:product) }
+  let(:product) do
+    Spree::Product.new(
+      name: 'Product 1',
+      sku: 'PRODUCT-1',
+      status: 'active',
+      prices: [{ currency: 'USD', amount: 19.99 }]
+    )
+  end
 
   describe 'the private_metadata deprecation bridge' do
     it 'reads through to metadata with a warning' do

@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Carts::AddItem do
+    use_record_fixtures
+
     subject { described_class }
 
-    let(:cart) { create(:cart) }
-    let(:variant) { create(:variant, price: 20) }
+    let(:cart) { spree_carts(:empty) }
+    let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
     let(:qty) { 1 }
     let(:execute) { subject.call(cart: cart, variant: variant, quantity: qty) }
     let(:value) { execute.value }
@@ -22,7 +24,7 @@ module Spree
 
     context 'when completion has claimed the cart' do
       # In checkout (it has an email), so an unfenced add would reach Reserve.
-      let(:cart) { create(:cart_with_line_items, email: 'buyer@example.com') }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(email: 'buyer@example.com') } }
       let!(:line_item) { cart.line_items.first }
 
       shared_examples 'refusing the direct mutation' do
@@ -46,12 +48,12 @@ module Spree
       end
 
       context 'after the claim expires behind a payment-covered retained draft' do
-        let!(:draft) { create(:order, store: cart.store, cart: cart) }
+        let!(:draft) { Spree::Order.create!(email: 'buyer@example.com', store: cart.store, cart: cart) }
 
         before do
           cart.update_column(:completing_at, 6.minutes.ago)
           draft.update_column(:total, 10)
-          create(:payment, order: draft, amount: 10, status: 'pending')
+          create_payment(response_code: 'BGS-1', order: draft, amount: 10, status: 'pending')
         end
 
         include_examples 'refusing the direct mutation'
@@ -128,7 +130,7 @@ module Spree
     end
 
     context 'with same line item' do
-      let!(:line_item) { create(:line_item, cart: cart, order: nil, variant: variant) }
+      let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant) }
 
       it 'increments the existing line item instead of adding a new one' do
         expect(execute).to be_success
@@ -139,9 +141,23 @@ module Spree
     end
 
     context 'with fields customers fill in' do
-      let(:product_type) { create(:product_type, store: cart.store) }
-      let(:variant) { create(:variant, price: 20, product: create(:product, store: cart.store, product_type: product_type, name: 'Signet ring')) }
-      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom') }
+      let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: cart.store) }
+      let(:variant) do
+        create_variant(
+          sku: 'SKU-1',
+          prices: [{ currency: 'USD', amount: 20 }],
+          product: create_product(sku: 'PRODUCT-1', store: cart.store, product_type: product_type, name: 'Signet ring')
+        )
+      end
+      let!(:engraving) do
+        create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: cart.store
+        )
+      end
 
       before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
 
@@ -167,7 +183,13 @@ module Spree
 
       it 'refuses a field the product does not take, even onto a matching line' do
         execute
-        other = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom', key: 'gift_note', label: 'Gift note')
+        other = create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          storefront_writable: true,
+          store: cart.store,
+          key: 'gift_note',
+          label: 'Gift note'
+        )
 
         result = subject.call(cart: cart.reload, variant: variant, custom_fields: [{ key: other.full_key, value: 'Hi' }])
 
@@ -178,7 +200,7 @@ module Spree
     end
 
     context 'with a gift card recipient' do
-      let(:variant) { create(:gift_card_product, store: cart.store).default_variant }
+      let(:variant) { spree_products(:shirt).tap { |product| product.update!(gift_card: true) }.default_variant }
       let(:recipient) { { email: 'friend@example.com', name: 'Alex', message: 'Enjoy' } }
       let(:execute) { subject.call(cart: cart, variant: variant, quantity: qty, recipient: recipient) }
 
@@ -218,7 +240,7 @@ module Spree
       end
 
       context 'when the variant is not a gift card' do
-        let(:variant) { create(:variant, price: 20) }
+        let(:variant) { spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
         it 'refuses' do
           expect(execute).to be_failure
@@ -236,8 +258,15 @@ module Spree
     end
 
     context 'with store_credits payment' do
-      let(:cart) { create(:cart_with_line_items, customer: create(:user)) }
-      let!(:payment) { create(:store_credit_payment, cart: cart, order: nil, amount: 5) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: spree_customers(:jane)) } }
+      let!(:payment) do
+        create_payment(
+          cart: cart,
+          payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
+          source: create_store_credit(customer: cart.customer, amount: 150),
+          amount: 5
+        )
+      end
 
       it 'invalidates the store credit payment' do
         expect { execute }.to change { cart.payments.store_credits.count }.by(-1)
@@ -245,10 +274,10 @@ module Spree
     end
 
     context 'with a gift card paying part of the total' do
-      let(:gift_card) { create(:gift_card, amount: 30, store: cart.store) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 30, store: cart.store) }
 
       before do
-        create(:store_credit_payment_method)
+        Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true)
         subject.call(cart: cart, variant: variant, quantity: 1)
         cart.apply_gift_card(gift_card)
       end
@@ -269,12 +298,12 @@ module Spree
     # The card is released under a lock after the delivery rebuild has warned
     # about the dropped delivery, which is not saved anywhere.
     context 'with a gift card paying only delivery when the change leaves no delivery' do
-      let(:cart) { create(:cart_ready_for_delivery, line_items_price: 0) }
+      let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.line_items.sole.update_columns(price: 0) } }
       let(:variant) { cart.line_items.sole.variant }
-      let(:gift_card) { create(:gift_card, amount: 30, store: cart.store) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 30, store: cart.store) }
 
       before do
-        create(:store_credit_payment_method)
+        Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 2', auto_capture: true)
         Spree::Price.where(variant_id: variant.id).update_all(amount: 0)
         Spree.cart_recalculate_workflow.call(cart: cart)
         cart.apply_gift_card(gift_card)
@@ -294,7 +323,7 @@ module Spree
     end
 
     context 'running promotions' do
-      let(:promotion) { create(:promotion, kind: :automatic) }
+      let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, kind: :automatic) }
       let(:calculator) { Spree::Calculator::FlatRate.new(preferred_amount: 10) }
 
       context 'one active order promotion' do
@@ -339,7 +368,10 @@ module Spree
         end
 
         before { cart.market.update!(tax_inclusive: true) }
-        let(:variant) { create(:variant, price: 1000) }
+        let(:variant) do
+          spree_products(:shirt).update!(tax_category: category, prices: [{ currency: 'USD', amount: 1000 }])
+          spree_variants(:shirt)
+        end
         let(:calculator) { Spree::Calculator::PercentOnLineItem.new(preferred_percent: 50) }
         let!(:action) { Spree::Promotion::Actions::CreateItemAdjustments.create(promotion: promotion, calculator: calculator) }
 
@@ -362,7 +394,7 @@ module Spree
     # built; an `options` value replacing them would sell something else at
     # the checked item's price.
     context 'options naming another variant' do
-      let(:expensive_variant) { create(:variant, price: 2000) }
+      let(:expensive_variant) { spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 2000 }]) } }
       let(:options) { { variant_id: expensive_variant.id, id: 999 } }
       let(:execute) { subject.call(cart: cart, variant: variant, quantity: 1, options: options) }
 
@@ -409,7 +441,7 @@ module Spree
       end
 
       context 'pass non-existing variant' do
-        let(:other_variant) { create(:variant) }
+        let(:other_variant) { spree_variants(:large_hoodie) }
         let(:execute) { subject.call(cart: cart, variant: other_variant, quantity: 1) }
 
         before { Spree::Variant.find(other_variant.id).destroy }
@@ -434,7 +466,7 @@ module Spree
       end
 
       context 'variant has been discontinued' do
-        let(:variant) { create :variant, discontinue_on: 1.day.ago }
+        let(:variant) { spree_variants(:large_hoodie).tap { |variant| variant.update!(discontinue_on: 1.day.ago) } }
         let(:execute) { subject.call(cart: cart, variant: variant, quantity: 10) }
 
         it 'fails without adding a line item' do
@@ -448,7 +480,7 @@ module Spree
     context 'pre-order before the scheduled publish date' do
       let(:store) { @default_store }
       let(:channel) { store.default_channel }
-      let(:variant) { create(:variant, price: 20) }
+      let(:variant) { spree_variants(:large_hoodie).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
       before do
         # No stock; the backorder_limit is the cap (not backorderable).
@@ -525,15 +557,13 @@ module Spree
     end
 
     context 'stock reservations' do
-      let(:variant) { create(:variant, price: 20) }
-
       before do
         variant.stock_levels.first.update!(backorderable: false)
         variant.stock_levels.first.set_count_on_hand(10)
       end
 
       context 'when the cart is mid-checkout' do
-        let(:cart) { create(:cart, email: 'buyer@example.com') }
+        let(:cart) { Spree::Cart.create!(currency: 'USD', email: 'buyer@example.com') }
 
         it 'creates a reservation for the new line item' do
           expect { execute }.to change { Spree::StockReservation.where(cart_id: cart.id).count }.by(1)
@@ -551,7 +581,7 @@ module Spree
       end
 
       context 'when the cart is not yet in checkout' do
-        let(:cart) { create(:cart) }
+        let(:cart) { Spree::Cart.create!(currency: 'USD') }
 
         it 'does not create a reservation' do
           expect { execute }.not_to change { Spree::StockReservation.count }
@@ -560,7 +590,7 @@ module Spree
       end
 
       context 'when stock_reservations_enabled is false' do
-        let(:cart) { create(:cart, email: 'buyer@example.com') }
+        let(:cart) { Spree::Cart.create!(currency: 'USD', email: 'buyer@example.com') }
 
         before { stub_store_preferences(stock_reservations_enabled: false) }
 
@@ -571,7 +601,7 @@ module Spree
       end
 
       context 'when the variant is a capped pre-order with partial stock' do
-        let(:cart) { create(:cart, email: 'buyer@example.com') }
+        let(:cart) { Spree::Cart.create!(currency: 'USD', email: 'buyer@example.com') }
 
         before do
           variant.update!(preorderable: true, backorder_limit: 5)
@@ -589,7 +619,7 @@ module Spree
 
     context 'with an external pricing provider' do
       let(:store) { @default_store }
-      let(:cart) { create(:cart, store: store) }
+      let(:cart) { spree_carts(:other_empty) }
       let(:provider_class) do
         Class.new(Spree::PricingProvider::Base) do
           class << self; attr_accessor :calls; end

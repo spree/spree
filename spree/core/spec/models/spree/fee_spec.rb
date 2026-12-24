@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Fee, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
 
   it 'is valid order-level (no adjustable)' do
     fee = described_class.new(order: order, amount: 5, label: 'COD', kind: 'payment')
@@ -53,8 +55,16 @@ describe Spree::Fee, type: :model do
   end
 
   it 'destroys its tax lines with it' do
-    fee = create(:fee, order: order)
-    create(:tax_line, order: order, fee: fee, line_item: nil)
+    fee = Spree::Fee.create!(amount: 5, label: 'Handling fee', kind: 'handling', order: order)
+    Spree::TaxLine.create!(
+      amount: 1,
+      rate: 0.05,
+      label: 'Tax 5%',
+      provider_id: 'internal',
+      order: order,
+      fee: fee,
+      line_item: nil
+    )
     expect { fee.destroy! }.to change(Spree::TaxLine, :count).by(-1)
   end
 end

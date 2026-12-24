@@ -3,13 +3,15 @@ require 'spec_helper'
 # Deprecated shell — delegates to Spree::Customers::Create. The behavior
 # examples stay to prove the delegation preserves the old contract.
 describe Spree::Orders::CreateUserAccount do
+  use_record_fixtures
+
   subject(:service) { described_class.call(order: order, accepts_email_marketing: accepts_email_marketing) }
 
   let(:accepts_email_marketing) { false }
   let(:store) { @default_store }
-  let(:address) { create(:address, country: store.default_country, firstname: 'John', lastname: 'Snow') }
+  let(:address) { spree_addresses(:home).tap { |address| address.update!(first_name: 'John', last_name: 'Snow') } }
   let(:order) do
-    create(:completed_order_with_totals, bill_address: address, ship_address: address, store: store, customer: nil, email: 'new@customer.com')
+    spree_orders(:placed).tap { |order| order.update!(bill_address: address, ship_address: address, customer: nil, email: 'new@customer.com') }
   end
 
   before { allow(Spree::Deprecation).to receive(:warn) }
@@ -49,7 +51,7 @@ describe Spree::Orders::CreateUserAccount do
   end
 
   context 'when user with the given email already exists' do
-    let!(:user) { create(:user, email: 'new@customer.com') }
+    let!(:user) { create_customer(email: 'new@customer.com') }
 
     it 'does not create a new user' do
       expect { subject }.to change { Spree.customer_class.count }.by(0)

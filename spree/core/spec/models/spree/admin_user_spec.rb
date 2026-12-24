@@ -1,7 +1,18 @@
 require 'spec_helper'
 
 describe Spree.admin_user_class, type: :model do
-  let(:admin_user) { create(:admin_user) }
+  use_record_fixtures
+
+  let(:admin_user) { spree_admin_users(:admin) }
+
+  def create_session(user, **attributes)
+    Spree::RefreshToken.create!(
+      user: user,
+      audience: 'admin_api',
+      expires_at: Spree::RefreshToken.default_expiry.from_now,
+      **attributes
+    )
+  end
 
   it_behaves_like 'account lockout' do
     let(:lockable) { admin_user }
@@ -9,21 +20,21 @@ describe Spree.admin_user_class, type: :model do
 
   describe 'email' do
     it 'rejects a malformed email' do
-      record = build(:admin_user, email: 'not-an-email')
+      record = described_class.new(email: 'not-an-email', password: 'secret123')
 
       expect(record).not_to be_valid
       expect(record.errors.of_kind?(:email, :invalid)).to be(true)
     end
 
     it 'rejects an email longer than 254 characters' do
-      record = build(:admin_user, email: "#{'a' * 245}@example.com")
+      record = described_class.new(email: "#{'a' * 245}@example.com", password: 'secret123')
 
       expect(record).not_to be_valid
       expect(record.errors.of_kind?(:email, :too_long)).to be(true)
     end
 
     it 'keeps an existing malformed email saveable when the email does not change' do
-      record = create(:admin_user)
+      record = spree_admin_users(:admin)
       record.update_column(:email, 'legacy-invalid')
 
       expect(record.reload.update(first_name: 'Updated')).to be(true)
@@ -56,9 +67,13 @@ describe Spree.admin_user_class, type: :model do
     end
 
     it 'ends every session the account holds, on every surface' do
-      create(:refresh_token, :for_admin, user: admin_user)
-      create(:refresh_token, user: admin_user, audience: 'seller_api')
-      someone_else = create(:refresh_token, :for_admin)
+      create_session(admin_user)
+      Spree::RefreshToken.create!(
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: admin_user,
+        audience: 'seller_api'
+      )
+      someone_else = create_session(spree_admin_users(:other_admin))
 
       admin_user.deactivate!
 
@@ -77,7 +92,7 @@ describe Spree.admin_user_class, type: :model do
 
     it 'ends the sessions of an account already marked deactivated' do
       admin_user.update_column(:deactivated_at, 1.day.ago)
-      create(:refresh_token, :for_admin, user: admin_user)
+      create_session(admin_user)
 
       admin_user.deactivate!
 
@@ -123,10 +138,15 @@ describe Spree.admin_user_class, type: :model do
 
   describe '#invited_by' do
     let(:store) { @default_store }
-    let(:inviter) { create(:admin_user) }
+    let(:inviter) { spree_admin_users(:other_admin) }
 
     def invite(status:)
-      create(:invitation, resource: store, inviter: inviter).tap do |invitation|
+      Spree::Invitation.create!(
+        role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+        email: 'invitee1@example.com',
+        resource: store,
+        inviter: inviter
+      ).tap do |invitation|
         invitation.update_columns(invitee_type: admin_user.class.polymorphic_name, invitee_id: admin_user.id, status: status)
       end
     end
@@ -149,9 +169,16 @@ describe Spree.admin_user_class, type: :model do
   end
 
   describe 'sessions' do
-    let!(:older) { create(:refresh_token, :for_admin, user: admin_user, created_at: 2.days.ago) }
-    let!(:newer) { create(:refresh_token, user: admin_user, audience: 'seller_api', created_at: 1.hour.ago) }
-    let!(:expired) { create(:refresh_token, :for_admin, user: admin_user, created_at: 1.minute.ago, expires_at: 1.second.ago) }
+    let!(:older) { create_session(admin_user, created_at: 2.days.ago) }
+    let!(:newer) do
+      Spree::RefreshToken.create!(
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: admin_user,
+        audience: 'seller_api',
+        created_at: 1.hour.ago
+      )
+    end
+    let!(:expired) { create_session(admin_user, created_at: 1.minute.ago, expires_at: 1.second.ago) }
 
     it 'lists the sessions that can still be refreshed, most recently used first' do
       expect(admin_user.active_sessions).to eq([newer, older])
@@ -174,8 +201,8 @@ describe Spree.admin_user_class, type: :model do
     end
 
     it 'never moves back when an older session is recorded last' do
-      newer = create(:refresh_token, :for_admin, user: admin_user, created_at: 1.minute.ago)
-      create(:refresh_token, :for_admin, user: admin_user, created_at: 1.hour.ago)
+      newer = create_session(admin_user, created_at: 1.minute.ago)
+      create_session(admin_user, created_at: 1.hour.ago)
 
       expect(admin_user.reload.last_active_at).to be_within(1.second).of(newer.created_at)
     end
@@ -196,29 +223,52 @@ describe Spree.admin_user_class, type: :model do
     subject { admin_user.can_be_deleted? }
 
     context 'when store has other admin users' do
-      before do
-        create(:admin_user)
-      end
+      before { spree_admin_users(:other_admin) }
 
       it { is_expected.to be(true) }
     end
 
     context 'when store has no other admin users' do
+      before { Spree::RoleUser.where(user: spree_admin_users(:other_admin)).delete_all }
+
       it { is_expected.to be(false) }
     end
   end
 
   context 'Callbacks' do
     describe 'cleans up admin user resources' do
-      let!(:other_admin_user) { create(:admin_user) }
-      let!(:cancelled_orders) { create_list(:order, 2, canceler: admin_user, state: 'canceled') }
-      let!(:approved_orders) { create_list(:order, 2, approver: admin_user) }
-      let!(:gift_card_batches) { create_list(:gift_card_batch, 2, created_by: admin_user, amount: 100, prefix: 'TEST') }
-      let!(:gift_cards) { create_list(:gift_card, 2, created_by: admin_user) }
-      let!(:refunds) { create_list(:refund, 2, refunder: admin_user, amount: 1) }
-      let!(:returns) { create_list(:return, 2, created_by: admin_user) }
-      let!(:store_credits) { create_list(:store_credit, 2, created_by: admin_user) }
-      let!(:exports) { create_list(:export, 2, user: admin_user) }
+      let!(:other_admin_user) { spree_admin_users(:other_admin) }
+      let!(:cancelled_orders) { Array.new(2) { Spree::Order.create!(customer: spree_customers(:jane), canceler: admin_user, email: 'jane@example.com', status: 'canceled', canceled_at: Time.current) } }
+      let!(:approved_orders) { Array.new(2) { Spree::Order.create!(customer: spree_customers(:sam), approver: admin_user) } }
+      let!(:gift_card_batches) { Array.new(2) { Spree::GiftCardBatch.create!(created_by: admin_user, amount: 100, prefix: 'TEST') } }
+      let!(:gift_cards) { Array.new(2) { Spree::GiftCard.create!(amount: 10, created_by: admin_user) } }
+      let!(:refunds) do
+        Array.new(2) do
+          create_refund(
+            payment: create_payment(order: spree_orders(:placed), response_code: "BGS-#{SecureRandom.hex(3)}"),
+            transaction_id: "refund-#{SecureRandom.hex(3)}",
+            reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
+            refunder: admin_user,
+            amount: 1
+          )
+        end
+      end
+      let!(:returns) do
+        spree_orders(:shipped, :other_shipped).map do |order|
+          item = order.fulfillment_items.first
+          Spree::Return.create!(
+            order: order,
+            store: order.store,
+            stock_location: spree_stock_locations(:warehouse),
+            created_by: admin_user,
+            return_line_items: [
+              Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)
+            ]
+          )
+        end
+      end
+      let!(:store_credits) { Array.new(2) { create_store_credit(customer: spree_customers(:ana), amount: 150, created_by: admin_user) } }
+      let!(:exports) { Array.new(2) { Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', user: admin_user) } }
 
       it 'nullifies admin user resources' do
         expect { admin_user.destroy }.to change(Spree.admin_user_class, :count).by(-1).and change(Spree::Export, :count).by(-2)
@@ -246,7 +296,8 @@ describe Spree.admin_user_class, type: :model do
       # the actor columns existed too — that window is exactly the upgrade
       # path, and it is personal data.
       it 'clears a row the backfill has not reached yet' do
-        legacy = create(:order, canceler: admin_user, state: 'canceled')
+        legacy = Spree::Order.create!(customer: spree_customers(:jane), canceler: admin_user, email: 'jane@example.com', status: 'canceled',
+                                      canceled_at: Time.current)
         Spree::Order.where(id: legacy.id).update_all(canceler_type: nil)
 
         admin_user.destroy
@@ -257,8 +308,14 @@ describe Spree.admin_user_class, type: :model do
       # Ids are per-table, so an API key can share this user's numeric id. A
       # bare foreign key would have swept its rows up with the user's.
       it 'leaves another kind of actor alone' do
-        api_key = create(:api_key, :secret)
-        key_order = create(:order, canceler: api_key, state: 'canceled')
+        api_key = create_api_key(name: 'API key 1', scopes: ['write_all'])
+        key_order = Spree::Order.create!(
+          customer: spree_customers(:jane),
+          canceler: api_key,
+          email: 'jane@example.com',
+          status: 'canceled',
+          canceled_at: Time.current
+        )
 
         admin_user.destroy
 
@@ -271,8 +328,14 @@ describe Spree.admin_user_class, type: :model do
     subject(:destroy_admin_user) { admin_user.destroy }
 
     context 'admin user invited other' do
-      let(:other_user) { create(:admin_user, email: 'other_user@example.com', without_admin_role: true) }
-      let(:invitation) { create(:invitation, email: other_user.email, inviter: admin_user) }
+      let(:other_user) { described_class.create!(email: 'other_user@example.com', password: 'secret123') }
+      let(:invitation) do
+        Spree::Invitation.create!(
+          role: Spree::Role.create!(name: 'Role 2', resource: @default_store),
+          email: other_user.email,
+          inviter: admin_user
+        )
+      end
 
       context 'other users accept invitation' do
         before do

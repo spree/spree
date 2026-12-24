@@ -8,7 +8,7 @@ RSpec.describe 'Admin Store API', type: :request, swagger_doc: 'api-reference/ad
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   let(:store) { @default_store }
-  let!(:market) { create(:market, store: store) }
+  let!(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
   # Reload to drop any in-memory mutations left over from earlier rolled-back
   # examples (the shared `@default_store` AR instance survives the suite).

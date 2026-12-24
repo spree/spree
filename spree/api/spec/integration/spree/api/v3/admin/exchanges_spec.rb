@@ -3,9 +3,26 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:record) { create(:exchange, order: create(:shipped_order, store: store)) }
+  def create_exchange(received_quantity: 0, **attributes)
+    fulfillment_item = spree_orders(:shipped).fulfillment_items.first
+    replacement = create_variant(product: fulfillment_item.variant.product, sku: 'REPLACEMENT-L')
+    Spree::Exchange.create!(
+      order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse), memo: 'Wrong size',
+      exchange_line_items: [
+        Spree::ExchangeLineItem.new(
+          fulfillment_item: fulfillment_item, line_item: fulfillment_item.line_item, original_variant: fulfillment_item.variant,
+          new_variant: replacement, quantity: 1, received_quantity: received_quantity
+        )
+      ],
+      **attributes
+    )
+  end
+
+  let!(:record) { create_exchange }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:order) { record.order }
@@ -81,9 +98,9 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
       request_body_for
 
       response '201', 'exchange opened' do
-        let(:order) { create(:shipped_order, store: store) }
+        let(:order) { spree_orders(:other_shipped) }
         let(:fulfillment_item) { order.fulfillment_items.first }
-        let(:replacement) { create(:variant, product: fulfillment_item.variant.product) }
+        let(:replacement) { create_variant(sku: 'SHIRT-XL', product: fulfillment_item.variant.product) }
         let(:body) do
           {
             memo: 'Wrong size',
@@ -121,7 +138,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
 
       response '200', 'exchange updated' do
         let(:id) { record.prefixed_id }
-        let(:reason) { create(:return_reason, store: store) }
+        let(:reason) { Spree::ReturnReason.create!(name: 'Too small', store: store) }
         let(:body) { { memo: 'Customer wants a larger size', reason_id: reason.prefixed_id } }
 
         schema '$ref' => '#/components/schemas/Exchange'
@@ -159,7 +176,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
       end
 
       response '422', 'the exchange is not requested' do
-        let!(:record) { create(:approved_exchange, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_exchange(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -189,7 +206,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
       request_body_for(required: false)
 
       response '200', 'exchange received' do
-        let!(:record) { create(:approved_exchange, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_exchange(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:body) do
           { items: [{ exchange_line_item_id: record.exchange_line_items.first.prefixed_id, quantity: 1, resellable: false }] }
@@ -222,7 +239,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
       request_body_for(required: false)
 
       response '200', 'exchange fulfilled' do
-        let!(:record) { create(:received_exchange, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_exchange(status: 'received', approved_at: 1.day.ago, received_at: Time.current, received_quantity: 1) }
         let(:id) { record.prefixed_id }
         let(:body) { { refund_method: 'store_credit' } }
 

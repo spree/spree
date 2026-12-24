@@ -2,15 +2,18 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Carts::UpsertItems do
-    let(:store) { create(:store) }
-    let(:user) { create(:user, store: store) }
-    let(:cart) { create(:cart, customer: user, store: store) }
-    let(:variant) { create(:variant, product: create(:product, store: store)) }
-    let(:variant2) { create(:variant, product: create(:product, store: store)) }
+    use_record_fixtures
+
+    let(:store) { spree_stores(:other) }
+    let(:user) { create_customer(email: 'customer1@example.com', store: store) }
+    let(:cart) { Spree::Cart.create!(currency: 'USD', customer: user, store: store) }
+    let!(:stock_location) { Spree::StockLocation.create!(name: 'Depot', store: store) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:elsewhere)) }
+    let(:variant2) { create_variant(sku: 'SKU-2', product: spree_products(:other_elsewhere)) }
 
     before do
       [variant, variant2].each do |v|
-        v.stock_levels.first.update!(count_on_hand: 10)
+        stock_location.stock_level_or_create(v).update!(count_on_hand: 10)
         store.products << v.product unless store.products.include?(v.product)
       end
     end
@@ -43,7 +46,7 @@ module Spree
       end
 
       context 'upserting existing line items' do
-        let!(:existing_line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 5) }
+        let!(:existing_line_item) { Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 5) }
 
         let(:items) do
           [{ variant_id: variant.prefixed_id, quantity: 2 }]
@@ -56,7 +59,7 @@ module Spree
       end
 
       context 'mix of new and existing line items' do
-        let!(:existing_line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 5) }
+        let!(:existing_line_item) { Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 5) }
 
         let(:items) do
           [
@@ -93,7 +96,16 @@ module Spree
         end
 
         context 'merging metadata on existing line item' do
-          let!(:existing_line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 1, metadata: { 'existing' => 'val' }) }
+          let!(:existing_line_item) do
+            Spree::LineItem.create!(
+              price: 10,
+              cart: cart,
+              order: nil,
+              variant: variant,
+              quantity: 1,
+              metadata: { 'existing' => 'val' }
+            )
+          end
 
           let(:items) do
             [{ variant_id: variant.prefixed_id, quantity: 2, metadata: { 'new_key' => 'new_val' } }]
@@ -146,7 +158,7 @@ module Spree
       end
 
       context 'with variant not available in cart currency' do
-        let(:cart) { create(:cart, customer: user, store: store, currency: 'GBP') }
+        let(:cart) { Spree::Cart.create!(customer: user, store: store, currency: 'GBP') }
         let(:items) { [{ variant_id: variant.prefixed_id, quantity: 1 }] }
 
         # Partial success: one unpriceable line must not cost the customer the
@@ -163,8 +175,7 @@ module Spree
       end
 
       context 'with variant from another store' do
-        let(:other_store) { create(:store) }
-        let(:other_variant) { create(:variant, product: create(:product, store: other_store)) }
+        let(:other_variant) { spree_variants(:shirt) }
 
         before do
           other_variant.stock_levels.first.update!(count_on_hand: 10)
@@ -247,7 +258,7 @@ module Spree
       end
 
       context 'does not touch unrelated existing line items' do
-        let!(:unrelated_line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 3) }
+        let!(:unrelated_line_item) { Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 3) }
 
         let(:items) do
           [{ variant_id: variant2.prefixed_id, quantity: 1 }]
@@ -338,7 +349,7 @@ module Spree
     end
 
     describe 'removals' do
-      let!(:line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 2) }
+      let!(:line_item) { Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 2) }
 
       it 'removes the line item when quantity is zero' do
         result = described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 0 }])
@@ -360,8 +371,16 @@ module Spree
     end
 
     describe 'fields customers fill in' do
-      let(:product_type) { create(:product_type, store: store) }
-      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom') }
+      let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+      let!(:engraving) do
+        create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: store
+        )
+      end
       let(:engraved) { [{ key: 'custom.engraving', value: 'Anna' }] }
 
       before do
@@ -370,7 +389,7 @@ module Spree
       end
 
       it "sets the quantity of the variant's line holding the same values, and adds a line for others" do
-        line = create(:line_item, cart: cart, order: nil, variant: variant)
+        line = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
         line.set_custom_field(engraving, 'Anna')
 
         result = described_class.call(cart: cart, items: [
@@ -384,8 +403,14 @@ module Spree
       end
 
       it 'changes the values of the line an entry names in place' do
-        line = create(:line_item, cart: cart, order: nil, variant: variant)
-        create(:line_item, cart: cart, order: nil, variant: variant).set_custom_field(engraving, 'Anna')
+        line = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
+        Spree::LineItem.create!(
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil,
+          variant: variant
+        ).set_custom_field(engraving, 'Anna')
 
         result = described_class.call(cart: cart, items: [{ line_item_id: line.id, quantity: 2, custom_fields: engraved }])
 
@@ -406,7 +431,13 @@ module Spree
       end
 
       it "counts the variant's other lines towards its quantity rules" do
-        create(:line_item, cart: cart, order: nil, variant: variant, quantity: 2).set_custom_field(engraving, 'Anna')
+        Spree::LineItem.create!(
+          price: 10,
+          cart: cart,
+          order: nil,
+          variant: variant,
+          quantity: 2
+        ).set_custom_field(engraving, 'Anna')
         allow(cart).to receive(:quantity_rule_violation).and_call_original
 
         described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 3 }])
@@ -415,8 +446,14 @@ module Spree
       end
 
       it 'removes every line of a variant when an entry names only the variant' do
-        create(:line_item, cart: cart, order: nil, variant: variant)
-        create(:line_item, cart: cart, order: nil, variant: variant).set_custom_field(engraving, 'Anna')
+        Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
+        Spree::LineItem.create!(
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil,
+          variant: variant
+        ).set_custom_field(engraving, 'Anna')
 
         expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 0 }])).to be_success
         expect(cart.reload.line_items).to be_empty
@@ -434,7 +471,7 @@ module Spree
       end
 
       it 'adds a variant back after an earlier entry of the batch removed it' do
-        create(:line_item, cart: cart, order: nil, variant: variant)
+        Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
 
         result = described_class.call(cart: cart, items: [
           { variant_id: variant.prefixed_id, quantity: 0 },
@@ -446,8 +483,8 @@ module Spree
       end
 
       it "removes a line named twice once, and leaves the variant's other lines" do
-        plain = create(:line_item, cart: cart, order: nil, variant: variant)
-        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)
+        plain = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
+        engraved_line = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
         engraved_line.set_custom_field(engraving, 'Anna')
 
         described_class.call(cart: cart, items: [{ line_item_id: plain.id, quantity: 0 }, { line_item_id: plain.id, quantity: 0 }])
@@ -475,9 +512,9 @@ module Spree
 
       it 'moves units between two lines of a variant within its stock' do
         variant.stock_levels.first.update!(count_on_hand: 5)
-        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant, quantity: 4)
+        engraved_line = Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 4)
         engraved_line.set_custom_field(engraving, 'Anna')
-        plain = create(:line_item, cart: cart, order: nil, variant: variant, quantity: 1)
+        plain = Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 1)
 
         result = described_class.call(cart: cart, items: [{ line_item_id: plain.id, quantity: 4 }, { line_item_id: engraved_line.id, quantity: 1 }])
 
@@ -487,8 +524,8 @@ module Spree
       end
 
       it 'removes only the line an entry names' do
-        plain = create(:line_item, cart: cart, order: nil, variant: variant)
-        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)
+        plain = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
+        engraved_line = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: variant)
         engraved_line.set_custom_field(engraving, 'Anna')
 
         expect(described_class.call(cart: cart, items: [{ line_item_id: engraved_line.id, quantity: 0 }])).to be_success
@@ -500,7 +537,7 @@ module Spree
     # complete, so the payment webhook could never place the order and the
     # buyer stayed charged without one (SANDBOX-V2-1Y).
     describe 'a cart whose contents are fixed' do
-      let!(:line_item) { create(:line_item, cart: cart, order: nil, variant: variant, quantity: 2) }
+      let!(:line_item) { Spree::LineItem.create!(price: 10, cart: cart, order: nil, variant: variant, quantity: 2) }
       let(:removal) { [{ variant_id: variant.prefixed_id, quantity: 0 }] }
 
       shared_examples 'refusing the change' do
@@ -518,7 +555,15 @@ module Spree
 
       context 'when a payment session has settled' do
         before do
-          create(:bogus_payment_session, cart: cart, amount: 10).update_column(:status, 'completed')
+          Spree::PaymentSessions::Bogus.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            external_id: 'bogus_1',
+            external_data: { 'client_secret' => 'bogus_secret_1' },
+            status: 'pending',
+            currency: 'USD',
+            cart: cart,
+            amount: 10
+          ).update_column(:status, 'completed')
         end
 
         include_examples 'refusing the change'
@@ -542,7 +587,15 @@ module Spree
           # Stands in for the gateway's confirm settling the session while the
           # availability and pricing steps were running.
           allow_any_instance_of(described_class).to receive(:resolve_prices).and_wrap_original do |original, *args|
-            create(:bogus_payment_session, cart: cart, amount: 10).update_column(:status, 'completed')
+            Spree::PaymentSessions::Bogus.create!(
+              payment_method: spree_payment_methods(:credit_card),
+              external_id: "bogus_#{SecureRandom.hex(3)}",
+              external_data: { 'client_secret' => "bogus_secret_#{SecureRandom.hex(3)}" },
+              status: 'pending',
+              currency: 'USD',
+              cart: cart,
+              amount: 10
+            ).update_column(:status, 'completed')
             original.call(*args)
           end
         end
@@ -551,7 +604,17 @@ module Spree
       end
 
       context 'when the only session is still pending' do
-        before { create(:bogus_payment_session, cart: cart, amount: 10) }
+        before do
+          Spree::PaymentSessions::Bogus.create!(
+            payment_method: spree_payment_methods(:credit_card),
+            external_id: 'bogus_3',
+            external_data: { 'client_secret' => 'bogus_secret_3' },
+            status: 'pending',
+            currency: 'USD',
+            cart: cart,
+            amount: 10
+          )
+        end
 
         it 'applies the change' do
           result = described_class.call(cart: cart, items: removal)
@@ -563,9 +626,16 @@ module Spree
     end
 
     describe 'naming the line' do
-      let(:gift_card_variant) { create(:gift_card_product, store: store).default_variant }
-      let!(:for_alex) { create(:line_item, cart: cart, order: nil, variant: gift_card_variant) }
-      let!(:for_sam) { create(:line_item, cart: cart, order: nil, variant: gift_card_variant) }
+      let(:gift_card_variant) do
+        create_product(
+          name: 'Gift Card',
+          gift_card: true,
+          prices: [{ currency: 'USD', amount: 50 }],
+          store: store
+        ).default_variant
+      end
+      let!(:for_alex) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: gift_card_variant) }
+      let!(:for_sam) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: gift_card_variant) }
 
       before do
         for_alex.assign_gift_card_recipient(email: 'alex@example.com')

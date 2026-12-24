@@ -2,11 +2,17 @@ require 'spec_helper'
 
 describe Spree::DataFeeds::GenerateJob, type: :job do
   let(:store) { @default_store }
-  let(:data_feed) { create(:google_data_feed, store: store) }
+  let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
   let(:default_market) { store.default_market }
   let!(:europe) do
-    create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
-                    default_locale: 'de', supported_locales: %w[de fr])
+    create_market(
+      store: store,
+      name: 'Europe',
+      currency: 'EUR',
+      countries: [Spree::Country.by_iso('DE')],
+      default_locale: 'de',
+      supported_locales: %w[de fr]
+    )
   end
 
   before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
@@ -142,7 +148,13 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     end
 
     it 'keeps the last good version of the failed file' do
-      previous = create(:data_feed_file, :generated, data_feed: data_feed, market: europe, locale: 'fr')
+      previous = data_feed.files.create!(
+        market: europe,
+        locale: 'fr',
+        generated_at: Time.current,
+        item_count: 1,
+        file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+      )
       blob = previous.file.blob
 
       described_class.perform_now(data_feed.id)

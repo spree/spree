@@ -1,17 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Catalogs::OrderMinimumsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:catalog) { create(:catalog, store: store) }
+  let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the minimums with their formatted amount' do
-      create(:catalog_order_minimum, catalog: catalog, currency: 'USD', amount: 500)
+      Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500)
 
       get :index, params: { catalog_id: catalog.prefixed_id }, as: :json
 
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::OrderMinimumsController, type: :
     end
 
     it 'refuses a second row for the same currency' do
-      create(:catalog_order_minimum, catalog: catalog, currency: 'USD')
+      Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500)
 
       post :create, params: { catalog_id: catalog.prefixed_id, currency: 'USD', amount: '100' }, as: :json
 
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::OrderMinimumsController, type: :
 
   describe 'DELETE #destroy' do
     it 'lifts the minimum' do
-      minimum = create(:catalog_order_minimum, catalog: catalog)
+      minimum = Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500)
 
       delete :destroy, params: { catalog_id: catalog.prefixed_id, id: minimum.prefixed_id }, as: :json
 
@@ -52,7 +54,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::OrderMinimumsController, type: :
 
   describe 'a catalog in another store' do
     it 'is not found' do
-      foreign = create(:catalog, store: create(:store))
+      foreign = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: spree_stores(:other))
 
       get :index, params: { catalog_id: foreign.prefixed_id }, as: :json
 

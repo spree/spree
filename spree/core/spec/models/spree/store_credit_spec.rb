@@ -1,9 +1,21 @@
 require 'spec_helper'
 
 describe Spree::StoreCredit, type: :model do
+  use_record_fixtures
+
   let(:currency) { 'TEST' }
-  let(:store_credit) { build(:store_credit, store_credit_attrs) }
+  let(:store_credit) do
+    described_class.new(
+      customer: spree_customers(:jane),
+      created_by: spree_admin_users(:admin),
+      amount: 150,
+      currency: 'USD',
+      **store_credit_attrs
+    )
+  end
   let(:store_credit_attrs) { {} }
+
+  let(:new_record) { Spree::StoreCredit.new(customer: spree_customers(:jane), created_by: spree_admin_users(:admin), amount: 150, currency: 'USD') }
 
   it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
@@ -14,7 +26,7 @@ describe Spree::StoreCredit, type: :model do
     context 'amount used is greater than zero' do
       subject { store_credit.destroy }
 
-      let(:store_credit) { create(:store_credit, amount: 100, amount_used: 1) }
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 100, amount_used: 1) }
       let(:validation_message) { I18n.t('activerecord.errors.models.spree/store_credit.attributes.amount_used.greater_than_zero_restrict_delete') }
 
       it 'can not delete the store credit' do
@@ -28,7 +40,15 @@ describe Spree::StoreCredit, type: :model do
   describe 'validations' do
     describe 'used amount should not be greater than the credited amount' do
       context 'the used amount is defined' do
-        let(:invalid_store_credit) { build(:store_credit, amount: 100, amount_used: 150) }
+        let(:invalid_store_credit) do
+          Spree::StoreCredit.new(
+            customer: spree_customers(:jane),
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: 100,
+            amount_used: 150
+          )
+        end
 
         it 'is not valid' do
           expect(invalid_store_credit).not_to be_valid
@@ -44,7 +64,14 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'the used amount is not defined yet' do
-        let(:store_credit) { build(:store_credit, amount: 100) }
+        let(:store_credit) do
+          Spree::StoreCredit.new(
+            customer: spree_customers(:jane),
+            currency: 'USD',
+            created_by: spree_admin_users(:admin),
+            amount: 100
+          )
+        end
 
         it 'is valid' do
           expect(store_credit).to be_valid
@@ -53,7 +80,15 @@ describe Spree::StoreCredit, type: :model do
     end
 
     describe 'amount authorized less than or equal to amount' do
-      subject { build(:store_credit, amount_authorized: 101.0, amount: 100.0) }
+      subject do
+        Spree::StoreCredit.new(
+          customer: spree_customers(:jane),
+          currency: 'USD',
+          created_by: spree_admin_users(:admin),
+          amount_authorized: 101.0,
+          amount: 100.0
+        )
+      end
 
       it 'is not valid' do
         expect(subject).not_to be_valid
@@ -69,8 +104,8 @@ describe Spree::StoreCredit, type: :model do
 
   describe '.oldest_first' do
     it 'orders credits by issue time, oldest first' do
-      newer = create(:store_credit, created_at: 1.day.ago)
-      older = create(:store_credit, created_at: 2.days.ago)
+      newer = create_store_credit(customer: spree_customers(:jane), amount: 150, created_at: 1.day.ago)
+      older = create_store_credit(customer: spree_customers(:sam), amount: 150, created_at: 2.days.ago)
 
       expect(described_class.oldest_first.to_a).to eq([older, newer])
     end
@@ -84,9 +119,15 @@ describe Spree::StoreCredit, type: :model do
 
   describe '.exhausted' do
     it 'is every credit with nothing left to spend' do
-      spent = create(:store_credit, amount: 20).tap { |credit| credit.update_columns(amount_used: 20) }
-      committed = create(:store_credit, amount: 20).tap { |credit| credit.update_columns(amount_authorized: 20) }
-      available = create(:store_credit, amount: 20)
+      spent = create_store_credit(
+        customer: spree_customers(:jane),
+        amount: 20
+      ).tap { |credit| credit.update_columns(amount_used: 20) }
+      committed = create_store_credit(
+        customer: spree_customers(:sam),
+        amount: 20
+      ).tap { |credit| credit.update_columns(amount_authorized: 20) }
+      available = create_store_credit(customer: spree_customers(:ana), amount: 20)
 
       result = described_class.exhausted
       expect(result).to include(spent, committed)
@@ -96,7 +137,10 @@ describe Spree::StoreCredit, type: :model do
     # A credit of 100 with 10 authorized still owes 90. Filing it under "spent"
     # would let the spent view report a positive outstanding balance.
     it 'excludes a credit that is only partly committed' do
-      partial = create(:store_credit, amount: 100).tap { |credit| credit.update_columns(amount_authorized: 10) }
+      partial = create_store_credit(
+        customer: spree_customers(:jane),
+        amount: 100
+      ).tap { |credit| credit.update_columns(amount_authorized: 10) }
 
       expect(described_class.exhausted).not_to include(partial)
       expect(described_class.unspent).to include(partial)
@@ -106,15 +150,26 @@ describe Spree::StoreCredit, type: :model do
     # The checkout path must not authorize against a credit that is already
     # mid-authorization, so `available` stays narrower than `unspent`.
     it 'is narrower than available, which the checkout path relies on' do
-      partial = create(:store_credit, amount: 100).tap { |credit| credit.update_columns(amount_authorized: 10) }
+      partial = create_store_credit(
+        customer: spree_customers(:jane),
+        amount: 100
+      ).tap { |credit| credit.update_columns(amount_authorized: 10) }
 
       expect(described_class.available).not_to include(partial)
     end
 
     it 'composes with the caller\'s own scoping rather than replacing it' do
-      store = create(:store)
-      mine = create(:store_credit, store: store, amount: 20).tap { |c| c.update_columns(amount_used: 20) }
-      theirs = create(:store_credit, store: create(:store), amount: 20).tap { |c| c.update_columns(amount_used: 20) }
+      store = spree_stores(:other)
+      mine = create_store_credit(
+        customer: Spree.customer_class.create!(store: store, email: 'nina@example.com', password: 'secret123'),
+        store: store,
+        amount: 20
+      ).tap { |c| c.update_columns(amount_used: 20) }
+      theirs = create_store_credit(
+        customer: spree_customers(:sam),
+        store: @default_store,
+        amount: 20
+      ).tap { |c| c.update_columns(amount_used: 20) }
 
       result = store.store_credits.exhausted
       expect(result).to include(mine)
@@ -126,9 +181,15 @@ describe Spree::StoreCredit, type: :model do
     # The row-level twin of the `available` scope; if these disagree the list
     # shows a badge that its own filter contradicts.
     it 'agrees with the outstanding scope for every state' do
-      available = create(:store_credit, amount: 20)
-      spent = create(:store_credit, amount: 20).tap { |c| c.update_columns(amount_used: 20) }
-      committed = create(:store_credit, amount: 20).tap { |c| c.update_columns(amount_authorized: 20) }
+      available = create_store_credit(customer: spree_customers(:jane), amount: 20)
+      spent = create_store_credit(
+        customer: spree_customers(:sam),
+        amount: 20
+      ).tap { |c| c.update_columns(amount_used: 20) }
+      committed = create_store_credit(
+        customer: spree_customers(:ana),
+        amount: 20
+      ).tap { |c| c.update_columns(amount_authorized: 20) }
 
       [available, spent, committed].each do |credit|
         expect(credit.outstanding?).to eq(described_class.outstanding(true).exists?(credit.id)),
@@ -138,8 +199,13 @@ describe Spree::StoreCredit, type: :model do
   end
 
   describe '.outstanding' do
-    let!(:available) { create(:store_credit, amount: 20) }
-    let!(:spent) { create(:store_credit, amount: 20).tap { |credit| credit.update_columns(amount_used: 20) } }
+    let!(:available) { create_store_credit(customer: spree_customers(:jane), amount: 20) }
+    let!(:spent) do
+      create_store_credit(
+        customer: spree_customers(:sam),
+        amount: 20
+      ).tap { |credit| credit.update_columns(amount_used: 20) }
+    end
 
     it 'answers what is still owed when true' do
       expect(described_class.outstanding(true)).to contain_exactly(available)
@@ -185,8 +251,10 @@ describe Spree::StoreCredit, type: :model do
   end
 
   describe '.from_gift_card' do
-    let!(:from_card) { create(:store_credit, amount: 20, originator: create(:gift_card)) }
-    let!(:by_hand) { create(:store_credit, amount: 20) }
+    let!(:from_card) do
+      create_store_credit(customer: spree_customers(:jane), amount: 20, originator: Spree::GiftCard.create!(amount: 10))
+    end
+    let!(:by_hand) { create_store_credit(customer: spree_customers(:sam), amount: 20) }
 
     it 'answers the gift card redemptions when true' do
       expect(described_class.from_gift_card('true')).to contain_exactly(from_card)
@@ -284,7 +352,13 @@ describe Spree::StoreCredit, type: :model do
                                    action_originator: originator)
           end
 
-          let(:originator) { create(:refund, amount: 10) }
+          let(:originator) do
+            create_refund(
+              payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-1'),
+              transaction_id: 'refund-1',
+              amount: 10
+            )
+          end
 
           it 'records the originator' do
             expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
@@ -294,7 +368,14 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'authorization has already happened' do
-        let!(:auth_event) { create(:store_credit_auth_event, store_credit: store_credit) }
+        let!(:auth_event) do
+          Spree::StoreCreditEvent.create!(
+            action: Spree::StoreCredit::AUTHORIZE_ACTION,
+            amount: 100,
+            authorization_code: '1-SC-20140602164814476128',
+            store_credit: store_credit
+          )
+        end
 
         before { store_credit.update(amount_authorized: store_credit.amount) }
 
@@ -431,7 +512,14 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'originator is present' do
-        let(:originator) { create(:refund, amount: 10) }
+        let(:originator) do
+          create_refund(
+            payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-2'),
+            transaction_id: 'refund-2',
+            reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+            amount: 10
+          )
+        end
 
         it 'records the originator' do
           expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
@@ -447,7 +535,9 @@ describe Spree::StoreCredit, type: :model do
     end
 
     let(:auth_code) { '1-SC-20141111111111' }
-    let(:store_credit) { create(:store_credit, amount_used: 140.0, amount_authorized: 10.0) }
+    let(:store_credit) do
+      create_store_credit(customer: spree_customers(:jane), amount: 150, amount_used: 140.0, amount_authorized: 10.0)
+    end
     let(:originator) { nil }
 
     context 'no event found for auth_code' do
@@ -465,11 +555,12 @@ describe Spree::StoreCredit, type: :model do
     context 'capture event found for auth_code' do
       let(:captured_amount) { 10.0 }
       let!(:capture_event) do
-        create(:store_credit_auth_event,
-               action: Spree::StoreCredit::CAPTURE_ACTION,
-               authorization_code: auth_code,
-               amount: captured_amount,
-               store_credit: store_credit)
+        Spree::StoreCreditEvent.create!(
+          action: Spree::StoreCredit::CAPTURE_ACTION,
+          authorization_code: auth_code,
+          amount: captured_amount,
+          store_credit: store_credit
+        )
       end
 
       it 'returns false' do
@@ -484,10 +575,12 @@ describe Spree::StoreCredit, type: :model do
     context 'auth event found for auth_code' do
       let(:authorized_amount) { 10.0 }
       let!(:auth_event) do
-        create(:store_credit_auth_event,
-               authorization_code: auth_code,
-               amount: authorized_amount,
-               store_credit: store_credit)
+        Spree::StoreCreditEvent.create!(
+          action: Spree::StoreCredit::AUTHORIZE_ACTION,
+          authorization_code: auth_code,
+          amount: authorized_amount,
+          store_credit: store_credit
+        )
       end
 
       it 'returns true' do
@@ -499,7 +592,14 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'originator is present' do
-        let(:originator) { create(:refund, amount: 10) }
+        let(:originator) do
+          create_refund(
+            payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-3'),
+            transaction_id: 'refund-3',
+            reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+            amount: 10
+          )
+        end
 
         it 'records the originator' do
           expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
@@ -508,9 +608,14 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'when the store credit was drawn from a gift card' do
-        let(:gift_card) { create(:gift_card, amount: 50, amount_used: authorized_amount, status: :partially_redeemed) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: 50, amount_used: authorized_amount, status: :partially_redeemed) }
         let(:store_credit) do
-          create(:store_credit, customer: nil, amount: authorized_amount, amount_authorized: authorized_amount, originator: gift_card)
+          create_store_credit(
+            customer: nil,
+            amount: authorized_amount,
+            amount_authorized: authorized_amount,
+            originator: gift_card
+          )
         end
 
         it 'returns the released amount to the card' do
@@ -538,13 +643,14 @@ describe Spree::StoreCredit, type: :model do
 
     let(:event_auth_code) { '1-SC-20141111111111' }
     let(:amount_used) { 10.0 }
-    let(:store_credit) { create(:store_credit, amount_used: amount_used) }
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150, amount_used: amount_used) }
     let!(:capture_event) do
-      create(:store_credit_auth_event,
-             action: Spree::StoreCredit::CAPTURE_ACTION,
-             authorization_code: event_auth_code,
-             amount: captured_amount,
-             store_credit: store_credit)
+      Spree::StoreCreditEvent.create!(
+        action: Spree::StoreCredit::CAPTURE_ACTION,
+        authorization_code: event_auth_code,
+        amount: captured_amount,
+        store_credit: store_credit
+      )
     end
     let(:originator) { nil }
 
@@ -646,7 +752,14 @@ describe Spree::StoreCredit, type: :model do
         end
 
         context 'originator is present' do
-          let(:originator) { create(:refund, amount: 10) }
+          let(:originator) do
+            create_refund(
+              payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-4'),
+              transaction_id: 'refund-4',
+              reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+              amount: 10
+            )
+          end
 
           it 'records the originator' do
             expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
@@ -668,8 +781,10 @@ describe Spree::StoreCredit, type: :model do
       end
 
       context 'when the store credit was drawn from a gift card' do
-        let(:gift_card) { create(:gift_card, amount: 150, amount_used: 100, status: :redeemed) }
-        let(:store_credit) { create(:store_credit, customer: nil, amount: 100, amount_used: amount_used, originator: gift_card) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: 150, amount_used: 100, status: :redeemed) }
+        let(:store_credit) do
+          create_store_credit(customer: nil, amount: 100, amount_used: amount_used, originator: gift_card)
+        end
 
         it 'returns the credited amount to the card' do
           subject
@@ -711,8 +826,8 @@ describe Spree::StoreCredit, type: :model do
   describe '#can_capture?' do
     subject { store_credit.can_capture?(payment) }
 
-    let(:store_credit) { create(:store_credit) }
-    let(:payment) { create(:payment, status: payment_state) }
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150) }
+    let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-5', status: payment_state) }
 
     context 'pending payment' do
       let(:payment_state) { 'pending' }
@@ -758,8 +873,8 @@ describe Spree::StoreCredit, type: :model do
   describe '#can_void?' do
     subject { store_credit.can_void?(payment) }
 
-    let(:store_credit) { create(:store_credit) }
-    let(:payment) { create(:payment, status: payment_state) }
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150) }
+    let(:payment) { create_payment(order: spree_orders(:draft), response_code: 'BGS-6', status: payment_state) }
 
     context 'pending payment' do
       let(:payment_state) { 'pending' }
@@ -817,8 +932,8 @@ describe Spree::StoreCredit, type: :model do
   describe '#can_credit?' do
     subject { store_credit.can_credit?(payment) }
 
-    let(:store_credit) { create(:store_credit) }
-    let(:payment) { create(:payment, status: payment_state) }
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150) }
+    let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-7', status: payment_state) }
 
     context 'payment is not completed' do
       let(:payment_state) { 'pending' }
@@ -857,7 +972,7 @@ describe Spree::StoreCredit, type: :model do
 
       context 'create' do
         context 'user has one store credit' do
-          subject { create(:store_credit, amount: store_credit_amount, store: store) }
+          subject { create_store_credit(customer: spree_customers(:sam), amount: store_credit_amount, store: store) }
 
           let(:store_credit_amount) { 100.0 }
 
@@ -875,13 +990,13 @@ describe Spree::StoreCredit, type: :model do
         end
 
         context 'user has multiple store credits' do
-          subject { create(:store_credit, customer: user, amount: additional_store_credit_amount, store: store) }
+          subject { create_store_credit(customer: user, amount: additional_store_credit_amount, store: store) }
 
           let(:store_credit_amount) { 100.0 }
           let(:additional_store_credit_amount) { 200.0 }
 
-          let(:user) { create(:user) }
-          let!(:store_credit) { create(:store_credit, customer: user, amount: store_credit_amount, store: store) }
+          let(:user) { spree_customers(:sam) }
+          let!(:store_credit) { create_store_credit(customer: user, amount: store_credit_amount, store: store) }
 
           it "saves the user's total store credit in the event" do
             amount = store_credit_amount + additional_store_credit_amount
@@ -891,7 +1006,12 @@ describe Spree::StoreCredit, type: :model do
 
         context 'an action is specified' do
           it 'creates an event with the set action' do
-            store_credit = build(:store_credit)
+            store_credit = Spree::StoreCredit.new(
+              customer: spree_customers(:sam),
+              amount: 150,
+              currency: 'USD',
+              created_by: spree_admin_users(:admin)
+            )
             store_credit.action = Spree::StoreCredit::VOID_ACTION
             store_credit.action_authorization_code = '1-SC-TEST'
 

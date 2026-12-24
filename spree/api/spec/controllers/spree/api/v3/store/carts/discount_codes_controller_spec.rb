@@ -1,20 +1,37 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
   end
 
+  # Ten off every item, or +amount+ off; with +minimum+, only for a cart of that much.
+  def create_promotion(amount: 10, minimum: nil, **attributes)
+    Spree::Promotion.create!(store: store, name: 'Promo', starts_at: 1.hour.ago, **attributes).tap do |promotion|
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount)
+      )
+      next unless minimum
+
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+        preferred_amount_min: minimum, preferred_amount_max: minimum + 100
+      )
+    end
+  end
+
   describe 'POST #create' do
     context 'with a standard promotion (single code)' do
-      let!(:promotion) { create(:promotion_with_item_adjustment, code: 'SAVE10') }
+      let!(:promotion) { create_promotion(code: 'SAVE10') }
 
       it 'applies the discount code successfully' do
         post :create, params: { cart_id: order.prefixed_id, code: 'SAVE10' }
@@ -48,9 +65,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
 
     context 'with a real code the cart does not qualify for yet' do
       let!(:promotion) do
-        create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-               code: 'BIG50', kind: :coupon_code, store: store,
-               item_total_threshold_amount: 1_000_000, adjustment_rate: 50)
+        create_promotion(code: 'BIG50', kind: :coupon_code, minimum: 1_000_000, amount: 50)
       end
 
       it 'keeps the code pending without discount rows' do
@@ -71,9 +86,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
 
       context 'from a batch of single-use codes' do
         let!(:promotion) do
-          create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-                 code: nil, multi_codes: true, number_of_codes: 1, kind: :coupon_code, store: store,
-                 item_total_threshold_amount: 1_000_000)
+          create_promotion(multi_codes: true, number_of_codes: 1, kind: :coupon_code, minimum: 1_000_000)
         end
         let(:coupon_code) { promotion.coupon_codes.first }
 
@@ -85,7 +98,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
         end
 
         it 'refuses a code a cart in checkout holds' do
-          coupon_code.update!(cart: create(:cart, store: store, completing_at: Time.current))
+          coupon_code.update!(cart: Spree::Cart.create!(currency: 'USD', store: store, completing_at: Time.current))
 
           post :create, params: { cart_id: order.prefixed_id, code: coupon_code.code }
 
@@ -98,9 +111,9 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
 
     context 'with a multi-code promotion' do
       let!(:promotion) do
-        create(:promotion, :with_line_item_adjustment, multi_codes: true, number_of_codes: 1)
+        create_promotion(multi_codes: true, number_of_codes: 1)
       end
-      let!(:coupon_code) { create(:coupon_code, promotion: promotion, code: 'multi1') }
+      let!(:coupon_code) { Spree::CouponCode.create!(promotion: promotion, code: 'multi1') }
 
       it 'applies the multi-code discount successfully' do
         post :create, params: { cart_id: order.prefixed_id, code: 'multi1' }
@@ -118,7 +131,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
     end
 
     context 'with a gift card code' do
-      let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcard123') }
+      let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'giftcard123') }
 
       it 'does not apply gift cards (gift cards use dedicated endpoint)' do
         post :create, params: { cart_id: order.prefixed_id, code: 'giftcard123' }
@@ -129,8 +142,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
 
     context 'with expired promotion' do
       let!(:promotion) do
-        create(:promotion_with_item_adjustment, code: 'EXPIRED', store: store,
-               starts_at: 1.month.ago, expires_at: 1.day.ago)
+        create_promotion(code: 'EXPIRED', starts_at: 1.month.ago, expires_at: 1.day.ago)
       end
 
       it 'returns error' do
@@ -141,8 +153,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
     end
 
     context 'with guest spree token' do
-      let(:guest_order) { create(:cart_with_line_items, store: store, customer: nil) }
-      let!(:promotion) { create(:promotion_with_item_adjustment, code: 'GUEST10') }
+      let(:guest_order) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil) } }
+      let!(:promotion) { create_promotion(code: 'GUEST10') }
 
       before do
         request.headers['Authorization'] = nil
@@ -159,7 +171,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::DiscountCodesController, type: :con
 
   describe 'DELETE #destroy' do
     context 'with a standard promotion' do
-      let!(:promotion) { create(:promotion_with_item_adjustment, code: 'REMOVE10') }
+      let!(:promotion) { create_promotion(code: 'REMOVE10') }
 
       before do
         order.coupon_code = 'REMOVE10'
