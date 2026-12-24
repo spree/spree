@@ -40,7 +40,8 @@ module Spree
         eligible = store.payment_methods.active.storefront_visible.includes(:payment_method_rules).select do |payment_method|
           !payment_method.store_credit? && payment_method.eligible_for_order?(self)
         end
-        eligible.each(&:withhold_agent_payment_handlers) unless agent_payable?
+        offered_to_agents = eligible.select { |payment_method| payment_method.offered_agent_payment_handlers.any? }
+        offered_to_agents.each(&:withhold_agent_payment_handlers) if offered_to_agents.any? && !agent_payable?
         eligible
       end
 
@@ -51,7 +52,7 @@ module Spree
       #
       # @return [Boolean]
       def agent_payable?
-        line_items.includes(variant: :product).map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
+        line_items.map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
       end
 
       # Free checkouts have no money to collect.
