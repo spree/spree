@@ -4579,6 +4579,7 @@ export class AdminClient {
        *   color_code: '#000080',
        * })
        * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/option-types/add-an-option-value | API reference}
        */
       create: (
         optionTypeId: string,
@@ -5161,6 +5162,7 @@ export class AdminClient {
      * ```ts
      * const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/run-a-test-payment-for-ai-agents | API reference}
      */
     testAgentPayment: (id: string, options?: RequestOptions): Promise<AgentPaymentTestResult> =>
       this.request<AgentPaymentTestResult>(
@@ -7800,6 +7802,7 @@ export class AdminClient {
        *   role_id: 'crole_k5nR8xLq',
        * })
        * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/change-a-member-role | API reference}
        */
       update: (
         companyId: string,
@@ -7825,6 +7828,7 @@ export class AdminClient {
        * // Every company has the built-in `admin` and `buyer` roles.
        * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z')
        * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/list-company-roles | API reference}
        */
       list: (
         companyId: string,
@@ -10945,6 +10949,7 @@ export class AdminClient {
      * ```ts
      * const { data: dataFeeds } = await client.dataFeeds.list({ expand: ['files'] })
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feeds | API reference}
      */
     list: (
       params?: ListParams<DataFeedFilters, DataFeedSort>,
@@ -10962,6 +10967,7 @@ export class AdminClient {
      * ```ts
      * const { data: types } = await client.dataFeeds.types()
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feed-types | API reference}
      */
     types: (options?: RequestOptions): Promise<{ data: DataFeedType[] }> =>
       this.request<{ data: DataFeedType[] }>('GET', '/data_feeds/types', options),
@@ -10971,6 +10977,7 @@ export class AdminClient {
      * ```ts
      * const dataFeed = await client.dataFeeds.get('df_UkLWZg9DAJ', { expand: ['files'] })
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/get-a-product-feed | API reference}
      */
     get: (
       id: string,
@@ -10991,6 +10998,7 @@ export class AdminClient {
      *   slug: 'google-shopping',
      * })
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/create-a-product-feed | API reference}
      */
     create: (params: DataFeedCreateParams, options?: RequestOptions): Promise<DataFeed> =>
       this.request<DataFeed>('POST', '/data_feeds', { ...options, body: params }),
@@ -11002,6 +11010,7 @@ export class AdminClient {
      *   active: false,
      * })
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/update-a-product-feed | API reference}
      */
     update: (
       id: string,
@@ -11015,6 +11024,7 @@ export class AdminClient {
      * ```ts
      * await client.dataFeeds.delete('df_UkLWZg9DAJ')
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/delete-a-product-feed | API reference}
      */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/data_feeds/${id}`, options),
@@ -11027,6 +11037,7 @@ export class AdminClient {
      * ```ts
      * const dataFeed = await client.dataFeeds.regenerate('df_UkLWZg9DAJ')
      * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/regenerate-a-product-feed | API reference}
      */
     regenerate: (id: string, options?: RequestOptions): Promise<DataFeed> =>
       this.request<DataFeed>('POST', `/data_feeds/${id}/regenerate`, options),
