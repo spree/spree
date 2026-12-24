@@ -49,13 +49,14 @@ describe Spree::DataFeed::OpenAi, type: :model do
       expect { data_feed.update!(market: europe) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
     end
 
-    it 'removes the file of the market it leaves at once' do
+    it 'removes the file of the market it leaves with the change' do
       data_feed = create(:open_ai_data_feed, store: store)
       create(:data_feed_file, :generated, data_feed: data_feed, market: data_feed.market)
 
-      data_feed.update!(market: europe)
-
-      expect(data_feed.files.reload).to be_empty
+      described_class.transaction do
+        data_feed.update!(market: europe)
+        expect(data_feed.files.reload).to be_empty
+      end
     end
 
     it 'is not brought back by a run that started before it changed' do
