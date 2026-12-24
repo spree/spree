@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::Storefront do
-  let(:store) { create(:store) }
+  use_record_fixtures :catalog
+
+  let(:store) { spree_stores(:other) }
   let(:storefront) { described_class.new(store) }
   let(:url) { 'https://shop.example.com/api/webhooks/spree' }
 
@@ -12,7 +14,13 @@ RSpec.describe Spree::Api::Storefront do
   end
 
   def endpoint(**attributes)
-    create(:webhook_endpoint, store: store, name: 'Storefront', url: url, subscriptions: described_class::EVENTS, **attributes)
+    store.webhook_endpoints.create!(name: 'Storefront', url: url, subscriptions: described_class::EVENTS, **attributes)
+  end
+
+  def create_delivery(endpoint, **attributes)
+    Spree::WebhookDelivery.create!(
+      webhook_endpoint: endpoint, event_name: 'product.updated', payload: { event: 'product.updated' }, **attributes
+    )
   end
 
   def fresh_status
@@ -94,8 +102,8 @@ RSpec.describe Spree::Api::Storefront do
 
   it 'renews the key, keeping what is queued and trusting no answer to the old key' do
     existing = endpoint
-    in_flight = create(:webhook_delivery, webhook_endpoint: existing, delivered_at: nil)
-    create(:webhook_delivery, webhook_endpoint: existing, success: true, response_code: 200, delivered_at: 1.minute.ago)
+    in_flight = create_delivery(existing, delivered_at: nil)
+    create_delivery(existing, success: true, response_code: 200, delivered_at: 1.minute.ago)
     expect(storefront.status).to eq('working')
     key = existing.secret_key
 
@@ -118,7 +126,7 @@ RSpec.describe Spree::Api::Storefront do
 
   it 'trusts no answer from the old address after a move' do
     existing = endpoint
-    create(:webhook_delivery, webhook_endpoint: existing, success: true, response_code: 200, delivered_at: Time.current)
+    create_delivery(existing, success: true, response_code: 200, delivered_at: Time.current)
     storefront.connect!('https://new.example.com', allow_new_origin: true)
 
     storefront.turn_on_sync!
@@ -131,8 +139,7 @@ RSpec.describe Spree::Api::Storefront do
     let!(:existing) { endpoint }
 
     def answer(code, at: Time.current)
-      create(:webhook_delivery, webhook_endpoint: existing, event_name: 'product.updated', response_code: code,
-                                success: code == 200, delivered_at: at)
+      create_delivery(existing, response_code: code, success: code == 200, delivered_at: at)
     end
 
     it 'is unknown before the first one' do

@@ -551,9 +551,17 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
+    def fail_until_threshold
+      described_class::AUTO_DISABLE_THRESHOLD.times do
+        endpoint.webhook_deliveries.create!(
+          event_name: 'order.created', payload: { event: 'order.created' }, response_code: 500, success: false, delivered_at: Time.current
+        )
+      end
+    end
+
     context 'when the endpoint is switched back on after failing' do
       it 'starts the count again' do
-        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        fail_until_threshold
         endpoint.check_auto_disable!
         endpoint.enable!
 
@@ -565,7 +573,7 @@ describe Spree::WebhookEndpoint, type: :model do
 
     context 'when the endpoint is only renamed' do
       it 'keeps the count' do
-        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        fail_until_threshold
         endpoint.update!(name: 'Renamed')
 
         endpoint.check_auto_disable!
@@ -576,7 +584,7 @@ describe Spree::WebhookEndpoint, type: :model do
 
     context 'when a delivery queued before a change succeeds after it' do
       it 'counts as a success of the endpoint as it is now' do
-        queued = create(:webhook_delivery, webhook_endpoint: endpoint, delivered_at: nil)
+        queued = endpoint.webhook_deliveries.create!(event_name: 'order.created', payload: { event: 'order.created' })
         endpoint.renew_secret_key!
         fail_now = -> { described_class.find(endpoint.id).send_test!.complete!(response_code: 500, execution_time: 1) }
         allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
@@ -592,7 +600,7 @@ describe Spree::WebhookEndpoint, type: :model do
     context 'when the failures came before the endpoint last changed' do
       it 'does not disable the endpoint' do
         stale = described_class.find(endpoint.id)
-        create_list(:webhook_delivery, described_class::AUTO_DISABLE_THRESHOLD, :failed, webhook_endpoint: endpoint)
+        fail_until_threshold
         endpoint.renew_secret_key!
 
         stale.check_auto_disable!

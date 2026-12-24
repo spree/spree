@@ -1,12 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::AgenticShoppingGuide do
+  use_record_fixtures :catalog
+
   subject(:guide) { described_class.new(store) }
 
-  let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
+  let(:store) { spree_stores(:other) }
   let(:discovery_problem) { nil }
 
   before do
+    store.update!(preferred_storefront_url: 'https://shop.example.com')
     allow_any_instance_of(Spree::Api::AgentDiscovery).to receive(:check).
       and_return(Spree::Api::AgentDiscovery::Result.new(problem: discovery_problem, checked_at: Time.current))
   end
@@ -66,14 +69,14 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
 
     it 'is done with a written policy and a delivery method shoppers see' do
       store.policies.first.update!(body: 'Returns within 30 days')
-      create(:delivery_method, store: store, storefront_visible: true)
+      create_delivery_method(name: 'Courier', store: store, storefront_visible: true)
 
       expect(step('shopper_information').status).to eq('done')
     end
   end
 
   describe 'payment' do
-    let!(:check) { create(:check_payment_method, store: store) }
+    let!(:check) { Spree::PaymentMethod::Check.create!(name: 'Check', store: store) }
 
     it 'is optional when agents cannot pay with any method' do
       expect(step('payment').status).to eq('optional')
@@ -81,15 +84,15 @@ RSpec.describe Spree::Api::AgenticShoppingGuide do
     end
 
     it 'leaves out methods the storefront does not offer, and store credit' do
-      create(:bogus_payment_method, store: store, active: false)
-      create(:check_payment_method, store: store, storefront_visible: false)
-      create(:store_credit_payment_method, store: store)
+      Spree::Gateway::Bogus.create!(name: 'Inactive', store: store, active: false)
+      Spree::PaymentMethod::Check.create!(name: 'Back office', store: store, storefront_visible: false)
+      Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', store: store)
 
       expect(guide.payment_methods.map(&:payment_method)).to eq([check])
     end
 
     context 'with a method that supports agent payments' do
-      let!(:bogus) { create(:bogus_payment_method, store: store) }
+      let!(:bogus) { Spree::Gateway::Bogus.create!(name: 'Credit Card', store: store) }
       let(:setup) { guide.payment_methods.find { |candidate| candidate.payment_method == bogus } }
 
       it 'needs action until the switch is on' do

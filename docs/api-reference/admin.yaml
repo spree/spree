@@ -3321,7 +3321,7 @@ paths:
                   created_by_type:
                   created_by_label:
                 - id: key_EfhxLZ9ck8
-                  name: API key 16
+                  name: Back office
                   key_type: secret
                   token_prefix: sk_vihKVmP6r
                   scopes:
@@ -3680,7 +3680,7 @@ paths:
             application/json:
               example:
                 id: key_EfhxLZ9ck8
-                name: API key 22
+                name: Back office
                 key_type: secret
                 token_prefix: sk_L5LVfygvH
                 scopes:
@@ -60951,8 +60951,8 @@ paths:
               example:
                 storefront_url: https://new-shop.example.com
                 status: checking
-                key_id: 45090776651a472b
-                secret_key: b84cc13dd156a7f154ce38064bf82f2fb1eb35e19ed0baf3f305b64d914b69e7
+                key_id: c4d50587e4335d80
+                secret_key: 371521a4eefcdf91c76834346de3748c18a703cf7914755325293846e144928c
                 checked_at:
                 sync_error:
               schema:
@@ -61031,7 +61031,7 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
-                key_id: fcf7f6fff022a950
+                key_id: e01221908d839f64
                 secret_key:
                 checked_at:
                 sync_error:
@@ -61113,8 +61113,8 @@ paths:
               example:
                 storefront_url: https://shop.example.com
                 status: checking
-                key_id: 3e30fbcd45954211
-                secret_key: 2412274ffb9c8ac5537144f62e8e4768325df95d68e557846f01dcb792d2b3dc
+                key_id: 1d717cce450a6a21
+                secret_key: c793178c802f2107dd0e4c7f8a30fc8e2e880981ba1f49d533ab589a4b1fd0b9
                 checked_at:
                 sync_error:
               schema:

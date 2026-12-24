@@ -73,7 +73,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
 
   # Everything the Agentic Shopping and Storefront settings pages set up.
   describe 'setting the storefront up for shoppers\' agents' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
 
     before do
       allow_any_instance_of(Spree::WebhookEndpoint).to receive(:url_must_not_resolve_to_private_ip)
@@ -96,7 +96,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'offers a payment method to agents' do
-      payment_method = create(:bogus_payment_method, store: store)
+      payment_method = Spree::Gateway::Bogus.create!(name: 'Credit Card', store: store)
       allow_any_instance_of(payment_method.class).to receive(:agent_payment_requirements).and_return([])
 
       result = tool('update_resource').call(resource: 'payment_methods', id: payment_method.prefixed_id,
@@ -107,7 +107,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'answers with how a test payment went' do
-      payment_method = create(:bogus_payment_method, store: store)
+      payment_method = Spree::Gateway::Bogus.create!(name: 'Credit Card', store: store)
       allow_any_instance_of(payment_method.class).to receive(:test_agent_payment).
         and_return(Spree::AgentPayments::TestPayment.new(status: 'failed', message: 'Card declined'))
 
