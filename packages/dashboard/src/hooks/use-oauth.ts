@@ -41,8 +41,8 @@ export function useDenyOauthAuthorization() {
 }
 
 /**
- * Every client registered against this store. The connected ones are those
- * carrying live scopes, which the row renders from.
+ * Every client registered against this store, and every other assistant a
+ * staff member is connected through.
  */
 export function useOauthApplications() {
   return useQuery({
@@ -51,11 +51,14 @@ export function useOauthApplications() {
   })
 }
 
-/** Kept for the connect panel, which only needs the client ids. */
+/**
+ * The clients registered against this store, for the connect panel. An
+ * assistant that connected without being registered cannot be updated.
+ */
 export function useOauthRegistrations() {
   return useQuery({
-    queryKey: useResourceKey('oauth-applications'),
-    queryFn: () => adminClient.oauth.applications.list(),
+    queryKey: useResourceKey('oauth-applications', 'registered'),
+    queryFn: () => adminClient.oauth.applications.list({ registered: true }),
     staleTime: 30 * 60 * 1000,
   })
 }

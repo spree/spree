@@ -25,6 +25,11 @@ module Spree
           # to the Admin API under the merchant's own session.
           protect_from_forgery with: :exception
 
+          # Anyone can open this address, and a client id that is a metadata
+          # document makes the server fetch it.
+          rate_limit to: Spree::Api::Config[:rate_limit_refresh], within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache, name: 'oauth-authorize', with: -> { render_rate_limited }
+
           # Carried across to the dashboard. Everything else is dropped, so a
           # crafted link cannot smuggle extra parameters into the consent page.
           FORWARDED_PARAMETERS = %w[
@@ -40,6 +45,11 @@ module Spree
           end
 
           private
+
+          def render_rate_limited
+            response.headers['Retry-After'] = Spree::Api::Config[:rate_limit_window].to_s
+            render plain: 'Too many requests. Please retry later.', status: :too_many_requests
+          end
 
           # RFC 8707: a resource on an address this installation does not
           # answer on is refused here with `invalid_target`, before the

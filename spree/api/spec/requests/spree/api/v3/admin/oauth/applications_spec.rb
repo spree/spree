@@ -104,6 +104,62 @@ RSpec.describe 'Admin connected applications', type: :request do
     expect(list['meta']).to include('page', 'count', 'pages')
   end
 
+  # A customer connects an app to their own account, not to the store.
+  it 'leaves customers out of who is connected' do
+    token_for(spree_customers(:jane), scopes: Spree::Api::Oauth::UCP_SCOPES.first)
+
+    row = list['data'].find { |candidate| candidate['name'] == 'Claude' }
+    expect(row).to include('connected' => false, 'scopes' => [], 'authorized_by' => nil)
+
+    get "/api/v3/admin/oauth/applications/#{application.prefixed_id}/tokens", headers: { 'X-Spree-API-Key' => api_key.plaintext_token }
+    expect(json_response['data']).to be_empty
+  end
+
+  # Known from the document it publishes about itself, not registered here.
+  describe 'an assistant nobody registered' do
+    let(:application) do
+      store.oauth_applications.create!(
+        uid: 'https://agent.example/oauth/client.json', name: 'agent.example: Agent', confidential: false,
+        redirect_uri: 'https://agent.example/cb', client_id_metadata_materialized_at: Time.current
+      )
+    end
+    let(:key_headers) { { 'X-Spree-API-Key' => api_key.plaintext_token } }
+
+    def names(**filters)
+      get '/api/v3/admin/oauth/applications', params: filters, headers: key_headers
+      json_response['data'].pluck('name')
+    end
+
+    it 'is listed only while a staff member is connected through it' do
+      token_for(spree_customers(:jane))
+      expect(names).not_to include(application.name)
+
+      token = token_for(admin)
+      expect(names).to include(application.name)
+
+      delete "/api/v3/admin/oauth/applications/#{application.prefixed_id}/tokens/#{token.prefixed_id}", headers: key_headers
+      expect(response).to have_http_status(:no_content)
+      expect(names).not_to include(application.name)
+    end
+
+    it 'is left out when only registered clients are asked for' do
+      token_for(admin)
+      store.oauth_applications.create!(name: 'Registered', redirect_uri: 'https://example.test/cb', confidential: false)
+
+      expect(names(q: { registered: true })).to contain_exactly('Registered')
+    end
+
+    it 'cannot be changed or removed' do
+      token_for(admin)
+
+      patch "/api/v3/admin/oauth/applications/#{application.prefixed_id}", params: { redirect_uri: 'https://other.example/cb' }, headers: key_headers
+      expect(response).to have_http_status(:not_found)
+
+      delete "/api/v3/admin/oauth/applications/#{application.prefixed_id}", headers: key_headers
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   # Revoking and deleting are different operations on different things, which
   # is why revoking is the nested tokens resource: it deletes one person's
   # credentials, not the client.

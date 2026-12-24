@@ -15,6 +15,10 @@ module Spree
                class_name: 'Spree::OauthApplication',
                optional: true
 
+    # Staff members' tokens that can still produce access. A customer's are
+    # left out: they connect an app to their own account, not to the store.
+    scope :live_for_staff, -> { where(revoked_at: nil, resource_owner_type: Spree.admin_user_class.polymorphic_name) }
+
     before_create :refuse_refresh_of_revoked_token, if: :previous_refresh_token?
 
     private

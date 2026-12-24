@@ -68,7 +68,8 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
 | `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
-| `schedule_data_feeds` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
+| `schedule_data_feeds` | Adds the jobs new in 6.2 to `config/recurring.yml`: `Spree::DataFeeds::RegenerateAllJob`, every four hours, and `Spree::Oauth::PurgeUnusedClientsJob`, daily. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background) and [Assistants can connect without being registered](#assistants-can-connect-without-being-registered). |
+| `revoke_oauth_tokens_for_unknown_addresses` | Disconnects AI assistants that were connected at an address your store does not list. Set `SPREE_HOST` and `SPREE_OAUTH_ADDITIONAL_ORIGINS` first. See [Assistants sign in only at your store's own addresses](#assistants-sign-in-only-at-your-stores-own-addresses). |
 
 ## Behavior changes
 
@@ -76,9 +77,17 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 
 An AI assistant connected to the [MCP server](/developer/mcp/quick-start) is now accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, only the path was checked, so a client could be given access that was meant for another address.
 
-If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again.
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again. The `revoke_oauth_tokens_for_unknown_addresses` step ends its access, so it asks to sign in again.
 
 Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did. The time of the change is kept in a new `password_changed_at` column, and a dashboard session signed in before it can no longer connect an assistant: sign in again first.
+
+### Assistants can connect without being registered
+
+An assistant can now use the address of its own [client ID metadata document](/developer/mcp/permissions#registering-an-assistant) as its client ID, so a merchant no longer has to register it first. Assistants already registered keep working. A person on your staff still approves every connection, and the approval screen now shows the address the assistant comes from.
+
+`GET /api/v3/admin/oauth/applications` also lists such an assistant while a staff member is connected through it. Add `q[registered]=true` to list only registered clients.
+
+If your application replaces Spree's OAuth settings with its own `config/initializers/doorkeeper.rb`, this stays off until you add `use_client_id_metadata_documents` there.
 
 ### Customers belong to a store
 

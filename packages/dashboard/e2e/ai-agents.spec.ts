@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { gotoIndex, login } from './helpers'
 import {
@@ -11,6 +12,13 @@ import {
   registerClient,
   seedConnection,
 } from './oauth-helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
 
 // Nothing is seeded, so a store that has never connected an agent carries no
 // registrations at all — the first thing a merchant sees.
@@ -215,5 +223,71 @@ test.describe('a connection someone holds', () => {
       timeout: 15_000,
     })
     await expect(page.getByText('CI Revocable').first()).toBeVisible()
+  })
+})
+
+// An assistant can use the address of its own metadata document as its client
+// id, so nobody registers it. Written directly: reading a document needs a
+// public https address.
+test.describe('an assistant nobody registered', () => {
+  test('is shown and revoked with the agents, and is not an OAuth client', async ({ page }) => {
+    const creds = await login(page)
+    const host = `agent-${Date.now()}.example`
+    runRailsBootstrap(
+      `
+      store = Spree::Store.find_by_prefix_id!('${creds.store_id}')
+      admin = Spree.admin_user_class.find_by!(email: '${creds.admin_email}')
+      client = store.oauth_applications.create!(uid: 'https://${host}/client.json', name: '${host}: Agent', confidential: false, redirect_uri: 'https://${host}/callback', client_id_metadata_materialized_at: Time.current)
+      client.access_tokens.create!(resource_owner: admin, scopes: 'read_products', expires_in: 7200)
+      puts({ id: client.prefixed_id }.to_json)
+    `,
+      railsEnv,
+    )
+
+    await gotoIndex(page, CLIENTS_PATH(creds.store_id), REGISTER_CTA)
+    await expect(page.getByText(/no clients registered|callback url/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText(host)).toHaveCount(0)
+
+    await gotoIndex(page, AGENTS_PATH(creds.store_id), CONNECT_CTA)
+    const card = page.locator('[data-slot="card"]').filter({ hasText: host })
+    await expect(card.getByText(creds.admin_email)).toBeVisible({ timeout: 15_000 })
+
+    await card
+      .getByRole('button', { name: /open menu|actions/i })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: /revoke/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /revoke/i })
+      .click()
+
+    await expect(card).toHaveCount(0, { timeout: 15_000 })
+  })
+})
+
+test.describe('the approval screen', () => {
+  test('names the address of the store the agent wants to reach', async ({ page }) => {
+    const creds = await login(page)
+    const client = await registerClient(page, creds.store_id, creds.accessToken, {
+      name: `CI consent ${Date.now()}`,
+      redirect_uri: 'https://example.test/callback',
+    })
+    const query = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: 'https://example.test/callback',
+      response_type: 'code',
+      scope: 'read_products',
+      code_challenge: 'w1TpKUdYE9hUAcNSeeSRFioHDxfUxuHho_JHAfZ_vDM',
+      code_challenge_method: 'S256',
+    })
+    await page.goto(`/${creds.store_id}/oauth/authorize?${query}`)
+
+    await expect(page.getByText('Store address')).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('dd').filter({ hasText: /localhost/ })).toBeVisible()
+    // Registered here, so there is no address of its own to show.
+    await expect(page.getByText('Application address')).toHaveCount(0)
   })
 })

@@ -5363,6 +5363,8 @@
           "title": "Ủy quyền ứng dụng",
           "subtitle": "Xem lại những gì ứng dụng này yêu cầu trước khi bạn cho phép.",
           "intro": "{{client}} muốn thay mặt bạn truy cập vào cửa hàng này. Nó sẽ chỉ có thể thực hiện những gì bạn cho phép bên dưới và không bao giờ làm nhiều hơn mức mà quyền của bạn cho phép.",
+          "client_host": "Địa chỉ ứng dụng",
+          "resource_host": "Địa chỉ cửa hàng",
           "permissions_heading": "Quyền",
           "revoke_hint": "Bạn có thể thu hồi quyền này bất kỳ lúc nào trong Cài đặt → Ứng dụng được kết nối.",
           "approve": "Cho phép truy cập",
