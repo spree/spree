@@ -20,6 +20,15 @@ RSpec.describe Spree::AgentOrderWebhookJob, type: :job do
     expect(store).to eq(order.store)
   end
 
+  it 'delivers nothing once webhooks are turned off' do
+    allow(deliver).to receive(:call)
+    allow(Spree::Api::Config).to receive(:webhooks_enabled).and_return(false)
+
+    described_class.perform_now(order, 'evt-1', 1)
+
+    expect(deliver).not_to have_received(:call)
+  end
+
   it 'tries a failed delivery five times, then reports it' do
     allow(deliver).to receive(:call).and_raise(deliver::Failed, 'The agent failed (500)')
 
