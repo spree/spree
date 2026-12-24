@@ -33,7 +33,11 @@ RSpec.describe 'SpreeAdyen::PaymentSources stored names' do
   end
 
   it 'loads a row written under a stored name, with its display name' do
-    payment_method = create(:adyen_gateway)
+    payment_method = SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true }
+    )
     source = SpreeAdyen::PaymentSources::Klarna.create!(payment_method: payment_method, adyen_variant: 'klarna_paynow')
 
     loaded = Spree::PaymentSource.find(source.id)
@@ -43,7 +47,11 @@ RSpec.describe 'SpreeAdyen::PaymentSources stored names' do
   end
 
   it 'keeps an unsaved card on a source that is not a saved card' do
-    card = SpreeAdyen::PaymentSources::Card.create!(payment_method: create(:adyen_gateway), brand: 'visa', last_digits: '1111')
+    card = SpreeAdyen::PaymentSources::Card.create!(payment_method: SpreeAdyen::Gateway.create!(
+      name: 'Adyen 2',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true }
+    ), brand: 'visa', last_digits: '1111')
 
     expect(card.reload).to have_attributes(brand: 'visa', last_digits: '1111')
     expect(card).not_to be_a(Spree::CreditCard)

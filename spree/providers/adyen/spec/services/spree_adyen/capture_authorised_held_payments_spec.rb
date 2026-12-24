@@ -1,17 +1,46 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
+  use_record_fixtures
+
   subject(:call) { described_class.new.call(workflow) }
 
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:payment_session) { create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:placed) }
+  let(:payment_session) do
+    Spree::PaymentSessions::Adyen.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'CS0000000000SESSION',
+      external_data: { 'session_data' => 'Ab02b4c0!SESSIONDATA', 'manual_capture' => false, 'payable' => false }
+    )
+  end
   let(:capture_due) { { Spree::PaymentSessions::Adyen::CAPTURE_DUE => true } }
   let!(:payment) do
-    create(:payment, order: order, payment_method: gateway, response_code: payment_session.external_id, amount: order.total,
-                     status: 'pending', source: nil, skip_source_requirement: true,
-                     metadata: { 'adyen_psp_reference' => 'PSP0000000000001', 'adyen_variant' => 'klarna' }.merge(capture_due))
+    Spree::Payment.create!(
+      order: order,
+      payment_method: gateway,
+      response_code: payment_session.external_id,
+      amount: order.total,
+      status: 'pending',
+      source: nil,
+      skip_source_requirement: true,
+      metadata: { 'adyen_psp_reference' => 'PSP0000000000001', 'adyen_variant' => 'klarna' }.merge(capture_due)
+    )
   end
   # The workflow defines its argument readers when it runs, so a verifying double cannot stand in.
   let(:workflow) { double('Spree::Payments::HandleWebhook', payment_session: payment_session) }
@@ -56,7 +85,14 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
   end
 
   it "leaves another gateway's session alone" do
-    allow(workflow).to receive(:payment_session).and_return(create(:bogus_payment_session, order: order))
+    bogus_session = Spree::PaymentSessions::Bogus.create!(
+      order: order,
+      payment_method: spree_payment_methods(:credit_card),
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'bogus_1'
+    )
+    allow(workflow).to receive(:payment_session).and_return(bogus_session)
 
     call
 

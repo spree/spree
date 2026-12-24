@@ -4,7 +4,14 @@ require 'spec_helper'
 
 RSpec.describe Spree::DataRequestEmailSubscriber do
   let(:store) { @default_store }
-  let(:customer) { create(:user, email: 'customer@example.com') }
+  let(:customer) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'customer@example.com'
+    )
+  end
   let(:subscriber) { described_class.new }
 
   def mock_event(record)
@@ -16,7 +23,7 @@ RSpec.describe Spree::DataRequestEmailSubscriber do
   end
 
   describe 'a finished access request' do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 
@@ -32,7 +39,7 @@ RSpec.describe Spree::DataRequestEmailSubscriber do
   # writing to the old address would re-record the very detail the request
   # asked to remove.
   describe 'a finished erasure request' do
-    let(:data_request) { create(:data_request, :erasure, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'erasure', store: store, customer: customer) }
 
     before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 
@@ -44,7 +51,7 @@ RSpec.describe Spree::DataRequestEmailSubscriber do
   end
 
   describe 'a request whose export has expired' do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     before do
       Spree::DataRequests::Fulfill.call(data_request: data_request)
@@ -59,7 +66,7 @@ RSpec.describe Spree::DataRequestEmailSubscriber do
   end
 
   describe 'a store that does not send customer email' do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     before do
       Spree::DataRequests::Fulfill.call(data_request: data_request)
@@ -74,7 +81,7 @@ RSpec.describe Spree::DataRequestEmailSubscriber do
   end
 
   describe 'through the registered subscribers', events: true do
-    let(:data_request) { create(:data_request, store: store, customer: customer) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
     it 'emails the download link once the request is fulfilled' do
       perform_enqueued_jobs do

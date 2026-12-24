@@ -1,13 +1,41 @@
 require 'spec_helper'
 
 RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
-  let(:store) { @default_store }
-  let(:other_store) { create(:store) }
-  let(:customer) { create(:customer, store: store, email: 'ada@example.com') }
-  let!(:integration) { create(:klaviyo_integration, :active, store: store) }
-  let!(:other_integration) { create(:klaviyo_integration, :active, store: other_store) }
+  use_record_fixtures
 
-  before { create(:klaviyo_integration, store: create(:store), active: false) }
+  let(:store) { @default_store }
+  let(:other_store) { spree_stores(:other) }
+  let(:customer) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      store: store,
+      email: 'ada@example.com'
+    )
+  end
+  let!(:integration) { active_integration(store) }
+  let!(:other_integration) { active_integration(other_store) }
+
+  before do
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
+                                  default_currency: 'USD', supported_currencies: 'USD,EUR,GBP'),
+      active: false
+    )
+  end
+
+  # Activation calls Klaviyo, so an active integration is saved as inactive
+  # and switched on without the connection check.
+  def active_integration(store)
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: store
+    ).tap { |record| record.update_column(:active, true) }
+  end
 
   it 'is registered on the erasure hook' do
     expect(Spree.hooks.for('customers.anonymize.after_anonymize').map(&:class)).to include(described_class)
@@ -51,7 +79,7 @@ RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
   end
 
   it "enqueues the erasure's own unsubscribes at once", :events do
-    create(:newsletter_subscriber, store: store, email: 'ada@example.com', customer: customer)
+    Spree::NewsletterSubscriber.create!(store: store, email: 'ada@example.com', customer: customer)
     Spree::Current.store = store
 
     perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do

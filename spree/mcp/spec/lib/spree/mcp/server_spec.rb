@@ -3,10 +3,12 @@ require 'spec_helper'
 # The protocol layer, exercised the way a client exercises it: by handing the
 # server a JSON-RPC string and reading what comes back. No LLM anywhere — an
 # MCP client is a JSON-RPC sender, so the whole surface is testable with
-# factories and strings.
+# records and strings.
 RSpec.describe Spree::Mcp::Server do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: scopes) }
+  let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', store: store, scopes: scopes) }
   let(:scopes) { ['read_all'] }
   # A tool that dispatches authenticates as the caller did, so a context
   # built by hand carries the credential a real request would have.
@@ -204,9 +206,10 @@ RSpec.describe Spree::Mcp::Server do
     # way round once: a search answered "Found 1 match." with the match
     # stripped out, and the model could not name what it had just found.
     it 'carries the records in the text, not only in structured content' do
-      create(:product, store: store, name: 'Context Budget')
+      spree_products(:shirt).tap { |product| product.update!(name: 'Context Budget') }
 
-      response = call('tools/call', name: 'search_resources', arguments: { 'resource' => 'products' })
+      response = call('tools/call', name: 'search_resources',
+                                    arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Context' } })
       text = response.dig('result', 'content', 0, 'text').to_s
 
       expect(text).to include('Context Budget')
@@ -230,9 +233,10 @@ RSpec.describe Spree::Mcp::Server do
     # say so in a sentence, but a result holding records has to hand them
     # over — the model cannot act on "Found 2 matches."
     it 'never reduces a page of records to a count' do
-      create_list(:product, 2, store: store)
+      spree_products(:shirt, :cap).each { |product| product.update!(name: "Rotary #{product.name}") }
 
-      response = call('tools/call', name: 'search_resources', arguments: { 'resource' => 'products' })
+      response = call('tools/call', name: 'search_resources',
+                                    arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Rotary' } })
       text = response.dig('result', 'content', 0, 'text').to_s
 
       expect(text).not_to match(/\AFound \d+ match(es)?\.\z/)
@@ -240,7 +244,7 @@ RSpec.describe Spree::Mcp::Server do
     end
 
     it 'returns structured content from a read tool' do
-      create(:product, store: store, name: 'Rotary Shaver 9000')
+      spree_products(:shirt).tap { |product| product.update!(name: 'Rotary Shaver 9000') }
 
       response = call('tools/call', name: 'search_resources',
                                     arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Rotary' } })
@@ -286,7 +290,14 @@ RSpec.describe Spree::Mcp::Server do
     end
 
     it 'refuses an id belonging to another store' do
-      other_product = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}"), name: 'Not Ours')
+      other_product = Spree::Product.create!(
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: Spree::Store.create!(name: 'Other Store 1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
+                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}"),
+        name: 'Not Ours'
+      )
 
       response = call('tools/call', name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id })
 

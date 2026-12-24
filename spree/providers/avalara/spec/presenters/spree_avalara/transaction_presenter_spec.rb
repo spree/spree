@@ -1,10 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::TransactionPresenter do
-  let(:integration) { build(:avalara_integration, store: @default_store, preferred_company_code: 'SPARK') }
-  let(:address) { create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, email: 'buyer@example.com', ship_address: address, bill_address: address) }
-  let!(:line_item) { create(:line_item, cart: cart, order: nil, price: 40) }
+  use_record_fixtures
+
+  let(:integration) do
+    SpreeAvalara::Integration.new(
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'SPARK'
+    )
+  end
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(email: 'buyer@example.com', ship_address: address, bill_address: address) } }
+  let!(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, cart: cart, order: nil, price: 40) }
 
   def present(**overrides)
     described_class.new(
@@ -22,7 +43,12 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
   end
 
   it 'reports the sale under the Avalara company of the business entity that sells it' do
-    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-US')
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: @default_store
+    ).set_external_id('avalara', 'SPARK-US')
 
     expect(present[:companyCode]).to eq('SPARK-US')
   end
@@ -48,7 +74,7 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
 
   describe 'the buyer registration' do
     it 'is sent when the sale has one' do
-      identifier = build(:tax_identifier, kind: 'eu_vat', value: 'DE123456789')
+      identifier = Spree::TaxIdentifier.new(kind: 'eu_vat', value: 'DE123456789')
 
       expect(present(tax_identifier: identifier)[:businessIdentificationNo]).to eq('DE123456789')
     end
@@ -68,7 +94,7 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     end
 
     it 'is sent from the order' do
-      order = create(:order, store: @default_store, po_number: 'PO-8812')
+      order = spree_orders(:empty).tap { |order| order.update!(po_number: 'PO-8812') }
 
       expect(present(owner: order, items: [], type: 'SalesInvoice', code: order.number)[:purchaseOrderNo]).to eq('PO-8812')
     end
@@ -80,7 +106,16 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
 
   describe 'the reporting location code' do
     def location(admin_name)
-      create(:stock_location, store: @default_store, country_code: 'US', state_code: 'CA', admin_name: admin_name)
+      Spree::StockLocation.create!(
+        name: "Location #{SecureRandom.hex(3)}",
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: @default_store,
+        country_code: 'US',
+        state_code: 'CA',
+        admin_name: admin_name
+      )
     end
 
     it 'names the store location before any fulfillment exists' do
@@ -92,9 +127,9 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     it 'names every location the sale ships from, once each' do
       west = location('WH-WEST')
       east = location('WH-EAST')
-      items = [create(:fulfillment, cart: cart, order: nil, stock_location: west),
-               create(:fulfillment, cart: cart, order: nil, stock_location: east),
-               create(:fulfillment, cart: cart, order: nil, stock_location: west)]
+      items = [west, east, west].map do |stock_location|
+        Spree::Fulfillment.create!(cart: cart, stock_location: stock_location, cost: 100)
+      end
 
       expect(present(items: items)[:reportingLocationCode]).to eq('WH-WEST,WH-EAST')
     end
@@ -120,16 +155,29 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     # Each line is taxed at its own shipTo; the document's only has to read true.
     describe 'for an order collected at a counter' do
       let(:order) do
-        create(:order_with_line_items, line_items_count: 1, store: @default_store, ship_address: address,
-                                       bill_address: address)
+        spree_orders(:draft).tap { |order| order.update!(ship_address: address, bill_address: address) }
       end
 
       before do
-        counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                          state_code: 'CA', zipcode: '90012', country_code: 'US')
+        counter = Spree::StockLocation.create!(
+          name: 'Location 2',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: true,
+          address1: '200 N Spring St',
+          city: 'Los Angeles',
+          state_code: 'CA',
+          zipcode: '90012',
+          country_code: 'US'
+        )
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                          name: 'Store pickup 1',
+                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         order.reload
       end
@@ -144,7 +192,7 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
       # A line without a destination is taxed at the document's, which must not be a counter it never went to.
       it 'leaves the counter off when a line has no destination of its own' do
         order.update_columns(ship_address_id: nil, bill_address_id: nil)
-        fee = create(:fee, order: order, amount: 10)
+        fee = Spree::Fee.create!(label: 'Handling fee', kind: 'handling', order: order, amount: 10)
         allow(order).to receive(:tax_address_for).and_call_original
         allow(order).to receive(:tax_address_for).with(fee).and_return(nil)
 
@@ -154,7 +202,7 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
       end
 
       it 'ships to the tax address when a line goes elsewhere' do
-        fee = create(:fee, order: order, amount: 10)
+        fee = Spree::Fee.create!(label: 'Handling fee', kind: 'handling', order: order, amount: 10)
 
         payload = present(owner: order, items: [*order.line_items, fee])
 
@@ -163,7 +211,17 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     end
 
     it 'bills to the bill address' do
-      cart.update!(bill_address: create(:address, city: 'Tacoma', state_code: 'WA', country_code: 'US', zipcode: '98402'))
+      cart.update!(bill_address: Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        company: 'Company',
+        phone: '555-555-0199',
+        city: 'Tacoma',
+        state_code: 'WA',
+        country_code: 'US',
+        zipcode: '98402'
+      ))
 
       expect(present[:addresses][:billTo]).to include(city: 'Tacoma', postalCode: '98402')
     end
@@ -177,7 +235,16 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     # Avalara refuses a document with no origin, and a cart has no fulfillment
     # until delivery is proposed — so the store's own location stands in.
     it 'ships from the store default location before any fulfillment exists' do
-      create(:stock_location, store: @default_store, default: true, country_code: 'US', state_code: 'CA')
+      Spree::StockLocation.create!(
+        name: 'Location 3',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        store: @default_store,
+        default: true,
+        country_code: 'US',
+        state_code: 'CA'
+      )
 
       expect(cart.fulfillments).to be_empty
       expect(present[:addresses][:shipFrom]).to include(country: 'US', region: 'CA')
@@ -264,13 +331,26 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
 
     # On the document a claim reaches every line, and a pickup's line goes to the counter.
     it "stays off the document when it does not cover a pickup line's counter" do
-      order = create(:order_with_line_items, line_items_count: 1, store: @default_store, ship_address: address,
-                                             bill_address: address)
-      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      order = spree_orders(:draft).tap { |order| order.update!(ship_address: address, bill_address: address) }
+      counter = Spree::StockLocation.create!(
+        name: 'Location 4',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        pickup_enabled: true,
+        address1: '200 N Spring St',
+        city: 'Los Angeles',
+        state_code: 'CA',
+        zipcode: '90012',
+        country_code: 'US'
+      )
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                        name: 'Store pickup 2',
+                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload
 

@@ -1,12 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::PaymentSources::Paypal do
+  use_record_fixtures
+
   subject(:source) do
     described_class.for_payment_source(payment_source, payment_method: gateway, customer: customer, paypal_order_id: 'ORDER1234567890AB')
   end
 
-  let(:gateway) { create(:paypal_checkout_gateway) }
-  let(:customer) { create(:customer) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true }
+    )
+  end
+  let(:customer) { spree_customers(:jane) }
 
   context 'with a PayPal wallet' do
     let(:payment_source) do
@@ -29,7 +37,7 @@ RSpec.describe SpreePaypalCheckout::PaymentSources::Paypal do
     end
 
     it 'keeps another customer paying with the same account on a source of their own' do
-      other = create(:customer)
+      other = spree_customers(:sam)
       theirs = described_class.for_payment_source(payment_source, payment_method: gateway, customer: other, paypal_order_id: 'A')
 
       expect(source).not_to eq(theirs)
@@ -57,11 +65,11 @@ RSpec.describe SpreePaypalCheckout::PaymentSources::Paypal do
     let(:payment_source) { { 'card' => { 'name' => 'Ada Lovelace', 'last_digits' => '4242', 'brand' => 'VISA', 'type' => 'CREDIT' } } }
 
     it 'records the brand and last digits on a PayPal source, never a credit card' do
+      expect { source }.not_to change(Spree::CreditCard, :count)
       expect(source).to be_a(described_class)
       expect(source.wallet).to eq('card')
       expect(source.brand).to eq('VISA')
       expect(source.last_digits).to eq('4242')
-      expect(Spree::CreditCard.count).to eq(0)
     end
 
     it 'records a card PayPal reports without details' do

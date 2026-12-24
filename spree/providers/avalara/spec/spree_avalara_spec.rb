@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara do
+  use_record_fixtures
+
   it 'names itself consistently for tax rows and for Avalara' do
     expect(described_class::PROVIDER_ID).to eq('avalara')
     expect(described_class::APP_NAME).to be_present
@@ -13,13 +15,44 @@ RSpec.describe SpreeAvalara do
   end
 
   describe '.company_code' do
-    let(:store) { create(:store) }
-    let(:integration) { build(:avalara_integration, store: store, preferred_company_code: 'DEFAULT') }
-    let!(:default_entity) { create(:business_entity, store: store) }
-    let(:eu_entity) { create(:business_entity, store: store).tap { |entity| entity.set_external_id('avalara', 'EU-GMBH') } }
-    let(:eu_market) { create(:market, :eu, store: store, business_entity: eu_entity) }
-    let(:cart) { create(:cart, store: store, market: eu_market, currency: 'EUR') }
-    let(:order) { create(:order, store: store, market: eu_market, currency: 'EUR') }
+    let(:store) { spree_stores(:other) }
+    let(:integration) do
+      SpreeAvalara::Integration.new(
+        store: store,
+        preferred_account_number: '2000000000',
+        preferred_license_key: 'test_license_key',
+        preferred_company_code: 'DEFAULT'
+      )
+    end
+    let!(:default_entity) do
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 1 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      )
+    end
+    let(:eu_entity) do
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 2 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      ).tap { |entity| entity.set_external_id('avalara', 'EU-GMBH') }
+    end
+    let(:eu_market) do
+      Spree::Market.create!(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Europe',
+        currency: 'EUR',
+        default_locale: 'de',
+        tax_inclusive: true,
+        store: store,
+        business_entity: eu_entity
+      )
+    end
+    let(:cart) { Spree::Cart.create!(store: store, market: eu_market, currency: 'EUR') }
+    let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store, market: eu_market, currency: 'EUR') }
 
     it "is the code of the market's business entity" do
       expect(described_class.company_code(cart, integration)).to eq('EU-GMBH')
@@ -41,18 +74,31 @@ RSpec.describe SpreeAvalara do
     end
 
     it "is the integration's code for a store with no business entity" do
-      bare = create(:store)
+      bare = Spree::Store.create!(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
 
-      expect(described_class.company_code(create(:cart, store: bare), integration)).to eq('DEFAULT')
+      expect(described_class.company_code(Spree::Cart.create!(currency: 'USD', store: bare), integration)).to eq('DEFAULT')
     end
 
     describe 'a seller sale' do
-      let(:seller) { create(:seller, store: store) }
+      let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: store) }
 
       # No business entity makes this sale: the seller is its issuer.
       it "is the integration's code when the seller remits their own tax" do
         order.update_column(:seller_id, seller.id)
-        create(:line_item, cart: cart, order: nil).update_column(:seller_id, seller.id)
+        Spree::LineItem.create!(
+          variant: spree_variants(:shirt),
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil
+        ).update_column(:seller_id, seller.id)
 
         expect(described_class.company_code(order, integration)).to eq('DEFAULT')
         expect(described_class.company_code(cart.reload, integration)).to eq('DEFAULT')
@@ -67,8 +113,14 @@ RSpec.describe SpreeAvalara do
 
       # One quote names one company, and part of this cart is the entity's own sale.
       it "is the business entity's code for a cart that mixes the seller's lines with the store's own" do
-        create(:line_item, cart: cart, order: nil).update_column(:seller_id, seller.id)
-        create(:line_item, cart: cart, order: nil)
+        Spree::LineItem.create!(
+          variant: spree_variants(:shirt),
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil
+        ).update_column(:seller_id, seller.id)
+        Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, price: 10, cart: cart, order: nil)
 
         expect(described_class.company_code(cart.reload, integration)).to eq('EU-GMBH')
       end

@@ -1,21 +1,33 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
-  let(:order) { create(:order_with_line_items, store: store, customer: customer) }
-  let(:gateway) { create(:stripe_gateway, store: store) }
+  let(:customer) { spree_customers(:jane) }
+  let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:payment_session) do
-    create(:stripe_payment_session,
-           owner: order,
-           payment_method: gateway,
-           external_id: 'pi_test_abc123',
-           external_data: {
-             'client_secret' => 'pi_secret_xyz',
-             'ephemeral_key_secret' => 'ek_test_key',
-             'stripe_payment_method_id' => 'pm_card_visa'
-           },
-           customer_external_id: 'cus_test_123')
+    Spree::PaymentSessions::Stripe.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: 'USD',
+      external_id: 'pi_test_abc123',
+      external_data: {
+        'client_secret' => 'pi_secret_xyz',
+        'ephemeral_key_secret' => 'ek_test_key',
+        'stripe_payment_method_id' => 'pm_card_visa'
+      },
+      customer_external_id: 'cus_test_123'
+    )
   end
 
   describe '#owner' do
@@ -25,8 +37,16 @@ RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
     end
 
     context 'when the owner is a cart' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: customer) }
-      let(:payment_session) { create(:stripe_payment_session, owner: cart, payment_method: gateway) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: customer) } }
+      let(:payment_session) do
+        Spree::PaymentSessions::Stripe.create!(
+          cart: cart,
+          payment_method: gateway,
+          amount: cart.total,
+          currency: 'USD',
+          external_id: 'pi_test_abc123'
+        )
+      end
 
       it 'returns the cart' do
         expect(payment_session.owner).to eq(cart)
@@ -115,12 +135,18 @@ RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
     end
 
     it 'returns nil when not persisted' do
-      session = build(:stripe_payment_session, owner: order, payment_method: gateway)
+      session = described_class.new(order: order, payment_method: gateway, amount: order.total, currency: 'USD')
       expect(session.find_or_create_payment!).to be_nil
     end
 
     it 'returns existing payment if present' do
-      payment = create(:payment, order: order, payment_method: gateway, response_code: payment_session.external_id, amount: payment_session.amount)
+      payment = Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        order: order,
+        payment_method: gateway,
+        response_code: payment_session.external_id,
+        amount: payment_session.amount
+      )
       expect(payment_session.reload.find_or_create_payment!).to eq(payment)
     end
 

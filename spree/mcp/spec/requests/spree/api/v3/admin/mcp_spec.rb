@@ -4,8 +4,10 @@ require 'spec_helper'
 # spec because the unit under test is the whole request: the credential, the
 # store it selects, and a JSON-RPC body that never touches a view.
 RSpec.describe 'Admin MCP endpoint', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:scopes) { 'write_all' }
   let(:application) do
     store.oauth_applications.create!(
@@ -57,7 +59,13 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'refuses a secret API key in the Admin API header' do
-      api_key = create(:api_key, :secret, store: store, scopes: ['write_all'])
+      api_key = Spree::ApiKey.create!(
+        name: 'API key 1',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: ['write_all']
+      )
 
       post_rpc('tools/list', headers: { 'X-Spree-API-Key' => api_key.plaintext_token })
 
@@ -65,7 +73,13 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'refuses a secret API key as a bearer token' do
-      api_key = create(:api_key, :secret, store: store, scopes: ['write_all'])
+      api_key = Spree::ApiKey.create!(
+        name: 'API key 2',
+        server_side: false,
+        key_type: 'secret',
+        store: store,
+        scopes: ['write_all']
+      )
 
       post_with_token(api_key.plaintext_token)
 
@@ -107,7 +121,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       # so the endpoint's own check is the only thing between the token and
       # the write.
       it 'refuses an in-process write' do
-        product = create(:product, store: store, status: 'active')
+        product = spree_products(:shirt).tap { |product| product.update!(status: 'active') }
 
         post_with_token(token, 'tools/call', { name: 'products_archive', arguments: { 'product' => product.prefixed_id } })
 
@@ -313,7 +327,14 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # token has to select its own store — otherwise the endpoint would serve
     # the default store whatever the grant said.
     it 'serves the store its application belongs to, with no store header' do
-      other = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other = Spree::Store.create!(
+        name: 'Other Store 1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        code: "other-#{SecureRandom.hex(4)}"
+      )
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )
@@ -465,8 +486,21 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # token carries is the whole answer, so the header is simply not
     # consulted.
     it 'ignores a header naming another store' do
-      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
-      other_product = create(:product, store: other_store)
+      other_store = Spree::Store.create!(
+        name: 'Other Store 2',
+        url: 'other2.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        code: "other-#{SecureRandom.hex(4)}"
+      )
+      other_product = Spree::Product.create!(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store
+      )
 
       body = post_rpc('tools/call',
                       { name: 'get_resource',
@@ -481,9 +515,28 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # the token must not ride along on the call a tool makes: the grant is
     # this endpoint's only credential.
     it 'does not carry a secret key sent beside the token into a tool call' do
-      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
-      other_product = create(:product, store: other_store)
-      other_key = create(:api_key, :secret, store: other_store, scopes: ['write_all'])
+      other_store = Spree::Store.create!(
+        name: 'Other Store 3',
+        url: 'other3.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP',
+        code: "other-#{SecureRandom.hex(4)}"
+      )
+      other_product = Spree::Product.create!(
+        name: 'Product 2',
+        sku: 'PRODUCT-2',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: other_store
+      )
+      other_key = Spree::ApiKey.create!(
+        name: 'API key 3',
+        server_side: false,
+        key_type: 'secret',
+        store: other_store,
+        scopes: ['write_all']
+      )
 
       body = post_rpc('tools/call',
                       { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id } },
@@ -492,7 +545,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(body.dig('result', 'isError')).to be(true)
 
       # The call still runs, as the grant: the token's own store answers.
-      own_product = create(:product, store: store)
+      own_product = spree_products(:shirt)
       body = post_rpc('tools/call',
                       { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => own_product.prefixed_id } },
                       headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
@@ -501,7 +554,14 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'does not find another store\'s record' do
-      other_product = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      other_product = Spree::Product.create!(
+        name: 'Product 4',
+        sku: 'PRODUCT-4',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }],
+        store: Spree::Store.create!(name: 'Other Store 4', url: 'other4.example.com', mail_from_address: 'no-reply@example.com',
+                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}")
+      )
 
       body = post_rpc('tools/call',
                       { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id } },
@@ -513,11 +573,11 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
   describe 'carts' do
     let!(:abandoned) do
-      create(:cart, store: store, email: 'buyer@example.com').tap { |cart| cart.update_columns(updated_at: 2.days.ago) }
+      spree_carts(:empty).tap { |cart| cart.update!(email: 'buyer@example.com') }.tap { |cart| cart.update_columns(updated_at: 2.days.ago) }
     end
-    let!(:active) { create(:cart_with_line_items, store: store, email: 'browsing@example.com') }
+    let!(:active) { spree_carts(:filled).tap { |cart| cart.update!(email: 'browsing@example.com') } }
     let!(:completed) do
-      create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago) }
+      spree_carts(:other_empty).tap { |cart| cart.update!(email: 'done@example.com') }.tap { |cart| cart.update_columns(completed_at: 2.days.ago) }
     end
 
     def call_tool(name, arguments)
@@ -551,7 +611,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   end
 
   describe 'running a workflow end to end' do
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
     let(:fulfillment) { order.shipments.first }
 
     # A write used to answer with its summary line alone — "Orders cancel
@@ -603,7 +663,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # audit later shows which admin's agent did it, not an anonymous
     # credential.
     it 'records the approving admin as the actor when it cancels an order' do
-      reason = create(:order_cancellation_reason, store: store)
+      reason = Spree::OrderCancellationReason.create!(name: 'Order Cancellation Reason 1', store: store)
 
       body = post_rpc('tools/call',
                       { name: 'orders_cancel',
@@ -618,7 +678,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # Through 6.0.x a client that learned a 6.0.0 name keeps working, while
     # a new listing shows only the current ones.
     it 'still answers a 6.0.0 tool name it no longer lists' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       sku = "SKU-#{SecureRandom.hex(3)}"
 
       listed = post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{token}" }).
@@ -656,7 +716,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # The envelope is not checked, but a write a tool dispatches is: an
     # amount still has to be canonical when it reaches the Admin API.
     it 'still refuses a malformed price on a dispatched write' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       variant = product.default_variant
       price_before = variant.amount_in(store.default_currency)
 
@@ -699,12 +759,32 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # serves the dashboard's download.
   describe 'reading a document file' do
     let(:scopes) { 'read_orders' }
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
     let(:pdf) { "%PDF-1.4\n\xFF\xFE\x00 binary\n%%EOF\n".b }
-    let(:invoice) do
-      create(:invoice, order: order, file: { io: StringIO.new(pdf), filename: 'FV-1.pdf', content_type: 'application/pdf' })
+    let(:invoice) { uploaded_invoice(order: order) }
+    let(:document) do
+      Spree::OrderDocument.create!(
+        order: order,
+        store: store,
+        label: 'Signed purchase order',
+        file: { io: StringIO.new("%PDF-1.4\n%doc\n%%EOF\n"), filename: 'po.pdf', content_type: 'application/pdf' }
+      )
     end
-    let(:document) { create(:order_document, order: order) }
+
+    def uploaded_invoice(store: self.store, **owner)
+      Spree::Invoice.create!(
+        **owner,
+        store: store,
+        issuer: Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH'),
+        kind: 'invoice',
+        source: 'uploaded',
+        number: 'INV-2026-0001',
+        issued_on: Date.current,
+        currency: 'USD',
+        total: 100,
+        file: { io: StringIO.new(pdf), filename: 'FV-1.pdf', content_type: 'application/pdf' }
+      )
+    end
 
     def rpc(method, params = nil, scopes: self.scopes)
       post_rpc(method, params, headers: { 'Authorization' => "Bearer #{oauth_token(scopes: scopes)}" })
@@ -749,7 +829,13 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'answers not found for a commission invoice without the permission to read payouts' do
-      commission = create(:invoice, :commission, seller_payout: create(:seller_payout, store: store))
+      commission = uploaded_invoice(seller_payout: Spree::SellerPayout.create!(
+        seller: spree_sellers(:newcomer),
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        store: store
+      ))
 
       body = rpc('resources/read', { uri: "spree+invoice://#{commission.prefixed_id}" })
 
@@ -757,7 +843,14 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'answers not found for another store\'s file' do
-      elsewhere = create(:invoice, order: create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}")))
+      other_store = spree_stores(:other)
+      order_elsewhere = spree_orders(:other_placed)
+      order_elsewhere.update_columns(
+        store_id: other_store.id,
+        channel_id: other_store.default_channel.id,
+        market_id: other_store.default_market.id
+      )
+      elsewhere = uploaded_invoice(store: other_store, order: order_elsewhere)
 
       body = rpc('resources/read', { uri: "spree+invoice://#{elsewhere.prefixed_id}" }, scopes: 'read_all')
 

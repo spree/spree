@@ -2,11 +2,13 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::FulfillmentMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store, email: 'test@example.com', customer: nil) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(email: 'test@example.com', customer: nil) } }
   let(:fulfillment) { order.fulfillments.first }
   let(:delivery_method) { fulfillment.delivery_method }
 
@@ -138,16 +140,52 @@ describe Spree::FulfillmentMailer, type: :mailer do
     # V-3834: an exchange ships its replacement against the original line item,
     # so only the fulfillment's units name what is actually in the parcel.
     context 'for an exchange replacement parcel' do
-      let(:color) { create(:option_type, name: 'color', label: 'Color') }
-      let(:white) { create(:option_value, option_type: color, name: 'white', label: 'White') }
-      let(:black) { create(:option_value, option_type: color, name: 'black', label: 'Black') }
-      let(:product) { create(:product, name: 'Electric Kettle 1.7L', store: store) }
-      let(:white_kettle) { create(:variant, product: product, option_values: [white], sku: 'KETTLE-WHITE') }
-      let(:black_kettle) { create(:variant, product: product, option_values: [black], sku: 'KETTLE-BLACK', price: 55) }
-      let(:order) do
-        create(:shipped_order, store: store, email: 'test@example.com', customer: nil, variants: [white_kettle])
+      let(:color) { Spree::OptionType.create!(name: 'color', label: 'Color') }
+      let(:white) { Spree::OptionValue.create!(option_type: color, name: 'white', label: 'White') }
+      let(:black) { Spree::OptionValue.create!(option_type: color, name: 'black', label: 'Black') }
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Electric Kettle 1.7L') } }
+      let(:white_kettle) do
+        Spree::Variant.create!(
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: product,
+          option_values: [white],
+          sku: 'KETTLE-WHITE'
+        )
       end
-      let(:exchange) { create(:received_exchange, order: order, store: store, replacement_variant: black_kettle) }
+      let(:black_kettle) do
+        Spree::Variant.create!(
+          product: product,
+          option_values: [black],
+          sku: 'KETTLE-BLACK',
+          prices: [{ currency: 'USD', amount: 55 }]
+        )
+      end
+      let(:order) do
+        spree_orders(:shipped).tap do |order|
+          order.update!(email: 'test@example.com', customer: nil)
+          spree_line_items(:shipped).update_columns(variant_id: white_kettle.id)
+          spree_fulfillment_items(:shipped).update_columns(variant_id: white_kettle.id)
+        end
+      end
+      let(:exchange) do
+        fulfillment_item = order.fulfillment_items.sole
+        Spree::Exchange.create!(
+          order: order,
+          store: store,
+          stock_location: spree_stock_locations(:warehouse),
+          status: 'received',
+          approved_at: 1.day.ago,
+          received_at: Time.current,
+          exchange_line_items: [Spree::ExchangeLineItem.new(
+            fulfillment_item: fulfillment_item,
+            line_item: fulfillment_item.line_item,
+            original_variant: white_kettle,
+            new_variant: black_kettle,
+            quantity: 1,
+            received_quantity: 1
+          )]
+        )
+      end
       let(:fulfillment) do
         black_kettle.stock_levels.each { |stock_level| stock_level.set_count_on_hand(10) }
         Spree::Exchanges::Fulfill.call(exchange: exchange)

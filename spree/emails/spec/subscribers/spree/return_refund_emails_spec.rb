@@ -7,8 +7,27 @@ require 'spec_helper'
 # while the refund was only requested, and nothing corrected it if it failed.
 # These drive the real refund and webhook workflows end to end.
 RSpec.describe 'return refunded email', events: true do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:return_record) { create(:received_return, store: store) }
+  let(:return_record) do
+    fulfillment_item = spree_fulfillment_items(:shipped)
+    Spree::Return.create!(
+      order: spree_orders(:shipped),
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'received',
+      approved_at: 1.day.ago,
+      received_at: Time.current,
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: fulfillment_item,
+        line_item: fulfillment_item.line_item,
+        variant: fulfillment_item.variant,
+        quantity: 1,
+        received_quantity: 1
+      )]
+    )
+  end
   let(:payment) { return_record.order.payments.completed.first }
 
   def refund_return
@@ -80,7 +99,14 @@ RSpec.describe 'return refunded email', events: true do
     it 'announces what did go back once the provider fails the last refund' do
       perform_enqueued_jobs { refund_return }
       refund = return_record.refunds.sole
-      create(:refund, originator: return_record, payment: payment, amount: 1)
+      Spree::Refund.create!(
+        transaction_id: 'refund-1',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
+        status: 'completed',
+        originator: return_record,
+        payment: payment,
+        amount: 1
+      )
 
       perform_enqueued_jobs { provider_reports(:refund_failed, refund) }
 

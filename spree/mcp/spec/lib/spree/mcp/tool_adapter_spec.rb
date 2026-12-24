@@ -1,7 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Mcp::ToolAdapter do
-  let(:api_key) { create(:api_key, :secret, store: @default_store) }
+  let(:api_key) do
+    Spree::ApiKey.create!(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'secret',
+      scopes: ['write_all'],
+      store: @default_store
+    )
+  end
   let(:context) { Spree::AgentTools::Context.new(store: @default_store, api_key: api_key) }
 
   # An extension's tool written before titles existed declares none.

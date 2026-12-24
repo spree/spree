@@ -4,7 +4,14 @@ require 'spec_helper'
 # print them in the job log.
 RSpec.describe Spree::CustomerMailer, type: :mailer do
   let(:store) { @default_store }
-  let(:user) { create(:user, email: 'customer@example.com') }
+  let(:user) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'customer@example.com'
+    )
+  end
   let(:token) { 'live-credential-value' }
   let(:log) { StringIO.new }
 
@@ -21,7 +28,12 @@ RSpec.describe Spree::CustomerMailer, type: :mailer do
   end
 
   it 'queues a data request confirmation without printing the token in the job log' do
-    data_request = create(:data_request, :awaiting_confirmation, store: store, customer: user)
+    data_request = Spree::DataRequest.create!(
+      status: 'awaiting_confirmation',
+      kind: 'access',
+      store: store,
+      customer: user
+    )
 
     perform_enqueued_jobs { described_class.data_request_confirmation_email(data_request, token).deliver_later }
 

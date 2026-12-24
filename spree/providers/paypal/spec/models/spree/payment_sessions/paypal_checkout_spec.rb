@@ -1,10 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSessions::PaypalCheckout do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store) }
-  let(:cart) { create(:cart_with_line_items, store: store) }
-  let(:payment_session) { create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, external_id: 'ORDER1234567890AB') }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
+  let(:cart) { spree_carts(:filled) }
+  let(:payment_session) do
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      currency: 'USD',
+      amount: cart.total,
+      external_id: 'ORDER1234567890AB',
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' }
+    )
+  end
 
   it 'keeps the 5.x stored class name' do
     expect(described_class.name).to eq('Spree::PaymentSessions::PaypalCheckout')
@@ -50,7 +68,14 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
     end
 
     it 'asks PayPal for nothing once the session has its payment' do
-      create(:payment, cart: cart, order: nil, payment_method: gateway, amount: cart.total, response_code: 'ORDER1234567890AB')
+      Spree::Payment.create!(
+        source: spree_credit_cards(:ready_to_ship),
+        cart: cart,
+        order: nil,
+        payment_method: gateway,
+        amount: cart.total,
+        response_code: 'ORDER1234567890AB'
+      )
       allow(gateway).to receive(:paypal_order)
 
       payment_session.prepare_for_settlement!

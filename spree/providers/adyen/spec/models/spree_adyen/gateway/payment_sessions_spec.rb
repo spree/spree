@@ -1,14 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:draft) }
   let(:return_url) { 'https://shop.example.com/checkout/return' }
   let(:sessions_url) { "#{AdyenHelpers::CHECKOUT_URL}/sessions" }
 
   before do
-    create(:allowed_origin, store: store, origin: 'https://shop.example.com')
+    Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.example.com')
     allow_any_instance_of(described_class).to receive(:wait_before_retry)
   end
 
@@ -19,6 +32,18 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
   def create_session(external_data = { 'return_url' => return_url })
     gateway.create_payment_session(order: order, external_data: external_data)
+  end
+
+  def existing_session(owner = { order: order }, **attributes)
+    Spree::PaymentSessions::Adyen.create!(
+      **owner,
+      payment_method: gateway,
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'CSEXISTING000001',
+      external_data: { 'session_data' => 'Ab02b4c0!SESSIONDATA', 'manual_capture' => false, 'payable' => false },
+      **attributes
+    )
   end
 
   describe '#create_payment_session' do
@@ -98,7 +123,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
   end
 
   describe '#update_payment_session' do
-    let(:session) { create(:adyen_payment_session, owner: order, payment_method: gateway) }
+    let(:session) { existing_session }
 
     it "changes Spree's amount only while the session is not payable, merging other data" do
       gateway.update_payment_session(payment_session: session, amount: '1.00', external_data: { 'note' => 'x', 'payable' => true })
@@ -159,8 +184,8 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       # SANDBOX-V2-2Q: Adyen took the money for a cart with no email, then
       # the order could not be placed.
       context 'when the session pays a cart' do
-        let(:cart) { create(:cart_ready_for_delivery, store: store) }
-        let(:session) { create(:adyen_payment_session, owner: cart, payment_method: gateway, amount: cart.amount_due) }
+        let(:cart) { spree_carts(:ready_for_delivery) }
+        let(:session) { existing_session({ cart: cart }, amount: cart.amount_due) }
 
         it 'refuses while the cart could not be placed once paid, before Adyen hears of it' do
           cart.update_column(:email, nil)
@@ -206,9 +231,8 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
   describe '#complete_payment_session' do
     let(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_data: { 'session_data' => 'x', 'reference' => "#{order.prefixed_id}-1",
-                                                      'manual_capture' => false, 'payable' => true })
+      existing_session(external_data: { 'session_data' => 'x', 'reference' => "#{order.prefixed_id}-1",
+                                        'manual_capture' => false, 'payable' => true })
     end
     let(:minor_units) { SpreeAdyen::Amounts.to_adyen(order.total, order.currency) }
     let(:result_url) { "#{AdyenHelpers::CHECKOUT_URL}/sessions/#{session.external_id}?sessionResult=RESULT" }
@@ -423,7 +447,17 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       end
 
       it "never adopts another customer's card with the same token" do
-        others = create(:credit_card, payment_method: gateway, customer: create(:user), gateway_payment_profile_id: 'STORED00000003')
+        others = Spree::CreditCard.create!(
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          payment_method: gateway,
+          customer: spree_customers(:jane),
+          gateway_payment_profile_id: 'STORED00000003'
+        )
         result = session_result(status: 'completed')
         result['payments'][0]['additionalData']['tokenization.storedPaymentMethodId'] = 'STORED00000003'
         stub_request(:get, result_url).to_return(adyen_json(result))
@@ -449,7 +483,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
   describe '#cancel_payment_session' do
     it 'cancels locally, with no Adyen call' do
-      session = create(:adyen_payment_session, owner: order, payment_method: gateway)
+      session = existing_session
 
       expect(gateway.cancel_payment_session(payment_session: session)).to be(true)
       expect(session.reload).to be_canceled
@@ -459,8 +493,8 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
   # Recorded against the test account by the author (Phase 15).
   describe 'against Adyen', :vcr do
-    let(:customer) { create(:customer) }
-    let(:order) { create(:order_with_line_items, store: store, customer: customer) }
+    let(:customer) { spree_customers(:jane) }
+    let(:order) { spree_orders(:other_draft).tap { |order| order.update!(customer: customer) } }
 
     it 'creates a session for a signed-in customer', vcr: { cassette_name: 'session_create' } do
       expect(create_session.external_data['session_data']).to be_present
@@ -493,9 +527,9 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
     it 'has a repeated submit refused', vcr: { cassette_name: 'session_submit_already_payable' } do
       # The amount of the session the recording made payable.
       order.update_columns(total: BigDecimal('124.99'))
-      session = create(:adyen_payment_session, owner: order, payment_method: gateway, amount: BigDecimal('124.99'),
-                                               external_id: ENV.fetch('ADYEN_PAYABLE_SESSION_ID', 'CSPAYABLE0000001'),
-                                               external_data: { 'session_data' => ENV.fetch('ADYEN_PAYABLE_SESSION_DATA', 'Ab02b4c0!PAYABLE') })
+      session = existing_session(amount: BigDecimal('124.99'),
+                                 external_id: ENV.fetch('ADYEN_PAYABLE_SESSION_ID', 'CSPAYABLE0000001'),
+                                 external_data: { 'session_data' => ENV.fetch('ADYEN_PAYABLE_SESSION_DATA', 'Ab02b4c0!PAYABLE') })
 
       expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
         to raise_error(Spree::Core::GatewayError)
@@ -508,10 +542,9 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
     }.each do |cassette, (env, status, recorded_amount)|
       it "reads #{cassette.delete_prefix('session_result_')}", vcr: { cassette_name: cassette } do
         order.update_columns(total: BigDecimal(recorded_amount)) if recorded_amount
-        session = create(:adyen_payment_session, owner: order, payment_method: gateway,
-                                                 external_id: ENV.fetch("ADYEN_#{env}_SESSION_ID", "CS#{env}0000001"),
-                                                 amount: BigDecimal(recorded_amount || order.total.to_s),
-                                                 external_data: { 'reference' => "#{order.prefixed_id}-1", 'payable' => true })
+        session = existing_session(external_id: ENV.fetch("ADYEN_#{env}_SESSION_ID", "CS#{env}0000001"),
+                                   amount: BigDecimal(recorded_amount || order.total.to_s),
+                                   external_data: { 'reference' => "#{order.prefixed_id}-1", 'payable' => true })
 
         gateway.complete_payment_session(payment_session: session, params: { 'session_result' => ENV.fetch("ADYEN_#{env}_SESSION_RESULT", 'RESULT') })
 
@@ -520,10 +553,10 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
     end
 
     it 'reads an authorised redirect', vcr: { cassette_name: 'payment_details_authorised' } do
-      session = create(:adyen_payment_session, owner: order, payment_method: gateway,
-                                               # The Alipay payment the redirect result was recorded from.
-                                               amount: BigDecimal('94.99'),
-                                               external_data: { 'reference' => 'cart_p6klVeMgbn-3' })
+      session = existing_session( # The Alipay payment the redirect result was recorded from.
+        amount: BigDecimal('94.99'),
+        external_data: { 'reference' => 'cart_p6klVeMgbn-3' }
+      )
 
       gateway.complete_payment_session(payment_session: session,
                                        params: { 'external_data' => { 'redirect_result' => ENV.fetch('ADYEN_AUTHORISED_REDIRECT_RESULT',
@@ -533,7 +566,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
     end
 
     it 'reads a refused redirect', vcr: { cassette_name: 'payment_details_refused' } do
-      session = create(:adyen_payment_session, owner: order, payment_method: gateway)
+      session = existing_session
 
       expect do
         gateway.complete_payment_session(payment_session: session,

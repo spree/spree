@@ -1,10 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::Gateway::PaymentSessions do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
-  let(:order) { create(:order_with_line_items, store: store, customer: customer) }
-  let(:gateway) { create(:stripe_gateway, store: store) }
+  let(:customer) { spree_customers(:jane) }
+  let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
 
   let(:gateway_customer) { instance_double(Spree::GatewayCustomer, profile_id: 'cus_test_123') }
   let(:pi_response) do
@@ -26,6 +35,19 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     allow(gateway).to receive(:fetch_or_create_customer).and_return(gateway_customer)
     allow(gateway).to receive(:create_payment_intent).and_return(pi_response)
     allow(gateway).to receive(:create_ephemeral_key).and_return(ephemeral_key_response)
+  end
+
+  def session_for(owner, **attributes)
+    Spree::PaymentSessions::Stripe.create!(
+      cart: (owner if owner.is_a?(Spree::Cart)),
+      order: (owner if owner.is_a?(Spree::Order)),
+      payment_method: gateway,
+      amount: owner.total,
+      currency: owner.currency,
+      external_id: "pi_test_#{SecureRandom.hex(12)}",
+      external_data: { 'client_secret' => 'pi_secret_123' },
+      **attributes
+    )
   end
 
   describe '#create_payment_session' do
@@ -75,7 +97,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     context 'when the owner is a cart' do
       subject { gateway.create_payment_session(order: cart) }
 
-      let(:cart) { create(:cart_with_line_items, store: store, customer: customer) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: customer) } }
 
       it 'assigns the cart as the owner' do
         session = subject
@@ -158,7 +180,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     end
 
     context 'when the cart already has an open session' do
-      let!(:earlier) { create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_earlier_123') }
+      let!(:earlier) { session_for(order, external_id: 'pi_earlier_123') }
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).with('pi_earlier_123').
@@ -227,7 +249,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     context 'when Stripe refuses the payment method the client named' do
       subject { gateway.create_payment_session(order: order, external_data: { stripe_payment_method_id: 'pm_1FOREIGNfakeCardId123' }) }
 
-      let!(:earlier) { create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_earlier_123') }
+      let!(:earlier) { session_for(order, external_id: 'pi_earlier_123') }
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).with('pi_earlier_123').
@@ -268,7 +290,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
   end
 
   describe '#cancel_payment_session' do
-    let(:payment_session) { create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_unused_123') }
+    let(:payment_session) { session_for(order, external_id: 'pi_unused_123') }
 
     it 'cancels the intent and the session' do
       expect(gateway).to receive(:cancel_payment_intent).with('pi_unused_123')
@@ -350,12 +372,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
   describe '#update_payment_session' do
     let(:payment_session) do
-      create(:stripe_payment_session,
-             owner: order,
-             payment_method: gateway,
-             amount: 20.0,
-             external_id: 'pi_existing_123',
-             external_data: { 'client_secret' => 'pi_secret_old' })
+      session_for(order, amount: 20.0, external_id: 'pi_existing_123', external_data: { 'client_secret' => 'pi_secret_old' })
     end
 
     before do
@@ -408,11 +425,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
   describe '#complete_payment_session' do
     let(:payment_session) do
-      create(:stripe_payment_session,
-             owner: order,
-             payment_method: gateway,
-             amount: order.total,
-             external_id: 'pi_complete_123')
+      session_for(order, external_id: 'pi_complete_123')
     end
 
     # Wallet charges carry a full billing address; the fields the storefront
@@ -438,7 +451,16 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
     context 'when the payment intent is accepted and succeeded' do
       let(:stripe_pi) { Stripe::StripeObject.construct_from(**intent_money, id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' }) }
-      let(:payment) { create(:payment, order: order, payment_method: gateway, amount: order.total, status: 'checkout') }
+      let(:payment) do
+        Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-1',
+          order: order,
+          payment_method: gateway,
+          amount: order.total,
+          status: 'checkout'
+        )
+      end
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
@@ -490,7 +512,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           end
 
           context 'for a guest order' do
-            let(:order) { create(:order_with_line_items, store: store, customer: nil) }
+            let(:order) { spree_orders(:other_draft).tap { |order| order.update!(customer: nil) } }
 
             it 'takes the name from the charge billing details' do
               order.update!(bill_address: nil)
@@ -639,7 +661,16 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           next_action: { type: 'setup_future_usage' }
         )
       end
-      let(:payment) { create(:payment, order: order, payment_method: gateway, amount: order.total, status: 'checkout') }
+      let(:payment) do
+        Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-2',
+          order: order,
+          payment_method: gateway,
+          amount: order.total,
+          status: 'checkout'
+        )
+      end
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
@@ -719,7 +750,16 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           payment_method: { type: 'card' }
         )
       end
-      let(:payment) { create(:payment, order: order, payment_method: gateway, amount: order.total, status: 'checkout') }
+      let(:payment) do
+        Spree::Payment.create!(
+          source: spree_credit_cards(:ready_to_ship),
+          response_code: 'BGS-3',
+          order: order,
+          payment_method: gateway,
+          amount: order.total,
+          status: 'checkout'
+        )
+      end
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
@@ -767,9 +807,9 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     # can never find a cart, so every checkout-time (cart-owned) settlement
     # failed with 'Order not found'.
     context 'when the session is owned by a cart' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: customer) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: customer) } }
       let(:payment_session) do
-        create(:stripe_payment_session, owner: cart, payment_method: gateway, amount: cart.total)
+        session_for(cart)
       end
       let(:stripe_pi) do
         Stripe::StripeObject.construct_from(
@@ -840,7 +880,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         )
       end
       let!(:payment_session) do
-        create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_webhook_123')
+        session_for(order, external_id: 'pi_webhook_123')
       end
 
       before do
@@ -897,7 +937,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         )
       end
       let!(:payment_session) do
-        create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_failed_123')
+        session_for(order, external_id: 'pi_failed_123')
       end
 
       before do

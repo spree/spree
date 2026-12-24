@@ -38,7 +38,7 @@ RSpec.describe SpreePaypalCheckout::CardChecks do
     end
 
     it 'does not flag a payment whose postal code matched and street was not checked' do
-      payment = build(:payment, **described_class.risk_codes({ 'avs_code' => 'P', 'cvv_code' => 'M' }))
+      payment = Spree::Payment.new(**described_class.risk_codes({ 'avs_code' => 'P', 'cvv_code' => 'M' }))
 
       expect(payment.is_avs_risky?).to be(false)
       expect(payment.is_cvv_risky?).to be(false)

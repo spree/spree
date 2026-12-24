@@ -1,18 +1,33 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::CreatePayment do
+  use_record_fixtures
+
   subject(:create_payment) { described_class.new(owner: order, payment_session: payment_session, gateway: gateway).call }
 
   let(:store) { @default_store }
-  let!(:order) { create(:order_with_line_items, store: store) }
-  let!(:gateway) { create(:stripe_gateway, store: store) }
+  let!(:order) { spree_orders(:draft) }
+  let!(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
 
   let(:payment_session) do
-    create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: payment_intent_id)
+    Spree::PaymentSessions::Stripe.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: 'USD',
+      external_id: payment_intent_id
+    )
   end
 
   let!(:gateway_customer) do
-    create(:gateway_customer, customer: order.customer, payment_method: gateway, profile_id: customer_id)
+    Spree::GatewayCustomer.create!(customer: order.customer, payment_method: gateway, profile_id: customer_id)
   end
 
   let(:payment_intent_id) { 'pi_3QY76s2ESifGlJez04sj0cMb' }

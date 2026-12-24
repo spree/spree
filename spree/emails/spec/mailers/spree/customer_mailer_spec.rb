@@ -6,7 +6,14 @@ describe Spree::CustomerMailer, type: :mailer do
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:user) { create(:user, email: 'customer@example.com') }
+  let(:user) do
+    Spree.customer_class.create!(
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'customer@example.com'
+    )
+  end
   let(:reset_token) { 'secret-reset-token' }
 
   describe '#password_reset_email' do
@@ -33,7 +40,7 @@ describe Spree::CustomerMailer, type: :mailer do
   end
 
   describe '#data_request_confirmation_email' do
-    let(:data_request) { create(:data_request, :awaiting_confirmation, store: store, customer: user) }
+    let(:data_request) { Spree::DataRequest.create!(status: 'awaiting_confirmation', kind: 'access', store: store, customer: user) }
     let(:confirmation_token) { 'secret-confirmation-token' }
 
     it 'sends to the address the request names' do
@@ -73,7 +80,7 @@ describe Spree::CustomerMailer, type: :mailer do
   end
 
   describe '#data_export_email' do
-    let(:data_request) { create(:data_request, store: store, customer: user) }
+    let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
 
     before { Spree::DataRequests::Fulfill.call(data_request: data_request) }
 

@@ -3,8 +3,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderGroupEmailSubscriber do
-  let(:store) { create(:store, new_order_notifications_email: 'store-owner@example.com') }
-  let(:group) { create(:order_group, store: store) }
+  let(:store) do
+    Spree::Store.create!(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP',
+      new_order_notifications_email: 'store-owner@example.com'
+    )
+  end
+  let(:group) do
+    Spree::OrderGroup.create!(
+      customer: Spree.customer_class.create!(store: store, email: 'buyer@example.com', password: 'secret123'),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
   let(:subscriber) { described_class.new }
 
   def mock_event(order_group)

@@ -18,22 +18,47 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
   let(:provider) { SpreeMeilisearch::SearchProvider.new(store) }
   let(:index_name) { "#{store.code}_products" }
 
+  # The index is compared as a whole, so the store sells only what is made here.
+  let!(:stock_location) do
+    Spree::StockLocation.create!(name: 'Warehouse', store: store, backorderable_default: true, propagate_all_variants: true)
+  end
+
+  def create_product(name, price: 19.99, published_at: nil, unpublished_at: nil, **attributes)
+    Spree::Product.create!(name: name, store: store, status: 'active', **attributes).tap do |product|
+      # The provider reads the legacy columns as well as the publication.
+      product.update_columns(available_on: published_at, discontinue_on: unpublished_at)
+      product.default_variant.set_price('USD', price)
+      product.product_publications.destroy_all
+      product.product_publications.create!(
+        channel: store.default_channel,
+        published_at: published_at,
+        unpublished_at: unpublished_at
+      )
+    end
+  end
+
+  def published_category(name)
+    Spree::Category.create!(name: name).tap do |category|
+      store.default_channel.publish_records(Spree::Category, category.id)
+    end
+  end
+
   # Categories
-  let(:clothing_category) { create(:category, name: 'Clothing') }
-  let(:shoes_category) { create(:category, name: 'Shoes') }
+  let(:clothing_category) { published_category('Clothing') }
+  let(:shoes_category) { published_category('Shoes') }
 
   # Option types
-  let(:color_option) { create(:option_type, name: 'color', label: 'Color', filterable: true) }
-  let(:size_option) { create(:option_type, name: 'size', label: 'Size', filterable: true) }
-  let(:red) { create(:option_value, option_type: color_option, name: 'red', label: 'Red') }
-  let(:blue) { create(:option_value, option_type: color_option, name: 'blue', label: 'Blue') }
-  let(:small) { create(:option_value, option_type: size_option, name: 'small', label: 'S') }
-  let(:large) { create(:option_value, option_type: size_option, name: 'large', label: 'L') }
+  let(:color_option) { Spree::OptionType.create!(name: 'color', label: 'Color', filterable: true) }
+  let(:size_option) { Spree::OptionType.create!(name: 'size', label: 'Size', filterable: true) }
+  let(:red) { Spree::OptionValue.create!(option_type: color_option, name: 'red', label: 'Red') }
+  let(:blue) { Spree::OptionValue.create!(option_type: color_option, name: 'blue', label: 'Blue') }
+  let(:small) { Spree::OptionValue.create!(option_type: size_option, name: 'small', label: 'S') }
+  let(:large) { Spree::OptionValue.create!(option_type: size_option, name: 'large', label: 'L') }
 
-  # create(:product) seeds an option-less placeholder default variant priced by
-  # the factory. Once real option variants exist that placeholder is meaningless
+  # create_product seeds an option-less placeholder default variant with a price
+  # of its own. Once real option variants exist that placeholder is meaningless
   # (import/admin flows delete it), so drop it and re-point the default — otherwise
-  # the product's price resolves to the placeholder's factory price, not the variant's.
+  # the product's price resolves to the placeholder's price, not the variant's.
   def make_default_variant(product, variant)
     product.update!(default_variant_id: variant.id)
     product.variants.where.missing(:option_value_variants).destroy_all
@@ -42,42 +67,57 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
 
   # Products with different attributes
   let!(:cheap_red_shirt) do
-    p = create(:product, name: 'Red Cotton Shirt', status: 'active', store: store, categories: [clothing_category])
+    p = create_product('Red Cotton Shirt', categories: [clothing_category])
     p.option_types << color_option
     p.option_types << size_option
-    v = create(:variant, product: p, option_values: [red, small])
+    v = Spree::Variant.create!(
+      sku: 'SKU-1',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: p,
+      option_values: [red, small]
+    )
     v.prices.find_or_create_by!(currency: 'USD').update!(amount: 19.99)
     make_default_variant(p, v)
     p
   end
 
   let!(:expensive_blue_shirt) do
-    p = create(:product, name: 'Blue Silk Shirt', status: 'active', store: store, categories: [clothing_category])
+    p = create_product('Blue Silk Shirt', categories: [clothing_category])
     p.option_types << color_option
-    v = create(:variant, product: p, option_values: [blue, large])
+    v = Spree::Variant.create!(
+      sku: 'SKU-2',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: p,
+      option_values: [blue, large]
+    )
     v.prices.find_or_create_by!(currency: 'USD').update!(amount: 89.99)
     make_default_variant(p, v)
     p
   end
 
   let!(:blue_shoes) do
-    p = create(:product, name: 'Blue Running Shoes', status: 'active', store: store, categories: [shoes_category])
+    p = create_product('Blue Running Shoes', categories: [shoes_category])
     p.option_types << color_option
     p.option_types << size_option
-    v = create(:variant, product: p, option_values: [blue, small])
+    v = Spree::Variant.create!(
+      sku: 'SKU-3',
+      prices: [{ currency: 'USD', amount: 19.99 }],
+      product: p,
+      option_values: [blue, small]
+    )
     v.prices.find_or_create_by!(currency: 'USD').update!(amount: 129.99)
     make_default_variant(p, v)
     p
   end
 
-  let!(:draft_product) { create(:product, name: 'Draft Hat', status: 'draft') }
+  let!(:draft_product) { create_product('Draft Hat', status: 'draft') }
 
   let!(:future_product) do
-    create(:product, name: 'Future Coat', status: 'active', store: store, published_at: 2.weeks.from_now, price: 99.99)
+    create_product('Future Coat', published_at: 2.weeks.from_now, price: 99.99)
   end
 
   let!(:discontinued_product) do
-    create(:product, name: 'Old Jacket', status: 'active', store: store, unpublished_at: 2.days.ago, price: 49.99)
+    create_product('Old Jacket', unpublished_at: 2.days.ago, price: 49.99)
   end
 
   before do
@@ -188,13 +228,22 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
     # operator installs the search gem.
     context 'across two option types' do
       let!(:two_variant_shirt) do
-        p = create(:product, name: 'Mixed Option Shirt', status: 'active', store: store,
-                             categories: [clothing_category])
+        p = create_product('Mixed Option Shirt', categories: [clothing_category])
         p.option_types << color_option
         p.option_types << size_option
-        first = create(:variant, product: p, option_values: [blue, small])
+        first = Spree::Variant.create!(
+          sku: 'SKU-4',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: p,
+          option_values: [blue, small]
+        )
         first.prices.find_or_create_by!(currency: 'USD').update!(amount: 29.99)
-        second = create(:variant, product: p, option_values: [red, large])
+        second = Spree::Variant.create!(
+          sku: 'SKU-5',
+          prices: [{ currency: 'USD', amount: 19.99 }],
+          product: p,
+          option_values: [red, large]
+        )
         second.prices.find_or_create_by!(currency: 'USD').update!(amount: 29.99)
         p.update!(default_variant_id: first.id)
         p.variants.where.missing(:option_value_variants).destroy_all
@@ -236,17 +285,21 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
       # than as its pairs.
       context 'with a third option type' do
         let(:condition_option) do
-          create(:option_type, name: 'condition', label: 'Condition', filterable: true)
+          Spree::OptionType.create!(name: 'condition', label: 'Condition', filterable: true)
         end
-        let(:used) { create(:option_value, option_type: condition_option, name: 'used', label: 'Used') }
-        let(:brand_new) { create(:option_value, option_type: condition_option, name: 'new', label: 'New') }
+        let(:used) { Spree::OptionValue.create!(option_type: condition_option, name: 'used', label: 'Used') }
+        let(:brand_new) { Spree::OptionValue.create!(option_type: condition_option, name: 'new', label: 'New') }
 
         let!(:three_axis_shirt) do
-          p = create(:product, name: 'Three Axis Shirt', status: 'active', store: store,
-                               categories: [clothing_category])
+          p = create_product('Three Axis Shirt', categories: [clothing_category])
           [color_option, size_option, condition_option].each { |o| p.option_types << o }
           [[blue, large, used], [blue, small, brand_new], [red, large, brand_new]].each do |values|
-            v = create(:variant, product: p, option_values: values)
+            v = Spree::Variant.create!(
+              sku: "SKU-#{SecureRandom.hex(3)}",
+              prices: [{ currency: 'USD', amount: 19.99 }],
+              product: p,
+              option_values: values
+            )
             v.prices.find_or_create_by!(currency: 'USD').update!(amount: 39.99)
           end
           p.update!(default_variant_id: p.variants.first.id)
@@ -372,8 +425,8 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
   # to a catalog gets every count from the index alone — the same numbers the
   # database provider gives for the same buyer.
   describe 'a buyer narrowed to a catalog' do
-    let(:company) { create(:company, store: store) }
-    let(:catalog) { create(:catalog, store: store) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
     let(:buyer_provider) { SpreeMeilisearch::SearchProvider.new(store).tap { |provider| provider.customer = user } }
     let(:buyer_scope) do
       Spree::Products::ForContext.call(
@@ -383,9 +436,9 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
     end
 
     before do
-      create(:catalog_assignment, catalog: catalog, assignable: company)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
       catalog.add_products([cheap_red_shirt.id, blue_shoes.id])
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"
 
       provider.reindex(store.products)
@@ -471,16 +524,31 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
 
   describe 'searchable / sortable custom_fields' do
     let!(:label_definition) do
-      create(:custom_field_definition, :short_text_field, :searchable, :sortable,
-             namespace: 'custom', key: 'label')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        searchable: true,
+        sortable: true,
+        namespace: 'custom',
+        key: 'label'
+      )
     end
     let!(:weight_definition) do
-      create(:custom_field_definition, :number_field, :sortable,
-             namespace: 'custom', key: 'weight')
+      Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        namespace: 'custom',
+        key: 'weight'
+      )
     end
     # Product with neither custom_field — exercises missing-attribute sort placement.
     let!(:missing_custom_field_product) do
-      create(:product, name: 'Green Linen Shirt', status: 'active', store: store, categories: [clothing_category])
+      create_product('Green Linen Shirt', categories: [clothing_category])
     end
 
     before do
@@ -562,8 +630,15 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
 
   describe 'sorting by a newly sortable custom_field' do
     it 'self-heals when the sort attribute is not yet configured on the index' do
-      definition = create(:custom_field_definition, :short_text_field, :sortable,
-                          namespace: 'custom', key: 'label')
+      definition = Spree::CustomFieldDefinition.create!(
+        resource_type: 'Spree::Product',
+        storefront_visible: true,
+        field_type: 'Spree::CustomFields::ShortText',
+        label: 'Title',
+        sortable: true,
+        namespace: 'custom',
+        key: 'label'
+      )
       cheap_red_shirt.set_custom_field(definition, 'aaa')
       expensive_blue_shirt.set_custom_field(definition, 'zzz')
       provider.reindex(store.products)

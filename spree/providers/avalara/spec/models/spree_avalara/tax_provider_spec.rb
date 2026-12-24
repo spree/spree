@@ -1,12 +1,33 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::TaxProvider do
+  use_record_fixtures
+
   subject(:provider) { described_class.new }
 
-  let!(:integration) { create(:avalara_integration, :active, store: @default_store) }
-  let(:address) { create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
-  let!(:line_item) { create(:line_item, cart: cart, order: nil, price: 100) }
+  let!(:integration) do
+    SpreeAvalara::Integration.create!(
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT'
+    ).tap { |integration| integration.update_column(:active, true) }
+  end
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
+  let!(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, cart: cart, order: nil, price: 100) }
   let(:client) { instance_double(SpreeAvalara::Client) }
 
   def response(tax: 8.25, line_number: line_item.prefixed_id)
@@ -19,6 +40,39 @@ RSpec.describe SpreeAvalara::TaxProvider do
                         'nonTaxableAmount' => 0.0, 'rateTypeCode' => 'G' }]
       }]
     }
+  end
+
+  def return_shipped_item(received_quantity: 0, **attributes)
+    Spree::Return.create!(
+      order: spree_orders(:shipped),
+      store: @default_store,
+      stock_location: spree_stock_locations(:warehouse),
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: spree_fulfillment_items(:shipped),
+        line_item: spree_line_items(:shipped),
+        variant: spree_variants(:shipped_goods),
+        quantity: 1,
+        received_quantity: received_quantity
+      )],
+      **attributes
+    )
+  end
+
+  def exchange_shipped_item(received_quantity: 0, **attributes)
+    Spree::Exchange.create!(
+      order: spree_orders(:shipped),
+      store: @default_store,
+      stock_location: spree_stock_locations(:warehouse),
+      exchange_line_items: [Spree::ExchangeLineItem.new(
+        fulfillment_item: spree_fulfillment_items(:shipped),
+        line_item: spree_line_items(:shipped),
+        original_variant: spree_variants(:shipped_goods),
+        new_variant: spree_variants(:cap),
+        quantity: 1,
+        received_quantity: received_quantity
+      )],
+      **attributes
+    )
   end
 
   # The idempotency predicates are real logic, so the double delegates to a real
@@ -76,7 +130,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
   # The import VAT a landed-cost provider writes against a duty is not ours.
   it 'leaves another provider rows alone' do
-    foreign = create(:tax_line, cart: cart, line_item: line_item, provider_id: 'internal', amount: 3)
+    foreign = Spree::TaxLine.create!(
+      rate: 0.05,
+      label: 'Tax 5%',
+      cart: cart,
+      line_item: line_item,
+      provider_id: 'internal',
+      amount: 3
+    )
 
     provider.estimate(cart)
 
@@ -86,7 +147,8 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
   # Selling a gift card is a prepayment: the tax is due on what the card buys.
   it 'leaves a gift card line out of what Avalara taxes' do
-    gift_card_line = create(:line_item, cart: cart, order: nil, price: 50, product: create(:gift_card_product, store: @default_store))
+    gift_card = spree_products(:cap).tap { |product| product.update!(gift_card: true) }
+    gift_card_line = Spree::LineItem.create!(cart: cart, variant: gift_card.default_variant, quantity: 1, price: 50)
     gift_card_line.update_column(:pre_tax_amount, 0)
     sent = []
     allow(client).to receive(:create_transaction) do |body|
@@ -165,7 +227,17 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # bust the key rather than serve the previous calculation.
     it 'prices again when the tax address changes' do
       provider.estimate(cart)
-      cart.update!(ship_address: create(:address, state_code: 'CA', country_code: 'US', zipcode: '92614'))
+      cart.update!(ship_address: Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        city: 'New York',
+        company: 'Company',
+        phone: '555-555-0199',
+        state_code: 'CA',
+        country_code: 'US',
+        zipcode: '92614'
+      ))
 
       provider.estimate(cart)
 
@@ -190,12 +262,26 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # address of the customer's to be taxed; skipping it charged nothing and
     # filed tax at placement.
     it "prices a pickup with no customer address at the counter" do
-      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
-      order = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+      counter = Spree::StockLocation.create!(
+        name: 'Location 1',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        pickup_enabled: true,
+        address1: '200 N Spring St',
+        city: 'Los Angeles',
+        state_code: 'CA',
+        zipcode: '90012',
+        country_code: 'US'
+      )
+      order = spree_orders(:draft)
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                        name: 'Store pickup 1',
+                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                      ), true)
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
       sent = nil
       allow(client).to receive(:create_transaction) { |body| (sent = body) && { 'lines' => [] } }
@@ -251,13 +337,13 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # Refusing to complete an order the customer has already paid for is worse
     # than a sale the merchant files by hand.
     it 'lets an order be placed without filing it' do
-      order = create(:order, store: @default_store, completed_at: Time.current)
+      order = spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current) }
 
       expect { provider.commit(order) }.not_to raise_error
     end
 
     it 'has nothing to credit' do
-      order = create(:order, store: @default_store, completed_at: Time.current)
+      order = spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current) }
 
       expect { provider.refund(order, []) }.not_to raise_error
     end
@@ -354,12 +440,26 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       # The counter an order is collected from is the merchant's to correct.
       it "leaves Avalara's message alone for the counter in shipTo" do
-        counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                          state_code: 'CA', zipcode: '90012', country_code: 'US')
-        order = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+        counter = Spree::StockLocation.create!(
+          name: 'Location 2',
+          active: true,
+          backorderable_default: true,
+          propagate_all_variants: false,
+          pickup_enabled: true,
+          address1: '200 N Spring St',
+          city: 'Los Angeles',
+          state_code: 'CA',
+          zipcode: '90012',
+          country_code: 'US'
+        )
+        order = spree_orders(:draft)
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                          name: 'Store pickup 2',
+                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         request = { addresses: sent.merge(shipTo: SpreeAvalara::AddressPresenter.new(counter.address).call) }
         allow(client).to receive(:create_transaction).and_raise(refusal('Addresses[1] : CA 90012', request: request))
@@ -372,7 +472,17 @@ RSpec.describe SpreeAvalara::TaxProvider do
       it 'names the billing address for shipTo when tax follows the bill address' do
         allow(Spree::StorePreferences).to receive(:read).and_call_original
         allow(Spree::StorePreferences).to receive(:read).with(anything, :tax_using_ship_address).and_return(false)
-        cart.update!(bill_address: create(:address, city: 'Tacoma', state_code: 'WA', country_code: 'US', zipcode: '98402'))
+        cart.update!(bill_address: Spree::Address.create!(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '3 Lovely Street',
+          company: 'Company',
+          phone: '555-555-0199',
+          city: 'Tacoma',
+          state_code: 'WA',
+          country_code: 'US',
+          zipcode: '98402'
+        ))
 
         expect(refused_with(refusal('Addresses[1]; Line["li_1"] : WA 98402'))).
           to eq('Check the billing address. Zip is not valid for the state.')
@@ -476,8 +586,8 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#commit' do
-    let(:order) { create(:order, store: @default_store, completed_at: Time.current, ship_address: address, bill_address: address) }
-    let!(:order_line) { create(:line_item, order: order, cart: nil, price: 100) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current, ship_address: address, bill_address: address) } }
+    let!(:order_line) { Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, order: order, cart: nil, price: 100) }
 
     before { allow(client).to receive(:create_or_adjust_transaction).and_return('id' => 987_654) }
 
@@ -493,7 +603,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
 
     describe 'the company the sale is filed under' do
-      let!(:entity) { create(:business_entity, store: @default_store).tap { |record| record.set_external_id('avalara', 'US-INC') } }
+      let!(:entity) do
+        Spree::BusinessEntity.create!(
+          name: 'Acme Trading 1 GmbH',
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: @default_store
+        ).tap { |record| record.set_external_id('avalara', 'US-INC') }
+      end
 
       let(:filed_companies) { [] }
 
@@ -623,7 +740,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#void' do
-    let(:order) { create(:order, store: @default_store, completed_at: Time.current) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current) } }
 
     before { allow(client).to receive(:void_transaction).and_return('status' => 'Cancelled') }
 
@@ -636,7 +753,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # Avalara looks a document up inside one company: asked in another, it
     # answers that there is none, which reads as nothing left to void.
     it 'reverses the document in the company it was filed under' do
-      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-NEW')
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 2 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: @default_store
+      ).set_external_id('avalara', 'US-NEW')
       order.update_column(:metadata, { 'avalara_company_code' => 'US-OLD' })
 
       provider.void(order)
@@ -647,7 +769,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # Placed before orders recorded their company, when every sale went to the
     # integration's.
     it "reverses a sale that records no company in the integration's" do
-      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-NEW')
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 3 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '3 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: @default_store
+      ).set_external_id('avalara', 'US-NEW')
 
       provider.void(order)
 
@@ -698,7 +825,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#estimate_refund' do
-    let(:return_record) { create(:return) }
+    let(:return_record) { return_shipped_item }
     let(:order) { return_record.order }
     let(:line) { return_record.return_line_items.first }
 
@@ -706,7 +833,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # what the sale charged, which only the sale's own rows know.
     it 'gives back the share of the tax the sale charged, without asking Avalara' do
       line.line_item.update_columns(quantity: 2)
-      create(:tax_line, line_item: line.line_item, order: order, amount: 3.30, provider_id: 'avalara')
+      Spree::TaxLine.create!(
+        rate: 0.05,
+        label: 'Tax 5%',
+        line_item: line.line_item,
+        order: order,
+        amount: 3.30,
+        provider_id: 'avalara'
+      )
 
       provider.estimate_refund(order, [line])
 
@@ -716,7 +850,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#estimate_replacement' do
-    let(:exchange) { create(:exchange) }
+    let(:exchange) { exchange_shipped_item }
     let(:order) { exchange.order }
     let(:line) { exchange.exchange_line_items.first }
 
@@ -734,7 +868,16 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
 
     it 'leaves the credit for the units coming back alone' do
-      credit = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, credit: true, amount: 1)
+      credit = Spree::TaxLine.create!(
+        rate: 0.05,
+        label: 'Tax 5%',
+        provider_id: 'internal',
+        order: order,
+        line_item: nil,
+        exchange_line_item: line,
+        credit: true,
+        amount: 1
+      )
 
       provider.estimate_replacement(order, [line])
 
@@ -759,11 +902,25 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
     # Collected at a counter, the order needs no customer address to be taxed.
     it 'quotes the replacement for a pickup with no customer address at the counter' do
-      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      counter = Spree::StockLocation.create!(
+        name: 'Location 3',
+        active: true,
+        backorderable_default: true,
+        propagate_all_variants: false,
+        pickup_enabled: true,
+        address1: '200 N Spring St',
+        city: 'Los Angeles',
+        state_code: 'CA',
+        zipcode: '90012',
+        country_code: 'US'
+      )
       order.fulfillments.each do |fulfillment|
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
+                                          name: "Store pickup #{SecureRandom.hex(3)}",
+                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+                                        ), true)
       end
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
 
@@ -782,7 +939,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
 
     it 'quotes under the company the sale was made under when another system files it' do
-      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-INC')
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 4 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '4 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: @default_store
+      ).set_external_id('avalara', 'US-INC')
       integration.preferred_document_recording = 'none'
       provider.commit(order)
 
@@ -795,7 +957,9 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#commit_replacement' do
-    let(:exchange) { create(:received_exchange) }
+    let(:exchange) do
+      exchange_shipped_item(received_quantity: 1, status: 'received', approved_at: 1.day.ago, received_at: Time.current)
+    end
     let(:order) { exchange.order }
     let(:lines) { exchange.exchange_line_items.to_a }
 
@@ -842,12 +1006,23 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '#refund' do
-    let(:return_record) { create(:received_return) }
+    let(:return_record) do
+      return_shipped_item(received_quantity: 1, status: 'received', approved_at: 1.day.ago, received_at: Time.current)
+    end
     let(:order) { return_record.order }
     let(:line) { return_record.return_line_items.first }
 
     before do
-      create(:tax_line, order: order, line_item: nil, return_line_item: line, credit: true, amount: 1.5)
+      Spree::TaxLine.create!(
+        rate: 0.05,
+        label: 'Tax 5%',
+        provider_id: 'internal',
+        order: order,
+        line_item: nil,
+        return_line_item: line,
+        credit: true,
+        amount: 1.5
+      )
       allow(client).to receive(:create_transaction).and_return('id' => 5)
     end
 
@@ -863,7 +1038,19 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
     # The same refund path serves claims, whose lines have no received count.
     it 'keys a claim credit to the claim' do
-      claim = create(:approved_claim)
+      claimed = spree_line_items(:other_shipped)
+      claim = Spree::Claim.create!(
+        order: claimed.order,
+        store: @default_store,
+        status: 'approved',
+        approved_at: Time.current,
+        claim_line_items: [Spree::ClaimLineItem.new(
+          line_item: claimed,
+          variant: claimed.variant,
+          quantity: 1,
+          refund_amount: claimed.price
+        )]
+      )
 
       provider.refund(claim.order, claim.claim_line_items.to_a)
 
@@ -900,10 +1087,19 @@ RSpec.describe SpreeAvalara::TaxProvider do
   end
 
   describe '.setup_issues' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
 
     def location(**attributes)
-      create(:stock_location, store: store, **attributes)
+      Spree::StockLocation.create!(
+        {
+          address1: '1600 Pennsylvania Ave NW',
+          city: 'Washington',
+          zipcode: '20500',
+          country_code: 'US',
+          state_code: 'AL',
+          store: store
+        }.merge(attributes)
+      )
     end
 
     it 'finds nothing when every location has a full address' do
@@ -934,7 +1130,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
 
     it 'says so when the store has no location of its own' do
-      location(name: 'Seller depot', seller: create(:seller))
+      location(name: 'Seller depot', seller: spree_sellers(:newcomer))
 
       issue = described_class.setup_issues(store).sole
       expect(issue[:key]).to eq('origin_missing')
@@ -945,7 +1141,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
     it "ignores sellers' locations and inactive ones" do
       location(name: 'Main', default: true)
       location(name: 'Retired', address1: '', active: false)
-      location(name: 'Seller depot', address1: '', seller: create(:seller))
+      location(name: 'Seller depot', address1: '', seller: spree_sellers(:newcomer))
 
       expect(described_class.setup_issues(store)).to eq([])
     end
@@ -970,8 +1166,24 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
 
     describe 'company codes' do
-      let!(:us_entity) { create(:business_entity, store: store, name: 'Northwind Inc') }
-      let!(:us_market) { create(:market, store: store, name: 'Americas', tax_provider: described_class.name) }
+      let!(:us_entity) do
+        Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '5 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind Inc'
+        )
+      end
+      let!(:us_market) do
+        Spree::Market.create!(
+          countries: [Spree::Country.by_iso('FR')],
+          currency: 'USD',
+          default_locale: 'en',
+          store: store,
+          name: 'Americas',
+          tax_provider: described_class.name
+        )
+      end
 
       before do
         location(name: 'Main warehouse')
@@ -980,7 +1192,17 @@ RSpec.describe SpreeAvalara::TaxProvider do
       end
 
       def eu_market(**attributes)
-        create(:market, :eu, store: store, name: 'Europe', tax_provider: described_class.name, **attributes)
+        Spree::Market.create!(
+          {
+            countries: [Spree::Country.by_iso('DE')],
+            currency: 'EUR',
+            default_locale: 'de',
+            tax_inclusive: true,
+            store: store,
+            name: 'Europe',
+            tax_provider: described_class.name
+          }.merge(attributes)
+        )
       end
 
       # Everything is reported under the integration's code, as it always was.
@@ -991,7 +1213,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
       end
 
       it 'names the markets whose business entity has no code once the store sells as several' do
-        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_entity = Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '6 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind GmbH'
+        )
         eu_market(business_entity: eu_entity)
         us_entity.set_external_id('avalara', 'NORTHWINDUS')
 
@@ -1005,7 +1232,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
       end
 
       it "reads a market that names no entity as the default entity's" do
-        create(:business_entity, store: store, name: 'Northwind GmbH').set_external_id('avalara', 'NORTHWINDDE')
+        Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '7 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind GmbH'
+        ).set_external_id('avalara', 'NORTHWINDDE')
         eu_market
 
         expect(described_class.setup_issues(store).sole[:label]).
@@ -1013,7 +1245,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
       end
 
       it 'finds nothing once every entity has its code' do
-        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_entity = Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '8 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind GmbH'
+        )
         eu_market(business_entity: eu_entity)
         us_entity.set_external_id('avalara', 'NORTHWINDUS')
         eu_entity.set_external_id('avalara', 'NORTHWINDDE')
@@ -1023,7 +1260,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       # Its tax never reaches Avalara, so its company needs no code there.
       it 'leaves out a market taxed by another engine' do
-        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_entity = Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '9 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind GmbH'
+        )
         eu_market(business_entity: eu_entity, tax_provider: 'Spree::TaxProvider::Internal')
         us_entity.set_external_id('avalara', 'NORTHWINDUS')
 
@@ -1032,7 +1274,12 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       it 'reports it beside an incomplete ship-from address' do
         location(name: 'No street', address1: '')
-        create(:business_entity, store: store, name: 'Northwind GmbH')
+        Spree::BusinessEntity.create!(
+          registration_number: 'HRB 123456',
+          address: Spree::Address.new(address1: '10 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+          store: store,
+          name: 'Northwind GmbH'
+        )
 
         expect(described_class.setup_issues(store).pluck(:key)).to eq(%w[origin_address_incomplete company_code_missing])
       end
