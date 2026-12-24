@@ -4,16 +4,22 @@ require 'spec_helper'
 # each one is tested on its own here, not only in the starter roles
 # (docs/plans/6.2-seller-permissions.md).
 RSpec.describe 'Seller API with limited roles', type: :request do
-  let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let!(:owner) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) } }
+  use_record_fixtures
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
+  let(:store) { @default_store }
+  let(:seller) { spree_sellers(:northwind) }
+  let!(:owner) do
+    Spree.admin_user_class.create!(email: 'owner@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
+  end
+
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment) { order.fulfillments.first }
 
   def member_with(*permissions)
-    role = create(:role, name: "Role #{SecureRandom.hex(4)}", resource: seller, permissions: permissions)
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, role) }
+    role = Spree::Role.create!(name: "Role #{SecureRandom.hex(4)}", resource: seller, permissions: permissions)
+    Spree.admin_user_class.create!(email: "member-#{SecureRandom.hex(4)}@example.com", password: 'secret123').tap do |user|
+      seller.add_user(user, role)
+    end
   end
 
   def headers_for(user)
@@ -78,7 +84,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
     end
 
     it 'lists a seller once, and says whether they own it' do
-      seller.add_user(owner, create(:role, name: 'Second', resource: seller, permissions: %w[read_orders]))
+      seller.add_user(owner, Spree::Role.create!(name: 'Second', resource: seller, permissions: %w[read_orders]))
 
       get '/api/v3/seller/me', headers: headers_for(owner)
 
@@ -116,7 +122,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
     end
 
     it "still cannot reach another seller's order" do
-      other_order = create(:order_ready_to_ship, store: store, seller: create(:seller, :approved, store: store))
+      other_order = spree_orders(:other_ready_to_ship).tap { |record| record.update!(seller: spree_sellers(:lakeside)) }
 
       get "/api/v3/seller/orders/#{other_order.prefixed_id}/fulfillments", headers: headers
 
@@ -160,7 +166,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
   end
 
   describe 'tax identifiers' do
-    let!(:tax_identifier) { create(:tax_identifier, owner: seller) }
+    let!(:tax_identifier) { seller.tax_identifiers.create!(kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0)) }
 
     it 'are read with read_seller_profile' do
       get '/api/v3/seller/tax_identifiers', headers: headers_for(member_with('read_seller_profile'))
@@ -186,8 +192,8 @@ RSpec.describe 'Seller API with limited roles', type: :request do
   end
 
   describe 'stock on a product save' do
-    let(:product) { create(:product, store: store, seller: seller) }
-    let(:stock_location) { create(:stock_location, seller: seller) }
+    let(:product) { spree_products(:shirt).tap { |record| record.update!(seller: seller) } }
+    let(:stock_location) { create_stock_location(name: 'Seller shelf', store: store, seller: seller) }
     let(:payload) do
       {
         variants: [{
@@ -234,7 +240,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
 
   describe 'a product import with a stock column' do
     let(:creator) { member_with('write_products', 'write_stock') }
-    let!(:stock_location) { create(:stock_location, seller: seller) }
+    let!(:stock_location) { create_stock_location(name: 'Seller shelf', store: store, seller: seller) }
     let(:import) do
       csv = "slug,sku,name,price,inventory_count\nseller-lamp,LAMP-1,Seller Lamp,42.00,5\n"
       signed_id = ActiveStorage::Blob.create_and_upload!(
@@ -295,7 +301,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
   describe 'the team list' do
     it 'shows a member holding two roles once' do
       member = member_with('read_seller_team')
-      seller.add_user(member, create(:role, name: 'Second', resource: seller, permissions: %w[read_orders]))
+      seller.add_user(member, Spree::Role.create!(name: 'Second', resource: seller, permissions: %w[read_orders]))
 
       get '/api/v3/seller/team', headers: headers_for(member)
 
@@ -315,7 +321,7 @@ RSpec.describe 'Seller API with limited roles', type: :request do
 
     it 'says which pending invitations would make an owner' do
       member = member_with('read_seller_team')
-      catalog = create(:role, name: 'Catalog', resource: seller, permissions: %w[read_products])
+      catalog = Spree::Role.create!(name: 'Catalog', resource: seller, permissions: %w[read_products])
       seller.invitations.create!(email: 'owner-invite@example.com', role: seller.default_user_role, inviter: owner, skip_email: true)
       seller.invitations.create!(email: 'catalog-invite@example.com', role: catalog, inviter: owner, skip_email: true)
 
