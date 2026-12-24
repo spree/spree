@@ -32,10 +32,7 @@ RSpec.describe 'draft order item services' do
   it "corrects a line's custom fields with staff rules, and reports a refused value on the line" do
     Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
     line_item = order.line_items.sole
-    engraving = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    engraving = create_custom_field_definition(
       resource_type: 'Spree::LineItem',
       key: 'engraving',
       label: 'Engraving',
@@ -43,11 +40,8 @@ RSpec.describe 'draft order item services' do
       store: order.store,
       validations: { required: true, max: 5 }
     )
-    staff_note = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
+    staff_note = create_custom_field_definition(
       label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
       store: order.store,
       resource_type: 'Spree::LineItem',
       key: 'packing_note'
@@ -75,10 +69,7 @@ RSpec.describe 'draft order item services' do
   it 'takes custom fields back when the rest of the update is refused' do
     Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
     line_item = order.line_items.sole
-    engraving = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    engraving = create_custom_field_definition(
       resource_type: 'Spree::LineItem',
       key: 'engraving',
       label: 'Engraving',
@@ -250,14 +241,7 @@ RSpec.describe 'draft order item services' do
     before do
       Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
       order.update_columns(status: 'placed', completed_at: Time.current)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        amount: order.reload.total,
-        order: order,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-1', amount: order.reload.total, order: order, status: 'completed')
       order.update_statuses!
     end
 

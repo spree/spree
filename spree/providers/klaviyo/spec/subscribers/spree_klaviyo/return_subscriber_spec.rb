@@ -43,13 +43,7 @@ RSpec.describe SpreeKlaviyo::ReturnSubscriber do
     end
 
     it "sends Return Refunded with the event's id and time" do
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        originator: return_record,
-        amount: 10
-      )
+      create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10)
 
       expect { handle }.to have_enqueued_job(SpreeKlaviyo::TrackEventJob).with(
         integration, return_record, 'return_refunded', event_id: event.id, published_at: event.created_at
@@ -57,9 +51,8 @@ RSpec.describe SpreeKlaviyo::ReturnSubscriber do
     end
 
     it 'sends nothing when the only refund was reversed before the subscriber ran' do
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
         status: 'failed',
         failure_reason: 'Refused by the provider',
         originator: return_record,

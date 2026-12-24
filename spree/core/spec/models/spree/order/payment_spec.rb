@@ -8,19 +8,11 @@ module Spree
 
     # The gateway approves a card by its number, which a stored one has not got.
     def valid_card
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa'
-      )
+      create_credit_card
     end
 
     def pay_with_store_credit(amount, **attributes)
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         amount: amount,
         payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, **attributes),
@@ -39,8 +31,7 @@ module Spree
       it 'processes the checkout payment' do
         # The creation flow stores the gateway profile while the card number is
         # still in memory — row save alone no longer does.
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
+        payment = create_payment(
           source: valid_card,
           response_code: 'BGS-1',
           amount: 100,
@@ -58,13 +49,7 @@ module Spree
         context 'with store credits payment method auto capture turned on' do
           it 'order should be paid' do
             store_credit = pay_with_store_credit(50)
-            payment = Spree::Payment.create!(
-              payment_method: spree_payment_methods(:credit_card),
-              source: valid_card,
-              response_code: 'BGS-2',
-              amount: 50,
-              order: order
-            )
+            payment = create_payment(source: valid_card, response_code: 'BGS-2', amount: 50, order: order)
 
             expect(order).to receive(:unprocessed_payments).and_return([store_credit, payment]).at_least(:once)
 
@@ -79,8 +64,7 @@ module Spree
 
         context 'with a store credit payment method captured manually' do
           let!(:payment) do
-            Spree::Payment.create!(
-              payment_method: spree_payment_methods(:credit_card),
+            create_payment(
               source: valid_card,
               response_code: 'BGS-3',
               order: order,
@@ -112,27 +96,9 @@ module Spree
       end
 
       it 'does not go over total for order', events: true do
-        payment_1 = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: valid_card,
-          response_code: 'BGS-4',
-          amount: 50,
-          order: order
-        )
-        payment_2 = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: valid_card,
-          response_code: 'BGS-5',
-          amount: 50,
-          order: order
-        )
-        payment_3 = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: valid_card,
-          response_code: 'BGS-6',
-          amount: 50,
-          order: order
-        )
+        payment_1 = create_payment(source: valid_card, response_code: 'BGS-4', amount: 50, order: order)
+        payment_2 = create_payment(source: valid_card, response_code: 'BGS-5', amount: 50, order: order)
+        payment_3 = create_payment(source: valid_card, response_code: 'BGS-6', amount: 50, order: order)
         # Each create invalidates its predecessors; this spec wants three
         # live checkout payments, so restore them. The atomic claim reads
         # the database, and refuses invalid payments — the old machine let
@@ -151,15 +117,8 @@ module Spree
       end
 
       it 'does not use failed payments' do
-        payment_1 = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: valid_card,
-          response_code: 'BGS-7',
-          amount: 50,
-          order: order
-        )
-        payment_2 = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
+        payment_1 = create_payment(source: valid_card, response_code: 'BGS-7', amount: 50, order: order)
+        payment_2 = create_payment(
           source: valid_card,
           response_code: 'BGS-8',
           amount: 50,
@@ -227,14 +186,7 @@ module Spree
         calculator.set_preference(:amount, order.fulfillments.first.cost)
         calculator.save!
 
-        order.payments << Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-9',
-          status: :completed,
-          order: order,
-          amount: order.total
-        )
+        order.payments << create_payment(response_code: 'BGS-9', status: :completed, order: order, amount: order.total)
         fulfillment_item = order.fulfillment_items.first
         return_record = Spree::Return.create!(
           order: order,
@@ -251,14 +203,7 @@ module Spree
           )]
         )
 
-        Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          amount: 10,
-          payment: order.payments.first,
-          originator: return_record
-        )
+        create_refund(transaction_id: 'refund-1', amount: 10, payment: order.payments.first, originator: return_record)
         order.recalculate_totals!
 
         expect(order.outstanding_balance).to eq 0
@@ -271,19 +216,11 @@ module Spree
         calculator.set_preference(:amount, order.fulfillments.first.cost)
         calculator.save!
 
-        order.payments << Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-10',
-          status: :completed,
-          order: order,
-          amount: order.total
-        )
+        order.payments << create_payment(response_code: 'BGS-10', status: :completed, order: order, amount: order.total)
 
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-2',
           reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-          status: 'completed',
           amount: 10,
           payment: order.payments.first
         )

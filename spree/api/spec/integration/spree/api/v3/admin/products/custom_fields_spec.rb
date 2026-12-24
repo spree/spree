@@ -8,16 +8,7 @@ RSpec.describe 'Admin Product Custom Fields API', type: :request, swagger_doc: '
   include_context 'API v3 Admin'
 
   let!(:product) { spree_products(:shirt) }
-  let!(:definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      key: 'title',
-      label: 'Title'
-    )
-  end
+  let!(:definition) { create_custom_field_definition(key: 'title', label: 'Title') }
   let!(:custom_field) do
     Spree::CustomField.create!(
       type: 'Spree::CustomFields::ShortText',
@@ -80,10 +71,7 @@ RSpec.describe 'Admin Product Custom Fields API', type: :request, swagger_doc: '
       response '201', 'custom field created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:other_definition) do
-          Spree::CustomFieldDefinition.create!(
-            namespace: 'custom',
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
+          create_custom_field_definition(
             field_type: 'Spree::CustomFields::LongText',
             key: 'description',
             label: 'Description'

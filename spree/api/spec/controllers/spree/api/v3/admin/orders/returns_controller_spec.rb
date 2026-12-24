@@ -150,13 +150,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
       expect(response).to have_http_status(:not_found)
 
       patch :update, params: { order_id: order.prefixed_id, id: return_record.prefixed_id,
-                               stock_location_id: Spree::StockLocation.create!(
+                               stock_location_id: create_stock_location(
                                  name: 'Location 1',
-                                 country_code: 'US',
-                                 state_code: 'NY',
-                                 active: true,
-                                 backorderable_default: true,
-                                 propagate_all_variants: false,
                                  store: other_store
                                ).prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
@@ -334,15 +329,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
     # Settling a return is `orders` work; paying the customer back is the
     # `refunds` key's, as on the nested refunds endpoint.
     context 'with a key that may handle orders but not refund them' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_orders]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_orders]) }
       let(:headers) { api_key_headers }
 
       it 'refuses to refund' do
@@ -359,15 +346,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
     end
 
     context 'with a key that may refund' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_orders write_refunds]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_orders write_refunds]) }
       let(:headers) { api_key_headers }
 
       it 'refunds to store credit issued by the key' do

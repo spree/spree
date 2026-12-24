@@ -193,7 +193,7 @@ module Spree
           end
 
           context 'and the product price is less than promo discount' do
-            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 9.0 }]) } }
+            let(:product_list) { Array.new(3) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", tax_category: tax_category, prices: [{ currency: 'USD', amount: 9.0 }]) } }
 
             before { product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant) } }
 
@@ -210,7 +210,7 @@ module Spree
           end
 
           context 'and the product price is greater than promo discount' do
-            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 11.0 }]) } }
+            let(:product_list) { Array.new(3) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", tax_category: tax_category, prices: [{ currency: 'USD', amount: 11.0 }]) } }
 
             before { product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant, quantity: 2) } }
 
@@ -228,7 +228,7 @@ module Spree
 
           context 'and multiple quantity per line item' do
             let(:promotion)    { per_item_promotion('20off', 20) }
-            let(:product_list) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', tax_category: tax_category, prices: [{ currency: 'USD', amount: 10.0 }]) } }
+            let(:product_list) { Array.new(3) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", tax_category: tax_category, prices: [{ currency: 'USD', amount: 10.0 }]) } }
 
             before do
               product_list.each { |item| Spree::Orders::AddItem.call(order: order, variant: item.default_variant, quantity: 2) }

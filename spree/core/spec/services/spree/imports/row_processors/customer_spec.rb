@@ -20,15 +20,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
 
   context "when only another store's customer has the email" do
     let(:row_data) { csv_row_hash('email' => 'jane.smith@example.com', 'first_name' => 'Jane') }
-    let!(:other) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        last_name: 'Doe',
-        email: 'jane.smith@example.com',
-        store: spree_stores(:other),
-        first_name: 'Other'
-      )
-    end
+    let!(:other) { create_customer(email: 'jane.smith@example.com', store: spree_stores(:other), first_name: 'Other') }
 
     it "creates a customer in the import's store and leaves the other alone" do
       user = subject.process!
@@ -129,9 +121,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
   end
 
   context 'when updating an existing customer' do
-    let!(:existing_user) do
-      Spree.customer_class.create!(password: 'secret123', email: 'jane.smith@example.com', first_name: 'Old', last_name: 'Name')
-    end
+    let!(:existing_user) { create_customer(email: 'jane.smith@example.com', first_name: 'Old', last_name: 'Name') }
 
     let(:row_data) do
       csv_row_hash(
@@ -184,10 +174,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
 
   context 'with custom field columns' do
     let!(:tier_definition) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        namespace: 'custom',
+      create_custom_field_definition(
         key: 'loyalty_tier',
         label: 'Loyalty tier',
         resource_type: Spree.customer_class.name,
@@ -215,12 +202,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     end
 
     it 'replaces the value an existing customer has' do
-      existing = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'tiered@example.com'
-      )
+      existing = create_customer(email: 'tiered@example.com')
       existing.set_custom_field(tier_definition, 'Silver')
 
       subject.process!
@@ -229,12 +211,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     end
 
     it 'leaves the value alone when the cell is empty, like the other columns' do
-      existing = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'tiered@example.com'
-      )
+      existing = create_customer(email: 'tiered@example.com')
       existing.set_custom_field(tier_definition, 'Silver')
       empty_row = Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.merge('custom_field.custom.loyalty_tier' => '').to_json)
 

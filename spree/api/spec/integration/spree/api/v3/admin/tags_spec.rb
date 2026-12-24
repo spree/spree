@@ -30,12 +30,7 @@ RSpec.describe 'Admin Tags API', type: :request, swagger_doc: 'api-reference/adm
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         before do
-          user = Spree.customer_class.create!(
-            email: "customer#{SecureRandom.hex(3)}@example.com",
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe'
-          )
+          user = create_customer(email: "customer#{SecureRandom.hex(3)}@example.com")
           user.tag_list.add('vip', 'wholesale')
           user.save!
         end

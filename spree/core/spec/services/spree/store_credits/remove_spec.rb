@@ -17,13 +17,7 @@ describe Spree::StoreCredits::Remove, type: :service do
 
     context 'when order is not complete' do
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: order_total - 1,
-          store: store
-        )
+        create_store_credit(customer: spree_customers(:jane), amount: order_total - 1, store: store)
       end
 
       before do
@@ -38,17 +32,11 @@ describe Spree::StoreCredits::Remove, type: :service do
     context 'when order is complete' do
       let(:order) do
         spree_orders(:placed).tap do |order|
-          Spree::Payment.create!(
+          create_payment(
             order: order,
             amount: order.total,
             payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true),
-            source: Spree::StoreCredit.create!(
-              customer: order.customer,
-              currency: 'USD',
-              created_by: spree_admin_users(:admin),
-              amount: order.total,
-              store: store
-            )
+            source: create_store_credit(customer: order.customer, amount: order.total, store: store)
           )
         end
       end

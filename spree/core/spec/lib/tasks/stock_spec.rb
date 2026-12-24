@@ -13,17 +13,7 @@ describe 'spree:stock' do
     subject(:run_task) { Rake::Task['spree:stock:recount_levels'].tap(&:reenable).invoke }
 
     let(:store) { Spree::Store.default }
-    let(:destination) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
-    end
+    let(:destination) { create_stock_location(name: 'Location 1', store: store) }
     let(:variant) { spree_variants(:large_mug) }
     let(:level) { destination.stock_level_or_create(variant) }
 

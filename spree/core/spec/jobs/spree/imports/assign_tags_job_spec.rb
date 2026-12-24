@@ -31,13 +31,7 @@ RSpec.describe Spree::Imports::AssignTagsJob, type: :job do
         # Imported in the store's locale, so the name lives in the base column.
         Spree::Current.with_content_locale('de') do
           I18n.with_locale(:de) do
-            Spree::Product.create!(
-              sku: "PRODUCT-#{SecureRandom.hex(3)}",
-              status: 'active',
-              prices: [{ currency: 'USD', amount: 19.99 }],
-              name: 'Hemd',
-              store: german_store
-            )
+            create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", name: 'Hemd', store: german_store)
           end
         end
       end

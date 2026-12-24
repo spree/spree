@@ -33,8 +33,8 @@ RSpec.describe 'Spree::DigitalAssets write workflows' do
     end
 
     it "resolves the variant through the product's own variants" do
-      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
-      other = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: spree_products(:cap))
+      variant = create_variant(sku: 'SKU-1', product: product)
+      other = create_variant(sku: 'SKU-2', product: spree_products(:cap))
 
       result = described_class.call(product: product, attributes: { signed_id: private_blob.signed_id, variant_id: variant.prefixed_id })
       expect(result.value.variant).to eq(variant)

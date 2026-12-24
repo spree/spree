@@ -7,33 +7,9 @@ RSpec.describe Spree::Api::V3::Store::Customer::StoreCreditsController, type: :c
 
   include_context 'API v3 Store'
 
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      customer: user,
-      store: store,
-      currency: 'USD',
-      amount: 50
-    )
-  end
-  let!(:other_currency_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      customer: user,
-      store: store,
-      currency: 'EUR',
-      amount: 25
-    )
-  end
-  let!(:other_store_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      customer: spree_customers(:jane),
-      store: store,
-      currency: 'USD',
-      amount: 100
-    )
-  end
+  let!(:store_credit) { create_store_credit(customer: user, store: store, amount: 50) }
+  let!(:other_currency_credit) { create_store_credit(customer: user, store: store, currency: 'EUR', amount: 25) }
+  let!(:other_store_credit) { create_store_credit(customer: spree_customers(:jane), store: store, amount: 100) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token

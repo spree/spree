@@ -6,14 +6,7 @@ require 'spec_helper'
 RSpec.describe 'Store password reset token in the log', type: :request, events: true do
   include_context 'API v3 Store'
 
-  let!(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'customer@example.com'
-    )
-  end
+  let!(:customer) { create_customer(email: 'customer@example.com') }
   let(:reset_token) { 'live-reset-token-value' }
   let(:log) { StringIO.new }
   let(:logger) { ActiveSupport::Logger.new(log).tap { |l| l.level = :debug } }

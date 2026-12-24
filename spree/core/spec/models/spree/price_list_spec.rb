@@ -417,16 +417,7 @@ describe Spree::PriceList, type: :model do
   end
 
   describe '#add_products' do
-    let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
-    end
+    let(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com') }
     let(:price_list) { Spree::PriceList.create!(name: 'Price List 34', store: store) }
     let(:product1) { spree_products(:shirt) }
     let(:product2) { spree_products(:cap) }
@@ -478,20 +469,8 @@ describe Spree::PriceList, type: :model do
 
     context 'with products having multiple variants' do
       let(:product_with_variants) { spree_products(:belt) }
-      let!(:variant1) do
-        Spree::Variant.create!(
-          sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product_with_variants
-        )
-      end
-      let!(:variant2) do
-        Spree::Variant.create!(
-          sku: 'SKU-2',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product_with_variants
-        )
-      end
+      let!(:variant1) { create_variant(sku: 'SKU-1', product: product_with_variants) }
+      let!(:variant2) { create_variant(sku: 'SKU-2', product: product_with_variants) }
 
       it 'creates prices for all eligible variants' do
         eligible_count = Spree::Variant.eligible.where(product_id: product_with_variants.id).count
@@ -531,20 +510,8 @@ describe Spree::PriceList, type: :model do
 
     context 'with deleted variants' do
       let(:product_with_deleted) { spree_products(:belt) }
-      let!(:active_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product_with_deleted
-        )
-      end
-      let!(:deleted_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product_with_deleted
-        )
-      end
+      let!(:active_variant) { create_variant(sku: 'SKU-3', product: product_with_deleted) }
+      let!(:deleted_variant) { create_variant(sku: 'SKU-4', product: product_with_deleted) }
 
       before { deleted_variant.destroy }
 
@@ -561,16 +528,7 @@ describe Spree::PriceList, type: :model do
   end
 
   describe '#remove_products' do
-    let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 2',
-        code: 'other-2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
-    end
+    let(:store) { create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com') }
     let(:price_list) { Spree::PriceList.create!(name: 'Price List 35', store: store) }
     let(:product1) { spree_products(:shirt) }
     let(:product2) { spree_products(:cap) }
@@ -646,14 +604,7 @@ describe Spree::PriceList, type: :model do
 
   describe '#bulk_update_prices' do
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 3',
-        code: 'other-3',
-        url: 'other3.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR'
-      )
+      create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', supported_currencies: 'USD,EUR')
     end
     let(:price_list) { Spree::PriceList.create!(name: 'Price List 36', store: store) }
     let(:product) { spree_products(:shirt) }

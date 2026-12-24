@@ -124,15 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderRoutingRulesController, type: :contro
 
     context 'with a read-only secret API key and no JWT' do
       let(:headers) { api_key_headers }
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_settings']
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_settings']) }
 
       it 'maps type discovery to the read scope' do
         get :types, as: :json

@@ -81,7 +81,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # reported honestly rather than by picking one of them.
     it 'marks a product whose variants carry different terms as mixed' do
       product = spree_products(:shirt)
-      second = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      second = create_variant(sku: 'SKU-1', product: product)
       Spree::CatalogProduct.create!(catalog: catalog, product: product)
       Spree::CatalogQuantityRule.create!(catalog: catalog, variant: product.default_variant, minimum_order_quantity: 48)
       Spree::CatalogQuantityRule.create!(catalog: catalog, variant: second, minimum_order_quantity: 96)

@@ -31,7 +31,7 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
   end
   let(:capture_due) { { Spree::PaymentSessions::Adyen::CAPTURE_DUE => true } }
   let!(:payment) do
-    Spree::Payment.create!(
+    create_payment(
       order: order,
       payment_method: gateway,
       response_code: payment_session.external_id,

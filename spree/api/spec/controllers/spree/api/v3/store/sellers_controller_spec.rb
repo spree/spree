@@ -120,21 +120,12 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
   # position in navigation. Only fields marked storefront visible are shown.
   describe 'custom_fields' do
     let(:public_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_1',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Seller',
-        storefront_visible: true
-      )
+      create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field', resource_type: 'Spree::Seller')
     end
     let(:private_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      create_custom_field_definition(
         key: 'custom_field_2',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
         storefront_visible: false,
         resource_type: 'Spree::Seller'
       )

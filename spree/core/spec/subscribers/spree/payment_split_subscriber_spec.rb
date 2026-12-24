@@ -21,16 +21,7 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
   let!(:first_party_order) { Spree::Order.create!(store: store, order_group: group, customer: group.customer, total: 60) }
 
   let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: nil,
-      cart: nil,
-      order_group: group,
-      amount: 100,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100, status: 'completed')
   end
 
   let!(:seller_split) do
@@ -57,10 +48,9 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
   # A share moves only once the money has gone back, which payment.refunded
   # announces.
   def refund!(order, amount)
-    Spree::Refund.create!(
+    create_refund(
       transaction_id: "refund-#{SecureRandom.hex(3)}",
       reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
-      status: 'completed',
       payment: payment,
       order: order,
       amount: amount
@@ -70,14 +60,7 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
   end
 
   def refund_as_store_credit!(order, amount)
-    Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      refunded_order: order,
-      store: store,
-      customer: order.customer,
-      amount: amount
-    )
+    create_store_credit(refunded_order: order, store: store, customer: order.customer, amount: amount)
   end
 
   it 'records the refund against only that order’s share' do
@@ -122,7 +105,7 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
   end
 
   it 'leaves the share alone while the provider has not answered a refund' do
-    Spree::Refund.create!(
+    create_refund(
       transaction_id: 'refund-2',
       reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
       status: 'requested',
@@ -163,16 +146,7 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
   # the shares are on the books before any money is.
   context 'when the shared payment settles after placement' do
     let!(:pending_payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 100,
-        status: 'pending'
-      )
+      create_payment(response_code: 'BGS-2', order: nil, cart: nil, order_group: group, amount: 100, status: 'pending')
     end
 
     before do
@@ -227,20 +201,12 @@ RSpec.describe Spree::PaymentSplitSubscriber, :events, type: :model do
 
   it 'leaves an ungrouped order alone' do
     plain_order = Spree::Order.create!(store: store, customer: spree_customers(:sam), total: 20)
-    plain_payment = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-3',
-      order: plain_order,
-      amount: 20,
-      status: 'completed'
-    )
+    plain_payment = create_payment(response_code: 'BGS-3', order: plain_order, amount: 20, status: 'completed')
 
     expect {
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
-        status: 'completed',
         payment: plain_payment,
         amount: 5
       )

@@ -117,11 +117,7 @@ module Spree
       # under the order lock, as the API runs it, so the refused split has an
       # open transaction to be committed by.
       it 'refuses a partial dispatch of replacements the shelf cannot cover' do
-        replacement_variant = Spree::Variant.create!(
-          sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: first_item.product
-        )
+        replacement_variant = create_variant(sku: 'SKU-1', product: first_item.product)
         source.fulfillment_items.where(line_item: first_item).update_all(variant_id: replacement_variant.id, replacement: true)
         source.stock_location.stock_level_or_create(replacement_variant).update_column(:count_on_hand, 0)
         source.stock_location.allocate(replacement_variant, 2, source)
@@ -464,10 +460,8 @@ module Spree
         )
       end
       let(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:empty).tap { |other| other.update!(total: order.total * 2) },
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
           response_code: 'BGS-1',
           amount: order.total * 2,
           status: 'completed'
@@ -565,8 +559,7 @@ module Spree
       it 'refuses to hand over a mixed-tender order with an uncaptured checkout payment' do
         set_capture_method('manual')
         checkout_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store, capture_method: 'checkout')
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-2',
           order: order,
           payment_method: checkout_method,

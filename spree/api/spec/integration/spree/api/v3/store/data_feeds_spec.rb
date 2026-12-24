@@ -7,14 +7,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
 
   include_context 'API v3 Store'
 
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'Storefront server',
-      key_type: 'publishable',
-      server_side: true,
-      store: store
-    )
-  end
+  let(:api_key) { create_api_key(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store) }
   let(:market) { store.default_market }
   let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
   let!(:feed_file) { create_feed_file(data_feed: data_feed) }
@@ -71,14 +64,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       end
 
       response '403', 'a key that is not server-side' do
-        let(:api_key) do
-          Spree::ApiKey.create!(
-            name: 'Browser key',
-            server_side: false,
-            key_type: 'publishable',
-            store: store
-          )
-        end
+        let(:api_key) { create_api_key(name: 'Browser key', key_type: 'publishable', store: store) }
 
         # Errors are JSON, whatever the success response is.
         metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
@@ -171,7 +157,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it "serves the file of the country's market" do
-      europe = Spree::Market.create!(
+      europe = create_market(
         store: store,
         name: 'Europe',
         currency: 'EUR',
@@ -201,7 +187,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     it "applies the default channel's login gate, whichever channel the key is bound to" do
       store.default_channel.update!(preferred_storefront_access: 'login_required')
       open_channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
-      bound_key = Spree::ApiKey.create!(
+      bound_key = create_api_key(
         name: 'API key 3',
         key_type: 'publishable',
         server_side: true,
@@ -221,7 +207,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
         store: store,
         preferred_storefront_access: 'login_required'
       )
-      bound_key = Spree::ApiKey.create!(
+      bound_key = create_api_key(
         name: 'API key 4',
         key_type: 'publishable',
         server_side: true,
@@ -261,13 +247,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
     end
 
     it 'refuses a secret key' do
-      secret_key = Spree::ApiKey.create!(
-        name: 'API key 5',
-        server_side: false,
-        key_type: 'secret',
-        scopes: ['write_all'],
-        store: store
-      )
+      secret_key = create_api_key(name: 'API key 5', scopes: ['write_all'], store: store)
 
       get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => secret_key.token }
 

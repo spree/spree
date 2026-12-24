@@ -12,22 +12,8 @@ describe Spree::Product, type: :model do
 
   describe 'nested variants on a master product' do
     let(:product) { spree_products(:shirt) }
-    let!(:mine) do
-      Spree::Variant.create!(
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        seller: seller,
-        sku: 'MINE-1'
-      )
-    end
-    let!(:theirs) do
-      Spree::Variant.create!(
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        seller: other_seller,
-        sku: 'THEIRS-1'
-      )
-    end
+    let!(:mine) { create_variant(product: product, seller: seller, sku: 'MINE-1') }
+    let!(:theirs) { create_variant(product: product, seller: other_seller, sku: 'THEIRS-1') }
 
     # This is the operator's write path, and the operator sees and writes
     # every seller's variants on a master. There is no seller-narrowing here
@@ -48,8 +34,8 @@ describe Spree::Product, type: :model do
 
     it 'prefers the operator\'s own listing over a seller\'s' do
       product.variants.destroy_all
-      Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, seller: seller, sku: 'SELLER-1')
-      ours = Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'OURS-1')
+      create_variant(product: product, seller: seller, sku: 'SELLER-1')
+      ours = create_variant(product: product, sku: 'OURS-1')
 
       product.reload.send(:set_default_variant)
       product.update_column(:default_variant_id, nil)
@@ -60,12 +46,7 @@ describe Spree::Product, type: :model do
 
     it 'falls back to a seller\'s listing when the operator sells none' do
       product.variants.destroy_all
-      theirs = Spree::Variant.create!(
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        seller: seller,
-        sku: 'SELLER-1'
-      )
+      theirs = create_variant(product: product, seller: seller, sku: 'SELLER-1')
 
       product.update_column(:default_variant_id, nil)
       product.reload.send(:set_default_variant)
@@ -80,15 +61,15 @@ describe Spree::Product, type: :model do
     before { product.variants.destroy_all }
 
     it 'leads with the operator\'s own listing over a cheaper seller' do
-      Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
-      ours = Spree::Variant.create!(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 9 }])
+      create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+      ours = create_variant(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 9 }])
 
       expect(product.reload.buy_box_variant).to eq(ours)
     end
 
     it 'picks the cheapest among sellers' do
-      Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 20 }])
-      cheap = Spree::Variant.create!(
+      create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 20 }])
+      cheap = create_variant(
         product: product,
         seller: other_seller,
         sku: 'S-2',
@@ -100,22 +81,22 @@ describe Spree::Product, type: :model do
 
     it 'skips a seller who is suspended' do
       suspended = Spree::Seller.create!(name: 'Seller 1', status: 'suspended', store: store)
-      Spree::Variant.create!(product: product, seller: suspended, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
-      available = Spree::Variant.create!(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
+      create_variant(product: product, seller: suspended, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+      available = create_variant(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
 
       expect(product.reload.buy_box_variant).to eq(available)
     end
 
     it 'skips a seller who is away on holiday' do
       away = Spree::Seller.create!(name: 'Seller 2', status: 'approved', holiday_mode_until: 2.weeks.from_now, store: store)
-      Spree::Variant.create!(product: product, seller: away, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
-      available = Spree::Variant.create!(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
+      create_variant(product: product, seller: away, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+      available = create_variant(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
 
       expect(product.reload.buy_box_variant).to eq(available)
     end
 
     it 'still names a variant when nothing is buyable, so the page has a price' do
-      out_of_stock = Spree::Variant.create!(
+      out_of_stock = create_variant(
         product: product,
         seller: seller,
         sku: 'S-1',
@@ -131,14 +112,14 @@ describe Spree::Product, type: :model do
       used = Spree::OptionValue.create!(option_type: condition, name: 'used', label: 'Used')
       new_value = Spree::OptionValue.create!(option_type: condition, name: 'new', label: 'New')
 
-      used_variant = Spree::Variant.create!(
+      used_variant = create_variant(
         product: product,
         seller: seller,
         sku: 'U-1',
         prices: [{ currency: 'USD', amount: 4 }],
         option_values: [used]
       )
-      new_variant = Spree::Variant.create!(
+      new_variant = create_variant(
         product: product,
         sku: 'N-1',
         prices: [{ currency: 'USD', amount: 40 }],
@@ -157,8 +138,8 @@ describe Spree::Product, type: :model do
 
     it 'skips a seller who is not selling today' do
       away = Spree::Seller.create!(name: 'Seller 3', status: 'approved', holiday_mode_until: 2.weeks.from_now, store: store)
-      Spree::Variant.create!(product: product, seller: away, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
-      available = Spree::Variant.create!(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
+      create_variant(product: product, seller: away, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+      available = create_variant(product: product, seller: seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 30 }])
 
       expect(product.reload.first_available_variant('USD')).to eq(available)
     end
@@ -170,7 +151,7 @@ describe Spree::Product, type: :model do
     before { product.variants.destroy_all }
 
     it 'is in stock through a variant priced only in another currency' do
-      empty = Spree::Variant.create!(product: product, sku: 'A-1', prices: [{ currency: 'USD', amount: 10 }])
+      empty = create_variant(product: product, sku: 'A-1', prices: [{ currency: 'USD', amount: 10 }])
       empty.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       stocked = Spree::Variant.create!(product: product, sku: 'B-1')
       stocked.set_price('EUR', 9)
@@ -197,8 +178,8 @@ describe Spree::Product, type: :model do
 
     it 'is not purchasable because a suspended seller happens to hold stock' do
       suspended = Spree::Seller.create!(name: 'Seller 5', status: 'suspended', store: store)
-      Spree::Variant.create!(product: product, seller: suspended, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
-      ours = Spree::Variant.create!(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 5 }])
+      create_variant(product: product, seller: suspended, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+      ours = create_variant(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 5 }])
       ours.stock_levels.update_all(count_on_hand: 0, backorderable: false)
 
       expect(product.reload).not_to be_purchasable

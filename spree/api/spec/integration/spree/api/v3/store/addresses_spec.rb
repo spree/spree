@@ -5,20 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Addresses API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let!(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: user
-    )
-  end
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: user) }
   let(:country) { address.country }
   let(:state) { address.state }
 

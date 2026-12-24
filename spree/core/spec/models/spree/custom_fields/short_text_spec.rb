@@ -5,15 +5,7 @@ describe Spree::CustomFields::ShortText, type: :model do
 
   let(:product) { spree_products(:shirt) }
   let(:custom_field_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      key: 'title',
-      label: 'Title',
-      validations: { min: 2, max: 4 }
-    )
+    create_custom_field_definition(key: 'title', label: 'Title', validations: { min: 2, max: 4 })
   end
 
   def custom_field(value)
@@ -30,15 +22,7 @@ describe Spree::CustomFields::ShortText, type: :model do
 
   describe 'regex rule' do
     let(:custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        key: 'title',
-        label: 'Title',
-        validations: { regex: '[A-Z]{3}-\\d{4}' }
-      )
+      create_custom_field_definition(key: 'title', label: 'Title', validations: { regex: '[A-Z]{3}-\\d{4}' })
     end
 
     it 'requires the whole value to match' do

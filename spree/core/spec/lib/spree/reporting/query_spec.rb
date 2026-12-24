@@ -268,10 +268,9 @@ RSpec.describe Spree::Reporting::Query do
     it 'counts an order once however many refunds it carries' do
       payment = pay(order)
       2.times do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: "refund-#{SecureRandom.hex(3)}",
           reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
-          status: 'completed',
           amount: 4,
           payment: payment,
           order: order
@@ -304,14 +303,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'customer type' do
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe'
-      )
-    end
+    let(:customer) { create_customer(email: 'customer1@example.com') }
     let!(:first) { sell(:placed, customer: customer, email: customer.email, completed_at: 10.days.ago) }
     let!(:second) { sell(:other_placed, customer: customer, email: customer.email, completed_at: 3.days.ago) }
 
@@ -427,10 +419,9 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:net_payments][:value]).to eq(30.0)
       expect(result.totals[:payments_count][:value]).to eq(1)
 
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         amount: 12,
         payment: payment,
         order: order
@@ -608,12 +599,7 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'accepts a customer with no orders in this store as an empty filter' do
-      stranger = Spree.customer_class.create!(
-        email: 'stranger@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe'
-      )
+      stranger = create_customer(email: 'stranger@example.com')
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: stranger.prefixed_id }])
       expect(result.totals[:orders][:value]).to eq(0)
     end
@@ -1192,14 +1178,7 @@ RSpec.describe Spree::Reporting::Query do
   end
 
   describe 'lifetime metrics' do
-    let(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'repeat@example.com'
-      )
-    end
+    let(:customer) { create_customer(email: 'repeat@example.com') }
     let!(:old_order) do
       spree_orders(:placed).tap { |order| order.update!(customer: customer, email: customer.email, completed_at: 300.days.ago) }
     end

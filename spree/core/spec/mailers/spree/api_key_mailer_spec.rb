@@ -19,9 +19,7 @@ describe Spree::ApiKeyMailer, type: :mailer do
     ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
   end
   let(:api_key) do
-    Spree::ApiKey.create!(
-      server_side: false,
-      key_type: 'secret',
+    create_api_key(
       store: store,
       name: 'Mac Mini',
       scopes: %w[read_orders],
@@ -59,18 +57,13 @@ describe Spree::ApiKeyMailer, type: :mailer do
     end
 
     it "shows the creation time in the store's time zone" do
-      la_store = Spree::Store.create!(
+      la_store = create_store(
         name: 'Other Store 1',
         code: 'other-1',
         url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
         preferred_timezone: 'America/Los_Angeles'
       )
-      key = Spree::ApiKey.create!(
-        server_side: false,
-        key_type: 'secret',
+      key = create_api_key(
         scopes: ['write_all'],
         store: la_store,
         name: 'LA key',
@@ -92,7 +85,7 @@ describe Spree::ApiKeyMailer, type: :mailer do
 
   describe '#server_side_key_created' do
     let(:api_key) do
-      Spree::ApiKey.create!(
+      create_api_key(
         key_type: 'publishable',
         server_side: true,
         store: store,
@@ -116,7 +109,7 @@ describe Spree::ApiKeyMailer, type: :mailer do
   end
 
   describe '#server_side_key_enabled' do
-    let(:api_key) { Spree::ApiKey.create!(key_type: 'publishable', server_side: true, store: store, name: 'Storefront') }
+    let(:api_key) { create_api_key(key_type: 'publishable', server_side: true, store: store, name: 'Storefront') }
     let(:message) { described_class.server_side_key_enabled(store, described_class.notice_for(api_key), admin_user) }
 
     it 'names the key and says it was made server-side' do

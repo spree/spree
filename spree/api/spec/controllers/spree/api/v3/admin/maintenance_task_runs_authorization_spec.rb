@@ -83,15 +83,7 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
   # A secret key passes every CanCanCan check by design, so whether it may see
   # a backtrace has to be read from its scopes.
   context 'a secret key with read scope only' do
-    let(:secret_api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_maintenance_tasks]
-      )
-    end
+    let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_maintenance_tasks]) }
     let(:headers) { api_key_headers }
 
     it 'does not see error backtraces' do
@@ -108,15 +100,7 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
   # A secret key is authorized by its scopes rather than by the ability, so
   # the switch has to refuse it in the controller.
   context 'a secret key with write scope when the installation turns tasks off' do
-    let(:secret_api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[write_maintenance_tasks]
-      )
-    end
+    let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_maintenance_tasks]) }
     let(:headers) { api_key_headers }
 
     before { allow(Spree::Config).to receive(:maintenance_tasks_dashboard_enabled).and_return(false) }

@@ -56,7 +56,7 @@ describe Spree::DataFeedFile, type: :model do
 
     context 'in a market other than the default' do
       let(:market) do
-        Spree::Market.create!(
+        create_market(
           store: store,
           name: 'Europe',
           currency: 'EUR',

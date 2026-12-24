@@ -17,15 +17,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
     # a secret API key (which has no human inviter) is the strictest principal
     # to assert the guard against.
     context 'authenticated via a secret API key (no human identity)' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_staff']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_staff']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'forbids inviting straight into the admin role' do
@@ -118,15 +110,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
   end
 
   describe 'GET #index' do
-    let(:caller_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_staff']
-      )
-    end
+    let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_staff']) }
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
     let!(:invitation) do
       Spree::Invitation.create!(

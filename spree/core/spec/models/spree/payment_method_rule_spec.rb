@@ -50,24 +50,8 @@ describe Spree::PaymentMethodRule, type: :model do
   end
 
   describe Spree::PaymentMethodRules::MarketRule do
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
-    let(:other_market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('DE')],
-        name: 'Market 2',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+    let(:other_market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
 
     it 'offers the method only in the listed markets' do
       cart.update_columns(market_id: market.id)

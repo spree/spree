@@ -11,14 +11,7 @@ describe Spree::ProductType, type: :model do
     it 'stamps its profile onto products at creation' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1')
       product_type = Spree::ProductType.create!(name: 'Baseball Cap 1', delivery_profile: profile)
-      product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: profile.store,
-        product_type: product_type
-      )
+      product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: profile.store, product_type: product_type)
 
       expect(product.delivery_profile).to eq(profile)
     end
@@ -43,26 +36,8 @@ describe Spree::ProductType, type: :model do
   end
   describe '#custom_field_definitions=' do
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 3') }
-    let(:existing) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        key: 'wattage'
-      )
-    end
-    let(:incoming) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        key: 'voltage'
-      )
-    end
+    let(:existing) { create_custom_field_definition(label: 'Custom Field', key: 'wattage') }
+    let(:incoming) { create_custom_field_definition(label: 'Custom Field', key: 'voltage') }
 
     before do
       Spree::ProductTypeCustomFieldDefinition.create!(product_type: product_type, custom_field_definition: existing)
@@ -86,14 +61,10 @@ describe Spree::ProductType, type: :model do
     # Definitions are store-owned, so another store's is unknown here rather
     # than a join that fails silently on save.
     it 'refuses a definition owned by another store' do
-      foreign = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      foreign = create_custom_field_definition(
         key: 'custom_field_3',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: spree_stores(:other),
-        resource_type: 'Spree::Product'
+        store: spree_stores(:other)
       )
 
       product_type.update(custom_field_definitions: [{ id: foreign.prefixed_id, required: true }])
@@ -103,10 +74,7 @@ describe Spree::ProductType, type: :model do
     end
 
     it 'refuses a definition that is not for products, without saving the type' do
-      order_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      order_definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         key: 'order_notes',
         label: 'Order Notes'
@@ -119,10 +87,7 @@ describe Spree::ProductType, type: :model do
     end
 
     it 'takes a line item field customers fill in beside the product fields' do
-      engraving = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
@@ -143,10 +108,7 @@ describe Spree::ProductType, type: :model do
     end
 
     it 'keeps a listed line item field after customers stop filling it in, so the type can still be edited' do
-      engraving = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
@@ -168,19 +130,13 @@ describe Spree::ProductType, type: :model do
 
     it "touches the type's products once when its line item fields are replaced" do
       spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
-      engraving = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true
       )
-      gift_note = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      gift_note = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         label: 'Engraving',
         storefront_writable: true,

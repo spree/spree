@@ -320,14 +320,7 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'does not affect markets in other stores when checking for last market' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
       create_market('FR', store: other_store)
       market = store.markets.sole
       market.update_column(:default, false)
@@ -345,14 +338,7 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'does not affect markets in other stores' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 2',
-        code: 'other-2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com')
       other_default = create_market('FR', store: other_store, default: true)
       create_market('DE', default: true)
       expect(other_default.reload.default).to be true
@@ -419,25 +405,13 @@ RSpec.describe Spree::Market, type: :model do
     let(:channel) { store.default_channel }
     let(:market) { store.default_market }
     let!(:stock_location) do
-      store.stock_locations.first || Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
     end
 
     before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
 
     it 'is every served location when a delivery method ships anywhere' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
+      create_delivery_method(name: 'UPS Ground 1', store: store)
 
       expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
     end
@@ -445,12 +419,7 @@ RSpec.describe Spree::Market, type: :model do
     it "is a location whose delivery method's zone covers one of the market's countries" do
       zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1', store: store)
       zone.members.create!(member_type: 'country', country_code: market.country_codes.first)
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        delivery_zone: zone
-      )
+      create_delivery_method(name: 'UPS Ground 2', store: store, delivery_zone: zone)
 
       expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
     end
@@ -458,19 +427,14 @@ RSpec.describe Spree::Market, type: :model do
     it 'is empty when no delivery method reaches the market' do
       zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 2', store: store)
       zone.members.create!(member_type: 'country', country_code: 'JP')
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        delivery_zone: zone
-      )
+      create_delivery_method(name: 'UPS Ground 3', store: store, delivery_zone: zone)
 
       expect(market.stock_locations_shipping_here(channel)).to be_empty
     end
 
     it 'counts store pickup only with a counter in the market' do
       stock_location.update!(pickup_enabled: true)
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Store pickup 1',
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
@@ -503,7 +467,7 @@ RSpec.describe Spree::Market, type: :model do
         pickup_enabled: true
       )
       counter_abroad.update_columns(country_code: 'US')
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Store pickup',
         store: store,
         delivery_profile: store.default_delivery_profile,
@@ -527,29 +491,16 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'leaves out an inactive location' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground',
-        store: store,
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      create_delivery_method(name: 'UPS Ground', store: store)
       inactive_location = Spree::StockLocation.create!(name: 'Closed', store: store, country_code: 'US', propagate_all_variants: false, active: false)
 
       expect(market.stock_locations_shipping_here(channel)).not_to include(inactive_location)
     end
 
     it "counts a seller's location only for methods offered to sellers" do
-      delivery_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 4',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
-      seller_location = Spree::StockLocation.create!(
+      delivery_method = create_delivery_method(name: 'UPS Ground 4', store: store)
+      seller_location = create_stock_location(
         name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: store,
         seller: Spree::Seller.create!(name: 'Seller 1', store: store)
       )
@@ -562,20 +513,8 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'leaves out a location the channel does not serve' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 5',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      create_delivery_method(name: 'UPS Ground 5', store: store)
+      other_location = create_stock_location(name: 'Location 3', store: store)
       channel.channel_stock_locations.create!(stock_location: other_location)
 
       expect(market.stock_locations_shipping_here(channel)).to eq([other_location])

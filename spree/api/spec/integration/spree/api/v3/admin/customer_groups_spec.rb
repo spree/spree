@@ -85,14 +85,7 @@ RSpec.describe 'Admin Customer Groups API', type: :request, swagger_doc: 'api-re
 
       response '201', 'customer group created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:alice) do
-          Spree.customer_class.create!(
-            email: "customer#{SecureRandom.hex(3)}@example.com",
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe'
-          )
-        end
+        let(:alice) { create_customer(email: "customer#{SecureRandom.hex(3)}@example.com") }
         let(:body) { { name: 'Wholesale 2', description: 'B2B accounts', customer_ids: [alice.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/CustomerGroup'
@@ -158,14 +151,7 @@ RSpec.describe 'Admin Customer Groups API', type: :request, swagger_doc: 'api-re
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { customer_group.prefixed_id }
         let(:expand) { 'customers' }
-        let(:alice) do
-          Spree.customer_class.create!(
-            email: "customer#{SecureRandom.hex(3)}@example.com",
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe'
-          )
-        end
+        let(:alice) { create_customer(email: "customer#{SecureRandom.hex(3)}@example.com") }
 
         before { customer_group.customers << alice }
 

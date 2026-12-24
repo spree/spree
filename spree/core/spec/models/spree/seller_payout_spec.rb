@@ -23,10 +23,7 @@ RSpec.describe Spree::SellerPayout, type: :model do
     before do
       spree_orders(:placed, :other_placed).each do |order|
         order.update!(seller: seller)
-        Spree::SellerTransfer.create!(
-          seller: seller, currency: 'USD', amount: 30, status: 'completed', kind: 'earning',
-          provider: 'Spree::PayoutProvider::System', payout: payout, order: order
-        )
+        create_seller_transfer(seller: seller, amount: 30, status: 'completed', payout: payout, order: order)
       end
     end
 
@@ -99,11 +96,8 @@ RSpec.describe Spree::SellerPayout, type: :model do
     end
 
     it 'keeps the earnings it claimed' do
-      transfer = Spree::SellerTransfer.create!(
-        currency: 'USD',
+      transfer = create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout,

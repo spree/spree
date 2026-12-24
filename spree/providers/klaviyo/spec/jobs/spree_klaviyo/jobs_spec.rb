@@ -18,15 +18,7 @@ RSpec.describe 'Klaviyo jobs' do
   end
 
   describe SpreeKlaviyo::SyncProfileJob do
-    let(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store,
-        email: 'ada@example.com'
-      )
-    end
+    let(:customer) { create_customer(store: store, email: 'ada@example.com') }
 
     it "sends nothing to another store's integration" do
       other_integration = active_integration(spree_stores(:other))

@@ -8,14 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::StockMovementsController, type: :controlle
   include_context 'API v3 Admin authenticated'
 
   let!(:stock_location) do
-    Spree::StockLocation.first || Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false
-    )
+    Spree::StockLocation.first || create_stock_location(name: 'Location 1')
   end
   let!(:variant) { spree_variants(:large_mug) }
   let!(:movement) { stock_location.adjust(variant, 3, reason: 'Cycle count') }
@@ -77,15 +70,7 @@ RSpec.describe Spree::Api::V3::Admin::StockMovementsController, type: :controlle
     end
 
     it 'filters by warehouse, for the activity panel on a stock location' do
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      other_location = create_stock_location(name: 'Location 2', store: store)
       other_movement = other_location.adjust(variant, 2, reason: 'Cycle count')
 
       get :index, params: { q: { stock_level_stock_location_id_eq: stock_location.prefixed_id } }, as: :json
@@ -114,14 +99,7 @@ RSpec.describe Spree::Api::V3::Admin::StockMovementsController, type: :controlle
     # Deleting a warehouse keeps its history: the rows written at it still
     # list, still under its name.
     it 'keeps the movements of a deleted stock location' do
-      deleted_location = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Warehouse C'
-      )
+      deleted_location = create_stock_location(name: 'Warehouse C')
       deleted_movement = deleted_location.adjust(variant, 4, reason: 'Cycle count')
       deleted_location.destroy
 
@@ -135,13 +113,7 @@ RSpec.describe Spree::Api::V3::Admin::StockMovementsController, type: :controlle
     # through stock level → variant → product → store.
     it 'excludes movements for another store\'s products' do
       other_store = spree_stores(:other)
-      other_variant = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      ).default_variant
+      other_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store).default_variant
       other_movement = stock_location.adjust(other_variant, 1, reason: 'Cycle count')
 
       get :index, as: :json
@@ -160,13 +132,7 @@ RSpec.describe Spree::Api::V3::Admin::StockMovementsController, type: :controlle
 
     it 'returns 404 for a movement belonging to another store' do
       other_store = spree_stores(:other)
-      other_variant = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      ).default_variant
+      other_variant = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store).default_variant
       other_movement = stock_location.adjust(other_variant, 1, reason: 'Cycle count')
 
       get :show, params: { id: other_movement.prefixed_id }, as: :json

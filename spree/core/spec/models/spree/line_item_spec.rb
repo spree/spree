@@ -944,15 +944,12 @@ describe Spree::LineItem, type: :model do
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
     let(:product) { spree_products(:shirt).tap { |product| product.update!(product_type: product_type, name: 'Signet ring') } }
     let!(:engraving) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
         store: store,
-        namespace: 'custom',
         validations: { max: 12 }
       )
     end

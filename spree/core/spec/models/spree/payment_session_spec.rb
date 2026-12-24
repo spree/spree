@@ -579,13 +579,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
     it 'ignores a payment under another method carrying the same identifier' do
       other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: order,
-        payment_method: other_method,
-        response_code: payment_session.external_id,
-        amount: 10
-      )
+      create_payment(order: order, payment_method: other_method, response_code: payment_session.external_id, amount: 10)
 
       expect(payment_session.own_payment).to be_nil
     end
@@ -603,8 +597,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
 
     it 'returns existing payment if already present' do
-      existing = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      existing = create_payment(
         order: order,
         payment_method: payment_method,
         response_code: payment_session.external_id,
@@ -619,8 +612,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
     # Gateways keep identifiers unique per payment method only.
     it 'does not settle onto another payment method\'s payment with the same identifier' do
       other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
-      other = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      other = create_payment(
         order: order,
         payment_method: other_method,
         response_code: payment_session.external_id,
@@ -634,8 +626,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
 
     it 'returns the associated payment via has_one' do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         order: order,
         payment_method: payment_method,
         response_code: payment_session.external_id,
@@ -650,14 +641,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
       # The gateway already took the money, so it has to be on record to be
       # returned.
       it 'records the payment anyway and marks it unapplied' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-5',
-          order: order,
-          amount: 30,
-          status: 'completed'
-        )
+        create_payment(response_code: 'BGS-5', order: order, amount: 30, status: 'completed')
 
         payment = payment_session.find_or_create_payment!
 
@@ -668,61 +652,27 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
       # A manually captured order is paid by an authorisation alone.
       it 'counts an authorised payment as paying the owner' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-6',
-          order: order,
-          amount: 50,
-          status: 'pending'
-        )
+        create_payment(response_code: 'BGS-6', order: order, amount: 50, status: 'pending')
 
         expect(payment_session.find_or_create_payment!).to be_unapplied
       end
 
       it 'counts what was refunded from another payment as still owed' do
-        paid = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-7',
-          order: order,
-          amount: 50,
-          status: 'completed'
-        )
-        Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          payment: paid,
-          amount: 50
-        )
+        paid = create_payment(response_code: 'BGS-7', order: order, amount: 50, status: 'completed')
+        create_refund(transaction_id: 'refund-1', payment: paid, amount: 50)
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
 
       it 'does not count a failed or void payment' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-8',
-          order: order,
-          amount: 50,
-          status: 'void'
-        )
+        create_payment(response_code: 'BGS-8', order: order, amount: 50, status: 'void')
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
 
       # Its return may still be on its way; the buyer who paid again keeps this one.
       it 'does not count a payment Spree is returning' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-9',
-          order: order,
-          amount: 50,
-          status: 'completed'
-        ).mark_unapplied!
+        create_payment(response_code: 'BGS-9', order: order, amount: 50, status: 'completed').mark_unapplied!
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
@@ -738,14 +688,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
     # whose payment replaces that attempt.
     it 'does not count a checkout payment on the cart the new payment replaces' do
       cart = Spree::Cart.create!(currency: 'USD', store: store, total: 50)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-10',
-        cart: cart,
-        amount: 50,
-        status: 'checkout'
-      )
+      create_payment(response_code: 'BGS-10', cart: cart, amount: 50, status: 'checkout')
       session = Spree::PaymentSessions::Bogus.create!(
         external_id: 'bogus_4',
         external_data: { 'client_secret' => 'bogus_secret_4' },
@@ -801,8 +744,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
       before { group.orders.each { |order| order.update_columns(total: 25) } }
 
       it 'finds the payment the group holds rather than recording a second one' do
-        claimed = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        claimed = create_payment(
           order_group: group,
           payment_method: payment_method,
           response_code: payment_session.external_id,
@@ -823,8 +765,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
 
       it 'marks a payment of another session the group has already been paid for' do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           order_group: group,
           payment_method: payment_method,
           response_code: 'GROUP-PAID',
@@ -842,8 +783,7 @@ RSpec.describe Spree::PaymentSession, type: :model do
     it 'handles RecordNotUnique by returning the payment a concurrent request created' do
       existing = nil
       allow(payment_session.owner.payments).to receive(:find_or_create_by!) do
-        existing = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        existing = create_payment(
           order: order,
           payment_method: payment_method,
           response_code: payment_session.external_id,

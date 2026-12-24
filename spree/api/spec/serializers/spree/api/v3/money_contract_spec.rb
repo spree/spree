@@ -83,21 +83,8 @@ RSpec.describe 'API v3 money contract' do
       end
 
       it 'writes payments and refunds to the currency' do
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-1',
-          order: order,
-          amount: order.total,
-          status: 'completed'
-        )
-        refund = Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          payment: payment,
-          amount: 1
-        )
+        payment = create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
+        refund = create_refund(transaction_id: 'refund-1', payment: payment, amount: 1)
 
         expect_contract(serialize(Spree::Api::V3::Admin::PaymentSerializer, payment))
         expect_contract(serialize(Spree::Api::V3::Admin::RefundSerializer, refund))
@@ -113,9 +100,8 @@ RSpec.describe 'API v3 money contract' do
       end
 
       it 'writes store credit to the currency' do
-        credit = Spree::StoreCredit.create!(
+        credit = create_store_credit(
           customer: spree_customers(:jane),
-          created_by: spree_admin_users(:admin),
           store: store,
           currency: currency,
           amount: BigDecimal('15')
@@ -132,14 +118,7 @@ RSpec.describe 'API v3 money contract' do
     order = spree_orders(:placed)
     variant = order.line_items.first.variant
     group = create_split_checkout
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-2',
-      order: nil,
-      order_group: group,
-      amount: group.reload.total
-    )
+    create_payment(response_code: 'BGS-2', order: nil, order_group: group, amount: group.reload.total)
     expand = { expand: %w[prices default_variant variants line_items] }
 
     found = {

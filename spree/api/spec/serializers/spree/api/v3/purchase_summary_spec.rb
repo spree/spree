@@ -17,14 +17,7 @@ RSpec.describe Spree::Api::V3::PurchaseSummary do
   it 'lists every payment on an order with its status, oldest first' do
     order = spree_orders(:placed)
     created = %w[failed void invalid completed].map do |status|
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: "BGS-#{SecureRandom.hex(3)}",
-        order: order,
-        amount: order.total,
-        status: status
-      )
+      create_payment(response_code: "BGS-#{SecureRandom.hex(3)}", order: order, amount: order.total, status: status)
     end
 
     payments = serialize(Spree::Api::V3::OrderSerializer, order.reload)['payments']
@@ -36,15 +29,7 @@ RSpec.describe Spree::Api::V3::PurchaseSummary do
 
   it 'lists a declined attempt on a cart' do
     cart = spree_carts(:ready_for_delivery)
-    failed = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-2',
-      cart: cart,
-      order: nil,
-      amount: cart.total,
-      status: 'failed'
-    )
+    failed = create_payment(response_code: 'BGS-2', cart: cart, order: nil, amount: cart.total, status: 'failed')
 
     payments = serialize(Spree::Api::V3::CartSerializer, cart.reload)['payments']
 

@@ -95,15 +95,7 @@ RSpec.describe Spree::DataFeedSubscriber do
 
     it "marks feeds stale when a product's custom field is saved on its own" do
       product = spree_products(:elsewhere)
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_1',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: store,
-        resource_type: 'Spree::Product'
-      )
+      definition = create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field', store: store)
       data_feed.update_columns(stale_at: nil)
 
       product.custom_fields.create!(custom_field_definition: definition, value: 'Acme')

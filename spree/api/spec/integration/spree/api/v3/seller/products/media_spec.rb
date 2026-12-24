@@ -39,11 +39,9 @@ RSpec.describe 'Seller Product Media API', type: :request, swagger_doc: 'api-ref
 
       response '404', "another seller's product" do
         let(:product_id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
             seller: Spree::Seller.create!(name: "Seller #{SecureRandom.hex(3)}", status: 'approved', terms_accepted_at: Time.current, store: store),
             store: store
           ).prefixed_id

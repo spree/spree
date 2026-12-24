@@ -8,30 +8,14 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
   include_context 'API v3 Admin authenticated'
 
   let(:customer) { spree_customers(:jane) }
-  let!(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: customer
-    )
-  end
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: customer) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it "does not find another store's customer" do
-      get :index, params: { customer_id: Spree.customer_class.create!(
+      get :index, params: { customer_id: create_customer(
         email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
         store: spree_stores(:other)
       ).prefixed_id }, as: :json
 
@@ -124,18 +108,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'rotates the default billing flag' do
-      other = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer
-      )
+      other = create_address(address1: '2 Lovely Street', owner: customer)
       customer.update!(bill_address_id: other.id)
       target_id = address.id
 
@@ -146,18 +119,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'keeps the default billing when the address becomes the default shipping too' do
-      other = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '3 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer
-      )
+      other = create_address(address1: '3 Lovely Street', owner: customer)
       customer.update!(bill_address_id: address.id, ship_address_id: other.id)
 
       patch :update, params: { customer_id: customer.prefixed_id, id: address.prefixed_id, is_default_shipping: true }, as: :json
@@ -170,18 +132,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
     end
 
     it 'keeps the default shipping when the address becomes the default billing too' do
-      other = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '4 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer
-      )
+      other = create_address(address1: '4 Lovely Street', owner: customer)
       customer.update!(bill_address_id: other.id, ship_address_id: address.id)
 
       patch :update, params: { customer_id: customer.prefixed_id, id: address.prefixed_id, is_default_billing: true }, as: :json

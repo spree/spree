@@ -4,7 +4,7 @@ RSpec.describe Spree::VariantMedia, type: :model do
   use_record_fixtures :catalog
 
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let(:asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
 
   describe 'validations' do
@@ -34,13 +34,7 @@ RSpec.describe Spree::VariantMedia, type: :model do
 
   describe 'thumbnail propagation' do
     let(:product_for_thumb) { spree_products(:cap) }
-    let(:variant_for_thumb) do
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product_for_thumb
-      )
-    end
+    let(:variant_for_thumb) { create_variant(sku: 'SKU-2', product: product_for_thumb) }
     let(:product_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product_for_thumb) }
 
     it 'sets the variant primary_media_id when the link is created' do
@@ -63,8 +57,8 @@ RSpec.describe Spree::Media, type: :model do
   describe '#variant_ids=' do
     let(:product) { spree_products(:shirt) }
     let(:product_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
-    let!(:variant_a) { Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-    let!(:variant_b) { Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let!(:variant_a) { create_variant(sku: 'SKU-3', product: product) }
+    let!(:variant_b) { create_variant(sku: 'SKU-4', product: product) }
 
     # variant_a/b are created after the product cached the variants
     # association; reload so variant_ids= resolution sees them.
@@ -99,7 +93,7 @@ RSpec.describe Spree::Media, type: :model do
 
     it 'rejects variant ids belonging to a different product' do
       other_product = spree_products(:cap)
-      foreign_variant = Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: other_product)
+      foreign_variant = create_variant(sku: 'SKU-5', product: other_product)
 
       expect {
         product_asset.variant_ids = [foreign_variant.to_param]
@@ -133,7 +127,7 @@ RSpec.describe Spree::Variant, type: :model do
 
   describe 'media gallery' do
     let(:product) { spree_products(:shirt) }
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-6', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let(:variant) { create_variant(sku: 'SKU-6', product: product) }
 
     context 'with associated media linked from the product' do
       let!(:product_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }

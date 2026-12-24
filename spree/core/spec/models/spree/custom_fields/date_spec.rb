@@ -5,10 +5,7 @@ describe Spree::CustomFields::Date, type: :model do
 
   let(:product) { spree_products(:shirt) }
   let(:custom_field_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
+    create_custom_field_definition(
       field_type: 'Spree::CustomFields::Date',
       key: 'delivery_date',
       label: 'Delivery date'

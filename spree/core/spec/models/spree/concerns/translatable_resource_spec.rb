@@ -67,15 +67,7 @@ RSpec.describe Spree::TranslatableResource, type: :model do
 
       context 'on a store, whose translation rows are soft deleted' do
         let(:translated_store) do
-          Spree::Store.create!(
-            name: 'Other Store 1',
-            code: 'other-1',
-            url: 'other1.example.com',
-            mail_from_address: 'no-reply@example.com',
-            default_currency: 'USD',
-            supported_currencies: 'USD,EUR,GBP',
-            default_locale: 'en'
-          )
+          create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default_locale: 'en')
         end
 
         before { allow(translated_store).to receive(:supported_locales_list).and_return(%w[en de]) }

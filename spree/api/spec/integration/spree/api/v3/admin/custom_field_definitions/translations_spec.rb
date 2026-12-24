@@ -6,9 +6,11 @@ RSpec.describe 'Admin Custom Field Definition Translations API', type: :request,
   include_context 'API v3 Admin'
 
   let!(:definition) do
-    Spree::CustomFieldDefinition.create!(
-      store: store, namespace: 'custom', key: 'zone', label: 'Zone', field_type: 'Spree::CustomFields::Choice',
-      resource_type: 'Spree::Product', storefront_visible: true,
+    create_custom_field_definition(
+      store: store,
+      key: 'zone',
+      label: 'Zone',
+      field_type: 'Spree::CustomFields::Choice',
       validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] }
     )
   end

@@ -8,15 +8,7 @@ RSpec.describe Spree::AgentTools::LegacyTools do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
   let(:catalog) { Spree::AgentTools::OperationCatalog }
 
@@ -125,11 +117,7 @@ RSpec.describe Spree::AgentTools::LegacyTools do
     # Named by the variant alone, as 6.0.0 took it: the product it lives
     # under is read off the variant.
     it 'updates a variant from variants_update' do
-      variant = Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:shirt)
-      )
+      variant = create_variant(sku: 'SKU-1', product: spree_products(:shirt))
       sku = "SKU-#{SecureRandom.hex(3)}"
 
       result = old_tool('variants_update').call(variant: variant.prefixed_id, attributes: { 'sku' => sku })

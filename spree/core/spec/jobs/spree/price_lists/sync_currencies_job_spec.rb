@@ -6,24 +6,9 @@ describe Spree::PriceLists::SyncCurrenciesJob, type: :job do
     subject { described_class.perform_now(store.id) }
 
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD'
-      )
+      create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', supported_currencies: 'USD')
     end
-    let(:product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
-    end
+    let(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
     let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
     let!(:empty_list) { Spree::PriceList.create!(name: 'Price List 2', store: store) }
 
@@ -65,15 +50,7 @@ describe Spree::PriceLists::SyncCurrenciesJob, type: :job do
         ActiveJob::Base.queue_adapter = original
       end
 
-      let(:other_product) do
-        Spree::Product.create!(
-          name: 'Product 2',
-          sku: 'PRODUCT-2',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: store
-        )
-      end
+      let(:other_product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store) }
       let!(:second_list) { Spree::PriceList.create!(name: 'Price List 3', store: store) }
 
       before do

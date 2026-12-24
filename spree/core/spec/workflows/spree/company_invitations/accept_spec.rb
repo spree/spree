@@ -6,14 +6,7 @@ describe Spree::CompanyInvitations::Accept do
   let(:store) { @default_store }
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
   let(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'new@example.com') }
-  let(:invited_customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'new@example.com'
-    )
-  end
+  let(:invited_customer) { create_customer(email: 'new@example.com') }
 
   context 'with a registration payload' do
     it 'creates the customer through the registration workflow and lands as a membership' do
@@ -55,12 +48,7 @@ describe Spree::CompanyInvitations::Accept do
 
   context 'with an authenticated customer' do
     it 'binds the invitation to the customer it was addressed to' do
-      customer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'new@example.com'
-      )
+      customer = create_customer(email: 'new@example.com')
 
       result = described_class.call(invitation: invitation, customer: customer)
 
@@ -70,12 +58,7 @@ describe Spree::CompanyInvitations::Accept do
     end
 
     it 'matches the email however it was capitalised on signup' do
-      customer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'New@Example.com'
-      )
+      customer = create_customer(email: 'New@Example.com')
 
       expect(described_class.call(invitation: invitation, customer: customer)).to be_success
     end
@@ -94,12 +77,7 @@ describe Spree::CompanyInvitations::Accept do
     # Joined another way after the invitation went out.
     it 'is idempotent for an existing member, who keeps their role' do
       invitation.update!(role: company.admin_role)
-      customer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'new@example.com'
-      )
+      customer = create_customer(email: 'new@example.com')
       membership = Spree::CompanyMembership.create!(company: company, customer: customer)
 
       result = described_class.call(invitation: invitation, customer: customer)

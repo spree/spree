@@ -174,13 +174,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'keeps asking for payment while one only covers part of the total' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        amount: order.total - 1,
-        order: order
-      )
+      create_payment(response_code: 'BGS-1', amount: order.total - 1, order: order)
       order.reload
 
       expect(subject).to include(
@@ -189,13 +183,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'stops asking once payments cover the total' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        amount: order.total,
-        order: order
-      )
+      create_payment(response_code: 'BGS-2', amount: order.total, order: order)
       order.reload
 
       expect(subject).not_to include(
@@ -204,14 +192,7 @@ RSpec.describe Spree::Checkout::Requirements do
     end
 
     it 'ignores a failed payment when measuring coverage' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        amount: order.total,
-        order: order,
-        status: 'failed'
-      )
+      create_payment(response_code: 'BGS-3', amount: order.total, order: order, status: 'failed')
       order.reload
 
       expect(subject).to include(
@@ -222,14 +203,7 @@ RSpec.describe Spree::Checkout::Requirements do
     # The cart can grow past an order-total limit after the payment is added.
     it "refuses completion once the cart outgrows the payment method's rules" do
       cart = spree_carts(:filled)
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-4',
-        cart: cart,
-        order: nil,
-        amount: cart.total
-      )
+      payment = create_payment(response_code: 'BGS-4', cart: cart, order: nil, amount: cart.total)
       Spree::PaymentMethodRules::OrderTotalRule.create!(
         payment_method: payment.payment_method,
         preferred_max_totals: { 'USD' => cart.total.to_s }
@@ -258,9 +232,8 @@ RSpec.describe Spree::Checkout::Requirements do
 
   describe 'gift card paid with a balance' do
     before do
-      gift_card = Spree::Product.create!(
+      gift_card = create_product(
         name: 'Gift Card',
-        status: 'active',
         store: store,
         gift_card: true,
         prices: [{ currency: 'USD', amount: 50 }],
@@ -277,15 +250,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'po_number requirement' do
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:customer) { create_customer(email: 'customer1@example.com', store: store) }
     let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store, po_number_required: true) }
 
     before do
@@ -336,15 +301,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'company requirement' do
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer2@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:customer) { create_customer(email: 'customer2@example.com', store: store) }
     let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
     let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: customer) }
     let!(:cart) { Spree::Cart.create!(currency: 'USD', store: store, customer: customer, company: company) }
@@ -364,9 +321,7 @@ RSpec.describe Spree::Checkout::Requirements do
 
   describe 'custom field requirement' do
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Order',
         store: store,
         namespace: 'checkout',
@@ -391,9 +346,7 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it 'does not ask for a field that is optional or admin-only' do
       definition.update!(validations: nil)
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
+      create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         storefront_visible: false,
@@ -434,27 +387,15 @@ RSpec.describe Spree::Checkout::Requirements do
   describe 'line item custom field requirement' do
     let(:cart) { Spree::Cart.create!(currency: 'USD', store: store) }
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
-    let(:product) do
-      Spree::Product.create!(
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store,
-        product_type: product_type,
-        name: 'Signet ring'
-      )
-    end
+    let(:product) { create_product(sku: 'PRODUCT-1', store: store, product_type: product_type, name: 'Signet ring') }
     let!(:line_item) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: product.default_variant) }
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
     end
 
@@ -498,15 +439,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'assortment requirement' do
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer3@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:customer) { create_customer(email: 'customer3@example.com', store: store) }
     let(:company) { Spree::Company.create!(name: 'Acme Corp 3', store: store) }
     let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
     let(:hidden) { spree_products(:cap).tap { |product| product.update!(name: 'Gravel Bike') } }
@@ -593,24 +526,8 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'market availability requirement' do
-    let(:europe) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        name: 'Europe'
-      )
-    end
-    let(:australia) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('DE')],
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        name: 'Australia'
-      )
-    end
+    let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
+    let(:australia) { create_market(countries: [Spree::Country.by_iso('DE')], store: store, name: 'Australia') }
     let(:excluded) { spree_products(:cap).tap { |product| product.update!(name: 'Licensed Kettle') } }
     let(:cart) { Spree::Cart.create!(currency: 'USD', store: store, market: australia) }
 
@@ -669,13 +586,7 @@ RSpec.describe Spree::Checkout::Requirements do
     let(:order) { spree_orders(:draft) }
 
     before do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-5',
-        amount: order.total,
-        order: order
-      )
+      create_payment(response_code: 'BGS-5', amount: order.total, order: order)
       order.reload
     end
 
@@ -774,13 +685,7 @@ RSpec.describe Spree::Checkout::Requirements do
 
     it 'returns true when all requirements are met' do
       order = spree_orders(:draft)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-6',
-        amount: order.total,
-        order: order
-      )
+      create_payment(response_code: 'BGS-6', amount: order.total, order: order)
       order.reload
       expect(described_class.new(order).met?).to be true
     end

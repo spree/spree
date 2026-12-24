@@ -15,21 +15,11 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
     end
 
     it 'includes all custom fields with storefront_visible when expanded' do
-      public_def = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_1',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product'
-      )
-      private_def = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      public_def = create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field')
+      private_def = create_custom_field_definition(
         key: 'custom_field_2',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: false,
-        resource_type: 'Spree::Product'
+        storefront_visible: false
       )
       Spree::CustomField.create!(
         type: 'Spree::CustomFields::ShortText',

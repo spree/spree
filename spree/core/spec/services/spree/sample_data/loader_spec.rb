@@ -18,15 +18,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     # Loaded into a store that is not the default one, so the default store
     # has to stay empty. It exists before the seeds so they provision it too.
     Spree::Seeds::Stores.call
-    @store = Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      default: false
-    )
+    @store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: false)
     Spree::Seeds::All.call
     @store.add_user(Spree.admin_user_class.first)
 
@@ -42,18 +34,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
   # A store that sells in euros only.
   let(:euro_store) do
-    Spree::Store.create!(
+    create_store(
       name: 'Euro Store',
       code: 'euro',
-      url: 'euro.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP'
+      url: 'euro.example.com'
     ).tap { |store| store.default_market.update!(currency: 'EUR') }
   end
 
   def coffee_maker(name, currency:)
-    Spree::Product.create!(name: name, sku: name.parameterize, status: 'active', store: euro_store, prices: [{ currency: currency, amount: 19.99 }])
+    create_product(name: name, sku: name.parameterize, store: euro_store, prices: [{ currency: currency, amount: 19.99 }])
   end
 
   it 'creates products' do

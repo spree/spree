@@ -17,7 +17,7 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
     end
   end
   let!(:eu_market) do
-    Spree::Market.create!(
+    create_market(
       name: 'Europe',
       store: store,
       countries: [germany, france],

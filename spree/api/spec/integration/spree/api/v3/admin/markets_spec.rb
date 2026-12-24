@@ -8,7 +8,7 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:country) { Spree::Country.by_iso('DE') }
   let!(:other_country) { Spree::Country.by_iso('FR') }
-  let!(:market) { Spree::Market.create!(currency: 'USD', default_locale: 'en', store: store, name: 'EU', countries: [country]) }
+  let!(:market) { create_market(store: store, name: 'EU', countries: [country]) }
 
   # `Spree::MarketCountry` validates that the country is covered by a shipping
   # zone with an active shipping method (see `country_covered_by_shipping_zone`).
@@ -16,10 +16,7 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
   before do
     # Delivery methods are worldwide by default; one method covers all countries.
     unless Spree::DeliveryMethod.exists?(delivery_zone_id: nil)
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      create_delivery_method(name: 'UPS Ground 1')
     end
   end
 
@@ -219,15 +216,7 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
       response '204', 'market deleted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         # Create a second market so the target isn't the last one in the store.
-        let!(:second_market) do
-          Spree::Market.create!(
-            currency: 'USD',
-            default_locale: 'en',
-            store: store,
-            name: 'ROW',
-            countries: [other_country]
-          )
-        end
+        let!(:second_market) { create_market(store: store, name: 'ROW', countries: [other_country]) }
         let(:id) { market.prefixed_id }
 
         run_test!

@@ -34,15 +34,7 @@ describe Spree::Order, type: :model do
   describe '#cancel' do
     let(:order) { spree_orders(:placed) }
 
-    before do
-      Spree::Payment.create!(
-        order: order,
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: order.total,
-        response_code: 'BGS-1'
-      )
-    end
+    before { create_payment(order: order, amount: order.total, response_code: 'BGS-1') }
 
     it 'flips status to canceled, cancels fulfillments and voids payments' do
       expect(order.cancel).to be true

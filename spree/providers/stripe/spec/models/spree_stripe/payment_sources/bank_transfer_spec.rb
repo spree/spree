@@ -27,7 +27,7 @@ RSpec.describe SpreeStripe::PaymentSources::BankTransfer, type: :model do
   end
 
   it 'holds back a download until the transfer arrives' do
-    payment = Spree::Payment.create!(
+    payment = create_payment(
       response_code: 'BGS-1',
       order: order,
       payment_method: gateway,

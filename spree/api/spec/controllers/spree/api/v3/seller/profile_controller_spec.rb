@@ -208,9 +208,7 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
   # theirs alone. A seller fills in what onboarding asked them for.
   describe 'PATCH #update custom fields' do
     let(:asked_for) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Seller',
         namespace: 'seller',
         key: 'vat_number',
@@ -218,9 +216,7 @@ RSpec.describe Spree::Api::V3::Seller::ProfileController, type: :controller do
       )
     end
     let(:operator_only) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Seller',
         namespace: 'seller',
         key: 'risk_note',

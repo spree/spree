@@ -98,9 +98,7 @@ RSpec.describe Spree::OrderGroup, type: :model do
     end
 
     it 'counts only refunds the provider completed' do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      payment = create_payment(
         response_code: 'BGS-1',
         order: nil,
         order_group: group,
@@ -116,15 +114,8 @@ RSpec.describe Spree::OrderGroup, type: :model do
         authorized_amount: child.total,
         captured_amount: child.total
       )
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        order: child,
-        amount: 5
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, order: child, amount: 5)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',
@@ -139,15 +130,7 @@ RSpec.describe Spree::OrderGroup, type: :model do
     end
 
     it 'is nothing once the payment the group holds covers it' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: nil,
-        order_group: group,
-        amount: total,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-2', order: nil, order_group: group, amount: total, status: 'completed')
 
       expect(settled.amount_due).to eq(0)
     end
@@ -157,35 +140,15 @@ RSpec.describe Spree::OrderGroup, type: :model do
     # The credit is captured, so the 30 is already counted as paid; the card
     # still owes the rest.
     it 'counts captured store credit once while the rest is still owed' do
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        customer: group.customer,
-        amount: 30
-      )
+      store_credit = create_store_credit(store: store, customer: group.customer, amount: 30)
       store_credit_payment(group, source: store_credit, amount: 30, status: 'completed')
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: nil,
-        order_group: group,
-        amount: total - 30,
-        status: 'pending'
-      )
+      create_payment(response_code: 'BGS-3', order: nil, order_group: group, amount: total - 30, status: 'pending')
 
       expect(settled.amount_due).to eq(total - 30)
     end
 
     it 'takes applied store credit off, and never goes negative' do
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        customer: group.customer,
-        amount: total
-      )
+      store_credit = create_store_credit(store: store, customer: group.customer, amount: total)
       store_credit_payment(group, source: store_credit, amount: total, status: 'completed')
 
       expect(settled.amount_due).to eq(0)
@@ -283,7 +246,7 @@ RSpec.describe Spree::OrderGroup, type: :model do
 
       before do
         counter.update!(pickup_enabled: true)
-        pickup = Spree::DeliveryMethod.create!(
+        pickup = create_delivery_method(
           name: 'Store pickup 1',
           fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
           calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
@@ -316,14 +279,7 @@ RSpec.describe Spree::OrderGroup, type: :model do
     before do
       line_item.update_columns(quantity: 3)
       order.fulfillments.sole.fulfillment_items.sole.update_columns(quantity: 2)
-      second_parcel = order.fulfillments.create!(cost: 100, stock_location: Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Overflow'
-      ))
+      second_parcel = order.fulfillments.create!(cost: 100, stock_location: create_stock_location(name: 'Overflow'))
       second_parcel.add_delivery_method(spree_delivery_methods(:ups), true)
       second_parcel.fulfillment_items.create!(
         order_id: order.id, variant_id: line_item.variant_id, line_item_id: line_item.id, quantity: 1
@@ -343,7 +299,7 @@ RSpec.describe Spree::OrderGroup, type: :model do
 
     # An exchange ships its replacement against the original line item.
     it 'keeps a replacement apart from the line it rides on, summing each variant across fulfillments' do
-      replacement = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: line_item.product)
+      replacement = create_variant(sku: 'SKU-1', product: line_item.product)
       fulfillments = order.fulfillments.order(:id).to_a
       fulfillments.last.fulfillment_items.create!(
         order_id: order.id, variant_id: replacement.id, line_item_id: line_item.id, quantity: 1, replacement: true
@@ -366,10 +322,8 @@ RSpec.describe Spree::OrderGroup, type: :model do
     it 'reads the payments the group holds, not the children it took them from' do
       group = group_with_parcels(2)
       gift_card = Spree::GiftCard.create!(store: store, amount: 25)
-      store_credit = Spree::StoreCredit.create!(
+      store_credit = create_store_credit(
         customer: spree_customers(:sam),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
         amount: 25,
         originator: gift_card,
         store: store
@@ -422,27 +376,19 @@ RSpec.describe Spree::OrderGroup, type: :model do
       group = Spree::OrderGroup.create!(customer: spree_customers(:kim), currency: 'USD', email: 'kim@example.com', store: store)
       spree_orders(:empty, :other_empty).each { |order| order.update!(order_group: group) }
       first_order, second_order = group.orders.order(:id).to_a
-      note = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      note = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'note'
       )
-      slot = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      slot = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'slot'
       )
-      risk = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
+      risk = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         storefront_visible: false,

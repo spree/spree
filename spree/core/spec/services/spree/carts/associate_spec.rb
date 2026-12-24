@@ -25,29 +25,10 @@ module Spree
       end
 
       it 'copies valid saved default addresses, gated on physical delivery' do
-        user.update!(bill_address: Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        user.update!(bill_address: create_address(
           address1: '1 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           owner: user
-        ), ship_address: Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '2 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: user
-        ))
+        ), ship_address: create_address(address1: '2 Lovely Street', owner: user))
         cart_with_items = spree_carts(:filled).tap { |cart| cart.update!(customer: nil) }
 
         described_class.call(guest_cart: cart_with_items, customer: user)
@@ -94,18 +75,7 @@ module Spree
       end
 
       it 'skips the ship address when no physical delivery is required' do
-        user.update!(ship_address: Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '4 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: user
-        ))
+        user.update!(ship_address: create_address(address1: '4 Lovely Street', owner: user))
 
         expect(subject).to be_success
         expect(cart.reload.ship_address_id).to be_nil

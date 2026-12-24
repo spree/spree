@@ -42,8 +42,7 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # ids, so rows that reach Stripe take ids no earlier recording used.
     let(:recording_id) { SecureRandom.random_number(1_000_000_000) }
     let(:earning) do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-1',
         order: order,
         payment_method: gateway,
@@ -52,26 +51,23 @@ RSpec.describe SpreeStripe::PayoutProvider do
         metadata: { 'stripe_charge_id' => charge_id }
       )
       provider.transfer!(
-        Spree::SellerTransfer.create!(
-          kind: 'earning',
+        create_seller_transfer(
           id: recording_id,
           seller: seller,
           order: order,
           amount: 42.5,
-          currency: 'USD',
           provider: described_class.provider_key
         )
       )
     end
     let(:reversal) do
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         kind: 'refund_reversal',
         id: recording_id + 1,
         seller: seller,
         order: order,
         reversed_from: earning,
         amount: -10.25,
-        currency: 'USD',
         provider: described_class.provider_key
       )
     end

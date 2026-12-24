@@ -58,14 +58,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
 
       # Listed first: the last 201 example is the one the reference documents.
       response '201', 'existing customer added by id' do
-        let!(:customer) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'picked@example.com'
-          )
-        end
+        let!(:customer) { create_customer(email: 'picked@example.com') }
         let(:body) { { customer_id: customer.prefixed_id } }
 
         run_test! do |response|
@@ -74,14 +67,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       end
 
       response '201', 'member added' do
-        let!(:customer) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'buyer@example.com'
-          )
-        end
+        let!(:customer) { create_customer(email: 'buyer@example.com') }
         let(:body) { { customer_email: 'buyer@example.com' } }
 
         run_test! do |response|

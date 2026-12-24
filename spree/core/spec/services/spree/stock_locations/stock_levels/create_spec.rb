@@ -72,11 +72,9 @@ module Spree
       # the scope itself has to keep them inside what the location may stock.
       context 'with variants the location may not stock' do
         let!(:foreign) do
-          Spree::Variant.create!(
+          create_variant(
             sku: 'SKU-1',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                            store: spree_stores(:other))
+            product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
           )
         end
 
@@ -90,9 +88,8 @@ module Spree
 
         it "stocks only the seller's own variants in a seller's location" do
           seller = Spree::Seller.create!(name: 'Seller 1', store: stock_location.store)
-          own = Spree::Variant.create!(
+          own = create_variant(
             sku: 'SKU-2',
-            prices: [{ currency: 'USD', amount: 19.99 }],
             product: spree_products(:shirt).tap { |product| product.update!(seller: seller) }
           )
           stock_location.stock_levels.unscope(:where).delete_all

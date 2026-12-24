@@ -10,7 +10,7 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
   let(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let!(:list_price) do
     Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 5.0)
   end
@@ -77,13 +77,7 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
 
       response '201', 'price created' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_variant) do
-          Spree::Variant.create!(
-            sku: "SKU-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product
-          )
-        end
+        let(:other_variant) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) }
         let(:body) do
           {
             variant_id: other_variant.prefixed_id,
@@ -215,13 +209,7 @@ RSpec.describe 'Admin Prices API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'prices upserted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_variant) do
-          Spree::Variant.create!(
-            sku: "SKU-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product
-          )
-        end
+        let(:other_variant) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) }
         let(:body) do
           {
             prices: [

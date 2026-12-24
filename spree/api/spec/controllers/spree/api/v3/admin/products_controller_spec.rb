@@ -52,16 +52,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     before { request.headers.merge!(headers) }
 
     def stocked_product(name, *counts)
-      Spree::Product.create!(
-        sku: "PRODUCT-#{SecureRandom.hex(3)}",
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store,
-        name: name
-      ).tap do |stocked|
-        Spree::Variant.create!(
+      create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, name: name).tap do |stocked|
+        create_variant(
           sku: "SKU-#{SecureRandom.hex(3)}",
-          prices: [{ currency: 'USD', amount: 19.99 }],
           product: stocked
         ) while stocked.reload.variants.size < counts.size
         stocked.variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 0) }
@@ -130,25 +123,12 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with custom field filtering and sorting' do
-      let!(:material) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          label: 'Title',
-          searchable: true,
-          namespace: 'custom',
-          key: 'material'
-        )
-      end
+      let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
       let!(:weight) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::Number',
           label: 'Priority',
           sortable: true,
-          namespace: 'custom',
           key: 'weight'
         )
       end
@@ -651,20 +631,11 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with inline custom fields' do
       let!(:material_definition) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
-          namespace: 'product',
-          key: 'material',
-          field_type: 'Spree::CustomFields::ShortText'
-        )
+        create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'material')
       end
       let!(:waterproof_definition) do
-        Spree::CustomFieldDefinition.create!(
+        create_custom_field_definition(
           label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
           namespace: 'product',
           key: 'waterproof',
           field_type: 'Spree::CustomFields::Boolean'
@@ -730,10 +701,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'persists a Hash value for a JSON-typed custom field' do
-        json_definition = Spree::CustomFieldDefinition.create!(
+        json_definition = create_custom_field_definition(
           label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
           namespace: 'product',
           key: 'spec',
           field_type: 'Spree::CustomFields::Json'
@@ -772,14 +741,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
           filename: 'two.jpg',
           content_type: 'image/jpeg'
         )
-        location = Spree::StockLocation.create!(
-          name: 'Location 2',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
+        location = create_stock_location(name: 'Location 2')
 
         expect {
           post :create, params: {
@@ -1060,15 +1022,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     describe 'market availability' do
-      let(:europe) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       it 'reads back what it writes' do
         patch :update, params: { id: product.prefixed_id, market_availability: 'all_except', market_ids: [europe.prefixed_id] }, as: :json
@@ -1094,13 +1048,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it "does not attach another store's market" do
-        foreign = Spree::Market.create!(
-          countries: [Spree::Country.by_iso('DE')],
-          name: 'Market 2',
-          currency: 'USD',
-          default_locale: 'en',
-          store: spree_stores(:other)
-        )
+        foreign = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: spree_stores(:other))
 
         patch :update, params: { id: product.prefixed_id, market_availability: 'only', market_ids: [foreign.prefixed_id] }, as: :json
 
@@ -1133,8 +1081,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'resolves the tax categories of several nested variants' do
-      first_variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
-      second_variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      first_variant = create_variant(sku: 'SKU-2', product: product)
+      second_variant = create_variant(sku: 'SKU-3', product: product)
       reduced = Spree::TaxCategory.create!(name: 'Tax Category 4', store: store)
       zero = Spree::TaxCategory.create!(name: 'Tax Category 5', store: store)
 
@@ -1570,13 +1518,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with nested stock_levels updates' do
       let!(:stock_location) { spree_stock_locations(:shop) }
-      let!(:variant_to_update) do
-        Spree::Variant.create!(
-          sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product
-        )
-      end
+      let!(:variant_to_update) { create_variant(sku: 'SKU-4', product: product) }
       let!(:stock_level) do
         Spree::StockLevel.create!(variant: variant_to_update, stock_location: stock_location, count_on_hand: 5, backorderable: false)
       end
@@ -1607,30 +1549,12 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with inline custom fields' do
       let!(:material_definition) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
-          namespace: 'product',
-          key: 'material',
-          field_type: 'Spree::CustomFields::ShortText'
-        )
+        create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'material')
       end
-      let!(:fit_definition) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
-          namespace: 'product',
-          key: 'fit',
-          field_type: 'Spree::CustomFields::ShortText'
-        )
-      end
+      let!(:fit_definition) { create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'fit') }
       let!(:waterproof_definition) do
-        Spree::CustomFieldDefinition.create!(
+        create_custom_field_definition(
           label: 'Custom Field',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
           namespace: 'product',
           key: 'waterproof',
           field_type: 'Spree::CustomFields::Boolean'
@@ -1799,7 +1723,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'assigns variant_ids when patching an existing media item' do
-        variant = Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-5', product: product)
         existing = product.media.build(alt: 'Variant linked', position: 1, type: 'Spree::Media')
         existing.attachment.attach(blob)
         existing.save!
@@ -1849,7 +1773,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'announces the product leaving every price list it was on', events: true do
-      Spree::Variant.create!(sku: 'SKU-6', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      create_variant(sku: 'SKU-6', product: product)
       price_lists = Array.new(2) { Spree::PriceList.create!(name: "Price List #{SecureRandom.hex(3)}", store: store) }
       price_lists.each { |price_list| price_list.add_products([product.id]) }
       published = []
@@ -2179,13 +2103,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store_product = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      other_store_product = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: spree_stores(:other))
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],
@@ -2548,13 +2466,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       let!(:active_b) { spree_products(:scarf).tap { |product| product.update!(status: :active) } }
       let!(:archived) { spree_products(:gloves).tap { |product| product.update!(status: :archived) } }
       let!(:soft_deleted) do
-        Spree::Product.create!(
-          name: 'Product 3',
-          sku: 'PRODUCT-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          status: :draft,
-          deleted_at: Time.current
-        )
+        create_product(name: 'Product 3', sku: 'PRODUCT-3', status: :draft, deleted_at: Time.current)
       end
 
       let(:bulk_ids) { [active_a, active_b, archived, soft_deleted].map(&:prefixed_id) }

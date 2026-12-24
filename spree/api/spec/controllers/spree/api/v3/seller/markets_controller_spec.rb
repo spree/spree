@@ -17,15 +17,7 @@ RSpec.describe Spree::Api::V3::Seller::MarketsController, type: :controller do
     )
   end
 
-  let!(:europe) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Europe'
-    )
-  end
+  let!(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -41,13 +33,7 @@ RSpec.describe Spree::Api::V3::Seller::MarketsController, type: :controller do
     end
 
     it "leaves out another store's markets" do
-      elsewhere = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('DE')],
-        name: 'Market 2',
-        currency: 'USD',
-        default_locale: 'en',
-        store: spree_stores(:other)
-      )
+      elsewhere = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: spree_stores(:other))
 
       get :index, as: :json
 

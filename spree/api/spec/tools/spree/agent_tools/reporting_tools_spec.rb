@@ -8,7 +8,7 @@ RSpec.describe 'agent reporting tools' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', store: store, scopes: scopes) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
   let(:scopes) { ['read_all'] }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 

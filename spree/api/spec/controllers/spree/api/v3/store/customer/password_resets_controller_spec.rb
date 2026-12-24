@@ -39,13 +39,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
     context "with another store's customer" do
       it 'sends nothing' do
-        other = Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          store: spree_stores(:other)
-        )
+        other = create_customer(email: 'customer1@example.com', store: spree_stores(:other))
         expect_any_instance_of(Spree.customer_class).not_to receive(:publish_event)
 
         post :create, params: { email: other.email }
@@ -198,13 +192,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
     context "with another store's customer's token" do
       it 'returns error' do
-        other = Spree.customer_class.create!(
-          email: 'customer2@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          store: spree_stores(:other)
-        )
+        other = create_customer(email: 'customer2@example.com', store: spree_stores(:other))
 
         patch :update, params: {
           id: other.generate_token_for(:password_reset),

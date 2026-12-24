@@ -15,14 +15,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   shared_examples 'parent-from-route inference' do |param_key:, resource_type:, record:|
     let!(:parent) { instance_exec(&record) }
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_1',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: resource_type
-      )
+      create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field', resource_type: resource_type)
     end
     let!(:custom_field) do
       Spree::CustomField.create!(
@@ -61,7 +54,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     promotions: [:promotion_id, 'Spree::Promotion', -> { Spree::Promotion.create!(name: 'Promo', code: 'SAVE', store: store) }],
     gift_cards: [:gift_card_id, 'Spree::GiftCard', -> { Spree::GiftCard.create!(amount: 10, store: store) }],
     store_credits: [:store_credit_id, 'Spree::StoreCredit', lambda {
-      Spree::StoreCredit.create!(customer: spree_customers(:jane), created_by: admin_user, amount: 150, currency: 'USD', store: store)
+      create_store_credit(customer: spree_customers(:jane), created_by: admin_user, amount: 150, store: store)
     }],
     stock_transfers: [:stock_transfer_id, 'Spree::StockTransfer', lambda {
       Spree::StockTransfer.create!(
@@ -126,12 +119,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     describe "another store's definition on a #{name}" do
       let!(:parent) { instance_exec(&record) }
       let!(:foreign_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
+        create_custom_field_definition(
           key: 'custom_field_2',
           label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
           resource_type: resource_type,
           store: spree_stores(:other)
         )
@@ -150,14 +140,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
 
   describe 'the store' do
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_3',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Store'
-      )
+      create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', resource_type: 'Spree::Store')
     end
 
     it 'writes custom fields on the current store' do
@@ -200,10 +183,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   describe 'when enabled_resources does not contain Spree.customer_class' do
     let!(:parent) { spree_customers(:jane) }
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: Spree.customer_class.name,
         key: 'user_preference',
         label: 'User Preference'

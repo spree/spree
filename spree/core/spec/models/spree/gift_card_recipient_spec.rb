@@ -5,7 +5,7 @@ RSpec.describe Spree::GiftCardRecipient, type: :model do
 
   let(:store) { Spree::Store.default }
   let(:line_item) do
-    gift_card = Spree::Product.create!(name: 'Gift Card', store: store, status: 'active', gift_card: true, prices: [{ currency: 'USD', amount: 50 }])
+    gift_card = create_product(name: 'Gift Card', store: store, gift_card: true, prices: [{ currency: 'USD', amount: 50 }])
     spree_orders(:empty).line_items.create!(variant: gift_card.default_variant, quantity: 1, price: 50)
   end
 

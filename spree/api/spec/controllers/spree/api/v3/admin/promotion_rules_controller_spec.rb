@@ -38,13 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
     end
 
     it 'creates a market rule, storing the selected market IDs in preferences' do
-      market = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
 
       post :create, params: {
         promotion_id: promotion.prefixed_id,

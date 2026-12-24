@@ -68,8 +68,7 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
     end
 
     it 'asks PayPal for nothing once the session has its payment' do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         cart: cart,
         order: nil,
         payment_method: gateway,

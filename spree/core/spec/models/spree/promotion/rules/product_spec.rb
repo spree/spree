@@ -258,15 +258,7 @@ describe Spree::Promotion::Rules::Product, type: :model do
   # another store must never be linked.
   context 'when given a product from another store' do
     let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-2', starts_at: 1.hour.ago) }
-    let(:foreign_product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
-    end
+    let(:foreign_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)) }
 
     it 'rejects the foreign ID' do
       persisted = described_class.create!(promotion: promotion)
@@ -283,13 +275,7 @@ describe Spree::Promotion::Rules::Product, type: :model do
     end
 
     it "accepts the promotion store's own product" do
-      own = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: promotion.store
-      )
+      own = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: promotion.store)
       persisted = described_class.create!(promotion: promotion)
 
       persisted.product_ids = [own.prefixed_id]

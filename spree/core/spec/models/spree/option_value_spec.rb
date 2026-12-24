@@ -32,22 +32,8 @@ describe Spree::OptionValue, type: :model do
           label: 'Option Value 2'
         )
       end
-      let!(:variant1) do
-        Spree::Variant.create!(
-          product: spree_products(:shirt),
-          sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          option_values: [option_value]
-        )
-      end
-      let!(:variant2) do
-        Spree::Variant.create!(
-          product: spree_products(:cap),
-          sku: 'SKU-2',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          option_values: [option_value]
-        )
-      end
+      let!(:variant1) { create_variant(product: spree_products(:shirt), sku: 'SKU-1', option_values: [option_value]) }
+      let!(:variant2) { create_variant(product: spree_products(:cap), sku: 'SKU-2', option_values: [option_value]) }
 
       it 'touches all variants associated with the option value' do
         travel 1.day do
@@ -69,19 +55,9 @@ describe Spree::OptionValue, type: :model do
       let!(:product3) { spree_products(:belt) }
 
       before do
-        Spree::Variant.create!(
-          sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product1,
-          option_values: [option_value]
-        )
-        Spree::Variant.create!(
-          sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product2,
-          option_values: [option_value]
-        )
-        Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product3)
+        create_variant(sku: 'SKU-3', product: product1, option_values: [option_value])
+        create_variant(sku: 'SKU-4', product: product2, option_values: [option_value])
+        create_variant(sku: 'SKU-5', product: product3)
       end
 
       it 'touches all products associated with the option value' do

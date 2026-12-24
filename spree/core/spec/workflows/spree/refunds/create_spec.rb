@@ -3,16 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Refunds::Create do
   use_record_fixtures
 
-  let(:payment) do
-    Spree::Payment.create!(
-      order: spree_orders(:placed),
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      status: 'completed',
-      amount: 45.75
-    )
-  end
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed') }
 
   before do
     Spree.hooks.clear!
@@ -71,14 +62,7 @@ RSpec.describe Spree::Refunds::Create do
     end
 
     it 'refuses to refund a payment that was never captured' do
-      pending_payment = Spree::Payment.create!(
-        order: spree_orders(:other_placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-2',
-        status: 'pending'
-      )
+      pending_payment = create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', status: 'pending')
 
       result = described_class.call(payment: pending_payment)
 
@@ -230,9 +214,7 @@ RSpec.describe Spree::Refunds::Create do
     let!(:sibling) { grouped_order(spree_orders(:other_placed), 2) }
 
     let!(:shared_payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-3',
         order: nil,
         cart: nil,
@@ -290,10 +272,9 @@ RSpec.describe Spree::Refunds::Create do
     # validates `credit_allowed`, which is the whole payment's balance.
     it 'refuses when another refund claimed the share after the pre-flight check' do
       allow(shared_payment).to receive(:with_lock).and_wrap_original do |original, &block|
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: "refund-#{SecureRandom.hex(3)}",
           reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
-          status: 'completed',
           payment: shared_payment,
           order: order,
           amount: 100

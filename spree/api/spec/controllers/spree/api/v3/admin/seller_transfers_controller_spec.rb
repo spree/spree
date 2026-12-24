@@ -9,16 +9,7 @@ RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controll
 
   let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
   let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller) } }
-  let!(:transfer) do
-    Spree::SellerTransfer.create!(
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
-      seller: seller,
-      order: order,
-      amount: 42.5,
-      currency: 'USD'
-    )
-  end
+  let!(:transfer) { create_seller_transfer(seller: seller, order: order, amount: 42.5) }
 
   before { request.headers.merge!(headers) }
 
@@ -52,11 +43,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controll
     it "hides another marketplace's ledger" do
       other_store = spree_stores(:other)
       other_seller = Spree::Seller.create!(name: 'Seller 2', store: other_store)
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
+      create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         seller: other_seller,
         store: other_store,
         order: Spree::Order.create!(email: 'buyer@example.com', store: other_store, seller: other_seller)
@@ -79,11 +67,8 @@ RSpec.describe Spree::Api::V3::Admin::SellerTransfersController, type: :controll
     it "404s on another marketplace's transfer" do
       other_store = spree_stores(:other)
       other_seller = Spree::Seller.create!(name: 'Seller 3', store: other_store)
-      other = Spree::SellerTransfer.create!(
-        currency: 'USD',
+      other = create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         seller: other_seller,
         store: other_store,
         order: Spree::Order.create!(email: 'buyer@example.com', store: other_store, seller: other_seller)

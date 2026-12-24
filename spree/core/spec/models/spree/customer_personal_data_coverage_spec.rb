@@ -157,21 +157,8 @@ RSpec.describe 'personal data coverage' do
   # a customer with data in every one of these places and asserts the export
   # named whatever the erasure changed.
   it 'discloses every field its erasure goes on to clear' do
-    customer = Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'subject@example.com'
-    )
-    card = Spree::CreditCard.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa',
-      name: 'Ada Lovelace'
-    )
+    customer = create_customer(email: 'subject@example.com')
+    card = create_credit_card(name: 'Ada Lovelace')
     card.update_columns(customer_id: customer.id, metadata: { 'wallet' => 'apple-pay' })
     group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: @default_store, customer: customer)
     group.update_columns(metadata: { 'crm' => 'vip' })

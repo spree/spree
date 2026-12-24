@@ -92,13 +92,7 @@ describe Spree::CompanyInvitation, type: :model do
 
   it 'refuses inviting someone who is already a member' do
     company = Spree::Company.create!(name: 'Acme Corp 5')
-    customer = Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      store: company.store,
-      email: 'Member@Example.com'
-    )
+    customer = create_customer(store: company.store, email: 'Member@Example.com')
     Spree::CompanyMembership.create!(company: company, customer: customer)
 
     invitation = Spree::CompanyInvitation.new(company: company, email: 'member@example.com')

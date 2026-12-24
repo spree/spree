@@ -24,13 +24,10 @@ describe 'spree:upgrade:populate_publications' do
   end
 
   let!(:default_store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
@@ -43,15 +40,7 @@ describe 'spree:upgrade:populate_publications' do
         store: default_store
       )
     end
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: default_store
-      )
-    end
+    let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: default_store) }
 
     before { downgrade!(product, default_store) }
 
@@ -74,15 +63,7 @@ describe 'spree:upgrade:populate_publications' do
 
   context 'multi-store catalog (single-store backfill mode)' do
     let!(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 2',
-        code: 'other-2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        default: false
-      )
+      create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: false)
     end
     let!(:default_channel) do
       default_store.default_channel || Spree::Channel.create!(
@@ -98,15 +79,7 @@ describe 'spree:upgrade:populate_publications' do
         store: other_store
       )
     end
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: default_store
-      )
-    end
+    let!(:product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', store: default_store) }
 
     before do
       downgrade!(product, default_store)
@@ -129,25 +102,9 @@ describe 'spree:upgrade:populate_publications' do
 
   context 'store without a default channel' do
     let!(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 3',
-        code: 'other-3',
-        url: 'other3.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        default: false
-      )
+      create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', default: false)
     end
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 3',
-        sku: 'PRODUCT-3',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: default_store
-      )
-    end
+    let!(:product) { create_product(name: 'Product 3', sku: 'PRODUCT-3', store: default_store) }
 
     before do
       downgrade!(product, default_store)

@@ -5,42 +5,12 @@ module Spree
     use_record_fixtures
 
     let(:store) { spree_stores(:other) }
-    let(:user) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:user) { create_customer(email: 'customer1@example.com', store: store) }
     let(:order) { Spree::Order.create!(email: 'buyer@example.com', customer: user, store: store) }
-    let(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:elsewhere)
-      )
-    end
-    let(:variant2) do
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:other_elsewhere)
-      )
-    end
+    let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:elsewhere)) }
+    let(:variant2) { create_variant(sku: 'SKU-2', product: spree_products(:other_elsewhere)) }
 
-    let(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
-    end
+    let(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
 
     before do
       [variant, variant2].each do |v|

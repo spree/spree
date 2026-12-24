@@ -14,30 +14,18 @@ describe 'spree:money:audit_capture_events' do
   before { subject.reenable }
 
   let(:yen_payment) do
-    Spree::Payment.create!(
+    create_payment(
       order: spree_orders(:placed).tap { |order| order.update_columns(total: 1000, currency: 'JPY') },
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
       response_code: 'BGS-1',
       amount: 1000
     )
   end
-  let(:dollar_payment) do
-    Spree::Payment.create!(
-      order: spree_orders(:other_placed),
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-2',
-      amount: 10
-    )
-  end
+  let(:dollar_payment) { create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', amount: 10) }
   let!(:yen_event) { yen_payment.capture_events.create!(amount: 100_000) }
 
   let(:forint_payment) do
-    Spree::Payment.create!(
+    create_payment(
       order: spree_orders(:third_placed).tap { |order| order.update_columns(total: 1000, currency: 'HUF') },
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
       response_code: 'BGS-3',
       amount: 1000
     )

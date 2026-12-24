@@ -23,10 +23,8 @@ RSpec.describe Spree::InvitationMailer, type: :mailer do
 
     context 'for an invitation on a non-default store' do
       let(:other_store) do
-        Spree::Store.create!(
+        create_store(
           code: 'other-1',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           name: 'Second Store',
           mail_from_address: 'hello@second.example.com',
           url: 'second.example.com'

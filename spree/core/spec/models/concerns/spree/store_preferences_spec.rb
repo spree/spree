@@ -38,13 +38,7 @@ describe Spree::StorePreferences do
 
     it 'follows an overridden preference_store' do
       other_store = spree_stores(:other)
-      product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       stub_store_preferences(other_store, track_inventory_levels: false)
 
       expect(product.variants.first.store_preference(:track_inventory_levels)).to be(false)

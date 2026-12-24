@@ -25,11 +25,9 @@ describe Spree::HasIsoGeography, type: :model do
     end
 
     it 'guards country-only hosts too' do
-      market_country = Spree::MarketCountry.new(market: Spree::Market.create!(
+      market_country = Spree::MarketCountry.new(market: create_market(
         countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en'
+        name: 'Market 1'
       ), country_code: 'ZZ')
 
       expect(market_country).not_to be_valid
@@ -79,14 +77,7 @@ describe Spree::HasIsoGeography, type: :model do
     # The registry's curation can shift under stored rows; a code that stops
     # resolving must not wedge the record on unrelated updates.
     it 'stays updatable when a stored code no longer resolves' do
-      stock_location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      stock_location = create_stock_location(name: 'Location 2')
       stock_location.update_columns(country_code: 'ZZ', state_code: 'QQ')
 
       stock_location.reload
@@ -94,14 +85,7 @@ describe Spree::HasIsoGeography, type: :model do
     end
 
     it 'validates again once the code itself changes' do
-      stock_location = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      stock_location = create_stock_location(name: 'Location 3')
       stock_location.update_columns(country_code: 'ZZ')
 
       stock_location.reload

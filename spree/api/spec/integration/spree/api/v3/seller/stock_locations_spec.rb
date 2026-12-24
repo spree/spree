@@ -11,18 +11,7 @@ RSpec.describe 'Seller Stock Locations API', type: :request, swagger_doc: 'api-r
   # locations are gated on the `stock` permission, which that role omits.
   let(:seller_role) { seller.default_user_role }
 
-  let!(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Brooklyn warehouse',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      seller: seller
-    )
-  end
+  let!(:stock_location) { create_stock_location(name: 'Brooklyn warehouse', store: store, seller: seller) }
 
   path '/api/v3/seller/stock_locations' do
     get 'List stock locations' do
@@ -133,18 +122,7 @@ RSpec.describe 'Seller Stock Locations API', type: :request, swagger_doc: 'api-r
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:other_seller) { spree_sellers(:northwind) }
-        let(:id) do
-          Spree::StockLocation.create!(
-            name: 'Elsewhere',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: store,
-            seller: other_seller
-          ).prefixed_id
-        end
+        let(:id) { create_stock_location(name: 'Elsewhere', store: store, seller: other_seller).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

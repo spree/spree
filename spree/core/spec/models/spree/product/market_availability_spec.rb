@@ -4,24 +4,8 @@ RSpec.describe Spree::Product::MarketAvailability do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:europe) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Europe'
-    )
-  end
-  let(:australia) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('DE')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Australia'
-    )
-  end
+  let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
+  let(:australia) { create_market(countries: [Spree::Country.by_iso('DE')], store: store, name: 'Australia') }
   let(:product) { spree_products(:shirt) }
 
   def restrict(mode, *markets)
@@ -52,13 +36,7 @@ RSpec.describe Spree::Product::MarketAvailability do
     # New markets need nothing written: each mode already answers for them.
     it 'answers for a market added after the restriction' do
       restrict('all_except', europe)
-      later = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('IT')],
-        name: 'Market 3',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      later = create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store)
       expect(product.available_in_market?(later)).to be true
 
       restrict('only', europe)
@@ -77,11 +55,9 @@ RSpec.describe Spree::Product::MarketAvailability do
 
     it 'splits the products the same way the predicate does' do
       restrict('all_except', europe)
-      kept_to_europe = Spree::Product.create!(
+      kept_to_europe = create_product(
         name: 'Product 1',
         sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         store: store,
         market_availability: 'only',
         market_ids: [europe.prefixed_id]
@@ -131,13 +107,7 @@ RSpec.describe Spree::Product::MarketAvailability do
     end
 
     it "drops another store's markets" do
-      foreign = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('ES')],
-        name: 'Market 4',
-        currency: 'USD',
-        default_locale: 'en',
-        store: spree_stores(:other)
-      )
+      foreign = create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: spree_stores(:other))
       product.update(market_availability: 'only', market_ids: [foreign.prefixed_id, europe.prefixed_id])
 
       expect(product.reload.market_ids).to contain_exactly(europe.id)

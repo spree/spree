@@ -44,15 +44,7 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   context 'when a variant in another store has a matching sku' do
-    before do
-      Spree::Product.create!(
-        name: 'Product 1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other),
-        sku: "OTHER-#{product.sku}"
-      )
-    end
+    before { create_product(name: 'Product 1', store: spree_stores(:other), sku: "OTHER-#{product.sku}") }
 
     it 'names the copy after a variant of its own store' do
       expect(duplicate.value.sku).to eq "COPY OF #{product.sku}"
@@ -92,26 +84,14 @@ RSpec.describe Spree::Products::Duplicator do
 
   # A copy that lost the restriction would be on sale where the original may not be.
   it 'keeps the market restriction' do
-    market = Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      name: 'Market 1',
-      currency: 'USD',
-      default_locale: 'en',
-      store: store
-    )
+    market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
     product.update!(market_availability: 'all_except', market_ids: [market.prefixed_id])
 
     expect(duplicate.value.reload.available_in_market?(market)).to be false
   end
 
   it 'copies a restriction whose market was deleted since' do
-    market = Spree::Market.create!(
-      countries: [Spree::Country.by_iso('DE')],
-      name: 'Market 2',
-      currency: 'USD',
-      default_locale: 'en',
-      store: store
-    )
+    market = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store)
     product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
     market.destroy
 
@@ -212,22 +192,10 @@ RSpec.describe Spree::Products::Duplicator do
     let(:option_value2) { Spree::OptionValue.create!(label: 'Option Value 2', name: 'OptionValue2', option_type: option_type) }
 
     let!(:variant1) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [option_value1],
-        barcode: 'v1-123'
-      )
+      create_variant(sku: 'SKU-1', product: product, option_values: [option_value1], barcode: 'v1-123')
     end
     let!(:variant2) do
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [option_value2],
-        barcode: 'v2-456'
-      )
+      create_variant(sku: 'SKU-2', product: product, option_values: [option_value2], barcode: 'v2-456')
     end
 
     let(:new_product) { duplicate.value }

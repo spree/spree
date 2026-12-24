@@ -12,10 +12,7 @@ RSpec.describe 'Seller Balances API', type: :request, swagger_doc: 'api-referenc
   end
 
   before do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       status: 'completed',
       seller: seller,
       amount: 25,
@@ -30,10 +27,7 @@ RSpec.describe 'Seller Balances API', type: :request, swagger_doc: 'api-referenc
       seller: seller,
       amount: 15
     )
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       status: 'completed',
       seller: seller,
       amount: 15,

@@ -24,12 +24,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
       )
     } },
     'customers' => { tag: 'Customers', scope: :customers, label: 'customer', parent: lambda {
-      Spree.customer_class.create!(
-        email: "customer#{SecureRandom.hex(3)}@example.com",
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe'
-      )
+      create_customer(email: "customer#{SecureRandom.hex(3)}@example.com")
     } },
     'option_types' => { tag: 'Option Types', scope: :products, label: 'option type', parent: lambda {
       Spree::OptionType.create!(
@@ -50,11 +45,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
       )
     } },
     'variants' => { tag: 'Variants', scope: :products, label: 'variant', parent: lambda {
-      Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: "SKU-#{SecureRandom.hex(3)}",
-        prices: [{ currency: 'USD', amount: 19.99 }]
-      )
+      create_variant(product: spree_products(:shirt), sku: "SKU-#{SecureRandom.hex(3)}")
     } },
     'promotions' => { tag: 'Promotions', scope: :promotions, label: 'promotion', parent: lambda {
       Spree::Promotion.create!(
@@ -69,12 +60,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
       )
     } },
     'store_credits' => { tag: 'Store Credits', scope: :store_credits, label: 'store credit', parent: lambda {
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:sam),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin)
-      )
+      create_store_credit(customer: spree_customers(:sam), amount: 150)
     } },
     'stock_transfers' => { tag: 'Stock Transfers', scope: :stock, label: 'stock transfer', parent: lambda {
       Spree::StockTransfer.create!(
@@ -99,10 +85,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
       )
     } },
     'delivery_methods' => { tag: 'Delivery Settings', scope: :delivery_methods, label: 'delivery method', parent: lambda {
-      Spree::DeliveryMethod.create!(
-        name: "UPS Ground #{SecureRandom.hex(3)}",
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}")
     } },
     'tax_rates' => { tag: 'Settings', scope: :settings, label: 'tax rate', parent: lambda {
       Spree::TaxRate.create!(
@@ -136,7 +119,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
     } },
     'exchanges' => { tag: 'Orders', scope: :orders, label: 'exchange', parent: lambda {
       fulfillment_item = spree_orders(:shipped).fulfillment_items.first
-      replacement = Spree::Variant.create!(product: fulfillment_item.variant.product, prices: [{ currency: 'USD', amount: 19.99 }])
+      replacement = create_variant(product: fulfillment_item.variant.product)
       Spree::Exchange.create!(
         order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse),
         exchange_line_items: [
@@ -198,14 +181,7 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
           let(:'x-spree-api-key') { secret_api_key.plaintext_token }
           let(:parent) { instance_exec(&config[:parent]) }
           let(:definition) do
-            Spree::CustomFieldDefinition.create!(
-              namespace: 'custom',
-              storefront_visible: true,
-              field_type: 'Spree::CustomFields::ShortText',
-              key: 'title',
-              label: 'Title',
-              resource_type: parent.class.base_class.name
-            )
+            create_custom_field_definition(key: 'title', label: 'Title', resource_type: parent.class.base_class.name)
           end
           let!(:custom_field) do
             Spree::CustomField.create!(

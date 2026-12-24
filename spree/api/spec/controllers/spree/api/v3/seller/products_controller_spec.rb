@@ -48,29 +48,13 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
 
   describe 'stock total' do
     let(:location) do
-      Spree::StockLocation.find_by(store: store) || Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      Spree::StockLocation.find_by(store: store) || create_stock_location(name: 'Location 1', store: store)
     end
 
     def stocked_product(name, *counts)
-      Spree::Product.create!(
-        sku: "PRODUCT-#{SecureRandom.hex(3)}",
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store,
-        seller: seller,
-        name: name
-      ).tap do |stocked|
-        Spree::Variant.create!(
+      create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, seller: seller, name: name).tap do |stocked|
+        create_variant(
           sku: "SKU-#{SecureRandom.hex(3)}",
-          prices: [{ currency: 'USD', amount: 19.99 }],
           product: stocked
         ) while stocked.reload.variants.size < counts.size
         stocked.variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 0) }
@@ -475,16 +459,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # this seller's before the payload gets there.
     it "cannot write stock into another seller's warehouse" do
       rival = spree_sellers(:lakeside)
-      rival_location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: rival
-      )
+      rival_location = create_stock_location(name: 'Location 2', store: store, seller: rival)
 
       patch :update,
             params: {
@@ -501,16 +476,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it 'writes stock into its own warehouse' do
-      own_location = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: seller
-      )
+      own_location = create_stock_location(name: 'Location 3', store: store, seller: seller)
 
       patch :update,
             params: {
@@ -641,13 +607,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it 'sets where their product may be sold' do
-      market = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
 
       patch :update, params: { id: mine.prefixed_id, market_availability: 'only', market_ids: [market.prefixed_id] }, as: :json
 

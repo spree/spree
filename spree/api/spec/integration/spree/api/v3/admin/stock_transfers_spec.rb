@@ -8,17 +8,7 @@ RSpec.describe 'Admin Stock Transfers API', type: :request, swagger_doc: 'api-re
   include_context 'API v3 Admin'
 
   let!(:source) { spree_stock_locations(:warehouse) }
-  let!(:destination) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Brooklyn shop'
-    )
-  end
+  let!(:destination) { create_stock_location(store: store, name: 'Brooklyn shop') }
   let!(:variant) { spree_variants(:large_mug) }
   let!(:transfer_record) do
     Spree::StockTransfers::Create.call(

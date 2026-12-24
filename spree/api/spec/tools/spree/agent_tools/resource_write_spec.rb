@@ -7,15 +7,7 @@ RSpec.describe 'agent generic record writes' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(name)
@@ -24,13 +16,7 @@ RSpec.describe 'agent generic record writes' do
 
   describe 'update_resource' do
     let(:market) do
-      store.markets.first || Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      store.markets.first || create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
     end
 
     it 'persists a change through the model\'s own validations' do
@@ -87,13 +73,10 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'does not reach another store\'s record' do
-      other = Spree::Market.create!(
+      other = create_market(
         countries: [Spree::Country.by_iso('DE')],
         name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: Spree::Store.create!(name: 'Other Store 1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
-                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}")
+        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
       )
 
       result = tool('update_resource').call(resource: 'markets', id: other.prefixed_id,
@@ -115,7 +98,7 @@ RSpec.describe 'agent generic record writes' do
   # was accepted, ignored by the endpoint, and reported as changed.
   describe 'a variant\'s price' do
     let(:product) { spree_products(:shirt) }
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 15 }]) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 15 }]) }
 
     it 'refuses an attribute the endpoint ignores and names the one that sets the price' do
       result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
@@ -148,13 +131,7 @@ RSpec.describe 'agent generic record writes' do
   # The create body names fields an update ignores; checked against it, an
   # update reported a change the endpoint never made.
   it 'checks an update against what an update accepts' do
-    credit = Spree::StoreCredit.create!(
-      customer: spree_customers(:jane),
-      amount: 150,
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      store: store
-    )
+    credit = create_store_credit(customer: spree_customers(:jane), amount: 150, store: store)
     customer = credit.customer
 
     result = tool('update_resource').call(resource: 'store_credits', id: credit.prefixed_id,
@@ -343,15 +320,7 @@ RSpec.describe 'agent generic record writes' do
   end
 
   describe 'what a read-only key is offered' do
-    let(:api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_all']
-      )
-    end
+    let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_all']) }
 
     it 'is not offered the write tools at all' do
       names = Spree.admin_agent_tools.available_for(context).map(&:tool_name)
@@ -366,15 +335,7 @@ RSpec.describe 'agent generic record writes' do
   # reconciles its variant list rather than adding to it.
   describe 'a record with its nested records' do
     let(:location) do
-      store.stock_locations.first || Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
     end
 
     def variant_row(size)
@@ -404,11 +365,7 @@ RSpec.describe 'agent generic record writes' do
     end
 
     it 'creates an order with its line items in one call' do
-      variant = Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:shirt)
-      )
+      variant = create_variant(sku: 'SKU-2', product: spree_products(:shirt))
 
       result = tool('create_resource').call(
         resource: 'orders',
@@ -653,15 +610,7 @@ RSpec.describe 'agent generic record writes' do
     # A hint is only offered when the caller could follow it: a read-only key
     # is told how to read the rows, not how to write them.
     context 'with a read-only key' do
-      let(:api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 3',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_promotions']
-        )
-      end
+      let(:api_key) { create_api_key(name: 'API key 3', store: store, scopes: ['read_promotions']) }
 
       it 'suggests only the calls the caller may make' do
         result = tool('search_resources').call(resource: 'promotion_rules')

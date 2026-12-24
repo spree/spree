@@ -5,13 +5,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
   let(:store) { @default_store }
   let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      email: 'buyer@example.com',
-      first_name: 'Ada',
-      last_name: 'Lovelace',
-      phone: '+44 20 7946 0958'
-    )
+    create_customer(email: 'buyer@example.com', first_name: 'Ada', last_name: 'Lovelace', phone: '+44 20 7946 0958')
   end
 
   subject(:result) { described_class.call(customer: customer, store: store) }
@@ -59,18 +53,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # allowed and is the cleanup path.
     it 'erases again, because data can come back afterwards' do
       described_class.call(customer: customer, store: store)
-      Spree::Address.create!(
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer.reload,
-        first_name: 'Ada',
-        address1: '10 Downing Street'
-      )
+      create_address(owner: customer.reload, first_name: 'Ada', address1: '10 Downing Street')
 
       second = described_class.call(customer: customer.reload, store: store)
 
@@ -92,12 +75,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'the address book' do
     let!(:address) do
-      Spree::Address.create!(
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        company: 'Company',
+      create_address(
         owner: customer,
         first_name: 'Ada',
         address1: '5 Baker Street',
@@ -133,18 +111,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'reaches an address the customer had already removed' do
-      old_address = Spree::Address.create!(
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        address1: '1 Old Street',
-        first_name: 'Ada'
-      )
+      old_address = create_address(owner: customer, address1: '1 Old Street', first_name: 'Ada')
       old_address.update_columns(deleted_at: 1.day.ago)
 
       result
@@ -163,15 +130,12 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'erases what the shopper wrote on the order lines, which stay' do
-      definition = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
       line_item = order.line_items.first
       line_item.set_custom_field(definition, 'Sam')
@@ -183,10 +147,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
     it 'erases a translation staff wrote of it too' do
       store.default_market.update!(supported_locales: 'en,de')
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -294,17 +255,7 @@ RSpec.describe Spree::Customers::Anonymize do
       fulfillment = shipped.fulfillments.first
       fulfillment.update!(address_id: shipped.ship_address_id)
       stranded_id = fulfillment.address_id
-      shipped.update!(ship_address: Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        address1: '999 Elsewhere'
-      ))
+      shipped.update!(ship_address: create_address(address1: '999 Elsewhere'))
 
       result
 
@@ -315,18 +266,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # row belongs to the company and outlives any one employee.
     it 'leaves an address the order borrowed from its company alone' do
       company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
-      shared = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: company,
-        address1: '1 Shared Company Way'
-      )
+      shared = create_address(owner: company, address1: '1 Shared Company Way')
       borrowed = spree_orders(:empty).tap { |order| order.update!(customer: customer) }
       borrowed.ship_address = shared
       borrowed.save!
@@ -343,11 +283,7 @@ RSpec.describe Spree::Customers::Anonymize do
     context 'with a snapshot taken from a company site' do
       let(:company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
       let(:snapshot) do
-        Spree::Address.create!(
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
+        create_address(
           label: 'Site 6',
           owner: company,
           company: 'Acme Logistics',
@@ -398,18 +334,7 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'saved cards' do
-    let!(:card) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        customer: customer,
-        name: 'Ada Lovelace'
-      )
-    end
+    let!(:card) { create_credit_card(customer: customer, name: 'Ada Lovelace') }
 
     it 'erases the cardholder name' do
       result
@@ -516,10 +441,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'erases what the shopper typed into checkout fields' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -534,15 +456,12 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'erases what the shopper wrote on its lines and keeps the lines' do
-      definition = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
       line_item = Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: spree_variants(:shirt))
       line_item.set_custom_field(definition, 'Sam')
@@ -733,34 +652,8 @@ RSpec.describe Spree::Customers::Anonymize do
   # was shipped to. The order path deliberately leaves those undeleted so a tax
   # enquiry can still read the jurisdiction off the sale.
   describe 'an address that is both in the book and on an order' do
-    let!(:shared) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        address1: '5 Baker Street'
-      )
-    end
-    let!(:book_only) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        address1: '9 Other Road'
-      )
-    end
+    let!(:shared) { create_address(owner: customer, address1: '5 Baker Street') }
+    let!(:book_only) { create_address(owner: customer, address1: '9 Other Road') }
     let!(:order) do
       spree_orders(:placed).tap do |placed|
         placed.update!(customer: customer)
@@ -789,13 +682,7 @@ RSpec.describe Spree::Customers::Anonymize do
 
   describe 'a store credit balance' do
     let!(:store_credit) do
-      Spree::StoreCredit.create!(
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        customer: customer,
-        store: store
-      ).
+      create_store_credit(amount: 150, customer: customer, store: store).
         tap { |credit| credit.update_columns(memo: 'goodwill after the complaint') }
     end
 
@@ -817,23 +704,9 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     let!(:card) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        name: 'Ada Lovelace'
-      ).tap do |credit_card|
+      create_credit_card(name: 'Ada Lovelace').tap do |credit_card|
         credit_card.update_columns(customer_id: nil)
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          amount: 45.75,
-          response_code: 'BGS-1',
-          order: guest_order,
-          source: credit_card
-        )
+        create_payment(response_code: 'BGS-1', order: guest_order, source: credit_card)
       end
     end
 
@@ -841,15 +714,7 @@ RSpec.describe Spree::Customers::Anonymize do
     # name. The address book has no such scope, which is why only this path
     # needs to say so.
     it 'redacts a card the person removed from their wallet' do
-      removed = Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        name: 'Ada Lovelace'
-      )
+      removed = create_credit_card(name: 'Ada Lovelace')
       removed.update_columns(customer_id: customer.id, deleted_at: Time.current)
 
       result
@@ -859,24 +724,9 @@ RSpec.describe Spree::Customers::Anonymize do
 
     it 'redacts a card charged against a split checkout' do
       group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store, customer: customer)
-      split_card = Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        name: 'Ada Lovelace'
-      )
+      split_card = create_credit_card(name: 'Ada Lovelace')
       split_card.update_columns(customer_id: nil)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        response_code: 'BGS-2',
-        order: nil,
-        order_group: group,
-        source: split_card,
-        amount: 0
-      )
+      create_payment(response_code: 'BGS-2', order: nil, order_group: group, source: split_card, amount: 0)
 
       result
 
@@ -885,24 +735,9 @@ RSpec.describe Spree::Customers::Anonymize do
 
     it 'redacts a card left on a checkout that was never finished' do
       cart = spree_carts(:empty).tap { |cart| cart.update!(customer: customer) }
-      abandoned_card = Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        name: 'Ada Lovelace'
-      )
+      abandoned_card = create_credit_card(name: 'Ada Lovelace')
       abandoned_card.update_columns(customer_id: nil)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        response_code: 'BGS-3',
-        order: nil,
-        cart: cart,
-        source: abandoned_card,
-        amount: 0
-      )
+      create_payment(response_code: 'BGS-3', order: nil, cart: cart, source: abandoned_card, amount: 0)
 
       result
 
@@ -917,19 +752,7 @@ RSpec.describe Spree::Customers::Anonymize do
   end
 
   describe 'a checkout split across sellers' do
-    let!(:address) do
-      Spree::Address.create!(
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        address1: '5 Baker Street',
-        first_name: 'Ada'
-      )
-    end
+    let!(:address) { create_address(address1: '5 Baker Street', first_name: 'Ada') }
     let!(:order_group) do
       Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store, customer: customer).tap do |group|
         group.update_columns(bill_address_id: address.id, ship_address_id: address.id)
@@ -968,10 +791,7 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'erases what the shopper typed into its checkout fields' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,

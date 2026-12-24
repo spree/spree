@@ -16,27 +16,14 @@ describe 'spree:channels:backfill_product_publication_dates' do
   before { subject.reenable }
 
   let!(:default_store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
-  let!(:store) do
-    Spree::Store.create!(
-      name: 'Other Store 2',
-      url: 'other2.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      code: 'date_backfill',
-      default: false
-    )
-  end
+  let!(:store) { create_store(name: 'Other Store 2', url: 'other2.example.com', code: 'date_backfill', default: false) }
 
   # +update_columns+ skips the deprecated-setter cascade so the publication
   # starts with NULL dates (pre-upgrade state). Strip subseconds so the

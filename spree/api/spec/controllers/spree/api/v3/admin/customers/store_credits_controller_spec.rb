@@ -8,15 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   include_context 'API v3 Admin authenticated'
 
   let(:customer) { spree_customers(:jane) }
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      customer: customer,
-      store: store,
-      amount: 50.00
-    )
-  end
+  let!(:store_credit) { create_store_credit(customer: customer, store: store, amount: 50.00) }
 
   before { request.headers.merge!(headers) }
 
@@ -75,15 +67,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   # `read_store_credits` key must be rejected on any write at the scope-check
   # layer, while `write_store_credits` succeeds.
   describe 'secret API key scope enforcement on writes' do
-    let(:secret_api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: [granted_scope]
-      )
-    end
+    let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
     let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
     let(:create_params) do
@@ -143,15 +127,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
     # A credit issued by an integration names the key it called with, as the
     # order operations do.
     context 'with a secret API key' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_store_credits]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_store_credits]) }
       let(:headers) { api_key_headers }
 
       it 'records the key as the issuer' do
@@ -210,11 +186,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   describe 'cross-store isolation' do
     let(:other_store) { spree_stores(:other) }
     let!(:foreign_credit) do
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                               store: other_store),
+      create_store_credit(
+        customer: create_customer(email: 'customer1@example.com', store: other_store),
         store: other_store,
         amount: 99.00
       ).

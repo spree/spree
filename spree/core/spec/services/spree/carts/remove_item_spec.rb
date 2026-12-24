@@ -42,16 +42,13 @@ module Spree
 
       it "takes a quantity from the variant's lines without customer input, in turn, and leaves the shopper's own" do
         line_item.update!(quantity: 1)
-        line_item.set_custom_field(Spree::CustomFieldDefinition.create!(
-                                     namespace: 'custom',
-                                     field_type: 'Spree::CustomFields::ShortText',
-                                     storefront_visible: true,
-                                     resource_type: 'Spree::LineItem',
-                                     key: 'engraving',
-                                     label: 'Engraving',
-                                     storefront_writable: true,
-                                     store: cart.store
-                                   ), 'Anna')
+        line_item.set_custom_field(create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: cart.store
+        ), 'Anna')
         Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 1)
         Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 1)
 
@@ -60,16 +57,13 @@ module Spree
       end
 
       it 'leaves a line the shopper wrote on alone, without failing' do
-        line_item.set_custom_field(Spree::CustomFieldDefinition.create!(
-                                     namespace: 'custom',
-                                     field_type: 'Spree::CustomFields::ShortText',
-                                     storefront_visible: true,
-                                     resource_type: 'Spree::LineItem',
-                                     key: 'engraving',
-                                     label: 'Engraving',
-                                     storefront_writable: true,
-                                     store: cart.store
-                                   ), 'Anna')
+        line_item.set_custom_field(create_custom_field_definition(
+          resource_type: 'Spree::LineItem',
+          key: 'engraving',
+          label: 'Engraving',
+          storefront_writable: true,
+          store: cart.store
+        ), 'Anna')
 
         expect(described_class.call(cart: cart.reload, variant: variant)).to be_success
         expect(cart.reload.line_items).to eq([line_item])
@@ -93,12 +87,7 @@ module Spree
       let!(:payment) do
         cart.payments.create!(
           payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit'),
-          source: Spree::StoreCredit.create!(
-            customer: cart.customer,
-            created_by: spree_admin_users(:admin),
-            amount: 150,
-            currency: 'USD'
-          ),
+          source: create_store_credit(customer: cart.customer, amount: 150),
           amount: 10
         )
       end

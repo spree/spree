@@ -29,22 +29,8 @@ RSpec.describe Spree::Api::V3::Admin::OrderSerializer do
     let(:order) { spree_orders(:draft) }
 
     it 'is what is due less the payments recorded and not yet captured' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: 10,
-        status: 'pending'
-      )
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: order,
-        amount: 5,
-        status: 'failed'
-      )
+      create_payment(response_code: 'BGS-1', order: order, amount: 10, status: 'pending')
+      create_payment(response_code: 'BGS-2', order: order, amount: 5, status: 'failed')
       order.reload
 
       expected = [order.outstanding_balance - 10, 0].max
@@ -68,7 +54,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderSerializer do
   describe 'customer' do
     let(:order) do
       spree_orders(:other_empty).tap do |order|
-        order.update!(customer: Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'buyer@example.com'))
+        order.update!(customer: create_customer(email: 'buyer@example.com'))
       end
     end
     let(:base_params) { { store: store, currency: store.default_currency, expand: 'customer' } }
@@ -115,15 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderSerializer do
     end
 
     context 'when an API key performed the action' do
-      let(:key) do
-        Spree::ApiKey.create!(
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store,
-          name: 'WMS connector'
-        )
-      end
+      let(:key) { create_api_key(scopes: ['write_all'], store: store, name: 'WMS connector') }
       let(:order) { spree_orders(:empty).tap { |order| order.update!(created_by: key, approver: key, canceler: key) } }
 
       it 'names the key rather than nobody' do

@@ -7,15 +7,7 @@ RSpec.describe 'Admin connected applications', type: :request do
 
   let(:store) { @default_store }
   let(:admin) { spree_admin_users(:admin) }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:application) do
     store.oauth_applications.create!(
       name: 'Claude', redirect_uri: 'https://example.test/cb', confidential: false

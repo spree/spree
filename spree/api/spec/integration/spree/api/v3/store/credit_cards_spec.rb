@@ -6,18 +6,7 @@ RSpec.describe 'Credit Cards API', type: :request, swagger_doc: 'api-reference/s
   include_context 'API v3 Store'
 
   let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
-  let!(:credit_card) do
-    Spree::CreditCard.create!(
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa',
-      customer: user,
-      payment_method: payment_method
-    )
-  end
+  let!(:credit_card) { create_credit_card(customer: user, payment_method: payment_method) }
 
   path '/api/v3/store/customers/me/credit_cards' do
     get 'List saved credit cards' do

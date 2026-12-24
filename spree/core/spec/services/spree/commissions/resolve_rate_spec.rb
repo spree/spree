@@ -191,13 +191,7 @@ RSpec.describe Spree::Commissions::ResolveRate do
 
       mine = spree_products(:cap)
       mine.categories << leaf
-      theirs = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      theirs = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       theirs.categories << foreign_leaf
 
       # Both stores in one call is what fills the pool with foreign rows.

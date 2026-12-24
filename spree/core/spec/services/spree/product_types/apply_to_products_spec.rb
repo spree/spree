@@ -22,13 +22,7 @@ RSpec.describe Spree::ProductTypes::ApplyToProducts do
 
     it 'keeps option types the product already had' do
       color = Spree::OptionType.create!(label: 'Option Type 2', name: 'color')
-      product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        option_types: [color]
-      )
+      product = create_product(name: 'Product 1', sku: 'PRODUCT-1', option_types: [color])
       product.update_column(:product_type_id, product_type.id)
 
       apply
@@ -38,13 +32,7 @@ RSpec.describe Spree::ProductTypes::ApplyToProducts do
 
     it 'continues each product position sequence' do
       color = Spree::OptionType.create!(label: 'Option Type 3', name: 'color')
-      product = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        option_types: [color]
-      )
+      product = create_product(name: 'Product 2', sku: 'PRODUCT-2', option_types: [color])
       product.update_column(:product_type_id, product_type.id)
 
       apply

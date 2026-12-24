@@ -52,8 +52,7 @@ describe Spree::Cart, type: :model do
       )
       session.update_column(:status, status)
       if payment_status
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           cart: cart,
           order: nil,
           payment_method: payment_method,
@@ -150,14 +149,7 @@ describe Spree::Cart, type: :model do
       cart.update_column(:completing_at, 6.minutes.ago)
       draft = spree_orders(:empty).tap { |order| order.update!(cart: cart) }
       draft.update_column(:total, 10)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: draft,
-        amount: 4,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-2', order: draft, amount: 4, status: 'completed')
 
       expect(cart.reload).not_to be_completion_claimed
     end
@@ -166,14 +158,7 @@ describe Spree::Cart, type: :model do
       cart.update_column(:completing_at, 6.minutes.ago)
       draft = spree_orders(:empty).tap { |order| order.update!(cart: cart) }
       draft.update_column(:total, 10)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: draft,
-        amount: 10,
-        status: 'pending'
-      )
+      create_payment(response_code: 'BGS-3', order: draft, amount: 10, status: 'pending')
 
       expect(cart.reload).to be_completion_claimed
     end
@@ -221,8 +206,7 @@ describe Spree::Cart, type: :model do
       end
 
       it 'fences a cart holding a live payment settled from a session' do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           cart: cart,
           order: nil,
           payment_method: payment_session.payment_method,
@@ -253,8 +237,7 @@ describe Spree::Cart, type: :model do
       %w[void failed].each do |payment_status|
         it "releases a cart whose completed session's payment is #{payment_status}" do
           payment_session.update_column(:status, 'completed')
-          Spree::Payment.create!(
-            source: spree_credit_cards(:ready_to_ship),
+          create_payment(
             cart: cart,
             order: nil,
             payment_method: payment_session.payment_method,
@@ -273,8 +256,7 @@ describe Spree::Cart, type: :model do
       it 'keeps fencing a completed session when a payment under another method with its identifier is void' do
         payment_session.update_column(:status, 'completed')
         other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store)
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           cart: cart,
           order: nil,
           payment_method: other_method,
@@ -290,8 +272,7 @@ describe Spree::Cart, type: :model do
       it 'does not fence a failed session for a live payment under another method with its identifier' do
         payment_session.update_column(:status, 'failed')
         other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           cart: cart,
           order: nil,
           payment_method: other_method,
@@ -305,8 +286,7 @@ describe Spree::Cart, type: :model do
 
       it 'keeps fencing a cart whose failed session still has a valid settled payment' do
         payment_session.update_column(:status, 'failed')
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           cart: cart,
           order: nil,
           payment_method: payment_session.payment_method,
@@ -320,29 +300,13 @@ describe Spree::Cart, type: :model do
 
       it 'keeps fencing a completed session when another payment without a response code failed' do
         payment_session.update_column(:status, 'completed')
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          cart: cart,
-          order: nil,
-          amount: 10,
-          status: 'failed',
-          response_code: nil
-        )
+        create_payment(cart: cart, order: nil, amount: 10, status: 'failed', response_code: nil)
 
         expect(cart.reload).to be_payment_session_settled
       end
 
       it 'does not fence a cart for an offline payment awaiting checkout' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-10',
-          cart: cart,
-          order: nil,
-          amount: 10,
-          status: 'checkout'
-        )
+        create_payment(response_code: 'BGS-10', cart: cart, order: nil, amount: 10, status: 'checkout')
 
         expect(cart.reload).not_to be_completion_claimed
       end
@@ -611,38 +575,14 @@ describe Spree::Cart, type: :model do
 
   describe '#name' do
     it 'returns the billing address full name' do
-      bill_address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        firstname: 'John',
-        lastname: 'Doe'
-      )
+      bill_address = create_address(address1: '1 Lovely Street', firstname: 'John', lastname: 'Doe')
       cart = spree_carts(:empty).tap { |cart| cart.update!(bill_address: bill_address) }
 
       expect(cart.name).to eq('John Doe')
     end
 
     it 'falls back to the shipping address when billing is blank' do
-      ship_address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        firstname: 'Jane',
-        lastname: 'Roe'
-      )
+      ship_address = create_address(address1: '2 Lovely Street', firstname: 'Jane', lastname: 'Roe')
       cart = spree_carts(:empty).tap { |cart| cart.update!(bill_address: nil, ship_address: ship_address) }
 
       expect(cart.name).to eq('Jane Roe')
@@ -720,14 +660,7 @@ describe Spree::Cart, type: :model do
   describe 'who to contact about a cart' do
     without_record_fixtures
 
-    let(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'member@example.com',
-        first_name: 'Grace',
-        last_name: 'Hopper'
-      )
-    end
+    let(:customer) { create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper') }
     let!(:guest_with_email) do
       Spree::Cart.create!(
         currency: 'USD',
@@ -783,17 +716,7 @@ describe Spree::Cart, type: :model do
 
   describe '#preferred_stock_location' do
     let(:cart) { spree_carts(:empty) }
-    let(:pickup_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        pickup_enabled: true
-      )
-    end
+    let(:pickup_location) { create_stock_location(name: 'Location 1', pickup_enabled: true) }
 
     it 'persists the pickup choice' do
       cart.update!(preferred_stock_location_id: pickup_location.id)
@@ -939,11 +862,8 @@ describe Spree::Cart, type: :model do
   describe '#associate_customer!' do
     let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: nil, email: nil) } }
     let(:user) do
-      Spree.customer_class.create!(
+      create_customer(
         email: 'customer2@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
         ship_address: spree_addresses(:home),
         bill_address: spree_addresses(:office)
       )
@@ -983,33 +903,17 @@ describe Spree::Cart, type: :model do
     let(:state) { country.states.first }
     let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
     let!(:shipping_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      ).tap do |method|
+      create_delivery_method(name: 'UPS Ground 1').tap do |method|
         method.calculator.preferred_amount = 5
         method.calculator.save
       end
     end
     let(:ship_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '3 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        country_code: country.iso,
-        state_code: state.abbr
-      )
+      create_address(address1: '3 Lovely Street', country_code: country.iso, state_code: state.abbr)
     end
     let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(ship_address: ship_address, email: 'buyer@example.com') } }
     let(:express) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'Express'
-      ).tap do |method|
+      create_delivery_method(name: 'Express').tap do |method|
         method.calculator.preferred_amount = 15
         method.calculator.save
       end
@@ -1074,21 +978,11 @@ describe Spree::Cart, type: :model do
       context 'without a destination' do
         let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(email: 'buyer@example.com') } }
         let!(:pickup_location) do
-          Spree::StockLocation.create!(
-            name: 'Location 2',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            pickup_enabled: true,
-            pickup_stock_policy: 'any',
-            store: store
-          )
+          create_stock_location(name: 'Location 2', pickup_enabled: true, pickup_stock_policy: 'any', store: store)
         end
 
         before do
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             name: 'Store pickup 1',
             fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
             calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
@@ -1119,16 +1013,9 @@ describe Spree::Cart, type: :model do
 
         it 'proposes straight away when no item ships to an address' do
           digital = Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: store)
-          ebook = Spree::Product.create!(
-            name: 'Ebook',
-            status: 'active',
-            store: store,
-            track_inventory: false,
-            delivery_profile: digital,
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
+          ebook = create_product(name: 'Ebook', store: store, track_inventory: false, delivery_profile: digital)
           cart.line_items.first.update!(variant: ebook.default_variant)
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             name: 'Download',
             store: store,
             delivery_profile: digital,
@@ -1250,9 +1137,8 @@ describe Spree::Cart, type: :model do
 
       it 'ignores delivery methods of other stores and completed carts' do
         other_store = spree_stores(:other)
-        Spree::DeliveryMethod.create!(
+        create_delivery_method(
           name: 'UPS Ground 3',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
           store: other_store,
           delivery_profile: other_store.default_delivery_profile
         )

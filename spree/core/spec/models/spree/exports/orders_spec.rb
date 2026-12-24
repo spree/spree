@@ -75,14 +75,7 @@ RSpec.describe Spree::Exports::Orders, type: :model do
 
     context 'when custom_fields exist' do
       let!(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          resource_type: 'Spree::Order',
-          namespace: 'custom',
-          key: 'gift_message'
-        )
+        create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Order', key: 'gift_message')
       end
 
       it 'includes custom_field headers' do

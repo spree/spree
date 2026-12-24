@@ -141,13 +141,7 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
 
     context 'with a non-admin user' do
       let!(:regular_user) do
-        Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          password: 'password123',
-          password_confirmation: 'password123'
-        )
+        create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
       end
 
       it 'returns unauthorized' do

@@ -185,10 +185,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # sweep only ever collects unstamped rows, while the balance still says
       # the seller is owed them.
       it 'releases the earnings so the next sweep is the retry' do
-        Spree::SellerTransfer.create!(
-          currency: 'USD',
-          kind: 'earning',
-          provider: 'Spree::PayoutProvider::System',
+        create_seller_transfer(
           status: 'completed',
           seller: seller,
           payout: payout,
@@ -224,10 +221,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'owes the seller again, since the money is back in their balance' do
-          Spree::SellerTransfer.create!(
-            currency: 'USD',
-            kind: 'earning',
-            provider: 'Spree::PayoutProvider::System',
+          create_seller_transfer(
             status: 'completed',
             seller: seller,
             payout: payout,
@@ -258,10 +252,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'releases the earnings it was holding' do
-          Spree::SellerTransfer.create!(
-            currency: 'USD',
-            kind: 'earning',
-            provider: 'Spree::PayoutProvider::System',
+          create_seller_transfer(
             status: 'completed',
             seller: seller,
             payout: payout,

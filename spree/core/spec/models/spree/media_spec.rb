@@ -167,13 +167,7 @@ describe Spree::Media, type: :model do
     # the library that owns it entirely.
     it 'keeps a file visible in its own store when another store shares it' do
       other_store = spree_stores(:other)
-      source.duplicate_for(Spree::Product.create!(
-                             name: 'Product 1',
-                             sku: 'PRODUCT-1',
-                             status: 'active',
-                             prices: [{ currency: 'USD', amount: 19.99 }],
-                             store: other_store
-                           )).save!
+      source.duplicate_for(create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)).save!
 
       expect(source.store.media.distinct_by_file).to include(source)
     end
@@ -231,13 +225,7 @@ describe Spree::Media, type: :model do
     # store rather than inheriting the one the source came from.
     it 'belongs to the target product store' do
       other_store = spree_stores(:other)
-      target = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      target = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
 
       copy = source.duplicate_for(target)
       copy.save!
@@ -247,7 +235,7 @@ describe Spree::Media, type: :model do
 
     it 'takes no variant links from the source' do
       product = source.product
-      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
       source.update!(variant_ids: [variant.id])
 
       copy = source.duplicate_for(target)
@@ -681,10 +669,8 @@ describe Spree::Media, type: :model do
 
   context 'external URL' do
     before do
-      Spree::CustomFieldDefinition.create!(
+      create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         namespace: 'external',
         key: 'url',
         resource_type: 'Spree::Media'
@@ -741,13 +727,7 @@ describe Spree::Media, type: :model do
       # has none.
       it 'files a custom field definition on the viewable store while the row is unsaved' do
         other_store = spree_stores(:other)
-        product = Spree::Product.create!(
-          name: 'Product 3',
-          sku: 'PRODUCT-3',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: other_store
-        )
+        product = create_product(name: 'Product 3', sku: 'PRODUCT-3', store: other_store)
         Spree::Current.store = nil
 
         media = product.images.new(viewable: product)

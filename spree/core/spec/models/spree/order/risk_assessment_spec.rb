@@ -8,16 +8,7 @@ describe Spree::Order, type: :model do
       let(:order) { payment.order }
 
       context 'with avs_response == D' do
-        let(:payment) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-1',
-            avs_response: 'D'
-          )
-        end
+        let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', avs_response: 'D') }
 
         it 'is not considered risky' do
           expect(order.is_risky?).to eq(false)
@@ -25,16 +16,7 @@ describe Spree::Order, type: :model do
       end
 
       context 'with avs_response == M' do
-        let(:payment) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-2',
-            avs_response: 'M'
-          )
-        end
+        let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-2', avs_response: 'M') }
 
         it 'is not considered risky' do
           expect(order.is_risky?).to eq(false)
@@ -42,16 +24,7 @@ describe Spree::Order, type: :model do
       end
 
       context "with avs_response == ''" do
-        let(:payment) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-3',
-            avs_response: ''
-          )
-        end
+        let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-3', avs_response: '') }
 
         it 'is not considered risky' do
           expect(order.is_risky?).to eq(false)
@@ -59,16 +32,7 @@ describe Spree::Order, type: :model do
       end
 
       context 'with cvv_response_code == M' do
-        let(:payment) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-4',
-            cvv_response_code: 'M'
-          )
-        end
+        let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-4', cvv_response_code: 'M') }
 
         it 'is not considered risky' do
           expect(order.is_risky?).to eq(false)
@@ -76,16 +40,7 @@ describe Spree::Order, type: :model do
       end
 
       context "with cvv_response_message == ''" do
-        let(:payment) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-5',
-            cvv_response_message: ''
-          )
-        end
+        let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-5', cvv_response_message: '') }
 
         it 'is not considered risky' do
           expect(order.is_risky?).to eq(false)
@@ -95,16 +50,7 @@ describe Spree::Order, type: :model do
 
     context 'Risky order' do
       context 'AVS response message' do
-        let(:order) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-6',
-            avs_response: 'A'
-          ).order
-        end
+        let(:order) { create_payment(order: spree_orders(:placed), response_code: 'BGS-6', avs_response: 'A').order }
 
         it 'returns true if the order has an avs_response' do
           expect(order.is_risky?).to eq(true)
@@ -113,14 +59,7 @@ describe Spree::Order, type: :model do
 
       context 'CVV response code' do
         let(:order) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-7',
-            cvv_response_code: 'N'
-          ).order
+          create_payment(order: spree_orders(:placed), response_code: 'BGS-7', cvv_response_code: 'N').order
         end
 
         it 'returns true if the order has an cvv_response_code' do
@@ -129,16 +68,7 @@ describe Spree::Order, type: :model do
       end
 
       context "state == 'failed'" do
-        let(:order) do
-          Spree::Payment.create!(
-            order: spree_orders(:placed),
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            amount: 45.75,
-            response_code: 'BGS-8',
-            status: 'failed'
-          ).order
-        end
+        let(:order) { create_payment(order: spree_orders(:placed), response_code: 'BGS-8', status: 'failed').order }
 
         it "returns true if the order has state == 'failed'" do
           expect(order.is_risky?).to eq(true)

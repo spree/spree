@@ -14,10 +14,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   def earning(status:, owner: nil)
     owner ||= seller
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       seller: owner,
       store: owner.store,
       amount: 40,
@@ -69,9 +66,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   it 'hands over a seller whose reversal the provider refused' do
     original = earning(status: 'completed')
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       kind: 'refund_reversal',
       amount: -5,
       seller: seller,
@@ -87,9 +82,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
 
   it 'hands over a seller who is no longer approved when a reversal is owed' do
     original = earning(status: 'completed')
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       kind: 'refund_reversal',
       amount: -5,
       seller: seller,
@@ -107,9 +100,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingDueJob do
   # Nothing can be taken back until a person settles what the earning did.
   it 'leaves a reversal of an earning nobody can account for alone' do
     original = earning(status: 'unresolved')
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       kind: 'refund_reversal',
       amount: -5,
       seller: seller,

@@ -226,9 +226,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'expands what the shopper filled in at checkout, read-only, and nothing admin-only' do
-      writable = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      writable = create_custom_field_definition(
         resource_type: 'Spree::Order',
         store: store,
         namespace: 'checkout',
@@ -236,18 +234,13 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
         label: 'Gift message',
         storefront_writable: true
       )
-      visible = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      visible = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'visible_only'
       )
-      internal = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
+      internal = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         storefront_visible: false,
@@ -266,21 +259,15 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'expands what the shopper wrote on each line, read-only, and nothing staff wrote there' do
-      engraving = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
-      packing_note = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      packing_note = create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         store: store,
         resource_type: 'Spree::LineItem',
         key: 'packing_note'
@@ -297,10 +284,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
     end
 
     it 'withholds a writable field that is no longer visible on the storefront' do
-      hidden = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      hidden = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -326,15 +310,7 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
         store: store
       )
       mine.update_columns(order_group_id: group.id)
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 100
-      )
+      payment = create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100)
       split = Spree::PaymentSplit.create!(
         currency: 'USD',
         payment: payment,

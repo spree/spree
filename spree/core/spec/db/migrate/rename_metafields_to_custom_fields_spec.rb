@@ -18,14 +18,7 @@ RSpec.describe 'RenameMetafieldsToCustomFields migration' do
   describe 'rich-text values' do
     let(:product) { spree_products(:shirt) }
     let(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::RichText',
-        namespace: 'custom',
-        key: 'notes'
-      )
+      create_custom_field_definition(label: 'Custom Field', field_type: 'Spree::CustomFields::RichText', key: 'notes')
     end
 
     # Rich text used to live in Action Text, which keys rows by the owner's STI

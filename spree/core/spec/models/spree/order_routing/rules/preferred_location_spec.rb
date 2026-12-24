@@ -4,26 +4,8 @@ RSpec.describe Spree::OrderRouting::Rules::PreferredLocation, type: :model do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:preferred) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      name: 'Preferred'
-    )
-  end
-  let(:other) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      name: 'Other'
-    )
-  end
+  let(:preferred) { create_stock_location(name: 'Preferred') }
+  let(:other) { create_stock_location(name: 'Other') }
   let(:locations) { [preferred, other] }
 
   subject(:rule) { described_class.new(store: store, position: 1) }

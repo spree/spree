@@ -2,14 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::DataRequests::Fulfill do
   let(:store) { @default_store }
-  let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'buyer@example.com'
-    )
-  end
+  let(:customer) { create_customer(email: 'buyer@example.com') }
 
   describe 'an access request' do
     let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }

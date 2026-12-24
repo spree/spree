@@ -87,14 +87,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
     end
 
     it 'filters by stock_location_id' do
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      other_location = create_stock_location(name: 'Location 2')
       _other_item = Spree::StockLevel.create!(variant: variant, stock_location: other_location, count_on_hand: 10)
 
       get :index, params: { q: { stock_location_id_eq: stock_location.id } }, as: :json
@@ -224,14 +217,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
 
     it 'ignores variant_id and stock_location_id' do
       other_variant = spree_variants(:large_hoodie)
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      other_location = create_stock_location(name: 'Location 3')
 
       patch :update, params: {
         id: stock_level.prefixed_id,
@@ -259,17 +245,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
   describe 'POST #bulk_upsert' do
     # Shadows the file-level rows: the feed scenarios need a location owned by
     # this store and a known starting count, with no leftover levels.
-    let!(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
-    end
+    let!(:stock_location) { create_stock_location(name: 'Location 5', store: store) }
 
     before do
       variant.stock_levels.destroy_all
@@ -375,15 +351,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
 
     it 'refuses to write another store stock' do
       other_store = spree_stores(:other)
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 6',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: other_store
-      )
+      other_location = create_stock_location(name: 'Location 6', store: other_store)
 
       post :bulk_upsert, params: {
         stock_levels: [{ variant_id: variant.prefixed_id, stock_location_id: other_location.prefixed_id,

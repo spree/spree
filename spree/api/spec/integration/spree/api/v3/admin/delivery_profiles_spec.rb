@@ -116,13 +116,8 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
           ).prefixed_id
         end
         let(:body) do
-          { name: 'EU warehouse', stock_location_ids: [Spree::StockLocation.create!(
+          { name: 'EU warehouse', stock_location_ids: [create_stock_location(
             name: "Location #{SecureRandom.hex(3)}",
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
             store: store
           ).prefixed_id] }
         end
@@ -156,13 +151,8 @@ RSpec.describe 'Admin Delivery Profiles API', type: :request, swagger_doc: 'api-
         let(:profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: "Bulky #{Time.current.to_f}") }
         let(:id) { profile.prefixed_id }
         let(:body) do
-          { stock_location_ids: [Spree::StockLocation.create!(
+          { stock_location_ids: [create_stock_location(
             name: "Location #{SecureRandom.hex(3)}",
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
             store: store
           ).prefixed_id] }
         end

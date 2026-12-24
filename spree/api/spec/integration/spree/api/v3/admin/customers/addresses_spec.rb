@@ -8,20 +8,7 @@ RSpec.describe 'Admin Customer Addresses API', type: :request, swagger_doc: 'api
   include_context 'API v3 Admin'
 
   let!(:customer) { spree_customers(:jane) }
-  let!(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: customer
-    )
-  end
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: customer) }
   let(:country) { address.country }
   let(:state) { address.state }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }

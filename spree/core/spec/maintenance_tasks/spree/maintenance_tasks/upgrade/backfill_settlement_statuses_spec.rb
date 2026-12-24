@@ -5,30 +5,19 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::BackfillSettlementStatuses do
 
   let(:store) { @default_store }
   let(:order) { spree_orders(:placed) }
-  let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: order,
-      status: 'completed',
-      amount: 100
-    )
-  end
+  let(:payment) { create_payment(response_code: 'BGS-1', order: order, status: 'completed', amount: 100) }
 
   let!(:unset_capture) { payment.capture_events.create!(amount: 10).tap { |event| event.update_column(:status, nil) } }
   let!(:requested_capture) { payment.capture_events.create!(amount: 10, status: 'requested', transaction_id: 'capture-1') }
   let!(:unset_refund) do
-    Spree::Refund.create!(
+    create_refund(
       transaction_id: 'refund-1',
-      reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-      status: 'completed',
       payment: payment,
       amount: 10
     ).tap { |refund| refund.update_column(:status, nil) }
   end
   let!(:failed_refund) do
-    Spree::Refund.create!(
+    create_refund(
       transaction_id: 'refund-2',
       reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
       status: 'failed',

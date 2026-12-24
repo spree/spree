@@ -9,15 +9,7 @@ module Spree
       let(:currency) { 'USD' }
       let(:store) { @default_store }
       let(:country) { Spree::Country.by_iso('FR') }
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('DE')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 1', store: store) }
       let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
       let(:user) { spree_customers(:jane) }
       let(:quantity) { 5 }
@@ -120,14 +112,7 @@ module Spree
         end
 
         context 'when Spree::Current.market is set' do
-          let(:current_market) do
-            Spree::Market.create!(
-              countries: [Spree::Country.by_iso('ES')],
-              name: 'Market 2',
-              currency: 'USD',
-              default_locale: 'en'
-            )
-          end
+          let(:current_market) { create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 2') }
 
           before { Spree::Current.market = current_market }
 
@@ -186,12 +171,11 @@ module Spree
         end
 
         it "sets market from the order, not from Spree::Current" do
-          other_market = Spree::Market.create!(
+          other_market = create_market(
             countries: [Spree::Country.by_iso('NL')],
             store: order.store,
             name: "Elsewhere #{Time.current.to_f}",
-            currency: order.currency,
-            default_locale: 'en'
+            currency: order.currency
           )
           Spree::Current.market = other_market
 

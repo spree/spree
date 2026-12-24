@@ -32,20 +32,11 @@ describe 'spree:remove_master_variant' do
   # to be or on
   # default_variant_id being unset.
   def legacy_product(extra: 0)
-    product = Spree::Product.create!(
-      name: "Product #{SecureRandom.hex(3)}",
-      sku: "PRODUCT-#{SecureRandom.hex(3)}",
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }]
-    )
+    product = create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
     Spree::Variant.where(product_id: product.id).first.update_column(:is_master, true)
     product.update_column(:default_variant_id, nil)
     extra.times do
-      Spree::Variant.create!(
-        sku: "SKU-#{SecureRandom.hex(3)}",
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product
-      )
+      create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product)
     end
     # Legacy rows counted variant_count under the old master-excluded rule. Mirror
     # that so the task must recompute correctly: deleting the master fires the

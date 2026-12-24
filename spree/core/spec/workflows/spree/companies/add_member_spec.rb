@@ -7,14 +7,7 @@ describe Spree::Companies::AddMember do
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   context 'when the email matches an existing customer' do
-    let!(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'buyer@example.com'
-      )
-    end
+    let!(:customer) { create_customer(email: 'buyer@example.com') }
 
     it 'creates the membership immediately' do
       result = described_class.call(company: company, email: 'Buyer@Example.com')
@@ -89,13 +82,7 @@ describe Spree::Companies::AddMember do
     let(:company) { Spree::Company.create!(name: 'Acme Corp 2') }
 
     it 'gives a known customer the role asked for' do
-      customer = Spree.customer_class.create!(
-        email: 'customer2@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: company.store
-      )
+      customer = create_customer(email: 'customer2@example.com', store: company.store)
       result = described_class.call(company: company, customer: customer, role: company.admin_role)
 
       expect(result.value.role).to eq(company.admin_role)
@@ -110,13 +97,7 @@ describe Spree::Companies::AddMember do
     end
 
     it 'refuses inviting a current member' do
-      customer = Spree.customer_class.create!(
-        email: 'customer3@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: company.store
-      )
+      customer = create_customer(email: 'customer3@example.com', store: company.store)
       Spree::CompanyMembership.create!(company: company, customer: customer)
 
       expect(described_class.call(company: company, email: customer.email, require_acceptance: true)).to be_failure

@@ -144,19 +144,16 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     # with the category form, persisted via Spree::HasCustomFields#custom_fields=.
     context 'with inline custom fields' do
       let!(:fabric_definition) do
-        Spree::CustomFieldDefinition.create!(
+        create_custom_field_definition(
           label: 'Custom Field',
-          storefront_visible: true,
           resource_type: 'Spree::Category',
           namespace: 'category',
-          key: 'fabric',
-          field_type: 'Spree::CustomFields::ShortText'
+          key: 'fabric'
         )
       end
       let!(:specs_definition) do
-        Spree::CustomFieldDefinition.create!(
+        create_custom_field_definition(
           label: 'Custom Field',
-          storefront_visible: true,
           resource_type: 'Spree::Category',
           namespace: 'category',
           key: 'specs',

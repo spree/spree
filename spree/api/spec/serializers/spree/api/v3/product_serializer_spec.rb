@@ -42,23 +42,14 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       # An allowed origin lets a browser call the API; it does not say where
       # the storefront is.
       it 'is null for a store with an allowed origin and no storefront URL' do
-        own_store = Spree::Store.create!(
+        own_store = create_store(
           name: 'Other Store 1',
           code: 'other-1',
           url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           preferred_storefront_url: nil
         )
         Spree::AllowedOrigin.create!(store: own_store, origin: 'https://origin.example.com')
-        own_product = Spree::Product.create!(
-          name: 'Product 1',
-          sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: own_store
-        )
+        own_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: own_store)
 
         serialized = described_class.new(own_product, params: base_params.merge(store: own_store)).to_h
 
@@ -81,7 +72,7 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       # The buy box still names a variant when no seller is selling.
       it 'is false when the only priced, stocked variant is from a seller who is not selling' do
         product.variants.destroy_all
-        variant = Spree::Variant.create!(
+        variant = create_variant(
           sku: 'SKU-1',
           product: product,
           seller: Spree::Seller.create!(name: 'Seller 1', status: 'suspended', store: store),
@@ -163,25 +154,9 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
     end
 
     describe 'custom_fields' do
-      let(:public_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          key: 'custom_field_1',
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          resource_type: 'Spree::Product'
-        )
-      end
+      let(:public_definition) { create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field') }
       let(:private_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          key: 'custom_field_2',
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: false,
-          resource_type: 'Spree::Product'
-        )
+        create_custom_field_definition(key: 'custom_field_2', label: 'Custom Field', storefront_visible: false)
       end
       let!(:public_custom_field) do
         Spree::CustomField.create!(

@@ -249,8 +249,7 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
       let(:return_workflow) { Spree.payment_session_return_payment_workflow }
 
       before do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           order: order,
           payment_method: payment_method,
           response_code: payment_session.external_id,
@@ -361,8 +360,7 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
 
       it 'does not measure the window from another method\'s payment with the same identifier' do
         other_method = Spree::Gateway::Bogus.create!(name: 'Another Card', store: store)
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           order: order,
           payment_method: other_method,
           response_code: payment_session.external_id,

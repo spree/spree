@@ -291,15 +291,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       let(:headers) { api_key_headers }
       # Scopes are fixed at creation (see Spree::ApiKey), so set them on the key
       # rather than mutating after the fact.
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_products']
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_products']) }
 
       # No standalone exports scope — each export type is gated by the read
       # scope of the exported resource (Spree::Export.required_scope), so a
@@ -357,15 +349,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       # invoices in it. The file is the store's, so a key that reads orders
       # but not payouts must not get it.
       context 'with an invoices export that holds commission invoices' do
-        let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 2',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_orders']
-          )
-        end
+        let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_orders']) }
         let(:invoices_export) { Spree::Exports::Invoices.create!(store: store, user: admin_user) }
 
         before do
@@ -381,15 +365,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
         end
 
         context 'when the key also reads payouts' do
-          let(:secret_api_key) do
-            Spree::ApiKey.create!(
-              name: 'API key 3',
-              server_side: false,
-              key_type: 'secret',
-              store: store,
-              scopes: %w[read_orders read_payouts]
-            )
-          end
+          let(:secret_api_key) { create_api_key(name: 'API key 3', store: store, scopes: %w[read_orders read_payouts]) }
 
           it 'allows the download' do
             get :download, params: { id: invoices_export.prefixed_id }, as: :json
@@ -400,15 +376,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       end
 
       context 'with a promotions-scoped key' do
-        let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 4',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_promotions']
-          )
-        end
+        let(:secret_api_key) { create_api_key(name: 'API key 4', store: store, scopes: ['read_promotions']) }
 
         it 'gates coupon-code exports by the promotions scope' do
           post :create, params: { type: 'coupon_codes' }, as: :json

@@ -5,11 +5,9 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
 
   let(:store) { @default_store }
   let(:product) do
-    Spree::Product.create!(
+    create_product(
       name: 'Product 1',
       sku: 'PRODUCT-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       width: 10,
       height: 15,
       depth: 20,
@@ -75,16 +73,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'when units are promised to an order and held by a cart' do
-      let(:stock_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
+      let(:stock_location) { create_stock_location(name: 'Location 1') }
       let(:presenter) { described_class.new(product, variant, 0, [], [], store, [], default_stock_location: stock_location) }
       let(:stock_level) { variant.stock_levels.find_by!(stock_location: stock_location) }
       let(:cart) { spree_carts(:empty) }
@@ -110,26 +99,8 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
 
     context 'with stock at several locations' do
-      let(:default_location) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          name: 'Main'
-        )
-      end
-      let(:other_location) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          name: 'Warehouse B'
-        )
-      end
+      let(:default_location) { create_stock_location(name: 'Main') }
+      let(:other_location) { create_stock_location(name: 'Warehouse B') }
       let(:presenter) { described_class.new(product, variant, 0, [], [], store, [], default_stock_location: default_location) }
 
       before do
@@ -145,13 +116,8 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
 
       it 'leaves the inventory columns blank when the given location holds no stock' do
-        row = described_class.new(product, variant, 0, [], [], store, [], default_stock_location: Spree::StockLocation.create!(
-          name: 'Location 4',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
+        row = described_class.new(product, variant, 0, [], [], store, [], default_stock_location: create_stock_location(
+          name: 'Location 4'
         )).call
 
         expect(row.values_at(described_class::CSV_HEADERS.index('inventory_count'),
@@ -211,13 +177,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       let!(:size_option) { Spree::OptionType.create!(name: 'Size', label: 'Size', products: [product]) }
 
       let(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          track_inventory: false,
-          option_values: [red_color, small_size]
-        )
+        create_variant(sku: 'SKU-1', product: product, track_inventory: false, option_values: [red_color, small_size])
       end
 
       let(:red_color) { Spree::OptionValue.create!(name: 'red', label: 'Red', option_type: color_option) }
@@ -281,7 +241,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
 
       context 'on a variant row' do
-        let(:variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+        let(:variant) { create_variant(sku: 'SKU-2', product: product) }
         let(:presenter) { described_class.new(product, variant, 1, properties, taxons, store, custom_fields) }
 
         it 'exports only the media linked to the variant' do
@@ -414,7 +374,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
   end
 
   describe 'price_only mode (additional currency)' do
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let(:variant) { create_variant(sku: 'SKU-3', product: product) }
     let(:presenter) { described_class.new(product, variant, 1, [], [], store, [], 'EUR') }
 
     before do

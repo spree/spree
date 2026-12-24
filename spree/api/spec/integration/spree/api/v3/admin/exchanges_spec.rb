@@ -9,9 +9,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
 
   def create_exchange(received_quantity: 0, **attributes)
     fulfillment_item = spree_orders(:shipped).fulfillment_items.first
-    replacement = Spree::Variant.create!(
-      product: fulfillment_item.variant.product, sku: 'REPLACEMENT-L', prices: [{ currency: 'USD', amount: 19.99 }]
-    )
+    replacement = create_variant(product: fulfillment_item.variant.product, sku: 'REPLACEMENT-L')
     Spree::Exchange.create!(
       order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse), memo: 'Wrong size',
       exchange_line_items: [
@@ -102,13 +100,7 @@ RSpec.describe 'Admin Exchanges API', type: :request, swagger_doc: 'api-referenc
       response '201', 'exchange opened' do
         let(:order) { spree_orders(:other_shipped) }
         let(:fulfillment_item) { order.fulfillment_items.first }
-        let(:replacement) do
-          Spree::Variant.create!(
-            sku: 'SHIRT-XL',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: fulfillment_item.variant.product
-          )
-        end
+        let(:replacement) { create_variant(sku: 'SHIRT-XL', product: fulfillment_item.variant.product) }
         let(:body) do
           {
             memo: 'Wrong size',

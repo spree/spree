@@ -54,15 +54,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRuleSerializer do
   end
 
   describe 'market rule embeds' do
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
     let(:rule) do
       Spree::Promotion::Rules::Market.create!(promotion: promotion, preferred_market_ids: [market.id])
     end

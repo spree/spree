@@ -16,7 +16,7 @@ RSpec.describe 'thumbnail_url sizes' do
   end
 
   it 'serves the small variant for an admin line item and keeps the original for the storefront' do
-    variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    variant = create_variant(sku: 'SKU-1', product: product)
     attach_image(variant)
     variant.update_thumbnail!
     line_item = Spree::LineItem.create!(order: spree_orders(:empty), quantity: 1, price: 10, variant: variant)
@@ -29,7 +29,7 @@ RSpec.describe 'thumbnail_url sizes' do
   end
 
   it 'serves the small variant for a seller variant' do
-    variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    variant = create_variant(sku: 'SKU-2', product: product)
     attach_image(variant)
 
     url = Spree::Api::V3::Seller::VariantSerializer.new(variant, params: params).to_h['thumbnail_url']
@@ -38,7 +38,7 @@ RSpec.describe 'thumbnail_url sizes' do
   end
 
   it 'serves the small variant for an admin variant' do
-    variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    variant = create_variant(sku: 'SKU-3', product: product)
     attach_image(variant)
 
     url = Spree::Api::V3::Admin::VariantSerializer.new(variant, params: params).to_h['thumbnail_url']

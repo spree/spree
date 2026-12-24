@@ -163,14 +163,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
     before do
       allow(Rails.error).to receive(:report)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
       order.update_columns(completed_at: Time.current)
       session.cancel
     end
@@ -219,13 +212,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
     it 'fails a requested refund on REFUND_FAILED' do
       payment.update_columns(status: 'completed')
-      refund = Spree::Refund.create!(
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        amount: 1,
-        transaction_id: 'PSPMODIFICATION1'
-      )
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
 
       deliver('refund_failed', reason: 'Account closed')
 

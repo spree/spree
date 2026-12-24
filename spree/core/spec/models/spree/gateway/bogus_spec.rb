@@ -5,18 +5,7 @@ module Spree
     use_record_fixtures
 
     let(:bogus) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
-    let!(:cc) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: bogus,
-        gateway_customer_profile_id: 'BGS-RERTERT'
-      )
-    end
+    let!(:cc) { create_credit_card(payment_method: bogus, gateway_customer_profile_id: 'BGS-RERTERT') }
 
     it 'disable recurring contract by destroying payment source' do
       bogus.disable_customer_profile(cc)
@@ -81,13 +70,7 @@ module Spree
         end
 
         it "fails a saved card whose profile is #{number} as #{kind}, even with a valid customer profile" do
-          card = Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
+          card = create_credit_card(
             payment_method: bogus,
             gateway_customer_profile_id: 'BGS-123',
             gateway_payment_profile_id: number
@@ -151,10 +134,8 @@ module Spree
 
     describe '#parse_webhook_event' do
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:placed),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           payment_method: bogus,
           status: 'requested',
           response_code: 'BGS-PAY'
@@ -191,10 +172,8 @@ module Spree
     # PaymentMethod's default, which Bogus keeps.
     describe '#modification_record' do
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:placed),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           payment_method: bogus,
           status: 'requested',
           response_code: 'BGS-PAY'
@@ -218,12 +197,16 @@ module Spree
       end
 
       it 'finds the refund by its transaction id' do
-        refund = Spree::Refund.create!(
+        refund = create_refund(
           reason: Spree::RefundReason.create!(name: 'Goodwill 7'),
           status: 'requested',
           amount: 10,
-          payment: Spree::Payment.create!(order: spree_orders(:other_placed), source: spree_credit_cards(:ready_to_ship), amount: 45.75,
-                                          response_code: 'BGS-7', payment_method: bogus, status: 'completed'),
+          payment: create_payment(
+            order: spree_orders(:other_placed),
+            response_code: 'BGS-7',
+            payment_method: bogus,
+            status: 'completed'
+          ),
           transaction_id: 'BGS-refund-1'
         )
 
@@ -231,14 +214,7 @@ module Spree
       end
 
       it "answers nil for a record not written yet, or another method's" do
-        Spree::Payment.create!(
-          order: spree_orders(:other_placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          status: 'requested',
-          response_code: 'BGS-OTHER'
-        )
+        create_payment(order: spree_orders(:other_placed), status: 'requested', response_code: 'BGS-OTHER')
 
         expect(bogus.modification_record(:capture_succeeded, 'BGS-capture-2')).to be_nil
         expect(bogus.modification_record(:void_succeeded, 'BGS-OTHER')).to be_nil

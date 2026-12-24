@@ -262,26 +262,22 @@ RSpec.describe SpreeAvalara::TaxProvider do
     # address of the customer's to be taxed; skipping it charged nothing and
     # filed tax at placement.
     it "prices a pickup with no customer address at the counter" do
-      counter = Spree::StockLocation.create!(
+      counter = create_stock_location(
         name: 'Location 1',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '200 N Spring St',
         city: 'Los Angeles',
         state_code: 'CA',
-        zipcode: '90012',
-        country_code: 'US'
+        zipcode: '90012'
       )
       order = spree_orders(:draft)
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 1',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
       sent = nil
       allow(client).to receive(:create_transaction) { |body| (sent = body) && { 'lines' => [] } }
@@ -440,26 +436,22 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       # The counter an order is collected from is the merchant's to correct.
       it "leaves Avalara's message alone for the counter in shipTo" do
-        counter = Spree::StockLocation.create!(
+        counter = create_stock_location(
           name: 'Location 2',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
           pickup_enabled: true,
           address1: '200 N Spring St',
           city: 'Los Angeles',
           state_code: 'CA',
-          zipcode: '90012',
-          country_code: 'US'
+          zipcode: '90012'
         )
         order = spree_orders(:draft)
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                          name: 'Store pickup 2',
-                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                        ), true)
+        fulfillment.add_delivery_method(create_delivery_method(
+          name: 'Store pickup 2',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         request = { addresses: sent.merge(shipTo: SpreeAvalara::AddressPresenter.new(counter.address).call) }
         allow(client).to receive(:create_transaction).and_raise(refusal('Addresses[1] : CA 90012', request: request))
@@ -902,25 +894,21 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
     # Collected at a counter, the order needs no customer address to be taxed.
     it 'quotes the replacement for a pickup with no customer address at the counter' do
-      counter = Spree::StockLocation.create!(
+      counter = create_stock_location(
         name: 'Location 3',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '200 N Spring St',
         city: 'Los Angeles',
         state_code: 'CA',
-        zipcode: '90012',
-        country_code: 'US'
+        zipcode: '90012'
       )
       order.fulfillments.each do |fulfillment|
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                          name: "Store pickup #{SecureRandom.hex(3)}",
-                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                        ), true)
+        fulfillment.add_delivery_method(create_delivery_method(
+          name: "Store pickup #{SecureRandom.hex(3)}",
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ), true)
       end
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
 
@@ -1175,10 +1163,8 @@ RSpec.describe SpreeAvalara::TaxProvider do
         )
       end
       let!(:us_market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('FR')],
-          currency: 'USD',
-          default_locale: 'en',
           store: store,
           name: 'Americas',
           tax_provider: described_class.name

@@ -11,7 +11,7 @@ RSpec.describe Spree::Api::V3::Store::CountriesController, type: :controller do
   let(:other_store) { spree_stores(:other) }
 
   context 'with a publishable key of a non-default store' do
-    let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'publishable', store: other_store) }
+    let(:api_key) { create_api_key(name: 'API key 1', key_type: 'publishable', store: other_store) }
 
     before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
@@ -43,13 +43,7 @@ RSpec.describe Spree::Api::V3::Store::CountriesController, type: :controller do
 
   context 'with a revoked key' do
     let(:api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'publishable',
-        store: other_store,
-        revoked_at: 1.day.ago
-      )
+      create_api_key(name: 'API key 2', key_type: 'publishable', store: other_store, revoked_at: 1.day.ago)
     end
 
     before { request.headers['X-Spree-Api-Key'] = api_key.token }

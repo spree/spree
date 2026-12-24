@@ -9,7 +9,7 @@ RSpec.describe Spree::Mcp::Exports do
   # Reading an export now goes through the Admin API's own endpoints, so the
   # context carries the credential a real request would.
   def context_for(scopes)
-    key = Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', store: store, scopes: scopes)
+    key = create_api_key(name: 'API key 1', store: store, scopes: scopes)
 
     Spree::AgentTools::Context.new(
       store: store, api_key: key, granted_scopes: scopes,
@@ -64,14 +64,7 @@ RSpec.describe Spree::Mcp::Exports do
 
   describe 'another store' do
     let(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
     end
 
     it 'cannot see or read this store\'s exports' do

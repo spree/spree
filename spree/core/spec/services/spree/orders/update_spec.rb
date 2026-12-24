@@ -18,10 +18,7 @@ module Spree
     let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
     let!(:other_zone) { Spree::Zone.create!(name: 'Zone 2') }
     let!(:shipping_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      ).tap do |sm|
+      create_delivery_method(name: 'UPS Ground 1').tap do |sm|
         sm.calculator.preferred_amount = 5
         sm.calculator.save
       end
@@ -57,7 +54,7 @@ module Spree
 
       context "changing the order's language" do
         let!(:eur_market) do
-          Spree::Market.create!(
+          create_market(
             countries: [Spree::Country.by_iso('DE')],
             name: 'Europe',
             currency: 'EUR',
@@ -115,13 +112,7 @@ module Spree
 
         context "with the first customer's store credit applied" do
           let!(:store_credit) do
-            Spree::StoreCredit.create!(
-              created_by: spree_admin_users(:admin),
-              customer: user,
-              store: store,
-              amount: 15,
-              currency: order.currency
-            )
+            create_store_credit(customer: user, store: store, amount: 15, currency: order.currency)
           end
 
           before do
@@ -314,17 +305,7 @@ module Spree
       describe 'shipment rebuild' do
         # Order seeded with a shipping address + line item + an initial shipment.
         let(:initial_address) do
-          Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '1 Lovely Street',
-            city: 'New York',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            country_code: country.iso,
-            state_code: state.abbr
-          )
+          create_address(address1: '1 Lovely Street', country_code: country.iso, state_code: state.abbr)
         end
         let(:order) do
           o = spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: initial_address) }
@@ -385,24 +366,10 @@ module Spree
 
         context 'when an admin chose a rate' do
           let(:initial_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '2 Lovely Street',
-              city: 'New York',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: user,
-              country_code: country.iso,
-              state_code: state.abbr
-            )
+            create_address(address1: '2 Lovely Street', owner: user, country_code: country.iso, state_code: state.abbr)
           end
           let!(:express) do
-            Spree::DeliveryMethod.create!(
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-              name: 'Express'
-            ).tap do |method|
+            create_delivery_method(name: 'Express').tap do |method|
               method.calculator.preferred_amount = 15
               method.calculator.save
             end
@@ -446,13 +413,7 @@ module Spree
 
             # Releasing the first customer's credit reloads the order mid-update.
             let!(:store_credit) do
-              Spree::StoreCredit.create!(
-                created_by: spree_admin_users(:admin),
-                customer: user,
-                store: store,
-                amount: 3,
-                currency: order.currency
-              )
+              create_store_credit(customer: user, store: store, amount: 3, currency: order.currency)
             end
 
             before do
@@ -605,14 +566,7 @@ module Spree
           end
 
           it 'measures what has been paid against the new total' do
-            Spree::Payment.create!(
-              payment_method: spree_payment_methods(:credit_card),
-              source: spree_credit_cards(:ready_to_ship),
-              response_code: 'BGS-1',
-              amount: order.total,
-              order: order,
-              status: 'completed'
-            )
+            create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
             order.update_statuses!
 
             expect { subject }.to change { order.reload.payment_status }.from('paid').to('partially_paid')
@@ -679,17 +633,7 @@ module Spree
             tap { |promotion| Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion) }
         end
         let(:initial_address) do
-          Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '3 Lovely Street',
-            city: 'New York',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            country_code: country.iso,
-            state_code: state.abbr
-          )
+          create_address(address1: '3 Lovely Street', country_code: country.iso, state_code: state.abbr)
         end
         let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: initial_address) } }
 

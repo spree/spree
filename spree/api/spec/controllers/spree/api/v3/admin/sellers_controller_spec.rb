@@ -227,18 +227,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     # row — and the serializer renders it back in full, customer and all.
     it 'refuses to bind an address by id' do
       victim = spree_customers(:jane)
-      foreign = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: victim,
-        address1: '99 Secret Lane'
-      )
+      foreign = create_address(owner: victim, address1: '99 Secret Lane')
 
       patch :update, params: { id: seller.prefixed_id, billing_address_id: foreign.prefixed_id },
                      as: :json
@@ -248,18 +237,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     end
 
     it 'ignores a raw integer address id too' do
-      foreign = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: spree_customers(:jane)
-      )
+      foreign = create_address(address1: '2 Lovely Street', owner: spree_customers(:jane))
 
       patch :update, params: { id: seller.prefixed_id, billing_address_id: foreign.id.to_s }, as: :json
 
@@ -279,17 +257,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     end
 
     it "writes the returns address onto the seller's returns location" do
-      location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: seller,
-        returns_enabled: true
-      )
+      location = create_stock_location(name: 'Location 2', store: store, seller: seller, returns_enabled: true)
 
       patch :update, params: {
         id: seller.prefixed_id,
@@ -316,15 +284,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
 
     # A returns address is a stock location's, which `sellers` does not cover.
     context 'with a key that may manage sellers but not stock locations' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_sellers]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_sellers]) }
       let(:headers) { api_key_headers }
 
       it 'refuses the returns address' do

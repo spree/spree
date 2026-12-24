@@ -244,12 +244,12 @@ describe Spree.admin_user_class, type: :model do
       let!(:gift_cards) { Array.new(2) { Spree::GiftCard.create!(amount: 10, created_by: admin_user) } }
       let!(:refunds) do
         Array.new(2) do
-          Spree::Refund.create!(
-            payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
-                                            source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: "BGS-#{SecureRandom.hex(3)}"),
+          create_refund(
+            payment: create_payment(order: spree_orders(:placed), response_code: "BGS-#{SecureRandom.hex(3)}"),
             transaction_id: "refund-#{SecureRandom.hex(3)}",
-            reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"), status: 'completed',
-            refunder: admin_user, amount: 1
+            reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
+            refunder: admin_user,
+            amount: 1
           )
         end
       end
@@ -267,7 +267,7 @@ describe Spree.admin_user_class, type: :model do
           )
         end
       end
-      let!(:store_credits) { Array.new(2) { Spree::StoreCredit.create!(customer: spree_customers(:ana), amount: 150, currency: 'USD', created_by: admin_user) } }
+      let!(:store_credits) { Array.new(2) { create_store_credit(customer: spree_customers(:ana), amount: 150, created_by: admin_user) } }
       let!(:exports) { Array.new(2) { Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', user: admin_user) } }
 
       it 'nullifies admin user resources' do
@@ -308,7 +308,7 @@ describe Spree.admin_user_class, type: :model do
       # Ids are per-table, so an API key can share this user's numeric id. A
       # bare foreign key would have swept its rows up with the user's.
       it 'leaves another kind of actor alone' do
-        api_key = Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', scopes: ['write_all'])
+        api_key = create_api_key(name: 'API key 1', scopes: ['write_all'])
         key_order = Spree::Order.create!(
           customer: spree_customers(:jane),
           canceler: api_key,

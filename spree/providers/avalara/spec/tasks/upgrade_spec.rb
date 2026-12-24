@@ -223,11 +223,9 @@ RSpec.describe 'spree_avalara:upgrade' do
 
   describe 'pointing markets at Avalara' do
     let!(:market) do
-      @default_store.default_market || Spree::Market.create!(
+      @default_store.default_market || create_market(
         countries: [Spree::Country.by_iso('FR')],
         name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
         store: @default_store
       )
     end
@@ -316,11 +314,9 @@ RSpec.describe 'spree_avalara:upgrade' do
       # tax provider, which the full upgrade would read as one to claim.
       it 'seeds the reasons and leaves markets alone' do
         connect_without_seeding
-        market = store.default_market || Spree::Market.create!(
+        market = store.default_market || create_market(
           countries: [Spree::Country.by_iso('DE')],
           name: 'Market 2',
-          currency: 'USD',
-          default_locale: 'en',
           store: store
         )
         market.update_column(:tax_provider, nil)

@@ -21,10 +21,8 @@ RSpec.describe Spree::CSV::CustomerPresenter do
     )
   end
   let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
+    create_customer(
       first_name: 'John',
-      last_name: 'Doe',
       email: 'john.doe@example.com',
       accepts_email_marketing: true,
       bill_address: address,
@@ -74,13 +72,7 @@ RSpec.describe Spree::CSV::CustomerPresenter do
 
     context 'when customer has no address' do
       let(:customer_without_address) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Smith',
-          email: 'jane.smith@example.com',
-          accepts_email_marketing: false
-        )
+        create_customer(last_name: 'Smith', email: 'jane.smith@example.com', accepts_email_marketing: false)
       end
       let(:presenter) { described_class.new(customer_without_address, store) }
 
@@ -99,12 +91,7 @@ RSpec.describe Spree::CSV::CustomerPresenter do
 
     context 'when customer has no orders' do
       let(:customer_without_orders) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Bob',
-          last_name: 'Johnson',
-          email: 'bob.johnson@example.com'
-        )
+        create_customer(first_name: 'Bob', last_name: 'Johnson', email: 'bob.johnson@example.com')
       end
       let(:presenter) { described_class.new(customer_without_orders, store) }
 
@@ -142,14 +129,7 @@ RSpec.describe Spree::CSV::CustomerPresenter do
 
   describe 'custom_fields' do
     let!(:custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: customer.class.to_s,
-        namespace: 'custom',
-        key: 'loyalty_points'
-      )
+      create_custom_field_definition(label: 'Custom Field', resource_type: customer.class.to_s, key: 'loyalty_points')
     end
     let!(:custom_field) do
       Spree::CustomField.create!(
@@ -166,14 +146,7 @@ RSpec.describe Spree::CSV::CustomerPresenter do
     end
 
     context 'when customer has no custom_field value' do
-      let(:customer_without_custom_field) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Smith',
-          email: 'jane.smith@example.com'
-        )
-      end
+      let(:customer_without_custom_field) { create_customer(last_name: 'Smith', email: 'jane.smith@example.com') }
       let(:presenter) { described_class.new(customer_without_custom_field, store) }
 
       it 'returns nil for custom_field' do

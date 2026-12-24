@@ -57,15 +57,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
     # The same property via the secret-API-key path: a read-only
     # `read_orders` key is rejected at the scope-check layer on a write.
     context 'with a read-only secret API key' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: [granted_scope]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       context 'granting only read_orders' do
@@ -165,10 +157,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
     end
 
     it "corrects the line's custom fields with staff rules, and names a refused value" do
-      engraving = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',

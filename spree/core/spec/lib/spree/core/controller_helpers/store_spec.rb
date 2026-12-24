@@ -11,16 +11,7 @@ describe Spree::Core::ControllerHelpers::Store, type: :controller do
 
   describe '#current_store' do
     let!(:store) { @default_store }
-    let!(:store_2) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        url: 'another.com'
-      )
-    end
+    let!(:store_2) { create_store(name: 'Other Store 1', code: 'other-1', url: 'another.com') }
 
     context 'default store' do
       it 'returns current store' do

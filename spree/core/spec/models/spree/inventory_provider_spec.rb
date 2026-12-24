@@ -4,17 +4,7 @@ RSpec.describe 'Inventory providers' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   before do
@@ -110,15 +100,7 @@ RSpec.describe 'Inventory providers' do
     end
 
     it 'narrows to one location when asked' do
-      other = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      other = create_stock_location(name: 'Location 2', store: store)
       Spree::StockLevel.create!(variant: variant, stock_location: other, count_on_hand: 5)
       variant.stock_levels.reload
 

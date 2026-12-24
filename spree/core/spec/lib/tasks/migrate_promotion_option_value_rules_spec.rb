@@ -20,12 +20,7 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
       name: 'Medium',
       label: 'Medium'
     )
-    variant = Spree::Variant.create!(
-      product: spree_products(:shirt),
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      option_values: [option_value]
-    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-1', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
     rule = Spree::Promotion::Rules::OptionValue.create!(
@@ -77,12 +72,7 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
       name: 'Small',
       label: 'Small'
     )
-    variant = Spree::Variant.create!(
-      product: spree_products(:shirt),
-      sku: 'SKU-2',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      option_values: [option_value]
-    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-2', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
     rule = Spree::Promotion::Rules::OptionValue.create!(
@@ -106,12 +96,7 @@ describe 'spree:upgrade:migrate_promotion_option_value_rules' do
       name: 'Large',
       label: 'Large'
     )
-    variant = Spree::Variant.create!(
-      product: spree_products(:shirt),
-      sku: 'SKU-3',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      option_values: [option_value]
-    )
+    variant = create_variant(product: spree_products(:shirt), sku: 'SKU-3', option_values: [option_value])
     join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
     convertible_rule = Spree::Promotion::Rules::OptionValue.create!(
@@ -162,12 +147,7 @@ describe Spree::PromotionOptionValueRulesMigrator do
         name: 'option-value-6',
         label: 'Option Value 6'
       )
-      variant = Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-4',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        option_values: [option_value]
-      )
+      variant = create_variant(product: spree_products(:shirt), sku: 'SKU-4', option_values: [option_value])
       join_row = Spree::OptionValueVariant.find_by!(variant: variant, option_value: option_value)
 
       rule = Spree::Promotion::Rules::OptionValue.create!(

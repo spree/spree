@@ -14,12 +14,7 @@ RSpec.describe 'API keys of a deleted store', type: :request do
   end
 
   it 'refuses a publishable key on the Store API' do
-    headers = { 'X-Spree-Api-Key' => Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'publishable',
-      store: store
-    ).token }
+    headers = { 'X-Spree-Api-Key' => create_api_key(name: 'API key 1', key_type: 'publishable', store: store).token }
     get '/api/v3/store/products', headers: headers
     expect(response).to have_http_status(:ok)
 
@@ -31,10 +26,8 @@ RSpec.describe 'API keys of a deleted store', type: :request do
   end
 
   it 'refuses a secret key on the Admin API' do
-    headers = { 'X-Spree-Api-Key' => Spree::ApiKey.create!(
+    headers = { 'X-Spree-Api-Key' => create_api_key(
       name: 'API key 2',
-      server_side: false,
-      key_type: 'secret',
       scopes: ['write_all'],
       store: store
     ).plaintext_token }

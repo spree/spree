@@ -6,7 +6,7 @@ RSpec.describe Spree::CSV::PriceListPricePresenter do
   let(:store) { @default_store }
   let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
   let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Denim Shirt') } }
-  let(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
+  let(:variant) { create_variant(product: product, sku: 'DENIM-M') }
 
   it 'writes one rung with the import schema headers' do
     price = Spree::Price.create!(

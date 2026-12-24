@@ -28,7 +28,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::QuantityRulesController, type: :
     end
 
     it 'writes the stated pair to every variant of the product' do
-      second = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      second = create_variant(sku: 'SKU-1', product: product)
 
       put :upsert, params: {
         catalog_id: catalog.prefixed_id,
@@ -51,13 +51,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::QuantityRulesController, type: :
     end
 
     it 'is not found for a product from another store' do
-      foreign = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       put :upsert, params: {
         catalog_id: catalog.prefixed_id,

@@ -125,15 +125,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     end
 
     context 'via a secret API key with limited scopes' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_staff read_orders]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_staff read_orders]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is bounded by the key scopes' do
@@ -241,15 +233,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     end
 
     context 'via a secret API key with limited scopes' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_staff read_orders]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_staff read_orders]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
       let!(:finance) do
         Spree::Role.create!(

@@ -26,7 +26,7 @@ describe Spree::Fulfillment, type: :model do
   end
 
   let(:digital_delivery_method) do
-    Spree::DeliveryMethod.create!(
+    create_delivery_method(
       name: 'Download',
       fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
       delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store, name: 'Digital'),
@@ -82,11 +82,11 @@ describe Spree::Fulfillment, type: :model do
     end
 
     it 'reads the kind from the selected delivery method' do
-      { Spree::DeliveryMethod.create!(
+      { create_delivery_method(
         name: 'Store pickup 1',
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ) => 'pickup', Spree::DeliveryMethod.create!(
+      ) => 'pickup', create_delivery_method(
         name: 'Parcel locker 1',
         fulfillment_provider: 'Spree::FulfillmentProvider::PickupPoint',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
@@ -99,30 +99,30 @@ describe Spree::Fulfillment, type: :model do
     it 'follows a change of rate over the stored kind' do
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
-      expect(choose(Spree::DeliveryMethod.create!(
-                      name: 'Store pickup 2',
-                      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                    )).fulfillment_type).to eq('pickup')
+      expect(choose(create_delivery_method(
+        name: 'Store pickup 2',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      )).fulfillment_type).to eq('pickup')
     end
 
     it 'ignores a rate that was not selected' do
       choose(spree_delivery_methods(:ups))
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 3',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ))
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 3',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ))
 
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
     end
 
     it 'keeps the stored kind over an offered rate when none is selected' do
-      choose(Spree::DeliveryMethod.create!(
-               name: 'Store pickup 4',
-               fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-             ))
+      choose(create_delivery_method(
+        name: 'Store pickup 4',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ))
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
@@ -135,11 +135,11 @@ describe Spree::Fulfillment, type: :model do
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('digital')
 
-      choose(Spree::DeliveryMethod.create!(
-               name: 'Store pickup 5',
-               fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-             ))
+      choose(create_delivery_method(
+        name: 'Store pickup 5',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ))
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
@@ -157,26 +157,15 @@ describe Spree::Fulfillment, type: :model do
   describe '#pickup_location' do
     let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
-    let(:counter) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        pickup_enabled: true,
-        pickup_stock_policy: 'any'
-      )
-    end
+    let(:counter) { create_stock_location(name: 'Location 1', pickup_enabled: true, pickup_stock_policy: 'any') }
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 6',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 6',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       fulfillment.stock_location.update!(pickup_enabled: false)
     end
 
@@ -209,27 +198,23 @@ describe Spree::Fulfillment, type: :model do
     let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:counter) do
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 2',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '400 Broad St',
         city: 'Seattle',
         state_code: 'WA',
-        zipcode: '98109',
-        country_code: 'US'
+        zipcode: '98109'
       )
     end
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 7',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 7',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
     end
 
@@ -645,11 +630,9 @@ describe Spree::Fulfillment, type: :model do
 
   describe '#can_get_rates?' do
     let(:digital_product) do
-      Spree::Product.create!(
+      create_product(
         name: 'Ebook 1',
         sku: 'EBOOK-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         track_inventory: false,
         delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
       )
@@ -659,7 +642,7 @@ describe Spree::Fulfillment, type: :model do
         order: spree_orders(:empty),
         quantity: 1,
         price: 10,
-        variant: Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: digital_product)
+        variant: create_variant(sku: 'SKU-1', product: digital_product)
       )
     end
 
@@ -1209,16 +1192,7 @@ describe Spree::Fulfillment, type: :model do
   describe '#transfer_to_location' do
     # Order with 2 line items in order to be able to split one shipment into 2
     let(:order) { spree_orders(:placed_pair) }
-    let!(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        propagate_all_variants: true,
-        backorderable_default: true
-      )
-    end
+    let!(:stock_location) { create_stock_location(name: 'Location 3', propagate_all_variants: true) }
     let(:variant) { order.line_items.first.variant }
 
     before do

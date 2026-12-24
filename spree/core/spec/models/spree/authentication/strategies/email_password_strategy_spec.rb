@@ -1,14 +1,7 @@
 require 'spec_helper'
 
 describe Spree::Authentication::Strategies::EmailPasswordStrategy do
-  let(:user) do
-    Spree.customer_class.create!(
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'user@example.com',
-      password: 'password123'
-    )
-  end
+  let(:user) { create_customer(email: 'user@example.com', password: 'password123') }
   let(:params) { { email: 'user@example.com', password: 'password123' } }
   let(:request_env) { {} }
 

@@ -64,32 +64,17 @@ module Spree
 
       it 'duplicates addresses instead of sharing rows' do
         if Spree::DeliveryMethod.none?
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 1',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-          )
+          create_delivery_method(name: 'UPS Ground 1')
         end
         country = Spree::Country.by_iso('US')
         cart.update!(
-          ship_address: Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
+          ship_address: create_address(
             address1: '1 Lovely Street',
-            city: 'New York',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
             country_code: country.iso,
             state_code: country.states.first.abbr
           ),
-          bill_address: Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
+          bill_address: create_address(
             address1: '2 Lovely Street',
-            city: 'New York',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
             country_code: country.iso,
             state_code: country.states.first.abbr
           )
@@ -103,10 +88,7 @@ module Spree
       end
 
       it 'carries what the shopper filled in at checkout' do
-        definition = Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        definition = create_custom_field_definition(
           resource_type: 'Spree::Order',
           label: 'Order Notes',
           store: cart.store,
@@ -122,15 +104,12 @@ module Spree
       end
 
       it 'carries what the shopper wrote on each line' do
-        definition = Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        definition = create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
-          store: cart.store,
-          namespace: 'custom'
+          store: cart.store
         )
         cart.line_items.first.set_custom_field(definition, 'Anna')
 

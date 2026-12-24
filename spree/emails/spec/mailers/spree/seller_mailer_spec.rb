@@ -3,16 +3,7 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerMailer do
-  let(:store) do
-    Spree::Store.create!(
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      name: 'Sparks Marketplace'
-    )
-  end
+  let(:store) { create_store(code: 'other-1', url: 'other1.example.com', name: 'Sparks Marketplace') }
   let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', contact_email: 'seller@example.com') }
 
   describe '#approved_email' do

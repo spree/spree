@@ -57,14 +57,7 @@ RSpec.describe 'subscriber dispatch', events: true do
     # this subscriber is the only writer of payment_status now, so its
     # dispatch has to survive refactors of the payment lifecycle.
     it 'reaches the order status subscriber when a payment settles' do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'checkout'
-      )
+      payment = create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'checkout')
 
       expect(reaches_handler?(Spree::OrderStatusSubscriber, :handle, 'payment.completed') do
         payment.complete!
@@ -84,8 +77,7 @@ RSpec.describe 'subscriber dispatch', events: true do
     end
 
     it 'settles without reaching for the order it does not have' do
-      payment = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      payment = create_payment(
         response_code: 'BGS-1',
         order: nil,
         cart: cart,

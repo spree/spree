@@ -10,16 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
   let!(:product_type) { Spree::ProductType.create!(name: 'T-Shirt') }
   let(:option_type) { Spree::OptionType.create!(label: 'Option Type 1', name: 'size') }
   let(:category) { Spree::Category.create!(name: 'Category 1') }
-  let(:definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      key: 'material'
-    )
-  end
+  let(:definition) { create_custom_field_definition(label: 'Custom Field', key: 'material') }
 
   before { request.headers.merge!(headers) }
 
@@ -100,14 +91,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductTypesController, type: :controller 
     end
 
     it 'replaces the custom field definitions' do
-      other_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        key: 'care'
-      )
+      other_definition = create_custom_field_definition(label: 'Custom Field', key: 'care')
       Spree::ProductTypeCustomFieldDefinition.create!(product_type: product_type, custom_field_definition: other_definition)
 
       patch :update, params: {

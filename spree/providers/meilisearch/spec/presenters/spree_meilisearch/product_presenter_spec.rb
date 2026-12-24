@@ -29,13 +29,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'indexes the mode and the markets it names' do
-        market = Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
+        market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
         product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
 
         expect(doc[:market_availability]).to eq('only')
@@ -62,7 +56,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
       # As Spree::Product.in_stock reads it, so both providers agree.
       it 'is not in stock on a discontinued variant\'s stock' do
-        variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-1', product: product)
         Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
         variant.stock_levels.update_all(count_on_hand: 5)
         expect(described_class.new(product.reload, store).call.first[:in_stock]).to be(true)
@@ -124,20 +118,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with custom fields' do
-      let(:visible) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          label: 'Title',
-          searchable: true,
-          namespace: 'custom',
-          key: 'label'
-        )
-      end
+      let(:visible) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
       let(:hidden) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::Number',
           label: 'Priority',
           storefront_visible: false,
@@ -186,14 +169,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       let(:parent) { Spree::Category.create!(store: store, parent: root_category, name: 'Men') }
       let(:child) { Spree::Category.create!(store: store, parent: parent, name: 'Jackets') }
       let(:product) do
-        Spree::Product.create!(
-          sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          name: 'Test Jacket',
-          channels: [store.default_channel],
-          categories: [child]
-        )
+        create_product(sku: 'PRODUCT-1', name: 'Test Jacket', channels: [store.default_channel], categories: [child])
       end
 
       it 'indexes all ancestor category IDs so parent-level filtering works' do
@@ -261,10 +237,8 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       let(:jackets) { Spree::Category.create!(store: store, parent: parent, name: 'Jackets') }
       let(:coats) { Spree::Category.create!(store: store, parent: parent, name: 'Coats') }
       let(:product) do
-        Spree::Product.create!(
+        create_product(
           sku: 'PRODUCT-2',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           name: 'Test Jacket',
           channels: [store.default_channel],
           categories: [jackets, coats]
@@ -290,7 +264,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     context 'with multiple markets' do
       let!(:us_market) { store.default_market }
       let!(:eu_market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('DE')],
           store: store,
           name: 'EU',
@@ -353,7 +327,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     context 'with market but product has no price in that currency' do
       let!(:us_market) { store.default_market }
       let!(:eu_market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('IT')],
           store: store,
           name: 'EU',
@@ -379,17 +353,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'translation fallback' do
-      let!(:us_market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('ES')],
-          store: store,
-          name: 'US',
-          currency: 'USD',
-          default_locale: 'en'
-        )
-      end
+      let!(:us_market) { create_market(countries: [Spree::Country.by_iso('ES')], store: store, name: 'US') }
       let!(:eu_market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('NL')],
           store: store,
           name: 'EU',
@@ -463,30 +429,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       let(:backorder_value) { Spree::OptionValue.create!(option_type: grade, name: 'played', label: 'Played') }
       let(:unpriced_value) { Spree::OptionValue.create!(option_type: grade, name: 'poor', label: 'Poor') }
 
-      let!(:in_stock_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-2',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          option_values: [in_stock_value]
-        )
-      end
-      let!(:sold_out_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          option_values: [sold_out_value]
-        )
-      end
-      let!(:backorder_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          option_values: [backorder_value]
-        )
-      end
+      let!(:in_stock_variant) { create_variant(sku: 'SKU-2', product: product, option_values: [in_stock_value]) }
+      let!(:sold_out_variant) { create_variant(sku: 'SKU-3', product: product, option_values: [sold_out_value]) }
+      let!(:backorder_variant) { create_variant(sku: 'SKU-4', product: product, option_values: [backorder_value]) }
       let!(:unpriced_variant) { Spree::Variant.create!(sku: 'SKU-5', product: product, option_values: [unpriced_value]) }
 
       let(:doc) { described_class.new(product.reload, store).call.first }
@@ -532,38 +477,16 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
     end
 
     context 'with searchable / sortable custom_fields' do
-      let!(:searchable_def) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          searchable: true,
-          namespace: 'custom',
-          key: 'pinyin_name',
-          label: 'Pinyin'
-        )
-      end
+      let!(:searchable_def) { create_custom_field_definition(searchable: true, key: 'pinyin_name', label: 'Pinyin') }
       let!(:sortable_def) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::Number',
           sortable: true,
-          namespace: 'custom',
           key: 'priority',
           label: 'Priority'
         )
       end
-      let!(:ignored_def) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          namespace: 'custom',
-          key: 'internal_note',
-          label: 'Note'
-        )
-      end
+      let!(:ignored_def) { create_custom_field_definition(key: 'internal_note', label: 'Note') }
 
       before do
         product.set_custom_field(searchable_def, 'mao-tai')
@@ -579,24 +502,18 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'indexes dates as ISO 8601 strings and several choices as a list' do
-        launch = Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        launch = create_custom_field_definition(
           field_type: 'Spree::CustomFields::Date',
           label: 'Delivery date',
           sortable: true,
-          namespace: 'custom',
           key: 'launch'
         )
-        zones = Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        zones = create_custom_field_definition(
           field_type: 'Spree::CustomFields::Choice',
           label: 'Zone',
           validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }],
                          multiple: true },
           searchable: true,
-          namespace: 'custom',
           key: 'zones'
         )
         product.set_custom_field(launch, '2026-10-12')
@@ -608,14 +525,8 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'uses the same cf_* attributes on every market/locale document' do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('SE')],
-          store: store,
-          name: 'US',
-          currency: 'USD',
-          default_locale: 'en'
-        )
-        Spree::Market.create!(
+        create_market(countries: [Spree::Country.by_iso('SE')], store: store, name: 'US')
+        create_market(
           countries: [Spree::Country.by_iso('DE')],
           store: store,
           name: 'EU',
@@ -634,12 +545,9 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'casts number custom_field values to Float' do
-        decimal_def = Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        decimal_def = create_custom_field_definition(
           field_type: 'Spree::CustomFields::Number',
           sortable: true,
-          namespace: 'custom',
           key: 'rating',
           label: 'Rating'
         )
@@ -650,15 +558,7 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
 
       it 'omits registered keys when the product has no value' do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          searchable: true,
-          namespace: 'custom',
-          key: 'origin',
-          label: 'Origin'
-        )
+        create_custom_field_definition(searchable: true, key: 'origin', label: 'Origin')
 
         doc = described_class.new(product.reload, store).call.first
         expect(doc).not_to have_key('cf_custom_origin')

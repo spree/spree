@@ -5,7 +5,7 @@ RSpec.describe Spree::Api::V3::LineItemSerializer do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let(:order) { spree_orders(:empty) }
   let(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2) }
   let(:base_params) { { store: store, currency: 'USD' } }
@@ -58,7 +58,7 @@ RSpec.describe Spree::Api::V3::LineItemSerializer do
   describe 'thumbnail_url' do
     context 'when variant has an image' do
       let(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
-      let(:variant) { Spree::Variant.create!(product: product, prices: [{ currency: 'USD', amount: 19.99 }], images: [image]) }
+      let(:variant) { create_variant(product: product, images: [image]) }
 
       before do
         variant.update_thumbnail!

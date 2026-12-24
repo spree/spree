@@ -8,9 +8,7 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
 
   def earn(amount, seller: nil, currency: 'USD')
     owner = seller || self.seller
-    Spree::SellerTransfer.create!(
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       status: 'completed',
       seller: owner,
       currency: currency,
@@ -99,10 +97,7 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
   # Confirming an earning is the transfer level's business, on its own
   # schedule — see Spree::SellerTransfers::ExecutePendingDueJob.
   it 'leaves an unconfirmed earning to the job that owns it' do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       seller: seller,
       amount: 40,
       status: 'processing',

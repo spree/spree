@@ -6,7 +6,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
   let(:store) { @default_store }
   let(:order) do
     spree_orders(:placed).tap do |order|
-      order.update!(customer: Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'ada@example.com'))
+      order.update!(customer: create_customer(email: 'ada@example.com'))
     end
   end
 
@@ -189,15 +189,7 @@ RSpec.describe SpreeKlaviyo::MetricEvent do
     end
     let(:published_at) { Time.zone.parse('2026-11-04 15:30:00') }
 
-    before do
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        originator: return_record,
-        amount: 10
-      )
-    end
+    before { create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10) }
 
     subject(:event) { described_class.return_refunded(return_record, event_id: 'evt_123', published_at: published_at) }
 

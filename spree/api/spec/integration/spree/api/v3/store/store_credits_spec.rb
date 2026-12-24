@@ -34,15 +34,7 @@ RSpec.describe 'Cart Store Credits API', type: :request, swagger_doc: 'api-refer
             auto_capture: true
           )
         end
-        let(:store_credit) do
-          Spree::StoreCredit.create!(
-            currency: 'USD',
-            created_by: spree_admin_users(:admin),
-            customer: user,
-            store: store,
-            amount: 50
-          )
-        end
+        let(:store_credit) { create_store_credit(customer: user, store: store, amount: 50) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { amount: '10.00' } }

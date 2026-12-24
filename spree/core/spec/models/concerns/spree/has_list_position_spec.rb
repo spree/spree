@@ -7,27 +7,9 @@ RSpec.describe Spree::HasListPosition do
 
   it 'orders by position then id' do
     store = spree_stores(:other)
-    first = Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'First'
-    )
-    second = Spree::Market.create!(
-      countries: [Spree::Country.by_iso('DE')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Second'
-    )
-    third = Spree::Market.create!(
-      countries: [Spree::Country.by_iso('IT')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Third'
-    )
+    first = create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'First')
+    second = create_market(countries: [Spree::Country.by_iso('DE')], store: store, name: 'Second')
+    third = create_market(countries: [Spree::Country.by_iso('IT')], store: store, name: 'Third')
 
     third.insert_at(1)
     first.insert_at(2)

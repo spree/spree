@@ -8,20 +8,7 @@ RSpec.describe Spree::Addresses::Update do
   let(:user) { spree_customers(:jane) }
   let(:country) { Spree::Country.by_iso('FR') }
   let(:state) { country.states.first }
-  let!(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: user
-    )
-  end
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: user) }
   let(:result) { subject.call(address: address, address_params: new_address_params, order: order) }
   let(:value) { result.value }
   let(:order) { nil }
@@ -76,20 +63,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user only sets the address as default shipping' do
           let(:result) { subject.call(address: address, address_params: {}, order: order, default_shipping: true) }
-          let!(:previous_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '2 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: user
-            )
-          end
+          let!(:previous_address) { create_address(address1: '2 Lovely Street', owner: user) }
 
           before { user.reload.update(ship_address: previous_address) }
 
@@ -102,20 +76,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user only sets the address as default billing' do
           let(:result) { subject.call(address: address, address_params: {}, order: order, default_billing: true) }
-          let!(:previous_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '3 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: user
-            )
-          end
+          let!(:previous_address) { create_address(address1: '3 Lovely Street', owner: user) }
 
           before { user.reload.update(bill_address: previous_address) }
 
@@ -139,20 +100,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user sets address as default shipping' do
           let(:result) { subject.call(address: address, address_params: new_address_params, order: order, default_shipping: true) }
-          let!(:previous_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '4 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: user
-            )
-          end
+          let!(:previous_address) { create_address(address1: '4 Lovely Street', owner: user) }
 
           before { user.reload.update(ship_address: previous_address) }
 
@@ -165,20 +113,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user sets address as default billing' do
           let(:result) { subject.call(address: address, address_params: new_address_params, order: order, default_billing: true) }
-          let!(:previous_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '5 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: user
-            )
-          end
+          let!(:previous_address) { create_address(address1: '5 Lovely Street', owner: user) }
 
           before { user.reload.update(bill_address: previous_address) }
 
@@ -244,20 +179,7 @@ RSpec.describe Spree::Addresses::Update do
           end
 
           context 'when the old address was set as default billing' do
-            let(:other_address) do
-              Spree::Address.create!(
-                first_name: 'John',
-                last_name: 'Doe',
-                address1: '6 Lovely Street',
-                city: 'New York',
-                country_code: 'US',
-                state_code: 'NY',
-                postal_code: '10118',
-                company: 'Company',
-                phone: '555-555-0199',
-                owner: user
-              )
-            end
+            let(:other_address) { create_address(address1: '6 Lovely Street', owner: user) }
 
             before { user.update!(bill_address: address, ship_address: other_address) }
 
@@ -272,20 +194,7 @@ RSpec.describe Spree::Addresses::Update do
           end
 
           context 'when the old address was set as default shipping' do
-            let(:other_address) do
-              Spree::Address.create!(
-                first_name: 'John',
-                last_name: 'Doe',
-                address1: '7 Lovely Street',
-                city: 'New York',
-                country_code: 'US',
-                state_code: 'NY',
-                postal_code: '10118',
-                company: 'Company',
-                phone: '555-555-0199',
-                owner: user
-              )
-            end
+            let(:other_address) { create_address(address1: '7 Lovely Street', owner: user) }
 
             before { user.update!(bill_address: other_address, ship_address: address) }
 

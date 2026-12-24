@@ -85,13 +85,7 @@ RSpec.describe 'Customer email templates taken over by an integration' do
 
   def refunded_return
     received_return.tap do |record|
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        originator: record,
-        amount: 10
-      )
+      create_store_credit(customer: spree_customers(:jane), originator: record, amount: 10)
     end
   end
 
@@ -158,11 +152,8 @@ RSpec.describe 'Customer email templates taken over by an integration' do
       'spree/customer_mailer/password_reset_email' => {
         'customer.password_reset_requested' => lambda {
           Spree::CustomerEmailSubscriber.new.handle(
-            event('email' => Spree.customer_class.create!(
-              email: "customer#{SecureRandom.hex(3)}@example.com",
-              password: 'secret123',
-              first_name: 'Jane',
-              last_name: 'Doe'
+            event('email' => create_customer(
+              email: "customer#{SecureRandom.hex(3)}@example.com"
             ).email, 'reset_token' => 'token', 'store_id' => store.prefixed_id)
           )
         }

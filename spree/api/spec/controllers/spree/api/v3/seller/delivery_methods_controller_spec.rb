@@ -30,36 +30,11 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
   end
 
   describe 'GET #index' do
-    let!(:own_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: seller,
-        name: 'My courier'
-      )
-    end
-    let!(:shared_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        available_to_sellers: true,
-        name: 'Marketplace post'
-      )
-    end
-    let!(:unshared_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        name: 'Operator only'
-      )
-    end
+    let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
+    let!(:shared_method) { create_delivery_method(store: store, available_to_sellers: true, name: 'Marketplace post') }
+    let!(:unshared_method) { create_delivery_method(store: store, name: 'Operator only') }
     let!(:rivals_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: spree_sellers(:newcomer),
-        name: 'A rival courier'
-      )
+      create_delivery_method(store: store, seller: spree_sellers(:newcomer), name: 'A rival courier')
     end
 
     it "lists the seller's own methods and the marketplace ones shared with them" do
@@ -84,12 +59,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "leaves out another store's methods" do
-      elsewhere = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 5',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: spree_stores(:other),
-        available_to_sellers: true
-      )
+      elsewhere = create_delivery_method(name: 'UPS Ground 5', store: spree_stores(:other), available_to_sellers: true)
 
       get :index, as: :json
 
@@ -206,14 +176,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
   end
 
   describe 'PATCH #update' do
-    let!(:own_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: seller,
-        name: 'My courier'
-      )
-    end
+    let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
 
     it "renames the seller's own method" do
       patch :update, params: { id: own_method.prefixed_id, name: 'Renamed' }, as: :json
@@ -223,12 +186,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on a marketplace method the operator merely shares" do
-      shared = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 7',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        available_to_sellers: true
-      )
+      shared = create_delivery_method(name: 'UPS Ground 7', store: store, available_to_sellers: true)
 
       patch :update, params: { id: shared.prefixed_id, name: 'Mine now' }, as: :json
 
@@ -236,12 +194,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on another seller's method" do
-      rivals = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 8',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: spree_sellers(:newcomer)
-      )
+      rivals = create_delivery_method(name: 'UPS Ground 8', store: store, seller: spree_sellers(:newcomer))
 
       patch :update, params: { id: rivals.prefixed_id, name: 'Mine now' }, as: :json
 
@@ -283,12 +236,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
 
   describe 'DELETE #destroy' do
     it "retires the seller's own method" do
-      own_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 9',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: seller
-      )
+      own_method = create_delivery_method(name: 'UPS Ground 9', store: store, seller: seller)
 
       delete :destroy, params: { id: own_method.prefixed_id }, as: :json
 
@@ -297,12 +245,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on a marketplace method" do
-      shared = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 10',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        available_to_sellers: true
-      )
+      shared = create_delivery_method(name: 'UPS Ground 10', store: store, available_to_sellers: true)
 
       delete :destroy, params: { id: shared.prefixed_id }, as: :json
 

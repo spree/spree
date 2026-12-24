@@ -71,17 +71,7 @@ RSpec.describe SpreeStripe::CreateSource do
 
     context 'when the customer already has a card with the same profile id' do
       let!(:credit_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: customer,
-          payment_method: gateway,
-          gateway_payment_profile_id: source_id
-        )
+        create_credit_card(customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id)
       end
 
       it 'returns the already created card' do
@@ -91,13 +81,7 @@ RSpec.describe SpreeStripe::CreateSource do
       context 'when the card was saved with an earlier charge\'s checks' do
         let!(:credit_card) do
           earlier_checks = { 'address_postal_code_check' => 'pass', 'cvc_check' => 'pass' }
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
+          create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_payment_profile_id: source_id,
@@ -114,19 +98,7 @@ RSpec.describe SpreeStripe::CreateSource do
       end
 
       context 'when that card belongs to another payment method' do
-        let!(:credit_card) do
-          Spree::CreditCard.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
-            customer: customer,
-            gateway_payment_profile_id: source_id
-          )
-        end
+        let!(:credit_card) { create_credit_card(customer: customer, gateway_payment_profile_id: source_id) }
         let!(:gateway_customer) do
           Spree::GatewayCustomer.create!(
             profile_id: 'cus_1',
@@ -176,10 +148,7 @@ RSpec.describe SpreeStripe::CreateSource do
 
       context 'when the same card is presented again with a new gateway_payment_profile_id' do
         let!(:existing_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            verification_value: 123,
+          create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_payment_profile_id: 'pm_old',
@@ -203,10 +172,7 @@ RSpec.describe SpreeStripe::CreateSource do
 
       context 'when a genuinely different card is presented (different fingerprint, same last4)' do
         let!(:existing_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            verification_value: 123,
+          create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_payment_profile_id: 'pm_old',
@@ -224,15 +190,11 @@ RSpec.describe SpreeStripe::CreateSource do
 
       context 'when the same card number is reissued with a new expiry' do
         let!(:existing_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            verification_value: 123,
+          create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_payment_profile_id: 'pm_old',
             fingerprint: 'FZqjhq46SWprIY8i',
-            month: 12,
             year: 2040,
             cc_type: 'master'
           )
@@ -260,10 +222,7 @@ RSpec.describe SpreeStripe::CreateSource do
         end
 
         let!(:existing_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            verification_value: 123,
+          create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_payment_profile_id: 'pm_old',

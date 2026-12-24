@@ -14,14 +14,7 @@ RSpec.describe Spree::Api::V3::Store::NewsletterSubscribersController, type: :co
   end
 
   describe 'POST #create' do
-    let!(:account) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'member@example.com'
-      )
-    end
+    let!(:account) { create_customer(email: 'member@example.com') }
 
     it 'does not tell a guest whether an account exists for the email' do
       post :create, params: { email: account.email }, as: :json

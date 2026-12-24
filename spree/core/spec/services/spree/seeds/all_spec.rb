@@ -38,14 +38,7 @@ RSpec.describe Spree::Seeds::All do
   end
 
   it 'seeds every store' do
-    other_store = Spree::Store.create!(
-      name: 'Other Store',
-      code: 'other',
-      url: 'other.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP'
-    )
+    other_store = create_store(name: 'Other Store', code: 'other', url: 'other.example.com')
 
     subject
 

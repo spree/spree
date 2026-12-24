@@ -9,15 +9,12 @@ RSpec.describe Spree::LineItems::FindByVariant do
   let(:product) { spree_products(:shirt).tap { |product| product.update!(product_type: product_type) } }
   let(:variant) { product.default_variant }
   let!(:engraving) do
-    Spree::CustomFieldDefinition.create!(
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    create_custom_field_definition(
       resource_type: 'Spree::LineItem',
       key: 'engraving',
       label: 'Engraving',
       storefront_writable: true,
-      store: store,
-      namespace: 'custom'
+      store: store
     )
   end
   let!(:plain_line) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: variant) }

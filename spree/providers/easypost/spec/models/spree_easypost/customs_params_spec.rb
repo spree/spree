@@ -10,13 +10,8 @@ RSpec.describe 'SpreeEasyPost customs params' do
   let(:origin) { spree_stock_locations(:warehouse) }
   let(:domestic_destination) { spree_addresses(:home) }
   let(:foreign_destination) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
+    create_address(
       address1: '1 Lovely Street',
-      city: 'New York',
-      company: 'Company',
-      phone: '555-555-0199',
       country_code: canada.iso,
       state_code: nil,
       state_name: 'Ontario',

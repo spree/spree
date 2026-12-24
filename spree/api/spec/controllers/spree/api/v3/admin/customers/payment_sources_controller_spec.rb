@@ -44,15 +44,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::PaymentSourcesController, type:
     end
 
     context 'with a key that only reads customers' do
-      let(:customers_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_customers']
-        )
-      end
+      let(:customers_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_customers']) }
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
       it 'refuses to remove it' do

@@ -73,13 +73,7 @@ RSpec.describe Spree::Api::V3::Admin::Reporting::SavedReportsController, type: :
 
   describe 'secret key scopes' do
     let(:headers) do
-      { 'x-spree-api-key' => Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_reports]
-      ).plaintext_token }
+      { 'x-spree-api-key' => create_api_key(name: 'API key 1', store: store, scopes: %w[read_reports]).plaintext_token }
     end
 
     it 'reads with read_reports but needs write_reports to create' do

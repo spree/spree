@@ -5,14 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Customer Privacy API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      email: 'jane@example.com',
-      first_name: 'Jane',
-      last_name: 'Doe'
-    )
-  end
+  let!(:customer) { create_customer(email: 'jane@example.com') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers/{id}/export' do

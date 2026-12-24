@@ -7,28 +7,8 @@ describe 'stock transfer lifecycle', type: :model do
   use_record_fixtures :catalog
 
   let(:store) { Spree::Store.default }
-  let(:source) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
-  let(:destination) do
-    Spree::StockLocation.create!(
-      name: 'Location 2',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let(:source) { create_stock_location(name: 'Location 1', store: store) }
+  let(:destination) { create_stock_location(name: 'Location 2', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   let(:transfer) do

@@ -14,7 +14,7 @@ describe 'Digital auto-fulfillment on order completion', type: :model do
 
     # Route the fulfillment through a digital delivery method so the provider
     # strategy resolves to Digital.
-    digital_method = Spree::DeliveryMethod.create!(
+    digital_method = create_delivery_method(
       name: 'Download',
       delivery_profile: digital_profile,
       fulfillment_provider: 'Spree::FulfillmentProvider::Digital',

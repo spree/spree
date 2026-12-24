@@ -36,13 +36,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       response '201', 'item added (guest via cart token)' do
         let!(:order) { Spree::Cart.create!(currency: 'USD', store: store, customer: nil) }
         let(:new_variant) do
-          Spree::Product.create!(
-            name: 'Linen Shirt',
-            sku: 'LINEN-SHIRT',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            channels: [store.default_channel]
-          ).default_variant
+          create_product(name: 'Linen Shirt', sku: 'LINEN-SHIRT', channels: [store.default_channel]).default_variant
         end
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
@@ -56,15 +50,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       end
 
       response '201', 'item added, returns updated cart' do
-        let(:new_product) do
-          Spree::Product.create!(
-            name: 'Canvas Tote',
-            sku: 'CANVAS-TOTE',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            channels: [store.default_channel]
-          )
-        end
+        let(:new_product) { create_product(name: 'Canvas Tote', sku: 'CANVAS-TOTE', channels: [store.default_channel]) }
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -105,15 +91,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       end
 
       response '201', 'item added with metadata' do
-        let(:new_product) do
-          Spree::Product.create!(
-            name: 'Wool Scarf',
-            sku: 'WOOL-SCARF',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            channels: [store.default_channel]
-          )
-        end
+        let(:new_product) { create_product(name: 'Wool Scarf', sku: 'WOOL-SCARF', channels: [store.default_channel]) }
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -141,13 +119,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       # model validation failure.
       response '422', 'rejected by a store rule' do
         let(:new_product) do
-          Spree::Product.create!(
-            name: 'Leather Belt',
-            sku: 'LEATHER-BELT',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            channels: [store.default_channel]
-          )
+          create_product(name: 'Leather Belt', sku: 'LEATHER-BELT', channels: [store.default_channel])
         end
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }

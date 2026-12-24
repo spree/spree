@@ -226,13 +226,7 @@ RSpec.describe 'Admin Media Library API', type: :request, swagger_doc: 'api-refe
       response '201', 'file placed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:target) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
         end
         let(:product_id) { target.prefixed_id }
         let(:body) { { source_media_id: media.prefixed_id, alt: 'Front view' } }
@@ -307,13 +301,7 @@ RSpec.describe 'Admin Media Library API', type: :request, swagger_doc: 'api-refe
 
       response '200', 'media found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:variant) do
-          Spree::Variant.create!(
-            sku: "SKU-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product
-          )
-        end
+        let(:variant) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) }
         let!(:variant_media) do
           Spree::Media.create!(
             attachment: attachable_fixture('thinking-cat.jpg'),

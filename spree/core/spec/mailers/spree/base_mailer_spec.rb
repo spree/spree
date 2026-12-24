@@ -41,16 +41,7 @@ describe Spree::BaseMailer, type: :mailer do
 
     before { allow(mailer).to receive(:current_store).and_return(store) }
 
-    let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        mail_from_address: 'no-reply@example.com'
-      )
-    end
+    let(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com') }
 
     it 'returns the store mail from address' do
       expect(mailer.from_address).to eq('no-reply@example.com')
@@ -64,14 +55,11 @@ describe Spree::BaseMailer, type: :mailer do
 
     context 'when the store has a customer support email' do
       let(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 2',
           code: 'other-2',
           url: 'other2.example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          customer_support_email: 'support@example.com',
-          mail_from_address: 'no-reply@example.com'
+          customer_support_email: 'support@example.com'
         )
       end
 
@@ -82,15 +70,7 @@ describe Spree::BaseMailer, type: :mailer do
 
     context 'when the customer support email is blank' do
       let(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 3',
-          code: 'other-3',
-          url: 'other3.example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          customer_support_email: '',
-          mail_from_address: 'no-reply@example.com'
-        )
+        create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', customer_support_email: '')
       end
 
       it 'falls back to the mail from address' do
@@ -144,13 +124,7 @@ describe Spree::BaseMailer, type: :mailer do
       german_store = spree_stores(:other)
       german_store.default_market.update!(default_locale: 'de', supported_locales: 'de,en')
       german_store.reload
-      product = Spree::Product.create!(
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: 'Fahrrad',
-        store: german_store
-      )
+      product = create_product(sku: 'PRODUCT-1', name: 'Fahrrad', store: german_store)
       product.translations.create!(locale: 'en', name: 'Bicycle')
 
       names = %w[de en].index_with do |locale|

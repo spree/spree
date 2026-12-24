@@ -13,22 +13,15 @@ RSpec.describe Spree::CollectionRules::CustomField, type: :model do
     )
   end
   let(:material) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
+    create_custom_field_definition(
       key: 'custom_field_1',
       label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
       store: store,
       collection_condition: true
     )
   end
   let(:weight) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
+    create_custom_field_definition(
       field_type: 'Spree::CustomFields::Number',
       key: 'priority',
       label: 'Priority',
@@ -36,17 +29,7 @@ RSpec.describe Spree::CollectionRules::CustomField, type: :model do
       collection_condition: true
     )
   end
-  let(:hidden) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      key: 'custom_field_3',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      store: store
-    )
-  end
+  let(:hidden) { create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', store: store) }
   let!(:linen) { spree_products(:shirt) }
   let!(:wool) { spree_products(:cap) }
   let(:scope) { store.products.where(id: [linen.id, wool.id]) }

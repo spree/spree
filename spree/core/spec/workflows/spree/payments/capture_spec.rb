@@ -10,26 +10,9 @@ RSpec.describe Spree::Payments::Capture do
     allow(gateway).to receive_messages(source_required: true)
     gateway
   end
-  let(:card) do
-    Spree::CreditCard.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa'
-    )
-  end
+  let(:card) { create_credit_card }
   let(:payment) do
-    Spree::Payment.create!(
-      order: order,
-      payment_method: gateway,
-      source: card,
-      status: 'pending',
-      amount: 45.75,
-      response_code: '123'
-    )
+    create_payment(order: order, payment_method: gateway, source: card, status: 'pending', response_code: '123')
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '123')
@@ -51,27 +34,9 @@ RSpec.describe Spree::Payments::Capture do
   # nothing has sent it to the gateway yet.
   describe 'capturing a payment the gateway has never seen' do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
-    let(:card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: gateway,
-        gateway_customer_profile_id: 'BGS-saved'
-      )
-    end
+    let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      Spree::Payment.create!(
-        order: order,
-        payment_method: gateway,
-        source: card,
-        status: 'checkout',
-        amount: 45.75,
-        response_code: nil
-      )
+      create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil)
     end
 
     it 'charges it at the gateway first' do
@@ -160,27 +125,9 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'capturing in full a payment never authorized, on a method that captures at checkout' do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
-    let(:card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: gateway,
-        gateway_customer_profile_id: 'BGS-saved'
-      )
-    end
+    let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      Spree::Payment.create!(
-        order: order,
-        payment_method: gateway,
-        source: card,
-        status: 'failed',
-        amount: 45.75,
-        response_code: nil
-      )
+      create_payment(order: order, payment_method: gateway, source: card, status: 'failed', response_code: nil)
     end
 
     before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true) }
@@ -318,7 +265,7 @@ RSpec.describe Spree::Payments::Capture do
       end
 
       it 'carries nothing another pending payment already holds' do
-        Spree::Payment.create!(
+        create_payment(
           response_code: 'BGS-4',
           order: order,
           payment_method: gateway,
@@ -335,7 +282,7 @@ RSpec.describe Spree::Payments::Capture do
       end
 
       it 'counts a capture another payment is waiting on its provider to confirm as collected' do
-        other = Spree::Payment.create!(
+        other = create_payment(
           response_code: 'BGS-5',
           order: order,
           payment_method: gateway,
@@ -396,9 +343,8 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'is a no-op for an already-captured payment' do
-      completed = Spree::Payment.create!(
+      completed = create_payment(
         order: spree_orders(:placed),
-        amount: 45.75,
         response_code: 'BGS-6',
         payment_method: gateway,
         source: card,
@@ -432,9 +378,8 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'fails without calling the gateway when the payment cannot be captured' do
-      voided = Spree::Payment.create!(
+      voided = create_payment(
         order: spree_orders(:placed),
-        amount: 45.75,
         response_code: 'BGS-7',
         payment_method: gateway,
         source: card,
@@ -474,7 +419,7 @@ RSpec.describe Spree::Payments::Capture do
   describe 'an order carrying other payments' do
     let(:order) { order_owing(49.99) }
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,
@@ -485,12 +430,11 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     before do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-4',
         order: order,
         payment_method: gateway,
-        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
-                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        source: create_credit_card,
         status: 'completed',
         amount: 40
       )
@@ -532,7 +476,7 @@ RSpec.describe Spree::Payments::Capture do
   describe 'racing another capture on the same order' do
     let(:order) { order_owing(BigDecimal('49.99')) }
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,
@@ -542,11 +486,10 @@ RSpec.describe Spree::Payments::Capture do
       )
     end
     let!(:sibling) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
-        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
-                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        source: create_credit_card,
         status: 'pending',
         amount: 40,
         response_code: '456'
@@ -580,7 +523,7 @@ RSpec.describe Spree::Payments::Capture do
   describe 'a payment changed by another run after this capture read it' do
     let(:order) { order_owing(BigDecimal('49.99')) }
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,
@@ -616,12 +559,11 @@ RSpec.describe Spree::Payments::Capture do
     it 'reports success for a payment another request already captured, even past what is owed' do
       # The split-off rest of a partial capture, captured too: with this
       # payment completed, only 29.99 is owed beside it.
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-6',
         order: order,
         payment_method: gateway,
-        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
-                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        source: create_credit_card,
         status: 'completed',
         amount: BigDecimal('20')
       )
@@ -640,7 +582,7 @@ RSpec.describe Spree::Payments::Capture do
     # to 80: the dashboard's capture sends no amount.
     let(:order) { order_owing(BigDecimal('100')) }
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,
@@ -678,12 +620,11 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'refuses when the order is already covered by another payment' do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-7',
         order: order,
         payment_method: gateway,
-        source: Spree::CreditCard.create!(payment_method: spree_payment_methods(:credit_card), name: 'Spree Commerce', number: '4111111111111111',
-                                          month: 12, year: 1.year.from_now.year, verification_value: 123, cc_type: 'visa'),
+        source: create_credit_card,
         status: 'completed',
         amount: 80
       )
@@ -699,7 +640,7 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'a provider that answers later' do
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,
@@ -754,7 +695,7 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'a provider that answers at once' do
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: gateway,
         source: card,

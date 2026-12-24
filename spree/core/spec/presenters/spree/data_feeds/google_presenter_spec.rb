@@ -7,13 +7,7 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
   let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
   let(:product) { spree_products(:mug).tap { |product| product.update_columns(available_on: Date.current) } }
   let!(:variant) { spree_variants(:large_mug).tap { |variant| add_image(variant) } }
-  let!(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store
-    )
-  end
+  let!(:delivery_method) { create_delivery_method(name: 'UPS Ground 1', store: store) }
 
   before { Spree::StockLevel.where(variant_id: Spree::Variant.where(product_id: product.id).select(:id)).update_all(count_on_hand: 10, backorderable: false) }
   let(:origin) { 'https://shop.example.com' }
@@ -166,12 +160,7 @@ Machine washable.</g:description>')
         before do
           Spree::DeliveryMethod.update_all(deleted_at: Time.current)
           zone.members.create!(member_type: 'country', country_code: 'JP')
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 2',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: store,
-            delivery_zone: zone
-          )
+          create_delivery_method(name: 'UPS Ground 2', store: store, delivery_zone: zone)
         end
 
         it 'shows out of stock' do
@@ -182,9 +171,8 @@ Machine washable.</g:description>')
       context 'when the only delivery method to the market is in another delivery profile' do
         before do
           Spree::DeliveryMethod.update_all(deleted_at: Time.current)
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             name: 'UPS Ground 1',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
             store: store,
             delivery_profile: Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store)
           )
@@ -311,16 +299,7 @@ Machine washable.</g:description>')
     end
 
     context 'optional attributes from product custom_fields' do
-      let(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          label: 'Brand',
-          key: 'brand'
-        )
-      end
+      let(:custom_field_definition) { create_custom_field_definition(label: 'Brand', key: 'brand') }
       let!(:custom_field) do
         Spree::CustomField.create!(
           type: 'Spree::CustomFields::ShortText',
@@ -337,15 +316,7 @@ Machine washable.</g:description>')
 
     context 'custom_field with a price' do
       def set_price_field(key, value)
-        definition = Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          store: store,
-          label: key,
-          key: key
-        )
+        definition = create_custom_field_definition(store: store, label: key, key: key)
         Spree::CustomFields::ShortText.create!(resource: product, custom_field_definition: definition, value: value)
       end
 
@@ -373,16 +344,7 @@ Machine washable.</g:description>')
     end
 
     context 'custom_field with a key that is not a known Google attribute' do
-      let(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          label: 'Internal',
-          key: 'internal_note'
-        )
-      end
+      let(:custom_field_definition) { create_custom_field_definition(label: 'Internal', key: 'internal_note') }
       let!(:custom_field) do
         Spree::CustomField.create!(
           type: 'Spree::CustomFields::ShortText',
@@ -400,14 +362,7 @@ Machine washable.</g:description>')
 
     context 'custom_field whose key collides with a Ruby method name' do
       let(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          label: 'System',
-          key: 'brand'
-        ).tap do |definition|
+        create_custom_field_definition(label: 'System', key: 'brand').tap do |definition|
           definition.update_column(:key, 'system')
         end
       end
@@ -426,16 +381,7 @@ Machine washable.</g:description>')
     end
 
     context 'custom_field whose key matches a required attribute' do
-      let(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          label: 'Item Group',
-          key: 'item_group_id'
-        )
-      end
+      let(:custom_field_definition) { create_custom_field_definition(label: 'Item Group', key: 'item_group_id') }
       let!(:custom_field) do
         Spree::CustomField.create!(
           type: 'Spree::CustomFields::ShortText',
@@ -452,25 +398,9 @@ Machine washable.</g:description>')
     end
 
     describe 'gtin' do
-      let(:product_gtin_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          label: 'GTIN',
-          key: 'gtin'
-        )
-      end
+      let(:product_gtin_definition) { create_custom_field_definition(label: 'GTIN', key: 'gtin') }
       let(:variant_gtin_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          label: 'GTIN',
-          key: 'gtin',
-          resource_type: 'Spree::Variant'
-        )
+        create_custom_field_definition(label: 'GTIN', key: 'gtin', resource_type: 'Spree::Variant')
       end
 
       # The g:gtin values of each item, keyed by variant id.
@@ -525,14 +455,12 @@ Machine washable.</g:description>')
       end
 
       it 'ignores a gtin custom field hidden from the storefront' do
-        set_gtin_field(variant, Spree::CustomFieldDefinition.create!(
-                                  namespace: 'custom',
-                                  label: 'Custom Field',
-                                  field_type: 'Spree::CustomFields::ShortText',
-                                  storefront_visible: false,
-                                  key: 'gtin',
-                                  resource_type: 'Spree::Variant'
-                                ), '4006381333931')
+        set_gtin_field(variant, create_custom_field_definition(
+          label: 'Custom Field',
+          storefront_visible: false,
+          key: 'gtin',
+          resource_type: 'Spree::Variant'
+        ), '4006381333931')
 
         expect(gtins[variant.id]).to eq([])
       end
@@ -554,22 +482,8 @@ Machine washable.</g:description>')
       end
 
       it 'keeps brand and mpn from the product custom fields' do
-        set_gtin_field(product, Spree::CustomFieldDefinition.create!(
-                                  namespace: 'custom',
-                                  field_type: 'Spree::CustomFields::ShortText',
-                                  resource_type: 'Spree::Product',
-                                  storefront_visible: true,
-                                  label: 'Brand',
-                                  key: 'brand'
-                                ), 'Nike')
-        set_gtin_field(product, Spree::CustomFieldDefinition.create!(
-                                  namespace: 'custom',
-                                  field_type: 'Spree::CustomFields::ShortText',
-                                  resource_type: 'Spree::Product',
-                                  storefront_visible: true,
-                                  label: 'MPN',
-                                  key: 'mpn'
-                                ), 'NK-100')
+        set_gtin_field(product, create_custom_field_definition(label: 'Brand', key: 'brand'), 'Nike')
+        set_gtin_field(product, create_custom_field_definition(label: 'MPN', key: 'mpn'), 'NK-100')
         variant.update!(barcode: '036000291452')
 
         expect(xml).to include('<g:brand>Nike</g:brand>')
@@ -613,12 +527,7 @@ Machine washable.</g:description>')
           queries
         end
         add_product = lambda do
-          other_product = Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
+          other_product = create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
           other_variant = create_variant(product: other_product)
           set_gtin_field(other_variant, variant_gtin_definition, '4006381333931')
         end
@@ -658,7 +567,7 @@ Machine washable.</g:description>')
   # Google takes one currency and one language per file.
   context 'in another market and language' do
     let(:market) do
-      Spree::Market.create!(
+      create_market(
         store: store,
         name: 'Europe',
         currency: 'EUR',

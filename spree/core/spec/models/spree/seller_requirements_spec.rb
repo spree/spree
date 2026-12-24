@@ -317,45 +317,25 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'is met by a method the seller made themselves' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: seller
-      )
+      create_delivery_method(name: 'UPS Ground 1', store: store, seller: seller)
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'is met by a marketplace method the operator shares with sellers' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        available_to_sellers: true
-      )
+      create_delivery_method(name: 'UPS Ground 2', store: store, available_to_sellers: true)
 
       expect(requirement.satisfied?(seller.reload)).to be true
     end
 
     it 'is not met by a marketplace method the operator keeps to themselves' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
+      create_delivery_method(name: 'UPS Ground 3', store: store)
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
 
     it 'is not met by a method a customer never sees' do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 4',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        seller: seller,
-        storefront_visible: false
-      )
+      create_delivery_method(name: 'UPS Ground 4', store: store, seller: seller, storefront_visible: false)
 
       expect(requirement.satisfied?(seller.reload)).to be false
     end
@@ -427,10 +407,8 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'is unmet until the chosen field has a value' do
-      definition = Spree::CustomFieldDefinition.create!(
+      definition = create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: 'Spree::Seller',
         namespace: 'compliance',
         key: 'vat_number'
@@ -445,14 +423,7 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'refuses a field defined for something other than a seller' do
-      product_field = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_2',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product'
-      )
+      product_field = create_custom_field_definition(key: 'custom_field_2', label: 'Custom Field')
 
       link = requirement.seller_requirement_custom_fields.new(custom_field_definition: product_field)
 
@@ -461,12 +432,9 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'refuses a field owned by another store' do
-      foreign_field = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      foreign_field = create_custom_field_definition(
         key: 'custom_field_3',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         store: spree_stores(:other),
         resource_type: 'Spree::Seller'
       )
@@ -478,12 +446,9 @@ RSpec.describe 'seller requirement kinds', type: :model do
     end
 
     it 'forgets a field the operator deleted rather than asking for it forever' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      definition = create_custom_field_definition(
         key: 'custom_field_4',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: 'Spree::Seller'
       )
       requirement.update!(custom_field_definitions: [definition])

@@ -9,7 +9,7 @@ RSpec.describe 'Pre-order', type: :model do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 20 }]) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product, prices: [{ currency: 'USD', amount: 20 }]) }
   let(:stock_level) { variant.stock_levels.first }
 
   def quantifier
@@ -137,7 +137,7 @@ RSpec.describe 'Pre-order', type: :model do
 
     it '#preorder_ships_at returns the latest ships-by date among pre-order variants' do
       variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
-      latest = Spree::Variant.create!(
+      latest = create_variant(
         sku: 'SKU-2',
         product: product,
         prices: [{ currency: 'USD', amount: 20 }],

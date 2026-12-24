@@ -196,8 +196,7 @@ module Spree
       let(:order) { spree_orders(:placed).tap { |order| order.update!(order_group: Spree::OrderGroup.create!(customer: spree_customers(:jane), currency: 'USD', email: 'buyer@example.com')) } }
       let!(:split) do
         Spree::PaymentSplit.create!(
-          payment: Spree::Payment.create!(order: spree_orders(:other_placed), payment_method: spree_payment_methods(:credit_card),
-                                          source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-1'),
+          payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-1'),
           refunded_amount: 0,
           order: order,
           currency: order.currency,
@@ -225,16 +224,7 @@ module Spree
     # payment of a split checkout, which is settled by hand below.
     describe 'settling a completed payment' do
       let(:order) { spree_orders(:other_placed) }
-      let!(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-2',
-          order: order,
-          amount: order.total,
-          status: 'completed'
-        )
-      end
+      let!(:payment) { create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed') }
 
       it 'hands it to the gateway to settle' do
         expect_any_instance_of(Spree::Payment).to receive(:cancel!)
@@ -415,16 +405,7 @@ module Spree
 
     describe 'a payment waiting on its provider' do
       let(:order) { spree_orders(:other_placed) }
-      let!(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-3',
-          order: order,
-          amount: order.total,
-          status: 'requested'
-        )
-      end
+      let!(:payment) { create_payment(response_code: 'BGS-3', order: order, amount: order.total, status: 'requested') }
 
       it 'refuses to cancel the order' do
         result = subject.call(order: order, canceler: user)
@@ -438,16 +419,7 @@ module Spree
 
     describe 'a payment whose capture or void is in flight' do
       let(:order) { spree_orders(:other_placed) }
-      let!(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-4',
-          order: order,
-          amount: order.total,
-          status: 'processing'
-        )
-      end
+      let!(:payment) { create_payment(response_code: 'BGS-4', order: order, amount: order.total, status: 'processing') }
 
       it 'refuses to cancel the order, since the provider may yet capture it' do
         result = subject.call(order: order, canceler: user)
@@ -464,16 +436,7 @@ module Spree
       before { payment.payment_method.update!(preferred_requested_mode: true) }
 
       context 'with an uncaptured payment' do
-        let!(:payment) do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-5',
-            order: order,
-            amount: order.total,
-            status: 'pending'
-          )
-        end
+        let!(:payment) { create_payment(response_code: 'BGS-5', order: order, amount: order.total, status: 'pending') }
 
         it 'leaves the payment requested, waiting on the void' do
           subject.call(order: order, canceler: user)
@@ -485,14 +448,7 @@ module Spree
 
       context 'with a completed payment' do
         let!(:payment) do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-6',
-            order: order,
-            amount: order.total,
-            status: 'completed'
-          )
+          create_payment(response_code: 'BGS-6', order: order, amount: order.total, status: 'completed')
         end
 
         # A provider answers this only after recording the refund its outcome settles.

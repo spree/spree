@@ -29,13 +29,7 @@ describe Spree::ReturnEmailSubscriber do
   end
 
   it 'mails the customer when the refund is completed' do
-    Spree::StoreCredit.create!(
-      customer: spree_customers(:jane),
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      originator: return_record,
-      amount: 10
-    )
+    create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10)
 
     expect {
       handle(return_record.prefixed_id)
@@ -45,9 +39,8 @@ describe Spree::ReturnEmailSubscriber do
   end
 
   it 'sends nothing when the refund was reversed before the email went out' do
-    Spree::Refund.create!(
+    create_refund(
       transaction_id: 'refund-1',
-      reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
       status: 'failed',
       failure_reason: 'Refused by the provider',
       originator: return_record,

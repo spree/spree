@@ -5,7 +5,7 @@ RSpec.describe Spree::SalesContext do
 
   let(:store) { @default_store }
   let(:market) do
-    Spree::Market.create!(
+    create_market(
       countries: [Spree::Country.by_iso('FR')],
       name: 'Europe',
       currency: 'EUR',

@@ -165,14 +165,7 @@ RSpec.describe 'Spree::Claims workflows' do
     # Store credit writes no refund row, so without a ceiling on the order
     # every settlement could each give back the full amount paid.
     it 'refuses store credit beyond what the order can still give back' do
-      Spree::StoreCredit.create!(
-        store: store,
-        customer: order.customer,
-        created_by: spree_admin_users(:admin),
-        refunded_order: order,
-        amount: order.total,
-        currency: 'USD'
-      )
+      create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: order.total)
 
       result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
 
@@ -184,14 +177,7 @@ RSpec.describe 'Spree::Claims workflows' do
     # A refund to the card must not follow credit that already gave the
     # order's money back.
     it 'refuses a card refund beyond what store credit left on the order' do
-      Spree::StoreCredit.create!(
-        store: store,
-        customer: order.customer,
-        created_by: spree_admin_users(:admin),
-        refunded_order: order,
-        amount: order.total,
-        currency: 'USD'
-      )
+      create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: order.total)
 
       result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
 

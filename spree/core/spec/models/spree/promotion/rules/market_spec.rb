@@ -6,24 +6,8 @@ describe Spree::Promotion::Rules::Market, type: :model do
   let(:store) { @default_store }
   let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store) }
   let(:rule) { described_class.new(promotion: promotion) }
-  let(:market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      name: 'Market 1',
-      currency: 'USD',
-      default_locale: 'en',
-      store: store
-    )
-  end
-  let(:other_market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('DE')],
-      name: 'Market 2',
-      currency: 'USD',
-      default_locale: 'en',
-      store: store
-    )
-  end
+  let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+  let(:other_market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
 
   describe '#applicable?' do
     it 'returns true for orders' do
@@ -91,13 +75,7 @@ describe Spree::Promotion::Rules::Market, type: :model do
   context 'when configured with a market from another store' do
     let(:other_store) { spree_stores(:other) }
     let(:foreign_market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('IT')],
-        name: 'Market 3',
-        currency: 'USD',
-        default_locale: 'en',
-        store: other_store
-      )
+      create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: other_store)
     end
 
     it 'rejects the foreign ID' do

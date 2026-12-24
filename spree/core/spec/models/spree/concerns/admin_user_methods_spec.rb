@@ -89,12 +89,9 @@ describe Spree::AdminUserMethods do
         let!(:gift_card) { Spree::GiftCard.create!(amount: 10, created_by: admin_user) }
         let!(:gift_card_batch) { Spree::GiftCardBatch.create!(created_by: admin_user, amount: 100, prefix: 'TEST') }
         let!(:refund) do
-          Spree::Refund.create!(
-            payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
-                                            source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-1'),
+          create_refund(
+            payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-1'),
             transaction_id: 'refund-1',
-            reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-            status: 'completed',
             refunder: admin_user,
             amount: 1
           )
@@ -113,12 +110,7 @@ describe Spree::AdminUserMethods do
           )
         end
         let!(:store_credit) do
-          Spree::StoreCredit.create!(
-            customer: spree_customers(:jane),
-            amount: 150,
-            currency: 'USD',
-            created_by: admin_user
-          )
+          create_store_credit(customer: spree_customers(:jane), amount: 150, created_by: admin_user)
         end
         let!(:export) { Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', user: admin_user) }
 

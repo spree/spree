@@ -216,13 +216,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
 
     it "finds captures and refunds by core's default" do
       payment.update_columns(status: 'completed')
-      refund = Spree::Refund.create!(
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        amount: 1,
-        transaction_id: 'PSPMODIFICATION1'
-      )
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
 
       expect(gateway.modification_record(:refund_failed, 'PSPMODIFICATION1')).to eq(refund)
       expect(gateway.modification_record(:capture_succeeded, 'PSPMODIFICATION9')).to be_nil

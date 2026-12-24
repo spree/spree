@@ -26,15 +26,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
   end
 
   describe 'GET #index' do
-    let!(:refund) do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: payment,
-        amount: 10.0
-      )
-    end
+    let!(:refund) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 10.0) }
 
     it 'returns refunds for the order' do
       get :index, params: { order_id: order.prefixed_id }, as: :json

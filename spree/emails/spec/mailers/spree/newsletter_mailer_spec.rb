@@ -7,10 +7,8 @@ describe Spree::NewsletterMailer, type: :mailer do
   describe '#email_confirmation' do
     context 'for a subscriber of a non-default store' do
       let(:other_store) do
-        Spree::Store.create!(
+        create_store(
           code: 'other-1',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           name: 'Second Store',
           mail_from_address: 'hello@second.example.com',
           url: 'second.example.com'

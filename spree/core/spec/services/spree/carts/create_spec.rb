@@ -6,24 +6,9 @@ module Spree
 
     subject { described_class }
 
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:customer) { create_customer(email: 'customer1@example.com', store: store) }
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        supported_currencies: 'USD,EUR,GBP',
-        default_currency: 'EUR'
-      )
+      create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default_currency: 'EUR')
     end
     let(:currency) { 'USD' }
     let(:metadata) { { prop1: 2 } }
@@ -95,15 +80,7 @@ module Spree
     end
 
     context 'create an order with market from Spree::Current' do
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
       let(:execute) { subject.call params: { customer: customer, store: store, currency: currency } }
       let(:value) { execute.value }
 
@@ -118,15 +95,7 @@ module Spree
     end
 
     context 'create an order with explicit market' do
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('DE')],
-          name: 'Market 2',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
       let(:execute) { subject.call params: { customer: customer, store: store, currency: currency, market: market } }
       let(:value) { execute.value }
 
@@ -149,15 +118,7 @@ module Spree
 
     context 'returns failure when no store is passed' do
       let!(:default_store) do
-        Spree::Store.create!(
-          name: 'Other Store 2',
-          code: 'other-2',
-          url: 'other2.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
+        create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: true)
       end
       let(:execute) { subject.call params: { customer: customer, store: nil } }
       let(:value) { execute.value }

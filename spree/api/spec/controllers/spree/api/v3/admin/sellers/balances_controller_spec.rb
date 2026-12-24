@@ -13,10 +13,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::BalancesController, type: :contro
 
   describe 'GET #index' do
     it "answers the seller's position per currency" do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
+      create_seller_transfer(
         status: 'completed',
         seller: seller,
         amount: 25,
@@ -31,10 +28,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::BalancesController, type: :contro
         seller: seller,
         amount: 15
       )
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
+      create_seller_transfer(
         status: 'completed',
         seller: seller,
         amount: 15,

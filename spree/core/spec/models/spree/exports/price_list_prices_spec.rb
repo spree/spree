@@ -25,8 +25,8 @@ RSpec.describe Spree::Exports::PriceListPrices, type: :model do
 
   describe '#generate_csv' do
     let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Denim Shirt') } }
-    let(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
-    let(:other_variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-L') }
+    let(:variant) { create_variant(product: product, sku: 'DENIM-M') }
+    let(:other_variant) { create_variant(product: product, sku: 'DENIM-L') }
 
     before do
       Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', min_quantity: 96, amount: 15)

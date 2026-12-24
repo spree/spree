@@ -11,14 +11,7 @@ RSpec.describe 'Seller Exchanges API', type: :request, swagger_doc: 'api-referen
 
   let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
-  let(:replacement) do
-    Spree::Variant.create!(
-      product: spree_products(:shirt),
-      sku: 'SHIRT-L',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      seller: seller
-    )
-  end
+  let(:replacement) { create_variant(product: spree_products(:shirt), sku: 'SHIRT-L', seller: seller) }
 
   let(:exchange) do
     Spree::Exchanges::Create.call(

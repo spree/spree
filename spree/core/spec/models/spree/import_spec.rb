@@ -220,25 +220,9 @@ RSpec.describe Spree::Import, :job, type: :model do
   describe '#schema_fields' do
     context 'when model supports custom_fields' do
       let!(:custom_field_definition1) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          namespace: 'properties',
-          key: 'manufacturer',
-          label: 'Manufacturer',
-          resource_type: 'Spree::Product'
-        )
+        create_custom_field_definition(namespace: 'properties', key: 'manufacturer', label: 'Manufacturer')
       end
-      let!(:custom_field_definition2) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          namespace: 'custom',
-          key: 'brand',
-          label: 'Brand',
-          resource_type: 'Spree::Product'
-        )
-      end
+      let!(:custom_field_definition2) { create_custom_field_definition(key: 'brand', label: 'Brand') }
 
       before do
         import.type = 'Spree::Imports::Products'
@@ -275,15 +259,7 @@ RSpec.describe Spree::Import, :job, type: :model do
       let(:import) { Spree::Imports::Products.new(store: store, user: user, seller: spree_sellers(:northwind)) }
 
       it 'offers no custom field columns' do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          key: 'custom_field_3',
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
-          store: store
-        )
+        create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', store: store)
 
         expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
       end
@@ -299,12 +275,9 @@ RSpec.describe Spree::Import, :job, type: :model do
       let(:import) { Spree::Imports::PurchaseOrders.new(store: store, user: user) }
 
       it 'offers no custom field columns' do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
+        create_custom_field_definition(
           key: 'custom_field_4',
           label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
           resource_type: 'Spree::PurchaseOrder',
           store: store
         )

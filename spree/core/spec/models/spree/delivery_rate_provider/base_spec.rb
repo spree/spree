@@ -2,13 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::DeliveryRateProvider::Base do
   let(:store) { @default_store }
-  let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store
-    )
-  end
+  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1', store: store) }
 
   describe 'the contract' do
     it 'requires subclasses to implement estimate' do

@@ -6,19 +6,9 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let(:product) { Spree::Product.create!(name: 'Denim Shirt', sku: 'DENIM-SHIRT', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }]) }
-  let!(:variant) { Spree::Variant.create!(sku: 'DENIM-SHIRT-L', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-  let!(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Brooklyn warehouse',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT') }
+  let!(:variant) { create_variant(sku: 'DENIM-SHIRT-L', product: product) }
+  let!(:stock_location) { create_stock_location(name: 'Brooklyn warehouse', store: store) }
 
   path '/api/v3/admin/stock_levels' do
     get 'List stock levels' do

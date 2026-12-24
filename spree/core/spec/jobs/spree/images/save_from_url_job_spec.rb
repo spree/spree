@@ -294,13 +294,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
 
     context 'when link_variant_id is provided for a product-level upload' do
       let(:product) { spree_products(:shirt) }
-      let!(:linked_variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product
-        )
-      end
+      let!(:linked_variant) { create_variant(sku: 'SKU-1', product: product) }
       let(:viewable_id) { product.id }
       let(:viewable_type) { 'Spree::Product' }
 

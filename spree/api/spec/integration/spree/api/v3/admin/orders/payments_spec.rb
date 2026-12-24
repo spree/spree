@@ -212,20 +212,14 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
       let(:customer) { spree_customers(:jane) }
       let(:retried_order) { spree_orders(:placed).tap { |order| order.update!(customer: customer) } }
       let(:saved_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
+        create_credit_card(
           customer: customer,
           payment_method: payment.payment_method,
           gateway_customer_profile_id: 'BGS-RETRY'
         )
       end
       let(:failed_payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: retried_order,
           payment_method: payment.payment_method,
           source: saved_card,

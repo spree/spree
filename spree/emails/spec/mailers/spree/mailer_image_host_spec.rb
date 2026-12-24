@@ -6,16 +6,7 @@ describe 'image URLs in emails', type: :mailer do
   let(:backend_host) { 'backend.example.com' }
   let(:storefront_origin) { 'https://storefront.example.com' }
 
-  let(:store) do
-    Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      url: 'store.example.com'
-    )
-  end
+  let(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'store.example.com') }
   let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: storefront_origin) }
 
   let(:order) do

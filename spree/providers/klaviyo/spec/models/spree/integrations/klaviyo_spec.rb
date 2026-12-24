@@ -495,13 +495,7 @@ RSpec.describe Spree::Integrations::Klaviyo do
             received_quantity: 1
           )]
         )
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          originator: return_record,
-          amount: 10
-        )
+        create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10)
         event = SpreeKlaviyo::MetricEvent.return_refunded(return_record, event_id: SecureRandom.uuid, published_at: Time.current)
 
         expect { integration.create_event(event) }.not_to raise_error

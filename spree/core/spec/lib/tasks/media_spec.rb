@@ -21,13 +21,7 @@ describe 'spree:media:migrate_master_images_to_product_media' do
   context 'with products that need migration' do
     let!(:product_with_master_image)  { spree_products(:shirt) }
     let!(:product_with_variant_image) { spree_products(:cap) }
-    let!(:variant)                    do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product_with_variant_image
-      )
-    end
+    let!(:variant)                    { create_variant(sku: 'SKU-1', product: product_with_variant_image) }
     let!(:clean_product) { spree_products(:belt) }
     let!(:master_image) do
       Spree::Media.create!(
@@ -64,7 +58,7 @@ describe 'spree:media:migrate_master_images_to_product_media' do
     let!(:image)   do
       Spree::Media.create!(
         attachment: attachable_fixture('thinking-cat.jpg'),
-        viewable: Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        viewable: create_variant(sku: 'SKU-2', product: product)
       )
     end
 
@@ -83,13 +77,13 @@ describe 'spree:media:migrate_master_images_to_product_media' do
     let!(:broken_image) do
       Spree::Media.create!(
         attachment: attachable_fixture('thinking-cat.jpg'),
-        viewable: Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: broken)
+        viewable: create_variant(sku: 'SKU-3', product: broken)
       )
     end
     let!(:healthy_image) do
       Spree::Media.create!(
         attachment: attachable_fixture('thinking-cat.jpg'),
-        viewable: Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: healthy)
+        viewable: create_variant(sku: 'SKU-4', product: healthy)
       )
     end
 
@@ -120,7 +114,7 @@ describe 'spree:media:migrate_master_images_to_product_media' do
 
   context 'when run twice' do
     let!(:product) { spree_products(:shirt) }
-    let!(:variant) { Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let!(:variant) { create_variant(sku: 'SKU-5', product: product) }
     let!(:asset)   { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
     it 'finds nothing left to move on the second run' do

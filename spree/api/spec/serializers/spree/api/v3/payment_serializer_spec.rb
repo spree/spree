@@ -9,15 +9,7 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
   subject { described_class.new(payment, params: base_params).to_h }
 
   describe 'failure_category' do
-    let(:payment) do
-      Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-1'
-      )
-    end
+    let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1') }
 
     it 'tells the customer the category of a failure reason' do
       payment.update_columns(status: 'failed', failure_kind: 'incorrect_cvc')
@@ -49,15 +41,7 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
   end
 
   describe 'serialized attributes' do
-    let(:payment) do
-      Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-2'
-      )
-    end
+    let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-2') }
 
     it 'includes standard attributes' do
       expect(subject).to include(
@@ -83,12 +67,9 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
     end
 
     it "passes nested expands to the payment's source" do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      definition = create_custom_field_definition(
         key: 'custom_field_1',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: 'Spree::CreditCard'
       )
       Spree::CustomField.create!(
@@ -111,15 +92,7 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
 
   describe 'source serialization' do
     context 'with credit card source' do
-      let(:payment) do
-        Spree::Payment.create!(
-          order: spree_orders(:placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          response_code: 'BGS-3'
-        )
-      end
+      let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-3') }
 
       it 'returns credit_card as source_type' do
         expect(subject['source_type']).to eq('credit_card')
@@ -145,7 +118,7 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
         payment_method = Spree::Gateway::CustomPaymentSourceMethod.create!(name: 'Custom')
         order = spree_orders(:placed)
         source = Spree::PaymentSource.create!(payment_method: payment_method, customer: order.customer, gateway_payment_profile_id: 'src_1')
-        Spree::Payment.create!(order: order, payment_method: payment_method, source: source, amount: 45.75)
+        create_payment(order: order, payment_method: payment_method, source: source)
       end
 
       it 'returns payment_source as source_type' do
@@ -166,11 +139,11 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
     context 'with store credit source' do
       let(:payment) do
         order = spree_orders(:placed).tap { |placed| placed.update!(customer: spree_customers(:sam)) }
-        store_credit = Spree::StoreCredit.create!(
-          store: store, customer: order.customer, amount: 150, currency: 'USD', created_by: spree_admin_users(:admin)
-        )
-        Spree::Payment.create!(
-          order: order, payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit'), source: store_credit, amount: 45.75
+        store_credit = create_store_credit(store: store, customer: order.customer, amount: 150)
+        create_payment(
+          order: order,
+          payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit'),
+          source: store_credit
         )
       end
 

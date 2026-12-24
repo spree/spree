@@ -47,14 +47,7 @@ module Spree
         before do
           discount
           order.recalculate_totals!
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-1',
-            amount: order.total,
-            order: order,
-            status: 'completed'
-          )
+          create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
           order.update_statuses!
         end
 

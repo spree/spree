@@ -14,19 +14,9 @@ RSpec.describe Spree::Exports::PurchaseOrders, type: :model do
       name: 'Acme Wholesale'
     )
   end
-  let(:destination) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Brooklyn'
-    )
-  end
+  let(:destination) { create_stock_location(store: store, name: 'Brooklyn') }
   let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Denim Shirt') } }
-  let(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
+  let(:variant) { create_variant(product: product, sku: 'DENIM-M') }
 
   let!(:purchase_order) do
     Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: destination).tap do |order|
@@ -60,7 +50,7 @@ RSpec.describe Spree::Exports::PurchaseOrders, type: :model do
     end
 
     it 'writes every line of an order as its own row, under the same number' do
-      other_variant = Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-L')
+      other_variant = create_variant(product: product, sku: 'DENIM-L')
       purchase_order.items.create!(variant: other_variant, quantity_ordered: 6, unit_cost: 13)
 
       export = build_export

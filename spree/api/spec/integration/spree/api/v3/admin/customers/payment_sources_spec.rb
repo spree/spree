@@ -48,12 +48,11 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
           Spree::PaymentSource.create!(
             customer: customer,
             payment_method: Spree::PaymentMethod::Check.create!(name: "Check #{SecureRandom.hex(3)}",
-                                                                store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}",
-                                                                                            code: "other-#{SecureRandom.hex(3)}",
-                                                                                            url: "other#{SecureRandom.hex(3)}.example.com",
-                                                                                            mail_from_address: 'no-reply@example.com',
-                                                                                            default_currency: 'USD',
-                                                                                            supported_currencies: 'USD,EUR,GBP'))
+                                                                store: create_store(
+                                                                  name: "Other Store #{SecureRandom.hex(3)}",
+                                                                  code: "other-#{SecureRandom.hex(3)}",
+                                                                  url: "other#{SecureRandom.hex(3)}.example.com"
+                                                                ))
           )
         end
 
@@ -132,8 +131,11 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
       response '204', 'payment source removed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let!(:placed_payment) do
-          Spree::Payment.create!(
-            source: payment_source, payment_method: payment_method, status: 'completed', amount: 45.75, order: spree_orders(:placed)
+          create_payment(
+            source: payment_source,
+            payment_method: payment_method,
+            status: 'completed',
+            order: spree_orders(:placed)
           )
         end
 

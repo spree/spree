@@ -144,16 +144,9 @@ describe Spree::FulfillmentMailer, type: :mailer do
       let(:white) { Spree::OptionValue.create!(option_type: color, name: 'white', label: 'White') }
       let(:black) { Spree::OptionValue.create!(option_type: color, name: 'black', label: 'Black') }
       let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Electric Kettle 1.7L') } }
-      let(:white_kettle) do
-        Spree::Variant.create!(
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          option_values: [white],
-          sku: 'KETTLE-WHITE'
-        )
-      end
+      let(:white_kettle) { create_variant(product: product, option_values: [white], sku: 'KETTLE-WHITE') }
       let(:black_kettle) do
-        Spree::Variant.create!(
+        create_variant(
           product: product,
           option_values: [black],
           sku: 'KETTLE-BLACK',

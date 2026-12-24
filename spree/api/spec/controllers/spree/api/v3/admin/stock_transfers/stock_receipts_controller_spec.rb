@@ -8,28 +8,8 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfers::StockReceiptsController, t
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:source_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
-  let!(:destination_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 2',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let!(:source_location) { create_stock_location(name: 'Location 1', store: store) }
+  let!(:destination_location) { create_stock_location(name: 'Location 2', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   let!(:transfer) do

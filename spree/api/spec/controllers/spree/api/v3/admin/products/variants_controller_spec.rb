@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
   include_context 'API v3 Admin authenticated'
 
   let!(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
 
   before { request.headers.merge!(headers) }
 
@@ -87,25 +87,9 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
 
     context 'with nested prices and stock_levels' do
       let!(:stock_location_1) do
-        Spree::StockLocation.first || Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
+        Spree::StockLocation.first || create_stock_location(name: 'Location 1')
       end
-      let!(:stock_location_2) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          name: 'Warehouse 2'
-        )
-      end
+      let!(:stock_location_2) { create_stock_location(name: 'Warehouse 2') }
 
       it 'creates variant with multi-currency prices and multi-location stock' do
         expect {
@@ -205,14 +189,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
 
     context 'with nested stock_levels' do
       let!(:stock_location) do
-        Spree::StockLocation.first || Spree::StockLocation.create!(
-          name: 'Location 3',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
+        Spree::StockLocation.first || create_stock_location(name: 'Location 3')
       end
 
       it 'updates stock levels' do

@@ -7,8 +7,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
   let(:order) { spree_orders(:placed) }
   let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store, preferred_requested_mode: true) }
   let(:payment) do
-    Spree::Payment.create!(
-      source: spree_credit_cards(:ready_to_ship),
+    create_payment(
       order: order,
       payment_method: payment_method,
       amount: order.total,
@@ -168,9 +167,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
 
     it 'ignores a void outcome for a payment waiting on a capture' do
-      waiting = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
+      waiting = create_payment(
         response_code: 'BGS-2',
         order: order,
         payment_method: payment_method,
@@ -186,8 +183,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
 
   describe 'a refund' do
     let(:payment) do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         order: order,
         payment_method: payment_method,
         amount: order.total,
@@ -332,14 +328,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
 
     it "reports an outcome for another method's payment and acts on nothing" do
-      other = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-4',
-        order: order,
-        status: 'requested'
-      )
+      other = create_payment(response_code: 'BGS-4', order: order, status: 'requested')
 
       expect(outcome(:void_succeeded, other)).to be_success
       expect(other.reload).to be_requested

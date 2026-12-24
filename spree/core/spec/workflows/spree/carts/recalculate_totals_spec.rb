@@ -64,21 +64,8 @@ module Spree
 
       it 'nets refunds out of the payment total' do
         order = spree_orders(:placed)
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-1',
-          order: order,
-          amount: order.total,
-          status: 'completed'
-        )
-        Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          payment: payment,
-          amount: 5
-        )
+        payment = create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
+        create_refund(transaction_id: 'refund-1', payment: payment, amount: 5)
 
         described_class.call(cart: order)
 
@@ -87,29 +74,21 @@ module Spree
 
       it 'nets out only refunds the provider completed' do
         order = spree_orders(:placed)
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-2',
-          order: order,
-          amount: order.total,
-          status: 'completed'
-        )
-        Spree::Refund.create!(
+        payment = create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed')
+        create_refund(
           transaction_id: 'refund-2',
           reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-          status: 'completed',
           payment: payment,
           amount: 5
         )
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-3',
           reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
           status: 'requested',
           payment: payment,
           amount: 2
         )
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-4',
           reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
           status: 'failed',
@@ -335,15 +314,7 @@ module Spree
       # stay behind and keep counting towards the cart's total.
       context 'when the market switches to another tax provider' do
         let(:line_item) { cart.line_items.first }
-        let(:market) do
-          Spree::Market.create!(
-            countries: [Spree::Country.by_iso('FR')],
-            name: 'Market 1',
-            currency: 'USD',
-            default_locale: 'en',
-            store: store
-          )
-        end
+        let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
         # Like a provider with no connected integration: it sweeps its own rows
         # and writes none.

@@ -9,28 +9,8 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
   let(:store) { @default_store }
 
   shared_examples 'a routing strategy preserving Coordinator behavior' do
-    let!(:nyc) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'NYC',
-        default: true
-      )
-    end
-    let!(:la) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'LA',
-        default: false
-      )
-    end
+    let!(:nyc) { create_stock_location(name: 'NYC', default: true) }
+    let!(:la) { create_stock_location(name: 'LA', default: false) }
 
     let(:variant_a) { spree_variants(:large_mug) }
     let(:variant_b) { spree_variants(:large_hoodie) }
@@ -122,17 +102,7 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
 
     context 'three line_items, one per location' do
       let(:variant_c) { spree_variants(:large_jacket) }
-      let!(:berlin) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          name: 'Berlin',
-          default: false
-        )
-      end
+      let!(:berlin) { create_stock_location(name: 'Berlin', default: false) }
 
       let(:order) do
         o = spree_orders(:empty).tap { |order| order.update!(ship_address: spree_addresses(:home)) }
@@ -431,13 +401,15 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
     context 'two variants in different delivery profiles at same location' do
       let(:variant_shipping) { spree_variants(:large_jacket) }
       let(:variant_digital) do
-        Spree::Variant.create!(
+        create_variant(
           sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: Spree::Product.create!(name: 'Ebook 1', sku: 'EBOOK-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                          delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store,
+          product: create_product(
+            name: 'Ebook 1',
+            sku: 'EBOOK-1',
+            delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store,
                                                                                                                 name: 'Digital'),
-                                          track_inventory: true)
+            track_inventory: true
+          )
         )
       end
 

@@ -7,10 +7,7 @@ describe Spree::Order do
     let!(:persisted_order) { spree_orders(:empty) }
     let!(:line_item) { spree_line_items(:unpacked) }
     let!(:shipping_method) do
-      sm = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      sm = create_delivery_method(name: 'UPS Ground 1')
       sm.calculator.preferred_amount = 10
       sm.save
       sm
@@ -52,11 +49,7 @@ describe Spree::Order do
       Spree::TaxRate.create!(name: 'Tax Rate 1', amount: 0.2, tax_category: tax_category, country_code: country&.iso)
     }
     let!(:shipping_method) do
-      sm = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        tax_category: tax_category
-      )
+      sm = create_delivery_method(name: 'UPS Ground 2', tax_category: tax_category)
       sm.calculator.preferred_amount = 10
       sm.save
       sm

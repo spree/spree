@@ -31,10 +31,7 @@ RSpec.describe Spree::Carts::RemoveOutOfStockItems do
       Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 2)
       Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 2)
       variant.stock_levels.update_all(count_on_hand: 3)
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',

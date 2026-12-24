@@ -14,13 +14,10 @@ describe 'spree:taxons:backfill_store_id' do
   before { subject.reenable }
 
   let!(:store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end

@@ -108,13 +108,7 @@ RSpec.describe Spree::Channel, type: :model do
 
     context 'with bound API keys' do
       let!(:bound_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'publishable',
-          store: fresh_store,
-          channel: secondary
-        )
+        create_api_key(name: 'API key 1', key_type: 'publishable', store: fresh_store, channel: secondary)
       end
 
       it 'is false while an active key is bound' do
@@ -156,7 +150,7 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     it "numbers the name when one of the store's keys has it" do
-      Spree::ApiKey.create!(server_side: false, key_type: 'publishable', store: store, name: 'point of sale')
+      create_api_key(key_type: 'publishable', store: store, name: 'point of sale')
 
       expect(channel.ensure_publishable_api_key.name).to eq('Point of Sale 2')
     end
@@ -392,28 +386,8 @@ RSpec.describe Spree::Channel, type: :model do
   describe 'fulfillment-origin allowlist' do
     let(:store) { @default_store }
     let(:channel) { Spree::Channel.create!(name: 'Channel 4', code: 'channel-4', store: store) }
-    let(:warehouse) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: "Warehouse #{SecureRandom.hex(3)}"
-      )
-    end
-    let(:shop) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: "Shop #{SecureRandom.hex(3)}"
-      )
-    end
+    let(:warehouse) { create_stock_location(store: store, name: "Warehouse #{SecureRandom.hex(3)}") }
+    let(:shop) { create_stock_location(store: store, name: "Shop #{SecureRandom.hex(3)}") }
 
     it 'serves every location when no allowlist is set' do
       expect(channel.serves_location?(warehouse)).to be true

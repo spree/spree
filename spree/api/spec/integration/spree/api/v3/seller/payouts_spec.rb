@@ -21,10 +21,7 @@ RSpec.describe 'Seller Payouts API', type: :request, swagger_doc: 'api-reference
   end
 
   before do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       status: 'completed',
       seller: seller,
       payout: payout,

@@ -2,14 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
   let(:store) { @default_store }
-  let(:user) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'John',
-      last_name: 'Doe',
-      email: 'john@example.com'
-    )
-  end
+  let(:user) { create_customer(first_name: 'John', email: 'john@example.com') }
   let(:gift_card) do
     Spree::GiftCard.create!(
       code: 'ABC123',
@@ -79,14 +72,7 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
 
   describe 'custom_fields' do
     let!(:custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::GiftCard',
-        namespace: 'custom',
-        key: 'purchase_location'
-      )
+      create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::GiftCard', key: 'purchase_location')
     end
     let!(:custom_field) do
       Spree::CustomField.create!(

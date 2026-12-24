@@ -235,15 +235,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
 
   describe '#authorize and #purchase' do
     let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 10) } }
-    let!(:payment) do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: order,
-        payment_method: gateway,
-        response_code: order_id,
-        amount: 10
-      )
-    end
+    let!(:payment) { create_payment(order: order, payment_method: gateway, response_code: order_id, amount: 10) }
     let(:options) { { payment_prefixed_id: payment.prefixed_id } }
 
     it 'reads back a captured order and answers with its id' do
@@ -299,8 +291,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
 
       it 'records the capture id on the payment through the capture workflow, keeping the authorization id' do
         order = spree_orders(:empty).tap { |order| order.update!(total: 10) }
-        payment = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        payment = create_payment(
           status: 'pending',
           order: order,
           payment_method: gateway,
@@ -369,13 +360,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
 
     it 'records the id of a capture PayPal already took' do
       order = spree_orders(:empty).tap { |order| order.update!(total: 10) }
-      payment = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: order,
-        payment_method: gateway,
-        response_code: order_id,
-        amount: 10
-      )
+      payment = create_payment(order: order, payment_method: gateway, response_code: order_id, amount: 10)
       allow(gateway).to receive(:paypal_order).and_return(paypal_order_data(captures: [paypal_capture]))
 
       gateway.capture(money, order_id, gateway_options.merge(payment_prefixed_id: payment.prefixed_id))
@@ -521,14 +506,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
 
     context 'when the payment is completed' do
       let!(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          status: 'completed',
-          order: order,
-          payment_method: gateway,
-          amount: 10,
-          response_code: order_id
-        )
+        create_payment(status: 'completed', order: order, payment_method: gateway, amount: 10, response_code: order_id)
       end
 
       # The refund workflow credits through the payment's own copy of the gateway.
@@ -568,15 +546,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
     end
 
     context 'when the payment is not completed' do
-      let!(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          payment_method: gateway,
-          amount: 10,
-          response_code: order_id
-        )
-      end
+      let!(:payment) { create_payment(order: order, payment_method: gateway, amount: 10, response_code: order_id) }
 
       it 'voids the authorization' do
         allow(gateway).to receive(:paypal_order).and_return(paypal_order_data(authorizations: [paypal_authorization]))

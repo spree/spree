@@ -9,15 +9,7 @@ RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'ap
 
   let(:customer) { spree_customers(:jane) }
   let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      store: store,
-      customer: customer,
-      amount: 50.00
-    )
-  end
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00) }
   let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 

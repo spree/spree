@@ -5,13 +5,7 @@ RSpec.describe Spree::CatalogQuantityRule do
 
   let(:store) { @default_store }
   let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
-  let(:variant) do
-    Spree::Variant.create!(
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: spree_products(:shirt)
-    )
-  end
+  let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:shirt)) }
 
   it 'refuses a row that states neither field' do
     rule = Spree::CatalogQuantityRule.new(catalog: catalog, variant: variant, minimum_order_quantity: nil, order_multiple: nil)
@@ -27,11 +21,9 @@ RSpec.describe Spree::CatalogQuantityRule do
   end
 
   it 'refuses a variant belonging to another store' do
-    foreign = Spree::Variant.create!(
+    foreign = create_variant(
       sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                      store: spree_stores(:other))
+      product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
     )
     rule = Spree::CatalogQuantityRule.new(minimum_order_quantity: 12, catalog: catalog, variant: foreign)
 

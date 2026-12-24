@@ -30,67 +30,23 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
   end
 
   describe 'scopes' do
-    let!(:visible_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_2',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true
-      )
-    end
+    let!(:visible_definition) { create_custom_field_definition(key: 'custom_field_2', label: 'Custom Field') }
     let!(:admin_only_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_3',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: false
-      )
+      create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', storefront_visible: false)
     end
-    let!(:product_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_4',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product'
-      )
-    end
+    let!(:product_definition) { create_custom_field_definition(key: 'custom_field_4', label: 'Custom Field') }
     let!(:variant_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Variant',
         key: 'variant_custom',
         label: 'Variant Custom Field'
       )
     end
     let!(:searchable_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        searchable: true,
-        key: 'searchable_field'
-      )
+      create_custom_field_definition(label: 'Custom Field', searchable: true, key: 'searchable_field')
     end
     let!(:sortable_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        sortable: true,
-        key: 'sortable_field'
-      )
+      create_custom_field_definition(label: 'Custom Field', sortable: true, key: 'sortable_field')
     end
 
     describe '.storefront_visible' do
@@ -268,30 +224,14 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'rejects changing field_type to a non-searchable class while searchable stays true' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        key: 'title',
-        label: 'Title',
-        searchable: true
-      )
+      definition = create_custom_field_definition(key: 'title', label: 'Title', searchable: true)
       definition.field_type = 'boolean'
       expect(definition).not_to be_valid
       expect(definition.errors[:searchable]).to be_present
     end
 
     it 'rejects changing field_type to a non-sortable class while sortable stays true' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        key: 'title',
-        label: 'Title',
-        sortable: true
-      )
+      definition = create_custom_field_definition(key: 'title', label: 'Title', sortable: true)
       definition.field_type = 'long_text'
       expect(definition).not_to be_valid
       expect(definition.errors[:sortable]).to be_present
@@ -447,14 +387,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
   describe 'fixed types' do
     let(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::Number',
-        key: 'priority',
-        label: 'Priority'
-      )
+      create_custom_field_definition(field_type: 'Spree::CustomFields::Number', key: 'priority', label: 'Priority')
     end
 
     it 'rejects a field_type change on a saved definition' do
@@ -481,19 +414,13 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
   describe 'validations' do
     it 'stores bounds in the canonical form of the type' do
-      number = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      number = create_custom_field_definition(
         field_type: 'Spree::CustomFields::Number',
         key: 'priority',
         label: 'Priority',
         validations: { 'min' => '1', 'max' => '2.5' }
       )
-      date_time = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      date_time = create_custom_field_definition(
         field_type: 'Spree::CustomFields::DateTime',
         key: 'pickup_at',
         label: 'Pickup at',
@@ -505,15 +432,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'treats empty rules as none' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_32',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        validations: {}
-      )
+      definition = create_custom_field_definition(key: 'custom_field_32', label: 'Custom Field', validations: {})
 
       expect(definition.validations).to be_nil
       expect(definition.validation_rules).to eq({})
@@ -704,27 +623,13 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'persists the value so it can be queried' do
-      custom_field_definition = Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'material'
-      )
+      custom_field_definition = create_custom_field_definition(label: 'Custom Field', key: 'material')
 
       expect(custom_field_definition.reload[:filter_key]).to eq('cf_custom_material')
     end
 
     it 'follows a renamed namespace or key' do
-      custom_field_definition = Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'material'
-      )
+      custom_field_definition = create_custom_field_definition(label: 'Custom Field', key: 'material')
 
       custom_field_definition.update!(namespace: 'specs', key: 'fabric')
 
@@ -734,14 +639,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     # The upgrade migration suffixes one of a colliding pair. Recomputing on an
     # unrelated edit would undo that and leave the row permanently unsaveable.
     it 'keeps a suffixed value when neither segment changes' do
-      custom_field_definition = Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        namespace: 'a',
-        key: 'b_c'
-      )
+      custom_field_definition = create_custom_field_definition(label: 'Custom Field', namespace: 'a', key: 'b_c')
       described_class.where(id: custom_field_definition.id).update_all(filter_key: 'cf_a_b_c_2')
 
       custom_field_definition.reload.update!(label: 'Renamed')
@@ -756,13 +654,9 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     it 'defaults to the current store' do
       Spree::Current.store = @default_store
 
-      expect(Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      expect(create_custom_field_definition(
         key: 'custom_field_53',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
         store: nil
       ).store).to eq(@default_store)
     ensure
@@ -770,15 +664,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'allows the same namespace and key in two stores' do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: @default_store,
-        resource_type: 'Spree::Product',
-        namespace: 'custom',
-        key: 'material'
-      )
+      create_custom_field_definition(label: 'Custom Field', store: @default_store, key: 'material')
       twin = Spree::CustomFieldDefinition.new(
         label: 'Custom Field',
         field_type: 'Spree::CustomFields::ShortText',
@@ -793,13 +679,9 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'refuses to move a saved definition to another store' do
-      custom_field_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      custom_field_definition = create_custom_field_definition(
         key: 'custom_field_56',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
         store: @default_store
       )
 
@@ -814,14 +696,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     # (a_b, c) and (a, b_c) both flatten to `cf_a_b_c`, which would make one
     # definition unreachable via sort/filter params.
     it 'rejects a definition whose filter_key collides across a different namespace split' do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product',
-        namespace: 'a_b',
-        key: 'c'
-      )
+      create_custom_field_definition(label: 'Custom Field', namespace: 'a_b', key: 'c')
       colliding = Spree::CustomFieldDefinition.new(
         label: 'Custom Field',
         field_type: 'Spree::CustomFields::ShortText',
@@ -836,14 +711,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'allows the same namespace/key split on a different resource type' do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product',
-        namespace: 'a_b',
-        key: 'c'
-      )
+      create_custom_field_definition(label: 'Custom Field', namespace: 'a_b', key: 'c')
       other_resource = Spree::CustomFieldDefinition.new(
         label: 'Custom Field',
         field_type: 'Spree::CustomFields::ShortText',
@@ -857,14 +725,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
 
     it 'does not flag a persisted definition against itself' do
-      custom_field_definition = Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'material'
-      )
+      custom_field_definition = create_custom_field_definition(label: 'Custom Field', key: 'material')
 
       custom_field_definition.label = 'Renamed'
 
@@ -874,24 +735,8 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
   describe 'Ransack allowlist' do
     it 'allows filtering by searchable and sortable' do
-      matching = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        searchable: true,
-        sortable: true,
-        key: 'ransack_match'
-      )
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        key: 'ransack_other'
-      )
+      matching = create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'ransack_match')
+      create_custom_field_definition(label: 'Title', key: 'ransack_other')
 
       result = described_class.ransack(searchable_eq: true, sortable_eq: true).result
       expect(result).to include(matching)

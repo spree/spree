@@ -161,15 +161,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
     let!(:reduced) { Spree::TaxCategory.create!(store: store, name: 'Reduced') }
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: store,
-        resource_type: 'Spree::Product',
-        namespace: 'internal',
-        key: 'margin'
-      )
+      create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'internal', key: 'margin')
     end
 
     let(:row_data) do
@@ -295,8 +287,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       # The variant is saved with its new options in one transaction, so a
       # row refused at that point adds nothing to the shared list.
       it 'adds nothing when the variant is refused for a taken SKU' do
-        Spree::Variant.create!(
-          prices: [{ currency: 'USD', amount: 19.99 }],
+        create_variant(
           product: spree_products(:cap).tap { |product| product.update!(seller: seller) },
           sku: 'DENIM-GREEN'
         )
@@ -393,17 +384,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
   describe 'inventory' do
     let!(:seller_location) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        seller: seller,
-        store: store,
-        name: "#{seller.name} warehouse",
-        default: false
-      )
+      create_stock_location(seller: seller, store: store, name: "#{seller.name} warehouse", default: false)
     end
 
     let(:row_data) do
@@ -432,31 +413,11 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     context 'when the row names a location' do
-      let(:marketplace_namesake) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          name: 'Shared name'
-        )
-      end
+      let(:marketplace_namesake) { create_stock_location(store: store, name: 'Shared name') }
       # Created after its namesake, so an unscoped lookup would find the marketplace's first.
       let!(:seller_location) do
         marketplace_namesake
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          seller: seller,
-          store: store,
-          name: 'Shared name',
-          default: false
-        )
+        create_stock_location(seller: seller, store: store, name: 'Shared name', default: false)
       end
 
       let(:row_data) do

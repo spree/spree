@@ -74,14 +74,8 @@ describe Spree::OrderGroupMailer, type: :mailer do
     end
 
     it 'takes store credit off on its own row, so the rows add up to the total' do
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        customer: group.customer,
-        amount: 1
-      )
-      Spree::Payment.create!(
+      store_credit = create_store_credit(store: store, customer: group.customer, amount: 1)
+      create_payment(
         payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
         order_group: group,
         source: store_credit,
@@ -112,11 +106,11 @@ describe Spree::OrderGroupMailer, type: :mailer do
       fulfillment.stock_location.update!(name: 'Pickup counter', address1: '12 Market Street', pickup_enabled: true,
                                          pickup_instructions: 'Ring the bell at the side door.')
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 1',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
 
       parts_of(described_class.confirm_email(group)).each do |body|
         expect(body).to include('Pickup location', 'Pickup counter', '12 Market Street', 'Ring the bell at the side door.')
@@ -124,25 +118,16 @@ describe Spree::OrderGroupMailer, type: :mailer do
     end
 
     it 'names the counter the customer chose for a parcel shipped to it from a warehouse' do
-      counter = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Brooklyn counter',
-        pickup_enabled: true,
-        pickup_stock_policy: 'any'
-      )
+      counter = create_stock_location(name: 'Brooklyn counter', pickup_enabled: true, pickup_stock_policy: 'any')
       group.orders.each { |order| order.update_columns(preferred_stock_location_id: counter.id) }
       fulfillment = group.orders.first.fulfillments.first
       fulfillment.stock_location.update!(name: 'Back warehouse', pickup_enabled: false)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 2',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 2',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
 
       parts_of(described_class.confirm_email(group)).each do |body|
         expect(body).to include('Pickup location', 'Brooklyn counter')
@@ -154,11 +139,11 @@ describe Spree::OrderGroupMailer, type: :mailer do
       fulfillment = group.orders.first.fulfillments.first
       fulfillment.stock_location.update!(name: 'Pickup counter', pickup_enabled: true)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 3',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 3',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       fulfillment.update_columns(status: 'canceled')
 
       parts_of(described_class.confirm_email(group)).each do |body|
@@ -177,14 +162,7 @@ describe Spree::OrderGroupMailer, type: :mailer do
     # BaseMailer#current_store memoizes off @order, which a group never sets —
     # left to the fallback this would be the default store's branding.
     it 'is sent by the store the purchase was made in' do
-      other_store = Spree::Store.create!(
-        code: 'other-1',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        name: 'Second Store',
-        url: 'other.example.com'
-      )
+      other_store = create_store(code: 'other-1', name: 'Second Store', url: 'other.example.com')
       other_group = split_purchase(store: other_store)
 
       expect(described_class.confirm_email(other_group).subject).to start_with('Second Store')
@@ -316,9 +294,8 @@ describe Spree::OrderGroupMailer, type: :mailer do
     # the HTML part and prints the raw entity in the text one. Invisible in
     # USD, where nothing is formatted with a space.
     it 'writes money as plain text in the text part' do
-      krona_store = Spree::Store.create!(
+      krona_store = create_store(
         code: 'other-2',
-        mail_from_address: 'no-reply@example.com',
         name: 'Krona Store',
         url: 'krona.example.com',
         default_currency: 'SEK',

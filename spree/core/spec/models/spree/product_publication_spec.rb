@@ -6,17 +6,7 @@ RSpec.describe Spree::ProductPublication, type: :model do
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
 
-  let(:other_store) do
-    Spree::Store.create!(
-      name: 'Other Store 1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      default: false,
-      code: 'other'
-    )
-  end
+  let(:other_store) { create_store(name: 'Other Store 1', url: 'other1.example.com', default: false, code: 'other') }
   let(:other_channel) { other_store.default_channel }
   # A second channel on the *same* store as +product+, so we can build a
   # second publication against the same product without colliding with the

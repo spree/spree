@@ -20,17 +20,7 @@ describe Spree::Payment, type: :model do
   let(:avs_code) { 'D' }
   let(:cvv_code) { 'M' }
 
-  let(:card) do
-    Spree::CreditCard.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa'
-    )
-  end
+  let(:card) { create_credit_card }
 
   let(:payment) do
     payment = Spree::Payment.new
@@ -75,11 +65,8 @@ describe Spree::Payment, type: :model do
       subject { Spree::Payment.valid }
 
       let!(:invalid_payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-1',
           avs_response: 'Y',
           cvv_response_code: 'M',
@@ -89,11 +76,8 @@ describe Spree::Payment, type: :model do
       end
 
       let!(:failed_payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:other_placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-2',
           avs_response: 'Y',
           cvv_response_code: 'M',
@@ -103,11 +87,8 @@ describe Spree::Payment, type: :model do
       end
 
       let!(:checkout_payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:third_placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-3',
           avs_response: 'A',
           cvv_response_code: 'M',
@@ -117,11 +98,8 @@ describe Spree::Payment, type: :model do
       end
 
       let!(:completed_payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:draft),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-50',
           avs_response: 'Y',
           cvv_response_code: 'N',
@@ -168,11 +146,8 @@ describe Spree::Payment, type: :model do
 
   context '.risky' do
     let!(:payment_1) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
         response_code: 'BGS-4',
         avs_response: 'Y',
         cvv_response_code: 'M',
@@ -180,11 +155,8 @@ describe Spree::Payment, type: :model do
       )
     end
     let!(:payment_2) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:other_placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
         response_code: 'BGS-5',
         avs_response: 'Y',
         cvv_response_code: 'M',
@@ -192,11 +164,8 @@ describe Spree::Payment, type: :model do
       )
     end
     let!(:payment_3) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:third_placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
         response_code: 'BGS-6',
         avs_response: 'A',
         cvv_response_code: 'M',
@@ -204,11 +173,8 @@ describe Spree::Payment, type: :model do
       )
     end
     let!(:payment_4) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:draft),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
         response_code: 'BGS-51',
         avs_response: 'Y',
         cvv_response_code: 'N',
@@ -222,11 +188,8 @@ describe Spree::Payment, type: :model do
 
     context 'when the postal code matched and the street was not checked' do
       let!(:postal_code_only) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:other_draft),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-52',
           avs_response: 'P',
           cvv_response_code: 'M'
@@ -353,14 +316,7 @@ describe Spree::Payment, type: :model do
 
   describe '#mark_unapplied!' do
     let(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-8',
-        order: order,
-        amount: 10,
-        metadata: { 'adyen_psp_reference' => 'PSP1' }
-      )
+      create_payment(response_code: 'BGS-8', order: order, amount: 10, metadata: { 'adyen_psp_reference' => 'PSP1' })
     end
 
     it 'marks the payment, keeping its other metadata' do
@@ -378,16 +334,7 @@ describe Spree::Payment, type: :model do
     # now, not an after_save callback, and they are disabled by default in
     # the test environment.
     describe 'keeping the order in step', events: true do
-      let(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          response_code: 'BGS-9',
-          order: order,
-          status: 'completed'
-        )
-      end
+      let(:payment) { create_payment(response_code: 'BGS-9', order: order, status: 'completed') }
 
       context 'when destroying completed payment' do
         it 'updates the order' do
@@ -409,22 +356,14 @@ describe Spree::Payment, type: :model do
         let(:cart) { spree_carts(:filled) }
 
         it 'invalidates the payment the new one replaces' do
-          replaced = Spree::Payment.create!(
-            source: spree_credit_cards(:ready_to_ship),
+          replaced = create_payment(
             response_code: 'BGS-10',
             cart: cart,
             order: nil,
             payment_method: check_method,
             amount: 10
           )
-          Spree::Payment.create!(
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-11',
-            cart: cart,
-            order: nil,
-            payment_method: check_method,
-            amount: 10
-          )
+          create_payment(response_code: 'BGS-11', cart: cart, order: nil, payment_method: check_method, amount: 10)
 
           expect(replaced.reload.status).to eq('invalid')
         end
@@ -432,20 +371,8 @@ describe Spree::Payment, type: :model do
 
       context 'on an order' do
         it "leaves the order's other unprocessed payments live" do
-          first = Spree::Payment.create!(
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-12',
-            order: order,
-            payment_method: check_method,
-            amount: 40
-          )
-          Spree::Payment.create!(
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-13',
-            order: order,
-            payment_method: check_method,
-            amount: 10
-          )
+          first = create_payment(response_code: 'BGS-12', order: order, payment_method: check_method, amount: 40)
+          create_payment(response_code: 'BGS-13', order: order, payment_method: check_method, amount: 10)
 
           expect(first.reload.status).to eq('checkout')
         end
@@ -455,26 +382,8 @@ describe Spree::Payment, type: :model do
     describe '#create_payment_profile' do
       context 'when payment method supports profiles' do
         context 'when source is a credit card' do
-          let(:source) do
-            Spree::CreditCard.create!(
-              payment_method: spree_payment_methods(:credit_card),
-              name: 'Spree Commerce',
-              number: '4111111111111111',
-              month: 12,
-              year: 1.year.from_now.year,
-              verification_value: 123,
-              cc_type: 'visa'
-            )
-          end
-          let(:payment) do
-            Spree::Payment.create!(
-              order: spree_orders(:placed),
-              payment_method: spree_payment_methods(:credit_card),
-              amount: 45.75,
-              response_code: 'BGS-14',
-              source: source
-            )
-          end
+          let(:source) { create_credit_card }
+          let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-14', source: source) }
 
           it 'creates a payment profile' do
             expect { payment.create_payment_profile }.to change { source.gateway_customer_profile_id }.from(nil).to(/BGS-/)
@@ -486,7 +395,7 @@ describe Spree::Payment, type: :model do
           let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, total: 100) } }
           let(:gateway) { Spree::Gateway::CustomPaymentSourceMethod.create!(name: 'Custom 1') }
           let(:source) { Spree::PaymentSource.create!(customer: user, payment_method: gateway) }
-          let(:payment) { Spree::Payment.create!(order: order, source: source, amount: 100, payment_method: gateway) }
+          let(:payment) { create_payment(order: order, source: source, amount: 100, payment_method: gateway) }
 
           it 'creates a payment profile' do
             expect { payment.create_payment_profile }.to change { source.gateway_customer_profile_id }.from(nil).to("CUSTOMER-#{user.id}")
@@ -1018,26 +927,9 @@ describe Spree::Payment, type: :model do
   end
 
   describe '#can_authorize? and #can_capture? on a saved-card payment' do
-    let(:saved_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: gateway
-      )
-    end
+    let(:saved_card) { create_credit_card(payment_method: gateway) }
     let(:failed_payment) do
-      Spree::Payment.create!(
-        amount: 45.75,
-        order: order,
-        payment_method: gateway,
-        source: saved_card,
-        status: 'failed',
-        response_code: nil
-      )
+      create_payment(order: order, payment_method: gateway, source: saved_card, status: 'failed', response_code: nil)
     end
 
     it 'offers both for a payment never authorized, declined or not charged yet' do
@@ -1087,15 +979,7 @@ describe Spree::Payment, type: :model do
 
   describe '#started_processing!' do
     it "clears the last attempt's failure reason" do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-16',
-        order: order,
-        status: 'failed',
-        failure_kind: 'incorrect_cvc'
-      )
+      payment = create_payment(response_code: 'BGS-16', order: order, status: 'failed', failure_kind: 'incorrect_cvc')
 
       expect(payment.started_processing!).to be true
       expect(payment.failure_kind).to be_nil
@@ -1104,16 +988,7 @@ describe Spree::Payment, type: :model do
   end
 
   describe 'a requested payment' do
-    let(:requested_payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-17',
-        order: order,
-        status: 'requested'
-      )
-    end
+    let(:requested_payment) { create_payment(response_code: 'BGS-17', order: order, status: 'requested') }
 
     it 'cannot be claimed, voided or captured' do
       expect { requested_payment.started_processing! }.to raise_error(Spree::Core::GatewayError, /requested/)
@@ -1150,26 +1025,8 @@ describe Spree::Payment, type: :model do
 
   describe '#cancel!' do
     let(:bogus) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
-    let(:uncaptured) do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-18',
-        order: order,
-        payment_method: bogus,
-        status: 'pending'
-      )
-    end
-    let(:captured) do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-19',
-        order: order,
-        payment_method: bogus,
-        status: 'completed'
-      )
-    end
+    let(:uncaptured) { create_payment(response_code: 'BGS-18', order: order, payment_method: bogus, status: 'pending') }
+    let(:captured) { create_payment(response_code: 'BGS-19', order: order, payment_method: bogus, status: 'completed') }
 
     context 'when the provider answers at once' do
       it 'voids the payment' do
@@ -1210,14 +1067,7 @@ describe Spree::Payment, type: :model do
 
   describe '#request_void!' do
     it 'waits on the void of an authorized payment' do
-      payment = Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-20',
-        status: 'pending'
-      )
+      payment = create_payment(order: spree_orders(:placed), response_code: 'BGS-20', status: 'pending')
       expect(payment).to receive(:publish_event).with('payment.void_requested')
 
       expect(payment.request_void!).to be(true)
@@ -1225,14 +1075,7 @@ describe Spree::Payment, type: :model do
     end
 
     it 'leaves a payment already void as it is, so a late answer cannot reopen it' do
-      payment = Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-21',
-        status: 'void'
-      )
+      payment = create_payment(order: spree_orders(:placed), response_code: 'BGS-21', status: 'void')
       expect(payment).not_to receive(:publish_event)
 
       expect(payment.request_void!).to be(false)
@@ -1241,16 +1084,7 @@ describe Spree::Payment, type: :model do
   end
 
   describe 'money waiting on the provider' do
-    let(:settled) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-22',
-        order: order,
-        amount: 100,
-        status: 'completed'
-      )
-    end
+    let(:settled) { create_payment(response_code: 'BGS-22', order: order, amount: 100, status: 'completed') }
 
     it 'counts completed and empty capture events as captured, not requested or failed ones' do
       Spree::PaymentCaptureEvent.create!(payment: settled, amount: 40)
@@ -1262,14 +1096,8 @@ describe Spree::Payment, type: :model do
     end
 
     it 'reserves the balance of a requested refund and releases a failed one' do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: settled,
-        amount: 30
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: settled, amount: 30)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',
@@ -1296,14 +1124,7 @@ describe Spree::Payment, type: :model do
   describe '#save' do
     context 'captured payments', events: true do
       it 'update order payment total' do
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          response_code: 'BGS-23',
-          order: order,
-          status: 'completed'
-        )
+        payment = create_payment(response_code: 'BGS-23', order: order, status: 'completed')
         expect(order.reload.payment_total).to eq payment.amount
       end
     end
@@ -1317,16 +1138,7 @@ describe Spree::Payment, type: :model do
     end
 
     context 'when the payment was completed but now void' do
-      let(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-24',
-          order: order,
-          amount: 100,
-          status: 'completed'
-        )
-      end
+      let(:payment) { create_payment(response_code: 'BGS-24', order: order, amount: 100, status: 'completed') }
 
       it 'updates order payment total' do
         payment.void!
@@ -1378,12 +1190,7 @@ describe Spree::Payment, type: :model do
 
       context 'with an invalidated payment attempt' do
         it 'does not try to create a profile' do
-          saved_payment = Spree::Payment.create!(
-            amount: 100,
-            order: order,
-            source: card,
-            payment_method: gateway
-          )
+          saved_payment = create_payment(amount: 100, order: order, source: card, payment_method: gateway)
           saved_payment.invalidate!
 
           expect(gateway).not_to receive(:create_profile)
@@ -1447,25 +1254,14 @@ describe Spree::Payment, type: :model do
     end
 
     it 'does not build a new source when duplicating the model with source_attributes set' do
-      payment = Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-25'
-      )
+      payment = create_payment(order: spree_orders(:placed), response_code: 'BGS-25')
       payment.source_attributes = params[:source_attributes]
       expect { payment.dup }.not_to change { payment.source }
     end
 
     context 'existing card' do
       let!(:credit_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
+        create_credit_card(
           number: '4111111111111112',
           customer: order.customer,
           payment_method: gateway,
@@ -1676,26 +1472,15 @@ describe Spree::Payment, type: :model do
   describe '#source' do
     context 'with source required enabled' do
       let(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: spree_orders(:placed),
-          amount: 45.75,
           response_code: 'BGS-26',
           payment_method: payment_method,
           source: card,
           status: 'completed'
         )
       end
-      let(:card) do
-        Spree::CreditCard.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa'
-        )
-      end
+      let(:card) { create_credit_card }
       let(:payment_method) { card.payment_method }
 
       it { expect(payment.source).to eq(card) }
@@ -1874,10 +1659,8 @@ describe Spree::Payment, type: :model do
     end
 
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:other_placed),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
         response_code: 'BGS-37',
         payment_method: gateway,
         transaction_id: '123'
@@ -2020,16 +1803,7 @@ describe Spree::Payment, type: :model do
   end
 
   describe '#has_invalid_status?' do
-    let(:payment) do
-      Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-40',
-        status: status
-      )
-    end
+    let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-40', status: status) }
     subject(:has_invalid_status?) { payment.has_invalid_status? }
 
     context 'when the status is invalid' do
@@ -2102,7 +1876,7 @@ describe Spree::Payment, type: :model do
 
   describe '#trim_remainder_to_amount_owed!' do
     let(:remainder) do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-41',
         order: order,
         payment_method: gateway,
@@ -2113,7 +1887,7 @@ describe Spree::Payment, type: :model do
     end
 
     before do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-42',
         order: order,
         payment_method: gateway,
@@ -2153,7 +1927,7 @@ describe Spree::Payment, type: :model do
 
   describe '#amount_owed_by_order' do
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-43',
         order: order,
         payment_method: gateway,
@@ -2164,7 +1938,7 @@ describe Spree::Payment, type: :model do
     end
 
     it 'counts a sibling waiting on its provider by what it asked to capture, once' do
-      sibling = Spree::Payment.create!(
+      sibling = create_payment(
         response_code: 'BGS-44',
         order: order,
         payment_method: gateway,
@@ -2173,7 +1947,7 @@ describe Spree::Payment, type: :model do
         amount: 100
       )
       sibling.capture_events.create!(amount: 40, status: 'requested')
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-45',
         order: order,
         payment_method: gateway,
@@ -2190,7 +1964,7 @@ describe Spree::Payment, type: :model do
     # and capture events in separate statements can land between them and
     # count the sibling twice; one statement sees it once.
     it 'counts a sibling once when its capture is requested while the balance is read' do
-      sibling = Spree::Payment.create!(
+      sibling = create_payment(
         response_code: 'BGS-46',
         order: order,
         payment_method: gateway,
@@ -2198,7 +1972,7 @@ describe Spree::Payment, type: :model do
         status: 'processing',
         amount: 40
       )
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-47',
         order: order,
         payment_method: gateway,
@@ -2228,7 +2002,7 @@ describe Spree::Payment, type: :model do
     it 'leaves order payment processing charging a payment still owed when a sibling capture is requested meanwhile' do
       # Its own order, without the payment the outer setup adds.
       other_order = spree_orders(:other_empty).tap { |order| order.update!(total: 80) }
-      sibling = Spree::Payment.create!(
+      sibling = create_payment(
         response_code: 'BGS-48',
         order: other_order,
         payment_method: gateway,
@@ -2236,7 +2010,7 @@ describe Spree::Payment, type: :model do
         status: 'processing',
         amount: 40
       )
-      needed = Spree::Payment.create!(
+      needed = create_payment(
         response_code: 'BGS-49',
         order: other_order,
         payment_method: gateway,

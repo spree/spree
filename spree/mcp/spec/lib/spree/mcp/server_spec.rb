@@ -8,7 +8,7 @@ RSpec.describe Spree::Mcp::Server do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', store: store, scopes: scopes) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
   let(:scopes) { ['read_all'] }
   # A tool that dispatches authenticates as the caller did, so a context
   # built by hand carries the credential a real request would have.
@@ -290,12 +290,9 @@ RSpec.describe Spree::Mcp::Server do
     end
 
     it 'refuses an id belonging to another store' do
-      other_product = Spree::Product.create!(
+      other_product = create_product(
         sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: Spree::Store.create!(name: 'Other Store 1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
-                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}"),
+        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}"),
         name: 'Not Ours'
       )
 

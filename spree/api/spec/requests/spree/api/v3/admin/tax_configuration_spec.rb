@@ -10,18 +10,7 @@ RSpec.describe 'Admin tax configuration', type: :request do
 
   let(:country) { Spree::Country.by_iso('DE') }
   let(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      country_code: country.iso,
-      state_code: nil,
-      state_name: 'Berlin'
-    )
+    create_address(address1: '1 Lovely Street', country_code: country.iso, state_code: nil, state_name: 'Berlin')
   end
   let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
 
@@ -40,12 +29,7 @@ RSpec.describe 'Admin tax configuration', type: :request do
 
   # The publishable key the storefront reads with.
   let(:store_headers) do
-    { 'x-spree-api-key' => Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'publishable',
-      store: store
-    ).token }
+    { 'x-spree-api-key' => create_api_key(name: 'API key 1', key_type: 'publishable', store: store).token }
   end
 
   it 'configures a rate and produces the tax it describes' do

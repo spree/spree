@@ -34,7 +34,7 @@ module Spree
     # secret key is recorded as the key, not silently as whichever admin user
     # shares that numeric id.
     context 'when an API key approved it' do
-      let(:user) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', scopes: ['write_all']) }
+      let(:user) { create_api_key(name: 'API key 1', scopes: ['write_all']) }
 
       it_behaves_like 'approves order'
 

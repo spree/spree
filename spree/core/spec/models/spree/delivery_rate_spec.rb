@@ -33,12 +33,7 @@ describe Spree::DeliveryRate, type: :model do
     end
   end
   let(:shipment) { spree_fulfillments(:empty_parcel) }
-  let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-    )
-  end
+  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
   let(:shipping_rate) do
     Spree::DeliveryRate.new shipment: shipment,
                             delivery_method: delivery_method,
@@ -298,8 +293,7 @@ describe Spree::DeliveryRate, type: :model do
     it 'does not return 0 when shipment is free because of selected shipping rate' do
       shipment.shipping_rates.update_all(selected: false)
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 2',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
         fulfillment: spree_fulfillments(:empty_parcel),
         shipment: shipment,
         cost: 0,
@@ -314,9 +308,8 @@ describe Spree::DeliveryRate, type: :model do
 
   describe '#delivery_range' do
     let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         estimated_transit_business_days_min: 1,
         estimated_transit_business_days_max: 2
       )
@@ -329,9 +322,8 @@ describe Spree::DeliveryRate, type: :model do
 
   describe '#display_delivery_range' do
     let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'UPS Ground 4',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         estimated_transit_business_days_min: 1,
         estimated_transit_business_days_max: 2
       )
@@ -348,8 +340,7 @@ describe Spree::DeliveryRate, type: :model do
     context 'when the shipping rate cost is 0' do
       let(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 5',
-                                                         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+          delivery_method: create_delivery_method(name: 'UPS Ground 5'),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: 0
         )
@@ -361,8 +352,7 @@ describe Spree::DeliveryRate, type: :model do
     context 'when the shipping rate cost is not 0' do
       let(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 6',
-                                                         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+          delivery_method: create_delivery_method(name: 'UPS Ground 6'),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: 10
         )
@@ -397,8 +387,7 @@ describe Spree::DeliveryRate, type: :model do
   describe 'an unpriced rate' do
     let(:rate) do
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 7',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 7'),
         fulfillment: spree_fulfillments(:empty_parcel),
         cost: 0,
         unpriced: true
@@ -418,8 +407,7 @@ describe Spree::DeliveryRate, type: :model do
   describe 'a priced rate' do
     let(:rate) do
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 8',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 8'),
         fulfillment: spree_fulfillments(:empty_parcel),
         cost: 12
       )

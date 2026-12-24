@@ -7,9 +7,11 @@ RSpec.describe Spree::SellerBalance, type: :model do
   let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, currency: 'USD', status: 'completed')
-    Spree::SellerTransfer.create!(
-      seller: seller, currency: currency, amount: amount, status: status, kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
+      seller: seller,
+      currency: currency,
+      amount: amount,
+      status: status,
       order: Spree::Order.create!(store: store, seller: seller, currency: currency, email: 'buyer@example.com')
     )
   end

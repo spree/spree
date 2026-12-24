@@ -10,15 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
   before { request.headers.merge!(headers) }
 
   describe 'server_side through an API key' do
-    let(:caller_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['write_api_keys']
-      )
-    end
+    let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_api_keys']) }
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
     it 'refuses to create a server-side key' do
@@ -38,7 +30,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     it 'refuses to make an existing key server-side' do
-      publishable = Spree::ApiKey.create!(name: 'API key 2', server_side: false, key_type: 'publishable', store: store)
+      publishable = create_api_key(name: 'API key 2', key_type: 'publishable', store: store)
       patch :update, params: { id: publishable.prefixed_id, server_side: true }, as: :json
 
       expect(response).to have_http_status(:forbidden)
@@ -46,12 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     it 'accepts the flag where it changes nothing' do
-      server_side = Spree::ApiKey.create!(
-        name: 'API key 3',
-        key_type: 'publishable',
-        server_side: true,
-        store: store
-      )
+      server_side = create_api_key(name: 'API key 3', key_type: 'publishable', server_side: true, store: store)
       patch :update, params: { id: server_side.prefixed_id, name: 'Renamed', server_side: true }, as: :json
       expect(response).to have_http_status(:ok)
 
@@ -66,12 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     it 'can turn server-side off' do
-      publishable = Spree::ApiKey.create!(
-        name: 'API key 4',
-        key_type: 'publishable',
-        server_side: true,
-        store: store
-      )
+      publishable = create_api_key(name: 'API key 4', key_type: 'publishable', server_side: true, store: store)
       patch :update, params: { id: publishable.prefixed_id, server_side: false }, as: :json
 
       expect(response).to have_http_status(:ok)
@@ -83,15 +65,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     # Authenticate as a secret key holding only `write_api_keys` so the
     # request passes the scope check for the `:api_keys`-scoped controller
     # but is bounded by what that key actually holds.
-    let(:caller_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 5',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['write_api_keys']
-      )
-    end
+    let(:caller_key) { create_api_key(name: 'API key 5', store: store, scopes: ['write_api_keys']) }
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
     it 'rejects minting a key with scopes beyond the caller\'s own' do
@@ -131,15 +105,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     context 'when the caller holds only write_settings' do
       # Key management no longer rides the settings scope — a settings key
       # cannot mint, revoke, or destroy credentials.
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 6',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_settings']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 6', store: store, scopes: ['write_settings']) }
 
       it 'is denied with the api_keys required_scope' do
         post :create, params: { name: 'nope', key_type: 'secret', scopes: ['read_orders'] }, as: :json
@@ -150,15 +116,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     context 'when the caller holds write_all' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 7',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_all']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 7', store: store, scopes: ['write_all']) }
 
       it 'may mint any scope' do
         post :create, params: { name: 'broad', key_type: 'secret', scopes: ['write_orders'] }, as: :json
@@ -183,15 +141,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
   describe 'GET #current' do
     # A read-only key that does NOT hold read_api_keys — introspecting the
     # key you authenticated with must work regardless of the api_keys scope.
-    let(:caller_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 8',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_orders']
-      )
-    end
+    let(:caller_key) { create_api_key(name: 'API key 8', store: store, scopes: ['read_orders']) }
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
     it 'returns the authenticating key with its live scopes' do
@@ -245,15 +195,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
   describe 'PATCH #update' do
     let(:headers) { bearer_headers }
-    let(:key) do
-      Spree::ApiKey.create!(
-        name: 'API key 9',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_orders']
-      )
-    end
+    let(:key) { create_api_key(name: 'API key 9', store: store, scopes: ['read_orders']) }
 
     it 'renames the key' do
       patch :update, params: { id: key.prefixed_id, name: 'Renamed key' }, as: :json
@@ -278,7 +220,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     it 'makes an existing publishable key server-side' do
-      publishable = Spree::ApiKey.create!(name: 'API key 10', server_side: false, key_type: 'publishable', store: store)
+      publishable = create_api_key(name: 'API key 10', key_type: 'publishable', store: store)
       patch :update, params: { id: publishable.prefixed_id, name: publishable.name, server_side: true }, as: :json
 
       expect(response).to have_http_status(:ok)
@@ -287,7 +229,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
     end
 
     it 'names who made a key server-side in the email' do
-      publishable = Spree::ApiKey.create!(name: 'API key 11', server_side: false, key_type: 'publishable', store: store)
+      publishable = create_api_key(name: 'API key 11', key_type: 'publishable', store: store)
       # Every admin of the store is mailed; leave only the one making the change.
       Spree::RoleUser.where(user: [spree_admin_users(:admin), spree_admin_users(:other_admin)]).delete_all
 

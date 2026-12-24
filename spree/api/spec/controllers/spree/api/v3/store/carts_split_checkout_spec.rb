@@ -15,10 +15,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
     if Spree::DeliveryMethod.none?
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      create_delivery_method(name: 'UPS Ground 1')
     end
   end
 
@@ -36,8 +33,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
     cart.rebuild_fulfillments!
     cart.set_fulfillments_cost
     cart.reload.recalculate_totals!
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
+    create_payment(
       source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
       response_code: 'BGS-1',
       cart: cart,
@@ -83,8 +79,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
     plain.update!(email: user.email, ship_address: spree_addresses(:cabin), bill_address: spree_addresses(:office))
     plain.rebuild_fulfillments!
     plain.set_fulfillments_cost
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
+    create_payment(
       source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
       response_code: 'BGS-2',
       cart: plain,

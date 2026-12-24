@@ -6,11 +6,7 @@ RSpec.describe SpreeStripe::CustomerPresenter do
   let(:name) { 'Jane Moe' }
   let(:email) { 'jane@example.com' }
   let(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      company: 'Company',
-      phone: '555-555-0199',
+    create_address(
       country_code: Spree::Country.by_iso('US').iso,
       state_code: Spree::Country.by_iso('US').states.find { |state| state.abbr == 'CA' }.abbr,
       address1: '100 California Street',

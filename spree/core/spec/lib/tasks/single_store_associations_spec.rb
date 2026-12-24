@@ -14,13 +14,10 @@ describe 'spree:upgrade:populate_single_store_associations' do
   before { subject.reenable }
 
   let!(:default_store) do
-    Spree::Store.find_by(default: true) || Spree::Store.create!(
+    Spree::Store.find_by(default: true) || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
@@ -46,15 +43,7 @@ describe 'spree:upgrade:populate_single_store_associations' do
 
     context 'when shared across multiple stores' do
       let!(:other_store) do
-        Spree::Store.create!(
-          name: 'Other Store 2',
-          code: 'other-2',
-          url: 'other2.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: false
-        )
+        create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: false)
       end
 
       before do
@@ -94,15 +83,7 @@ describe 'spree:upgrade:populate_single_store_associations' do
 
     context 'when shared across multiple stores' do
       let!(:other_store) do
-        Spree::Store.create!(
-          name: 'Other Store 3',
-          code: 'other-3',
-          url: 'other3.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: false
-        )
+        create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', default: false)
       end
 
       before do

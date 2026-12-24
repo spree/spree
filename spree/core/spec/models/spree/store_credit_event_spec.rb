@@ -6,10 +6,7 @@ describe 'StoreCreditEvent' do
   describe '#display_amount' do
     subject do
       Spree::StoreCreditEvent.create!(
-        store_credit: Spree::StoreCredit.create!(
-          customer: spree_customers(:jane), amount: 150, currency: 'USD',
-          created_by: spree_admin_users(:admin)
-        ),
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
         action: Spree::StoreCredit::AUTHORIZE_ACTION,
         authorization_code: '1-SC-20140602164814476128',
         amount: event_amount
@@ -26,10 +23,7 @@ describe 'StoreCreditEvent' do
   describe '#display_user_total_amount' do
     subject do
       Spree::StoreCreditEvent.create!(
-        store_credit: Spree::StoreCredit.create!(
-          customer: spree_customers(:jane), amount: 150, currency: 'USD',
-          created_by: spree_admin_users(:admin)
-        ),
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
         action: Spree::StoreCredit::AUTHORIZE_ACTION,
         amount: 100,
         authorization_code: '2-SC-20140602164814476128',
@@ -48,10 +42,7 @@ describe 'StoreCreditEvent' do
   describe '#display_action' do
     subject do
       Spree::StoreCreditEvent.create!(
-        store_credit: Spree::StoreCredit.create!(
-          customer: spree_customers(:jane), amount: 150, currency: 'USD',
-          created_by: spree_admin_users(:admin)
-        ),
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
         amount: 100,
         authorization_code: '3-SC-20140602164814476128',
         action: action
@@ -101,15 +92,7 @@ describe 'StoreCreditEvent' do
 
   describe '#order' do
     let(:store) { @default_store }
-    let(:store_credit) do
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store
-      )
-    end
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150, store: store) }
 
     context 'there is no associated payment with the event' do
       subject do
@@ -139,7 +122,7 @@ describe 'StoreCreditEvent' do
       let(:authorization_code) { '1-SC-TEST' }
       let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: store_credit.customer, total: 100) } }
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: order,
           payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit'),
           source: store_credit,
@@ -167,8 +150,7 @@ describe 'StoreCreditEvent' do
       predicates.each do |predicate, own_action|
         predicates.each_value do |action|
           event = Spree::StoreCreditEvent.new(
-            store_credit: Spree::StoreCredit.create!(customer: spree_customers(:jane), amount: 150, currency: 'USD',
-                                                     created_by: spree_admin_users(:admin)),
+            store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
             amount: 100,
             authorization_code: "#{SecureRandom.hex(3)}-SC-20140602164814476128",
             action: action

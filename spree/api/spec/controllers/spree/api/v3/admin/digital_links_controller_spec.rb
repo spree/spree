@@ -94,13 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
   # per-action mapping is needed — but the deny path is worth pinning.
   describe 'scope enforcement' do
     it 'denies show to a key without an orders scope' do
-      products_key = Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_products']
-      )
+      products_key = create_api_key(name: 'API key 1', store: store, scopes: ['read_products'])
       request.headers['x-spree-api-key'] = products_key.plaintext_token
 
       get :show, params: { id: digital_link.prefixed_id }
@@ -109,13 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'allows show with a read-only key' do
-      read_key = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_orders']
-      )
+      read_key = create_api_key(name: 'API key 2', store: store, scopes: ['read_orders'])
       request.headers['x-spree-api-key'] = read_key.plaintext_token
 
       get :show, params: { id: digital_link.prefixed_id }
@@ -124,13 +112,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'denies reset to a read-only key' do
-      read_key = Spree::ApiKey.create!(
-        name: 'API key 3',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_orders']
-      )
+      read_key = create_api_key(name: 'API key 3', store: store, scopes: ['read_orders'])
       request.headers['x-spree-api-key'] = read_key.plaintext_token
 
       patch :reset, params: { id: digital_link.prefixed_id }
@@ -139,13 +121,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'allows reset with a write key' do
-      write_key = Spree::ApiKey.create!(
-        name: 'API key 4',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[write_orders read_orders]
-      )
+      write_key = create_api_key(name: 'API key 4', store: store, scopes: %w[write_orders read_orders])
       request.headers['x-spree-api-key'] = write_key.plaintext_token
 
       patch :reset, params: { id: digital_link.prefixed_id }

@@ -4,13 +4,7 @@ RSpec.describe Spree::Variant, 'quantity rules' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:variant) do
-    Spree::Variant.create!(
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: spree_products(:shirt)
-    )
-  end
+  let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:shirt)) }
 
   describe 'validations' do
     it 'refuses a zero or negative rule' do

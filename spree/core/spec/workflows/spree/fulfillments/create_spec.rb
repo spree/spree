@@ -132,11 +132,7 @@ module Spree
         order.fulfillments.create!(stock_location: stock_location, cost: 0).tap do |parcel|
           parcel.add_delivery_method(source_shipment.delivery_method, true)
           parcel.fulfillment_items.create!(
-            order: order, line_item: line_item, variant: Spree::Variant.create!(
-              sku: 'SKU-1',
-              prices: [{ currency: 'USD', amount: 19.99 }],
-              product: line_item.product
-            ),
+            order: order, line_item: line_item, variant: create_variant(sku: 'SKU-1', product: line_item.product),
             quantity: 1, status: 'on_hand', replacement: true
           )
         end
@@ -194,16 +190,7 @@ module Spree
 
     describe 'stock handling' do
       let(:variant) { line_items.first.variant }
-      let(:other_stock_location) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          propagate_all_variants: false,
-          name: 'External 3PL',
-          backorderable_default: true
-        )
-      end
+      let(:other_stock_location) { create_stock_location(name: 'External 3PL') }
       let(:params) { { order: order, stock_location: other_stock_location } }
 
       # Moving units between fulfillments moves the promise, not the goods —
@@ -238,12 +225,7 @@ module Spree
     end
 
     describe 'delivery method' do
-      let(:delivery_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        )
-      end
+      let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
       let(:params) { { order: order, stock_location: stock_location, delivery_method: delivery_method } }
 
       it 'keeps the delivery method selected through the rate refresh' do
@@ -260,10 +242,7 @@ module Spree
       end
 
       it 'inherits the first non-nil method when draining sources with different carriers' do
-        other_method = Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 2',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        )
+        other_method = create_delivery_method(name: 'UPS Ground 2')
         second_source = order.shipments.create!(stock_location: stock_location)
         second_source.add_delivery_method(other_method, true)
         line_items.last.inventory_units.update_all(shipment_id: second_source.id)
@@ -301,10 +280,7 @@ module Spree
       end
 
       it 'prices the carrier rate at the given cost' do
-        params[:delivery_method] = Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 3',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        )
+        params[:delivery_method] = create_delivery_method(name: 'UPS Ground 3')
 
         expect(execute.success?).to eq(true)
         expect(fulfillment.selected_shipping_rate.cost).to eq(BigDecimal('7.42'))
@@ -397,10 +373,7 @@ module Spree
       end
 
       it 'freezes the inherited cost and carrier, keeping the order total unchanged' do
-        delivery_method = Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 4',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        )
+        delivery_method = create_delivery_method(name: 'UPS Ground 4')
         params[:delivery_method] = delivery_method
 
         # Settle the fixture's totals before measuring invariance.

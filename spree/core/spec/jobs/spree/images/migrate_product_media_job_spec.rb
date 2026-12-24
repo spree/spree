@@ -39,7 +39,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
 
     context 'with non-master variant-pinned assets' do
       let!(:product) { spree_products(:shirt) }
-      let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
       let!(:asset)   { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 'moves the asset to the product and creates a VariantMedia row' do
@@ -52,7 +52,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
       end
 
       it 'links each variant-pinned asset to its original variant' do
-        other_variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        other_variant = create_variant(sku: 'SKU-2', product: product)
         other_asset   = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: other_variant)
 
         subject
@@ -77,13 +77,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
 
     context 'with mixed master + non-master assets' do
       let!(:product) { spree_products(:shirt) }
-      let!(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product
-        )
-      end
+      let!(:variant) { create_variant(sku: 'SKU-3', product: product) }
       let!(:master_asset) do
         Spree::Media.create!(
           attachment: attachable_fixture('thinking-cat.jpg'),
@@ -105,7 +99,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
 
     context 'when a variant link cannot be written' do
       let(:product) { spree_products(:shirt) }
-      let(:variant) { Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      let(:variant) { create_variant(sku: 'SKU-4', product: product) }
       let!(:asset)  { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before { allow(Spree::VariantMedia).to receive(:upsert_all).and_raise(ActiveRecord::Deadlocked) }
@@ -121,7 +115,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
 
     context 'idempotency' do
       let!(:product) { spree_products(:shirt) }
-      let!(:variant) { Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      let!(:variant) { create_variant(sku: 'SKU-5', product: product) }
       let!(:asset)   { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 're-running the job is a no-op once everything is migrated' do

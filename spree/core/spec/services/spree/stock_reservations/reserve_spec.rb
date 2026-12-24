@@ -4,24 +4,8 @@ describe Spree::StockReservations::Reserve do
   use_record_fixtures
 
   let(:store) { spree_stores(:other) }
-  let!(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
-  let(:variant) do
-    Spree::Variant.create!(
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: spree_products(:elsewhere)
-    )
-  end
+  let!(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:elsewhere)) }
   let!(:stock_level) do
     stock_location.stock_level_or_create(variant).tap do |si|
       si.update!(backorderable: false)
@@ -174,15 +158,7 @@ describe Spree::StockReservations::Reserve do
 
     it 'holds each unit at the location the allocation takes it from' do
       stock_level.set_count_on_hand(2)
-      other_level = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      ).stock_level_or_create(variant)
+      other_level = create_stock_location(name: 'Location 2', store: store).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(10)
 
@@ -196,15 +172,7 @@ describe Spree::StockReservations::Reserve do
       other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
       other_line_item = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 5)
       hold(other_line_item, stock_level)
-      other_level = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      ).stock_level_or_create(variant)
+      other_level = create_stock_location(name: 'Location 3', store: store).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(3)
       line_item.update!(quantity: 1)
@@ -219,15 +187,7 @@ describe Spree::StockReservations::Reserve do
       other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
       other_line_item = Spree::LineItem.create!(price: 10, order: other_order, variant: variant, quantity: 4)
       hold(other_line_item, stock_level)
-      other_level = Spree::StockLocation.create!(
-        name: 'Location 4',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      ).stock_level_or_create(variant)
+      other_level = create_stock_location(name: 'Location 4', store: store).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(3)
 
@@ -240,15 +200,7 @@ describe Spree::StockReservations::Reserve do
       stock_level.set_count_on_hand(5)
       line_item.update!(quantity: 1)
       second = Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1)
-      other_level = Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      ).stock_level_or_create(variant)
+      other_level = create_stock_location(name: 'Location 5', store: store).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(5)
       other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
@@ -266,15 +218,7 @@ describe Spree::StockReservations::Reserve do
       stock_level.set_count_on_hand(5)
       line_item.update!(quantity: 2)
       second = Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1)
-      other_level = Spree::StockLocation.create!(
-        name: 'Location 6',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      ).stock_level_or_create(variant)
+      other_level = create_stock_location(name: 'Location 6', store: store).stock_level_or_create(variant)
       other_level.update!(backorderable: false)
       other_level.set_count_on_hand(5)
       other_order = Spree::Order.create!(email: 'buyer@example.com', store: store)
@@ -300,15 +244,7 @@ describe Spree::StockReservations::Reserve do
 
     it 'leaves a line no covered location stocks to the delivery check rather than refuse it' do
       variant.product.delivery_profile.default_origin_group.stock_locations =
-        [Spree::StockLocation.create!(
-          name: 'Location 7',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          store: store,
-          propagate_all_variants: false
-        )]
+        [create_stock_location(name: 'Location 7', store: store)]
 
       expect(result).to be_success
       expect(Spree::StockReservation.for_order(order)).to be_empty
@@ -317,17 +253,7 @@ describe Spree::StockReservations::Reserve do
     context 'when only one origin can deliver to the address' do
       let(:profile) { variant.product.delivery_profile }
       let(:netherlands) { Spree::Country.by_iso('NL') }
-      let(:eu_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 8',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          store: store,
-          propagate_all_variants: false
-        )
-      end
+      let(:eu_location) { create_stock_location(name: 'Location 8', store: store) }
       let!(:eu_level) do
         eu_location.stock_level_or_create(variant).tap do |level|
           level.update!(backorderable: false)
@@ -343,9 +269,8 @@ describe Spree::StockReservations::Reserve do
 
         eu_zone = Spree::DeliveryZone.create!(name: 'Netherlands', store: store, delivery_profile: profile, delivery_origin_group: eu_group)
         eu_zone.members.create!(member_type: 'country', country_code: netherlands.iso)
-        Spree::DeliveryMethod.create!(
+        create_delivery_method(
           name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
           store: store,
           delivery_profile: profile,
           delivery_origin_group: eu_group,
@@ -354,14 +279,10 @@ describe Spree::StockReservations::Reserve do
       end
 
       it 'does not hold units that only an origin unable to reach the address would ship' do
-        order.update!(ship_address: Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        order.update!(ship_address: create_address(
           address1: '1 Lovely Street',
           city: 'Amsterdam',
           postal_code: '1012 AB',
-          company: 'Company',
-          phone: '555-555-0199',
           country_code: netherlands.iso,
           state_code: nil
         ))

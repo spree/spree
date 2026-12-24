@@ -62,12 +62,7 @@ RSpec.describe 'Spree::Returns workflows' do
     # warehouse that shipped them.
     context 'when the shipping location does not accept returns' do
       let!(:returns_centre) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
+        create_stock_location(
           store: store,
           name: "Returns centre #{SecureRandom.hex(3)}",
           returns_enabled: true,
@@ -84,12 +79,7 @@ RSpec.describe 'Spree::Returns workflows' do
       # A store's locations include every seller's own warehouses, and an
       # operator's goods must never be routed into one.
       it 'never routes first-party goods into a seller warehouse' do
-        seller_location = Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
+        seller_location = create_stock_location(
           store: store,
           name: "Seller depot #{SecureRandom.hex(3)}",
           seller: Spree::Seller.create!(name: 'Seller 1', store: store),
@@ -397,10 +387,8 @@ RSpec.describe 'Spree::Returns workflows' do
     # Completing a return whose money already went back moves nothing, so there
     # is no tax to credit a second time.
     it 'credits no tax when the money already went back' do
-      Spree::StoreCredit.create!(
+      create_store_credit(
         customer: spree_customers(:jane),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
         originator: return_record,
         amount: return_record.refund_total
       )

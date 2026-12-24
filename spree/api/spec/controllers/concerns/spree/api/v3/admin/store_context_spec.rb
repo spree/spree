@@ -85,15 +85,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
   end
 
   describe 'secret API keys' do
-    let(:foreign_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        scopes: ['write_all'],
-        store: other_store
-      )
-    end
+    let(:foreign_key) { create_api_key(name: 'API key 1', scopes: ['write_all'], store: other_store) }
 
     before { request.headers['X-Spree-Api-Key'] = foreign_key.plaintext_token }
 

@@ -343,14 +343,9 @@ module Spree
       describe '#eligible_delivery_methods' do
         without_record_fixtures
 
-        let!(:shipping_dm) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 1',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-          )
-        end
+        let!(:shipping_dm) { create_delivery_method(name: 'UPS Ground 1') }
         let!(:digital_dm) do
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             name: 'Digital',
             fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
             delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital'),
@@ -359,18 +354,8 @@ module Spree
         end
 
         it 'returns the methods of the items resolved profile' do
-          variant1 = Spree::Product.create!(
-            name: 'Product 1',
-            sku: 'PRODUCT-1',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          ).default_variant
-          variant2 = Spree::Product.create!(
-            name: 'Product 2',
-            sku: 'PRODUCT-2',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          ).default_variant
+          variant1 = create_product(name: 'Product 1', sku: 'PRODUCT-1').default_variant
+          variant2 = create_product(name: 'Product 2', sku: 'PRODUCT-2').default_variant
           contents = [ContentItem.new(Spree::FulfillmentItem.new(variant_id: variant1.id)),
                       ContentItem.new(Spree::FulfillmentItem.new(variant_id: variant2.id))]
 
@@ -379,11 +364,9 @@ module Spree
         end
 
         it 'returns the digital profile methods for a digital package' do
-          digital = Spree::Product.create!(
+          digital = create_product(
             name: 'Ebook 1',
             sku: 'EBOOK-1',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
             track_inventory: false,
             delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
           ).default_variant

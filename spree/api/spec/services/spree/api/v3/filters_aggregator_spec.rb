@@ -18,24 +18,14 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
   let!(:product1) do
     spree_products(:shirt).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
       p.option_types << option_type
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: p,
-        option_values: [option_value_s]
-      )
+      create_variant(sku: 'SKU-1', product: p, option_values: [option_value_s])
     end
   end
 
   let!(:product2) do
     spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
       p.option_types << option_type
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: p,
-        option_values: [option_value_m]
-      )
+      create_variant(sku: 'SKU-2', product: p, option_values: [option_value_m])
     end
   end
 
@@ -172,7 +162,7 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
         let!(:red_product) do
           spree_products(:belt).tap { |product| product.update!(status: 'active') }.tap do |p|
             p.option_types << color_type
-            Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: p, option_values: [red])
+            create_variant(sku: 'SKU-3', product: p, option_values: [red])
           end
         end
 
@@ -268,24 +258,14 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       let!(:blue_product) do
         spree_products(:belt).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
           p.option_types << color_type << option_type
-          Spree::Variant.create!(
-            sku: 'SKU-4',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: p,
-            option_values: [blue, option_value_s]
-          )
+          create_variant(sku: 'SKU-4', product: p, option_values: [blue, option_value_s])
         end
       end
 
       let!(:red_product) do
         spree_products(:scarf).tap { |product| product.update!(status: 'active', categories: [child_category]) }.tap do |p|
           p.option_types << color_type << option_type
-          Spree::Variant.create!(
-            sku: 'SKU-5',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: p,
-            option_values: [red, option_value_m]
-          )
+          create_variant(sku: 'SKU-5', product: p, option_values: [red, option_value_m])
         end
       end
 

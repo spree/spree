@@ -4,16 +4,7 @@ module Spree
   describe StockLocations::StockItems::CreateJob, :job do
     use_record_fixtures :catalog
 
-    let!(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
-    end
+    let!(:stock_location) { create_stock_location(name: 'Location 1') }
     let!(:variant) { spree_variants(:large_mug) }
 
     # Subclassing rather than aliasing is what lets a job enqueued under the old

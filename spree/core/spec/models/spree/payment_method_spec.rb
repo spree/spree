@@ -640,7 +640,7 @@ describe Spree::PaymentMethod, type: :model do
     let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 100) } }
 
     def pay_with_store_credit(amount)
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         amount: amount,
         payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
@@ -739,25 +739,14 @@ describe Spree::PaymentMethod, type: :model do
   context 'when payment method is destroyed' do
     let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 22') }
     let!(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:placed),
-        amount: 45.75,
         response_code: 'BGS-1',
         payment_method: payment_method,
         source: credit_card
       )
     end
-    let!(:credit_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: payment_method
-      )
-    end
+    let!(:credit_card) { create_credit_card(payment_method: payment_method) }
     let!(:gateway_customer) do
       Spree::GatewayCustomer.create!(
         customer: spree_customers(:jane),

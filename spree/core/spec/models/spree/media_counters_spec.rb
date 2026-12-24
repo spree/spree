@@ -30,7 +30,7 @@ describe Spree::Media, type: :model do
 
     describe 'update position' do
       let(:product) { spree_products(:shirt) }
-      let!(:variants) { Array.new(2) { Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product) } }
+      let!(:variants) { Array.new(2) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) } }
 
       context 'when viewable is a product-level asset' do
         let(:viewable) { product }
@@ -73,7 +73,7 @@ describe Spree::Media, type: :model do
 
   describe 'product media_count counter cache' do
     let(:product) { spree_products(:shirt) }
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let(:variant) { create_variant(sku: 'SKU-2', product: product) }
 
     it 'increments media_count when image is created on the default variant' do
       expect {
@@ -127,7 +127,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'leaves a variant without a thumbnail on the same terms' do
-      variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-3', product: product)
       Spree::Media.create!(media_type: 'video', attachment: attachable_fixture('tiny-video.mp4'), viewable: variant, position: 1)
 
       variant.update_thumbnail!
@@ -166,7 +166,7 @@ describe Spree::Media, type: :model do
     end
 
     it 'treats a type-only change as a move' do
-      variant = Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-4', product: product)
       media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
 
       # Same numeric id on both sides, so only viewable_type changes. Watching

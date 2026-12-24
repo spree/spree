@@ -5,15 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Seller Markets API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let!(:market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      currency: 'USD',
-      default_locale: 'en',
-      store: store,
-      name: 'Europe'
-    )
-  end
+  let!(:market) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
 
   path '/api/v3/seller/markets' do
     get 'List markets' do

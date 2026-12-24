@@ -26,7 +26,7 @@ RSpec.describe 'reason embeds' do
 
   def create_exchange
     fulfillment_item = spree_orders(:shipped).fulfillment_items.first
-    replacement = Spree::Variant.create!(product: fulfillment_item.variant.product, prices: [{ currency: 'USD', amount: 19.99 }])
+    replacement = create_variant(product: fulfillment_item.variant.product)
     Spree::Exchange.create!(
       order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse), reason: return_reason,
       exchange_line_items: [

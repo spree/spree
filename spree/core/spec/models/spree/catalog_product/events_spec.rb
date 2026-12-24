@@ -45,13 +45,7 @@ RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
     end
 
     it 'says nothing for a product from another store' do
-      foreign = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       events = published('catalog_product.created') { catalog.add_products([foreign.id]) }
 

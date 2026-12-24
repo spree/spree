@@ -47,7 +47,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end.new
   end
 
-  let!(:products) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') } }
+  let!(:products) { Array.new(3) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store) } }
 
   # Leaves only these products in the store.
   before { Spree::Product.where.not(id: products).update_all(store_id: spree_stores(:other).id) }
@@ -66,7 +66,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
   describe 'pagination' do
     it 'returns more than 25 records when asked for them' do
-      Array.new(27) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') }
+      Array.new(27) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store) }
 
       result = tool.call(resource: 'products', limit: 100)
 
@@ -193,8 +193,8 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
     it "lists only the product's variants" do
       product = products.last
-      Array.new(2) { Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-      Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: products.first)
+      Array.new(2) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) }
+      create_variant(sku: 'SKU-2', product: products.first)
 
       result = tool.call(resource: 'variants', parent_id: product.prefixed_id)
 
@@ -350,24 +350,11 @@ RSpec.describe Spree::AgentTools::SearchResources do
 
   describe 'store scoping' do
     let(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
     end
 
     it 'never reaches another store\'s records' do
-      Spree::Product.create!(
-        sku: 'PRODUCT-3',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store,
-        name: 'Not Yours'
-      )
+      create_product(sku: 'PRODUCT-3', store: other_store, name: 'Not Yours')
 
       titles = tool.call(resource: 'products', limit: 25)[:records].map { |r| r[:title] }
 
@@ -413,7 +400,7 @@ RSpec.describe Spree::AgentTools::SearchResources, 'filter validation' do
     end.new
   end
 
-  let!(:products) { Array.new(3) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, status: 'active') } }
+  let!(:products) { Array.new(3) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store) } }
 
   # Ransack runs with `ignore_unknown_conditions` on, so a key it cannot parse
   # is dropped and the search returns everything — which the assistant then

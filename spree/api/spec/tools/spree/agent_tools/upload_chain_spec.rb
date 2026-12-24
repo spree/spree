@@ -62,13 +62,10 @@ RSpec.describe 'agent tools that consume an upload' do
     end
 
     it 'refuses a product in another store' do
-      theirs = Spree::Product.create!(
+      theirs = create_product(
         name: 'Product 1',
         sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: Spree::Store.create!(name: 'Other Store 1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
-                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}")
+        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
       )
 
       result = tool('media_create').call(file_id: upload_binary('x.png', png), product_id: theirs.prefixed_id)
@@ -78,7 +75,7 @@ RSpec.describe 'agent tools that consume an upload' do
     end
 
     it 'treats a product id as one path segment, never a route' do
-      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
 
       result = tool('media_create').call(file_id: upload_binary('x.png', png),
                                          product_id: "#{product.prefixed_id}/variants/#{variant.prefixed_id}")

@@ -61,15 +61,14 @@ RSpec.describe Spree::Return do
 
     it 'counts a refund the provider has not answered and not one that failed' do
       payment = return_record.order.payments.completed.first
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
         status: 'requested',
         payment: payment,
         amount: 3,
         originator: return_record
       )
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',
@@ -97,15 +96,14 @@ RSpec.describe Spree::Return do
       end
 
       it 'completes a refund that went back at once, only once' do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-3',
           reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
-          status: 'completed',
           payment: payment,
           amount: 4,
           originator: return_record
         )
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-4',
           reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
           status: 'failed',
@@ -124,15 +122,14 @@ RSpec.describe Spree::Return do
       end
 
       it 'waits for the provider to answer a requested refund' do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-5',
           reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
-          status: 'completed',
           payment: payment,
           amount: 4,
           originator: return_record
         )
-        requested = Spree::Refund.create!(
+        requested = create_refund(
           transaction_id: 'refund-6',
           reason: Spree::RefundReason.create!(name: 'Goodwill 6'),
           status: 'requested',
@@ -154,10 +151,9 @@ RSpec.describe Spree::Return do
       # A split-tender refund: the first payment's provider answers before the
       # workflow has refunded the second.
       it 'completes nothing from a webhook before the refund workflow has finished' do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-7',
           reason: Spree::RefundReason.create!(name: 'Goodwill 7'),
-          status: 'completed',
           payment: payment,
           amount: 4,
           originator: return_record
@@ -168,7 +164,7 @@ RSpec.describe Spree::Return do
       end
 
       it 'completes nothing when the provider failed every refund' do
-        requested = Spree::Refund.create!(
+        requested = create_refund(
           transaction_id: 'refund-8',
           reason: Spree::RefundReason.create!(name: 'Goodwill 8'),
           status: 'requested',

@@ -119,15 +119,7 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliveriesController, type: :contro
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
     context 'with only the webhooks permission' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_webhooks]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_webhooks]) }
 
       it 'withholds an order event payload but keeps the delivery details' do
         subject
@@ -147,15 +139,7 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliveriesController, type: :contro
     end
 
     context 'with permission to read orders too' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_webhooks read_orders]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[read_webhooks read_orders]) }
 
       it 'shows the payload' do
         subject
@@ -167,15 +151,7 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliveriesController, type: :contro
     # Rows written before these keys joined the redaction list still hold
     # them, so the read path redacts them again.
     context 'when a stored payload holds a cart token and a gift card code' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 3',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_webhooks read_orders]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 3', store: store, scopes: %w[read_webhooks read_orders]) }
 
       before do
         failed_delivery.update_columns(
@@ -217,15 +193,7 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliveriesController, type: :contro
     # Redelivering sends the order to the endpoint's current URL, so it needs
     # the permission that reading the order does.
     context 'with only the webhooks permission' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 4',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_webhooks]
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 4', store: store, scopes: %w[write_webhooks]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden' do

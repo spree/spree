@@ -116,16 +116,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # A seller picking from a different shelf than the split assumed needs to
     # say so, and the rate requotes from there.
     it 'moves the parcel to another of the seller’s shelves' do
-      elsewhere = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: seller
-      )
+      elsewhere = create_stock_location(name: 'Location 1', store: store, seller: seller)
 
       patch :update, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
@@ -139,15 +130,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # The marketplace's own warehouses are not the seller's to ship from,
     # whatever id arrives.
     it 'refuses a shelf belonging to the marketplace' do
-      theirs = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      theirs = create_stock_location(name: 'Location 2', store: store)
       original = fulfillment.stock_location_id
 
       patch :update, params: {
@@ -162,8 +145,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # A seller chooses between the services quoted for their own parcel.
     it 'selects one of the rates quoted for the parcel' do
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 1',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 1'),
         cost: BigDecimal(10),
         fulfillment: fulfillment
       )
@@ -183,8 +165,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     it 'refuses a rate quoted for another parcel' do
       other_fulfillment = spree_fulfillments(:empty_parcel)
       other_rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 2',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
         cost: BigDecimal(10),
         fulfillment: other_fulfillment
       )
@@ -257,10 +238,9 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     it '404s on a variant the order does not carry' do
       patch :split, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,
-        variant_id: Spree::Variant.create!(
+        variant_id: create_variant(
           product: spree_products(:shirt),
           sku: 'SKU-1',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           seller: seller
         ).prefixed_id, quantity: 1
       }, as: :json
@@ -270,16 +250,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
 
     it 'refuses a destination belonging to another seller' do
       variant = fulfillment.fulfillment_items.first.variant
-      theirs = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: spree_sellers(:northwind)
-      )
+      theirs = create_stock_location(name: 'Location 3', store: store, seller: spree_sellers(:northwind))
 
       patch :split, params: {
         order_id: order.prefixed_id, id: fulfillment.prefixed_id,

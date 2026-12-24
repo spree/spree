@@ -8,28 +8,8 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:source_location) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Source'
-    )
-  end
-  let!(:destination_location) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Destination'
-    )
-  end
+  let!(:source_location) { create_stock_location(store: store, name: 'Source') }
+  let!(:destination_location) { create_stock_location(store: store, name: 'Destination') }
   let(:variant) { spree_variants(:large_mug) }
 
   before do
@@ -68,31 +48,13 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     # every tenant's transfers.
     it 'never lists another store’s transfers' do
       other_store = spree_stores(:other)
-      other_location = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: other_store
-      )
+      other_location = create_stock_location(name: 'Location 3', store: other_store)
       foreign = Spree::StockTransfers::Create.call(
         store: other_store, source_location: other_location,
-        destination_location: Spree::StockLocation.create!(
-          name: 'Location 4',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: other_store
-        ),
-        items: [{ variant: Spree::Product.create!(
+        destination_location: create_stock_location(name: 'Location 4', store: other_store),
+        items: [{ variant: create_product(
           name: 'Product 1',
           sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: other_store
         ).default_variant, quantity_shipped: 1 }]
       ).value
@@ -172,15 +134,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     # An id resolved through the model constant would accept another store's
     # warehouse; read through current_store it is simply not there.
     it "returns 404 for another store's warehouse" do
-      foreign_location = Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: spree_stores(:other)
-      )
+      foreign_location = create_stock_location(name: 'Location 5', store: spree_stores(:other))
 
       post :create, params: base_params.merge(destination_location_id: foreign_location.prefixed_id), as: :json
 
@@ -188,13 +142,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     end
 
     it "returns 404 for another store's variant" do
-      foreign_variant = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      ).default_variant
+      foreign_variant = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: spree_stores(:other)).default_variant
 
       expect do
         post :create, params: base_params.merge(
@@ -252,24 +200,8 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
 
       patch :update, params: {
         id: transfer.prefixed_id,
-        source_location_id: Spree::StockLocation.create!(
-          name: 'Location 6',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: other_store
-        ).prefixed_id,
-        destination_location_id: Spree::StockLocation.create!(
-          name: 'Location 7',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: other_store
-        ).prefixed_id
+        source_location_id: create_stock_location(name: 'Location 6', store: other_store).prefixed_id,
+        destination_location_id: create_stock_location(name: 'Location 7', store: other_store).prefixed_id
       }, as: :json
 
       expect(response).to have_http_status(:not_found)

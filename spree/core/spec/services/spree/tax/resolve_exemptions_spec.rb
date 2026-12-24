@@ -23,25 +23,13 @@ describe Spree::Tax::ResolveExemptions do
 
     before do
       order.update!(company: division,
-                    ship_address: Spree::Address.create!(
-                      first_name: 'John',
-                      last_name: 'Doe',
+                    ship_address: create_address(
                       address1: '1 Lovely Street',
-                      city: 'New York',
-                      postal_code: '10118',
-                      company: 'Company',
-                      phone: '555-555-0199',
                       country_code: germany.iso,
                       state_code: berlin.abbr
                     ),
-                    bill_address: Spree::Address.create!(
-                      first_name: 'John',
-                      last_name: 'Doe',
+                    bill_address: create_address(
                       address1: '2 Lovely Street',
-                      city: 'New York',
-                      postal_code: '10118',
-                      company: 'Company',
-                      phone: '555-555-0199',
                       country_code: germany.iso,
                       state_code: berlin.abbr
                     ))
@@ -134,11 +122,8 @@ describe Spree::Tax::ResolveExemptions do
     # The sale is taxed at the counter, so that is the jurisdiction a certificate must cover.
     it "claims with the counter's certificate when the customer collects the order" do
       bavaria = Spree::State.new(abbr: 'BY', name: 'Bavaria', country_code: germany.iso)
-      counter = Spree::StockLocation.create!(
+      counter = create_stock_location(
         name: 'Location 1',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: 'Marienplatz 1',
         city: 'Munich',
@@ -148,11 +133,11 @@ describe Spree::Tax::ResolveExemptions do
       )
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 1',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
       Spree::TaxExemptionCertificate.create!(
         tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),

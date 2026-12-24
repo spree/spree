@@ -18,12 +18,10 @@ RSpec.describe Spree::Current do
   describe '#currency' do
     context 'when currency is not set' do
       let!(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 1',
           code: 'other-1',
           url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          supported_currencies: 'USD,EUR,GBP',
           default: true,
           default_currency: 'GBP'
         )
@@ -37,26 +35,8 @@ RSpec.describe Spree::Current do
 
   describe '#tax_country' do
     context 'when tax_country is not set' do
-      let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 2',
-          code: 'other-2',
-          url: 'other2.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
-      end
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let!(:store) { create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: true) }
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       it 'falls back to the market being browsed' do
         described_class.market = market
@@ -76,22 +56,18 @@ RSpec.describe Spree::Current do
   describe '#locale' do
     context 'when locale is not set but market has a default locale' do
       let!(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 3',
           code: 'other-3',
           url: 'other3.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           default: true,
           default_locale: 'en'
         )
       end
       let!(:market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('DE')],
           name: 'Market 2',
-          currency: 'USD',
           store: store,
           default: true,
           default_locale: 'de'
@@ -105,13 +81,10 @@ RSpec.describe Spree::Current do
 
     context 'when locale is not set and no market exists' do
       let!(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 4',
           code: 'other-4',
           url: 'other4.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           default: true,
           default_locale: 'en'
         )
@@ -124,13 +97,10 @@ RSpec.describe Spree::Current do
 
     context 'when the store has no default locale' do
       let!(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 5',
           code: 'other-5',
           url: 'other5.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           default: true,
           default_locale: nil
         )
@@ -152,13 +122,10 @@ RSpec.describe Spree::Current do
         # Outside a request nothing assigns the content locale; deriving it
         # from the store would silently change how jobs and rake tasks read
         # translated attributes.
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 6',
           code: 'other-6',
           url: 'other6.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           default: true,
           default_locale: 'de'
         )
@@ -169,26 +136,9 @@ RSpec.describe Spree::Current do
 
   describe '#market' do
     context 'when market is not set' do
-      let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 7',
-          code: 'other-7',
-          url: 'other7.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
-      end
+      let!(:store) { create_store(name: 'Other Store 7', code: 'other-7', url: 'other7.example.com', default: true) }
       let!(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('IT')],
-          name: 'Market 3',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store,
-          default: true
-        )
+        create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store, default: true)
       end
 
       it 'returns the default market from the store' do
@@ -198,26 +148,8 @@ RSpec.describe Spree::Current do
   end
 
   describe '#global_pricing_context' do
-    let!(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 8',
-        code: 'other-8',
-        url: 'other8.example.com',
-        mail_from_address: 'no-reply@example.com',
-        supported_currencies: 'USD,EUR,GBP',
-        default: true,
-        default_currency: 'USD'
-      )
-    end
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('ES')],
-        name: 'Market 4',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let!(:store) { create_store(name: 'Other Store 8', code: 'other-8', url: 'other8.example.com', default: true) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: store) }
 
     before do
       described_class.store = store
@@ -256,17 +188,7 @@ RSpec.describe Spree::Current do
   end
 
   describe '#price_lists' do
-    let!(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 9',
-        code: 'other-9',
-        url: 'other9.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        default: true
-      )
-    end
+    let!(:store) { create_store(name: 'Other Store 9', code: 'other-9', url: 'other9.example.com', default: true) }
     let!(:other_store) { spree_stores(:other) }
     let!(:active_price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: store, position: 1) }
     let!(:scheduled_price_list) do
@@ -371,24 +293,10 @@ RSpec.describe Spree::Current do
     end
 
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 10',
-        code: 'other-10',
-        url: 'other10.example.com',
-        mail_from_address: 'no-reply@example.com',
-        supported_currencies: 'USD,EUR,GBP',
-        default_currency: 'GBP'
-      )
+      create_store(name: 'Other Store 10', code: 'other-10', url: 'other10.example.com', default_currency: 'GBP')
     end
     let(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 11',
-        code: 'other-11',
-        url: 'other11.example.com',
-        mail_from_address: 'no-reply@example.com',
-        supported_currencies: 'USD,EUR,GBP',
-        default_currency: 'PLN'
-      )
+      create_store(name: 'Other Store 11', code: 'other-11', url: 'other11.example.com', default_currency: 'PLN')
     end
 
     it 'runs the block in the store and restores the previous context afterwards' do

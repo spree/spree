@@ -63,14 +63,7 @@ module Spree
     end
 
     context 'when logged in user email differs from inputed email only in casing' do
-      let(:user) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'Ada@Example.com'
-        )
-      end
+      let(:user) { create_customer(email: 'Ada@Example.com') }
       let(:email) { 'ada@example.com' }
 
       it 'auto-verifies without double opt-in' do
@@ -81,14 +74,7 @@ module Spree
     end
 
     context 'when the submitted email has surrounding whitespace and different casing' do
-      let(:user) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'Ada@Example.com'
-        )
-      end
+      let(:user) { create_customer(email: 'Ada@Example.com') }
       let(:email) { ' ada@example.com ' }
 
       it 'links the signed-in customer and skips double opt-in' do
@@ -101,14 +87,7 @@ module Spree
     end
 
     context 'when a guest submits the address of a customer stored with mixed casing' do
-      let!(:customer) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'Ada@Example.com'
-        )
-      end
+      let!(:customer) { create_customer(email: 'Ada@Example.com') }
       let(:email) { ' Ada@Example.com ' }
 
       it 'links the existing customer' do
@@ -170,15 +149,7 @@ module Spree
       end
 
       context 'when a logged in user matches the subscription email' do
-        let(:user) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: email,
-            accepts_email_marketing: false
-          )
-        end
+        let(:user) { create_customer(email: email, accepts_email_marketing: false) }
 
         it 'links the existing subscriber to the user and preserves consent' do
           expect(service.customer).to eq(user)
@@ -187,15 +158,8 @@ module Spree
       end
 
       context 'when a logged in user with another email subscribes it' do
-        let(:owner) { Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: email) }
-        let(:user) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'someone-else@example.com'
-          )
-        end
+        let(:owner) { create_customer(email: email) }
+        let(:user) { create_customer(email: 'someone-else@example.com') }
 
         before { subscriber.update!(customer: owner) }
 
@@ -223,15 +187,7 @@ module Spree
       end
 
       context 'when a logged in user matches the subscription email' do
-        let(:user) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: email,
-            accepts_email_marketing: false
-          )
-        end
+        let(:user) { create_customer(email: email, accepts_email_marketing: false) }
 
         it 'links and verifies the existing subscriber' do
           expect(service.customer).to eq(user)
@@ -249,13 +205,10 @@ module Spree
 
     context 'when subscription exists but for a different store' do
       let!(:subscriber) do
-        Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: email, store: Spree::Store.create!(
+        Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: email, store: create_store(
           name: 'Other Store 1',
           code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
+          url: 'other1.example.com'
         ))
       end
 

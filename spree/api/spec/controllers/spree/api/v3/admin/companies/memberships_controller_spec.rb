@@ -25,12 +25,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
     end
 
     it 'includes the customer when expanded' do
-      customer = Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Ada',
-        last_name: 'Lovelace'
-      )
+      customer = create_customer(email: 'customer1@example.com', first_name: 'Ada', last_name: 'Lovelace')
       Spree::CompanyMembership.create!(company: company, customer: customer)
 
       get :index, params: { company_id: company.prefixed_id, expand: 'customer' }, as: :json
@@ -53,14 +48,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
 
   describe 'POST #create' do
     context 'when the email belongs to an existing customer' do
-      let!(:customer) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'buyer@example.com'
-        )
-      end
+      let!(:customer) { create_customer(email: 'buyer@example.com') }
 
       it 'creates the membership immediately' do
         post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
@@ -114,14 +102,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
   end
 
   describe 'roles' do
-    let!(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'buyer@example.com'
-      )
-    end
+    let!(:customer) { create_customer(email: 'buyer@example.com') }
 
     it 'creates a Buyer when no role is given' do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json

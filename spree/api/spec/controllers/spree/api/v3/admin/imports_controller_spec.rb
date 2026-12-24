@@ -470,14 +470,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     context 'with a secret API key' do
       let(:headers) { api_key_headers }
       let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_products'],
-          created_by: admin_user
-        )
+        create_api_key(name: 'API key 1', store: store, scopes: ['write_products'], created_by: admin_user)
       end
 
       it 'allows creating a Products import with write_products, attributed to the key creator' do
@@ -530,15 +523,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       end
 
       context 'when the key has no admin creator' do
-        let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 2',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['write_products']
-          )
-        end
+        let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['write_products']) }
 
         it 'rejects create with a user presence error' do
           post :create,

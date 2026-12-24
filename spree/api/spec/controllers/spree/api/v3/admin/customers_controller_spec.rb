@@ -63,8 +63,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
         other = Spree::Company.create!(store: spree_stores(:other), name: 'Other Tenant')
         Spree::CompanyMembership.create!(
           company: other,
-          customer: Spree.customer_class.create!(email: 'customer2@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                                 store: other.store)
+          customer: create_customer(email: 'customer2@example.com', store: other.store)
         )
 
         get :index, params: { q: { with_standing_for_company: other.prefixed_id } }, as: :json
@@ -77,15 +76,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
   # Customers belong to a store: another store's are neither listed nor found.
   describe "another store's customer" do
-    let!(:other) do
-      Spree.customer_class.create!(
-        email: 'customer3@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: spree_stores(:other)
-      )
-    end
+    let!(:other) { create_customer(email: 'customer3@example.com', store: spree_stores(:other)) }
 
     it 'is not listed' do
       get :index, as: :json
@@ -122,15 +113,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     # Orders and store credits have their own permissions; a role cleared for
     # customers alone must not read them through `?expand=`.
     context 'with a key that reads customers only' do
-      let(:customers_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_customers']
-        )
-      end
+      let(:customers_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_customers']) }
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
       it 'drops expansions into orders and store credits' do
@@ -146,18 +129,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
     describe 'saved payment methods' do
       let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
-      let!(:card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: customer,
-          payment_method: payment_method
-        )
-      end
+      let!(:card) { create_credit_card(customer: customer, payment_method: payment_method) }
       let!(:source) do
         Spree::PaymentSource.create!(
           customer: customer,
@@ -168,16 +140,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
       before do
         other_store_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: spree_stores(:other))
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: customer,
-          payment_method: other_store_method
-        )
+        create_credit_card(customer: customer, payment_method: other_store_method)
         Spree::PaymentSource.create!(customer: customer, payment_method: other_store_method, gateway_payment_profile_id: 'src_2')
       end
 
@@ -191,15 +154,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       end
 
       context 'with a key that reads customers only' do
-        let(:customers_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 2',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_customers']
-          )
-        end
+        let(:customers_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_customers']) }
         let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
         it 'expands the cards but not their payment method' do
@@ -389,22 +344,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
   end
 
   describe 'POST #bulk_add_to_groups' do
-    let(:alice) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'alice@example.com'
-      )
-    end
-    let(:bob) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'bob@example.com'
-      )
-    end
+    let(:alice) { create_customer(email: 'alice@example.com') }
+    let(:bob) { create_customer(email: 'bob@example.com') }
     let(:vip) { Spree::CustomerGroup.create!(store: store, name: 'VIPs') }
     let(:wholesale) { Spree::CustomerGroup.create!(store: store, name: 'Wholesale') }
 
@@ -445,22 +386,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
   end
 
   describe 'POST #bulk_remove_from_groups' do
-    let(:alice) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'alice@example.com'
-      )
-    end
-    let(:bob) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'bob@example.com'
-      )
-    end
+    let(:alice) { create_customer(email: 'alice@example.com') }
+    let(:bob) { create_customer(email: 'bob@example.com') }
     let(:vip) { Spree::CustomerGroup.create!(store: store, name: 'VIPs') }
 
     before { vip.customers << [alice, bob] }
@@ -487,22 +414,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
   end
 
   describe 'POST #bulk_add_tags' do
-    let!(:alice) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'alice@example.com'
-      ).tap { |u| store.add_user(u) }
-    end
-    let!(:bob) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'bob@example.com'
-      ).tap { |u| store.add_user(u) }
-    end
+    let!(:alice) { create_customer(email: 'alice@example.com').tap { |u| store.add_user(u) } }
+    let!(:bob) { create_customer(email: 'bob@example.com').tap { |u| store.add_user(u) } }
 
     it 'adds the listed tags to every listed customer' do
       post :bulk_add_tags, params: {
@@ -591,23 +504,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
   describe 'POST #bulk_remove_tags' do
     let!(:alice) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'alice@example.com',
-        tag_list: %w[vip newsletter]
-      ).tap { |u| store.add_user(u) }
+      create_customer(email: 'alice@example.com', tag_list: %w[vip newsletter]).tap { |u| store.add_user(u) }
     end
-    let!(:bob) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'bob@example.com',
-        tag_list: ['vip']
-      ).tap { |u| store.add_user(u) }
-    end
+    let!(:bob) { create_customer(email: 'bob@example.com', tag_list: ['vip']).tap { |u| store.add_user(u) } }
 
     it 'removes the listed tags from every listed customer' do
       post :bulk_remove_tags, params: {

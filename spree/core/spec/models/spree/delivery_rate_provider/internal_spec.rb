@@ -4,13 +4,7 @@ RSpec.describe Spree::DeliveryRateProvider::Internal do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store
-    )
-  end
+  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1', store: store) }
   let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }
 

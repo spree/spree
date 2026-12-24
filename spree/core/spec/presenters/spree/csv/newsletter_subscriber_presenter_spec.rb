@@ -3,9 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
   let(:store) { @default_store }
 
-  let(:user) do
-    Spree.customer_class.create!(password: 'secret123', first_name: 'Alice', last_name: 'Wonderland', email: 'alice@example.com')
-  end
+  let(:user) { create_customer(first_name: 'Alice', last_name: 'Wonderland', email: 'alice@example.com') }
 
   let(:newsletter_subscriber) do
     Spree::NewsletterSubscriber.create!(
@@ -78,12 +76,9 @@ RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
 
   describe 'custom_fields' do
     let!(:custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
+      create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: 'Spree::NewsletterSubscriber',
-        namespace: 'custom',
         key: 'subscription_source'
       )
     end

@@ -7,24 +7,9 @@ RSpec.describe Spree::Api::V3::RefundSerializer do
 
   let(:store) { @default_store }
   let(:payment) do
-    Spree::Payment.create!(
-      order: spree_orders(:placed),
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      amount: 100,
-      status: 'completed'
-    )
+    create_payment(order: spree_orders(:placed), response_code: 'BGS-1', amount: 100, status: 'completed')
   end
-  let(:refund) do
-    Spree::Refund.create!(
-      transaction_id: 'refund-1',
-      reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-      status: 'completed',
-      payment: payment,
-      amount: 10
-    )
-  end
+  let(:refund) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 10) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(refund, params: base_params).to_h }
@@ -50,10 +35,9 @@ RSpec.describe Spree::Api::V3::RefundSerializer do
       )
     end
     let(:refund) do
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         payment: payment,
         amount: 10,
         originator: return_record

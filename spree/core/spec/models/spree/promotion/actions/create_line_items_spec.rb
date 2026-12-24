@@ -475,13 +475,7 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
   # as a row with no variant.
   context 'when given a variant from another store' do
     let(:foreign_variant) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      ).default_variant
+      create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
     end
 
     it 'drops it' do

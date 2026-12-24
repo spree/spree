@@ -95,16 +95,7 @@ describe Spree::OrderInventory, type: :model do
   end
 
   context '#determine_target_fulfillment' do
-    let(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
-    end
+    let(:stock_location) { create_stock_location(name: 'Location 1') }
     let(:variant) { line_item.variant }
 
     before do

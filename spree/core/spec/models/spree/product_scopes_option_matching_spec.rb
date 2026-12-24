@@ -20,36 +20,26 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
   before { product.variants.destroy_all }
 
   it 'matches a product that sells one variant carrying both values' do
-    Spree::Variant.create!(
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: product,
-      option_values: [blue, xl]
-    )
+    create_variant(sku: 'SKU-1', product: product, option_values: [blue, xl])
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).to include(product)
   end
 
   it 'does not match a product whose values live on different variants' do
-    Spree::Variant.create!(
-      sku: 'SKU-2',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: product,
-      option_values: [blue, small]
-    )
-    Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-2', product: product, option_values: [blue, small])
+    create_variant(sku: 'SKU-3', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
   end
 
   it 'still ORs within one axis' do
-    Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-4', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, red.id)).to include(product)
   end
 
   it 'ORs within an axis and ANDs across them, on one variant' do
-    Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-5', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, red.id, xl.id)).to include(product)
     expect(described_class.with_option_value_ids(blue.id, red.id, small.id)).not_to include(product)
@@ -64,24 +54,9 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
     let(:brand_new) { Spree::OptionValue.create!(option_type: condition, name: 'new', label: 'New') }
 
     before do
-      Spree::Variant.create!(
-        sku: 'SKU-6',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [blue, xl, used]
-      )
-      Spree::Variant.create!(
-        sku: 'SKU-7',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [blue, small, brand_new]
-      )
-      Spree::Variant.create!(
-        sku: 'SKU-8',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [red, xl, brand_new]
-      )
+      create_variant(sku: 'SKU-6', product: product, option_values: [blue, xl, used])
+      create_variant(sku: 'SKU-7', product: product, option_values: [blue, small, brand_new])
+      create_variant(sku: 'SKU-8', product: product, option_values: [red, xl, brand_new])
     end
 
     it 'rejects a product whose three values only hold pairwise' do
@@ -94,35 +69,20 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
   end
 
   it 'matches on a single value' do
-    Spree::Variant.create!(
-      sku: 'SKU-9',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: product,
-      option_values: [blue, small]
-    )
+    create_variant(sku: 'SKU-9', product: product, option_values: [blue, small])
 
     expect(described_class.with_option_value_ids(blue.id)).to include(product)
     expect(described_class.with_option_value_ids(red.id)).not_to include(product)
   end
 
   it 'accepts prefixed ids' do
-    Spree::Variant.create!(
-      sku: 'SKU-10',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: product,
-      option_values: [blue, xl]
-    )
+    create_variant(sku: 'SKU-10', product: product, option_values: [blue, xl])
 
     expect(described_class.with_option_value_ids(blue.prefixed_id, xl.prefixed_id)).to include(product)
   end
 
   it 'ignores a deleted variant that would otherwise satisfy the filter' do
-    variant = Spree::Variant.create!(
-      sku: 'SKU-11',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: product,
-      option_values: [blue, xl]
-    )
+    variant = create_variant(sku: 'SKU-11', product: product, option_values: [blue, xl])
     variant.destroy
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
@@ -132,19 +92,8 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
     let(:seller) { spree_sellers(:northwind) }
 
     it 'does not credit one seller\'s colour to another seller\'s size' do
-      Spree::Variant.create!(
-        sku: 'SKU-12',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [blue, small]
-      )
-      Spree::Variant.create!(
-        sku: 'SKU-13',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        seller: seller,
-        option_values: [red, xl]
-      )
+      create_variant(sku: 'SKU-12', product: product, option_values: [blue, small])
+      create_variant(sku: 'SKU-13', product: product, seller: seller, option_values: [red, xl])
 
       expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
     end

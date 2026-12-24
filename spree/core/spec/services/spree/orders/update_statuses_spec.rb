@@ -9,14 +9,7 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     let(:order) { spree_orders(:placed) }
 
     it 'rolls up an order whose only payment waits on its provider as authorized' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'requested'
-      )
+      create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'requested')
 
       described_class.call(order: order)
 
@@ -24,22 +17,9 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     end
 
     it 'counts no refund the provider has not completed' do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        amount: 5
-      )
-      Spree::Refund.create!(
+      payment = create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed')
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, amount: 5)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',
@@ -54,18 +34,10 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     end
 
     it 'gives the same figures for rows written by a gateway that answers at once' do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      Spree::Refund.create!(
+      payment = create_payment(response_code: 'BGS-3', order: order, amount: order.total, status: 'completed')
+      create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
-        status: 'completed',
         payment: payment,
         amount: 5
       )
@@ -78,26 +50,11 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     # A second payment Spree returned rather than keep: neither it nor its
     # refund is the order's money.
     it 'counts no refund of a payment that no longer counts' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-4',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      returned = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-5',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      Spree::Refund.create!(
+      create_payment(response_code: 'BGS-4', order: order, amount: order.total, status: 'completed')
+      returned = create_payment(response_code: 'BGS-5', order: order, amount: order.total, status: 'completed')
+      create_refund(
         transaction_id: 'refund-4',
         reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
-        status: 'completed',
         payment: returned,
         amount: order.total
       )
@@ -140,16 +97,7 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     end
     let!(:child) { Spree::Order.create!(store: store, order_group: group, customer: group.customer, total: 40) }
     let(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-6',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 40,
-        status: 'requested'
-      )
+      create_payment(response_code: 'BGS-6', order: nil, cart: nil, order_group: group, amount: 40, status: 'requested')
     end
 
     it 'rolls up a share waiting on its provider as authorized' do

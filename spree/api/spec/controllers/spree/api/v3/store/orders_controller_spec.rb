@@ -23,7 +23,7 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
       fulfillment.update!(stock_location: Spree::StockLocation.create!(store: store, name: "#{seller.name} warehouse", country_code: 'US'))
       fulfillment.delivery_rates.destroy_all
       fulfillment.add_delivery_method(
-        Spree::DeliveryMethod.create!(name: "#{seller.name} delivery", calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        create_delivery_method(name: "#{seller.name} delivery"),
         true
       )
     end
@@ -120,14 +120,7 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
       end
 
       it 'carries the payment the group was charged, which no child holds' do
-        payment = Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-1',
-          order: nil,
-          order_group: group,
-          amount: group.total
-        )
+        payment = create_payment(response_code: 'BGS-1', order: nil, order_group: group, amount: group.total)
 
         get :show, params: { id: cart.prefixed_id }
 

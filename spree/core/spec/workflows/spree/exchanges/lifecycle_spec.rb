@@ -6,13 +6,7 @@ RSpec.describe 'Spree::Exchanges workflows' do
   let(:store) { @default_store }
   let(:order) { spree_orders(:shipped_pair) }
   let(:fulfillment_item) { order.fulfillment_items.first }
-  let(:replacement) do
-    Spree::Variant.create!(
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: fulfillment_item.variant.product
-    )
-  end
+  let(:replacement) { create_variant(sku: 'SKU-1', product: fulfillment_item.variant.product) }
 
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
@@ -38,11 +32,7 @@ RSpec.describe 'Spree::Exchanges workflows' do
           fulfillment_item: returned,
           line_item: returned.line_item,
           original_variant: returned.variant,
-          new_variant: Spree::Variant.create!(
-            sku: "SWAP-#{order.number}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: returned.variant.product
-          ),
+          new_variant: create_variant(sku: "SWAP-#{order.number}", product: returned.variant.product),
           quantity: 1,
           received_quantity: received_quantity
         )

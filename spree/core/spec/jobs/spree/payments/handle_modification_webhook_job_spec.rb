@@ -5,23 +5,25 @@ RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
 
   let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', preferred_requested_mode: true) }
   let(:payment) do
-    Spree::Payment.create!(
+    create_payment(
       order: spree_orders(:placed),
-      source: spree_credit_cards(:ready_to_ship),
-      amount: 45.75,
       payment_method: payment_method,
       status: 'requested',
       response_code: 'BGS-PAY'
     )
   end
   let(:refund) do
-    Spree::Refund.create!(
+    create_refund(
       reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
       status: 'requested',
       amount: 10,
       transaction_id: 'BGS-refund-1',
-      payment: Spree::Payment.create!(order: spree_orders(:other_placed), source: spree_credit_cards(:ready_to_ship), amount: 45.75,
-                                      response_code: 'BGS-2', payment_method: payment_method, status: 'completed')
+      payment: create_payment(
+        order: spree_orders(:other_placed),
+        response_code: 'BGS-2',
+        payment_method: payment_method,
+        status: 'completed'
+      )
     )
   end
 
@@ -85,14 +87,7 @@ RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
     end
 
     it "never reads another method's records" do
-      Spree::Payment.create!(
-        order: spree_orders(:third_placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        status: 'requested',
-        response_code: 'BGS-OTHER'
-      )
+      create_payment(order: spree_orders(:third_placed), status: 'requested', response_code: 'BGS-OTHER')
 
       expect(perform(reference: 'BGS-OTHER')).to have_received(:retry_job)
     end
@@ -100,9 +95,8 @@ RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
 
   describe 'a capture whose answer never reached Spree' do
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:third_placed),
-        source: spree_credit_cards(:ready_to_ship),
         payment_method: payment_method,
         status: 'processing',
         response_code: 'BGS-PAY',

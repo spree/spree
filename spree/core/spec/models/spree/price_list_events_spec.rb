@@ -110,7 +110,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
 
     it 'announces it once when several variants were priced on the list' do
-      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
       price_list.add_products([product.id])
       expect(price_list.prices.where(variant_id: variant.id)).to exist
 

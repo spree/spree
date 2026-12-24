@@ -86,10 +86,7 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
         )
       end
       let(:care) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::LongText',
           store: store,
           key: 'care',
@@ -120,15 +117,12 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       end
 
       it 'refuses a value that is not text, naming the entry' do
-        number = product.set_custom_field(Spree::CustomFieldDefinition.create!(
-                                            namespace: 'custom',
-                                            resource_type: 'Spree::Product',
-                                            storefront_visible: true,
-                                            field_type: 'Spree::CustomFields::Number',
-                                            key: 'priority',
-                                            label: 'Priority',
-                                            store: store
-                                          ), '5')
+        number = product.set_custom_field(create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          key: 'priority',
+          label: 'Priority',
+          store: store
+        ), '5')
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: number.prefixed_id, values: { de: { value: '6' } } }]
@@ -153,21 +147,15 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
 
       it "refuses another store's value" do
         other_store = spree_stores(:other)
-        foreign = Spree::Product.create!(
+        foreign = create_product(
           name: 'Product 1',
           sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: other_store
-        ).set_custom_field(Spree::CustomFieldDefinition.create!(
-                             namespace: 'custom',
-                             key: 'custom_field_3',
-                             label: 'Custom Field',
-                             field_type: 'Spree::CustomFields::ShortText',
-                             resource_type: 'Spree::Product',
-                             storefront_visible: true,
-                             store: other_store
-                           ), 'x')
+        ).set_custom_field(create_custom_field_definition(
+          key: 'custom_field_3',
+          label: 'Custom Field',
+          store: other_store
+        ), 'x')
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: foreign.prefixed_id, values: { de: { value: 'y' } } }]
@@ -192,11 +180,8 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
         end
         let(:category) { Spree::Category.create!(store: store, name: 'Clothing') }
         let(:blurb) do
-          Spree::CustomFieldDefinition.create!(
-            namespace: 'custom',
+          create_custom_field_definition(
             label: 'Custom Field',
-            field_type: 'Spree::CustomFields::ShortText',
-            storefront_visible: true,
             store: store,
             resource_type: 'Spree::Category',
             key: 'blurb'
@@ -223,15 +208,7 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
 
       # A value has no permission of its own: it is written with its record's.
       context 'with a key that grants write_products only' do
-        let(:api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: %w[write_products]
-          )
-        end
+        let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_products]) }
         let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
 
         it "translates a product's value" do
@@ -243,11 +220,8 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
         end
 
         it "is denied a settings record's value, a label and a choice, naming the permission" do
-          note = Spree::CustomFieldDefinition.create!(
-            namespace: 'custom',
+          note = create_custom_field_definition(
             label: 'Custom Field',
-            field_type: 'Spree::CustomFields::ShortText',
-            storefront_visible: true,
             store: store,
             resource_type: 'Spree::TaxRate',
             key: 'note'

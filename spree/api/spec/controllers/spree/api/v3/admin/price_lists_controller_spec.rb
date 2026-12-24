@@ -119,11 +119,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
 
     it 'counts a product priced on several variants once' do
       product = spree_products(:shirt)
-      [product.default_variant, Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product
-      )].each do |variant|
+      [product.default_variant, create_variant(sku: 'SKU-1', product: product)].each do |variant|
         Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: 10)
       end
 
@@ -175,7 +171,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceListsController, type: :controller do
       # via the unique-key upsert — no separate membership round trip.
       let(:product) { spree_products(:shirt) }
       let(:variant_a) { product.default_variant }
-      let(:variant_b) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+      let(:variant_b) { create_variant(sku: 'SKU-2', product: product) }
 
       it 'persists metadata, rules, and prices in one request' do
         post :create,

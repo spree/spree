@@ -44,13 +44,7 @@ RSpec.describe Spree::Api::V3::Store::ChannelController, type: :controller do
     end
 
     it 'returns the key-bound channel without any header' do
-      bound_key = Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'publishable',
-        store: store,
-        channel: wholesale
-      )
+      bound_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store, channel: wholesale)
       request.headers['X-Spree-Api-Key'] = bound_key.token
 
       get :show
@@ -61,15 +55,7 @@ RSpec.describe Spree::Api::V3::Store::ChannelController, type: :controller do
 
     context 'when the request store is not the default store' do
       let!(:default_store) do
-        @default_store || Spree::Store.create!(
-          name: 'Other Store 1',
-          code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
+        @default_store || create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true)
       end
       let(:store) { spree_stores(:other) }
 

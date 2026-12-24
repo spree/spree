@@ -98,31 +98,10 @@ describe 'Product scopes', type: :model do
   context '#search_by_name' do
     without_record_fixtures
 
-    let!(:product) { Spree::Product.create!(name: 'Product', sku: 'PRODUCT', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }]) }
-    let!(:first_product) do
-      Spree::Product.create!(
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: 'First product'
-      )
-    end
-    let!(:second_product) do
-      Spree::Product.create!(
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: 'Second product'
-      )
-    end
-    let!(:third_product) do
-      Spree::Product.create!(
-        sku: 'PRODUCT-3',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        name: 'Other second product'
-      )
-    end
+    let!(:product) { create_product(name: 'Product', sku: 'PRODUCT') }
+    let!(:first_product) { create_product(sku: 'PRODUCT-1', name: 'First product') }
+    let!(:second_product) { create_product(sku: 'PRODUCT-2', name: 'Second product') }
+    let!(:third_product) { create_product(sku: 'PRODUCT-3', name: 'Other second product') }
 
     it 'shows product whose name contains phrase' do
       result = Spree::Product.search_by_name('First').to_a
@@ -441,23 +420,8 @@ describe 'Product scopes', type: :model do
   context 'options scopes' do
     let(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
     let(:option_value) { Spree::OptionValue.create!(name: 'option-value-1', label: 'Option Value 1', option_type: option_type) }
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 5',
-        sku: 'PRODUCT-5',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        option_types: [option_type]
-      )
-    end
-    let!(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [option_value]
-      )
-    end
+    let!(:product) { create_product(name: 'Product 5', sku: 'PRODUCT-5', option_types: [option_type]) }
+    let!(:variant) { create_variant(sku: 'SKU-1', product: product, option_values: [option_value]) }
 
     describe '.with_option_value' do
       subject(:with_option) { Spree::Product.method(:with_option_value) }

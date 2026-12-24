@@ -25,15 +25,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     context 'when another store has the first available payment method' do
       let(:store) { spree_stores(:other) }
       let(:customer) { Spree.customer_class.create!(email: 'jane@example.com', password: 'secret123', store: store) }
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: customer,
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: order_total,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: customer, amount: order_total, store: store) }
       let(:order) { Spree::Order.create!(customer: store_credit.customer, total: order_total, store: store) }
       let!(:payment_method) do
         Spree::PaymentMethod::StoreCredit.create!(
@@ -89,15 +81,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     context 'there is enough store credit to pay for the entire order' do
       subject { described_class.call(order: order, amount: requested_amount) }
 
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: order_total,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: order_total, store: store) }
       let(:order) { empty_order(store_credit.customer) }
 
       context 'with no amount specified' do
@@ -129,23 +113,10 @@ describe Spree::StoreCredits::Apply, type: :service do
       let(:expected_cc_total) { 100.0 }
       let(:store_credit_total) { order_total - expected_cc_total }
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: store_credit_total,
-          store: store
-        )
+        create_store_credit(customer: spree_customers(:jane), amount: store_credit_total, store: store)
       end
       let(:order) { empty_order(store_credit.customer) }
-      let!(:store_credit_2) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:sam),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: 10
-        )
-      end
+      let!(:store_credit_2) { create_store_credit(customer: spree_customers(:sam), amount: 10) }
 
       before do
         # callbacks recalculate total based on line items
@@ -163,15 +134,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     end
 
     context 'when called again with an existing checkout store credit payment' do
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: 500,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 500, store: store) }
       let(:order) { empty_order(store_credit.customer) }
 
       before do
@@ -235,15 +198,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     # the resize counted it twice, so re-applying a credit smaller than the new
     # total claimed more than it held and completion then failed.
     context 'when re-applied after the total grows past the credit' do
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: 30,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 30, store: store) }
       let(:order) { empty_order(store_credit.customer, total: 40) }
 
       before do
@@ -261,13 +216,7 @@ describe Spree::StoreCredits::Apply, type: :service do
       end
 
       it 'draws the rest from another credit rather than the same one twice' do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: store_credit.customer,
-          amount: 100,
-          store: store
-        )
+        create_store_credit(customer: store_credit.customer, amount: 100, store: store)
 
         described_class.call(order: order.reload)
 
@@ -278,15 +227,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     end
 
     context 'when a gift card is applied to the order' do
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: 500,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 500, store: store) }
       let(:order) do
         empty_order(store_credit.customer).tap do |order|
           order.update!(gift_card: Spree::GiftCard.create!(amount: 10, store: store))
@@ -303,15 +244,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     end
 
     context 'when the order buys a gift card' do
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount: 500,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 500, store: store) }
       let(:order) { Spree::Order.create!(email: 'buyer@example.com', customer: store_credit.customer, store: store) }
 
       before do
@@ -330,19 +263,15 @@ describe Spree::StoreCredits::Apply, type: :service do
     context 'there are multiple store credits' do
       let(:amount_difference) { 100 }
       let!(:older_store_credit) do
-        Spree::StoreCredit.create!(
+        create_store_credit(
           customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
           amount: (order_total - amount_difference),
           store: store,
           created_at: 2.days.ago
         )
       end
       let!(:newer_store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
+        create_store_credit(
           amount: order_total,
           customer: older_store_credit.customer,
           store: store,
@@ -376,13 +305,7 @@ describe Spree::StoreCredits::Apply, type: :service do
 
     before do
       Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 3', auto_capture: true)
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        customer: overpaid_customer,
-        amount: 50,
-        store: store
-      )
+      create_store_credit(customer: overpaid_customer, amount: 50, store: store)
       overpaid_order.update_columns(total: 10, item_total: 10, payment_total: 40)
     end
 
@@ -409,16 +332,14 @@ describe Spree::StoreCredits::Apply, type: :service do
     before do
       Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 4', auto_capture: true)
       mixed_order.update_columns(total: 100, item_total: 100, payment_total: 0)
-      Spree::StoreCredit.create!(
-        created_by: spree_admin_users(:admin),
+      create_store_credit(
         customer: mixed_customer,
         amount: 50,
         store: store,
         currency: foreign_currency,
         created_at: 2.days.ago
       )
-      Spree::StoreCredit.create!(
-        created_by: spree_admin_users(:admin),
+      create_store_credit(
         customer: mixed_customer,
         amount: 30,
         store: store,
@@ -450,9 +371,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     before do
       Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 5', auto_capture: true)
       gift_card_order.update_columns(total: 100, item_total: 100, payment_total: 0)
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
+      create_store_credit(
         customer: gift_card_customer,
         amount: 80,
         store: store,
@@ -462,14 +381,7 @@ describe Spree::StoreCredits::Apply, type: :service do
     end
 
     it "draws only against the customer's own store credit" do
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        customer: gift_card_customer,
-        amount: 30,
-        store: store,
-        created_at: 1.day.ago
-      )
+      create_store_credit(customer: gift_card_customer, amount: 30, store: store, created_at: 1.day.ago)
 
       described_class.call(order: gift_card_order)
 

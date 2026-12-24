@@ -43,33 +43,15 @@ describe 'core:migrate_newsletter_subscribers' do
 
   before { allow_any_instance_of(Spree.customer_class).to receive(:sync_newsletter_subscription_with_marketing_consent) }
 
-  let!(:user) do
-    Spree.customer_class.create!(
-      email: 'customer1@example.com',
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      accepts_email_marketing: true
-    )
-  end
-  let(:conflicted_user) do
-    Spree.customer_class.create!(
-      email: 'customer2@example.com',
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      accepts_email_marketing: true
-    )
-  end
+  let!(:user) { create_customer(email: 'customer1@example.com', accepts_email_marketing: true) }
+  let(:conflicted_user) { create_customer(email: 'customer2@example.com', accepts_email_marketing: true) }
 
   before do
     Array.new(5) do
-      Spree.customer_class.create!(email: "customer#{SecureRandom.hex(3)}@example.com", password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                   accepts_email_marketing: true)
+      create_customer(email: "customer#{SecureRandom.hex(3)}@example.com", accepts_email_marketing: true)
     end
     Array.new(5) do
-      Spree.customer_class.create!(email: "customer#{SecureRandom.hex(3)}@example.com", password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                   accepts_email_marketing: false)
+      create_customer(email: "customer#{SecureRandom.hex(3)}@example.com", accepts_email_marketing: false)
     end
     Spree::NewsletterSubscriber.create!(email: conflicted_user.email, customer: conflicted_user, verified_at: Time.current)
   end

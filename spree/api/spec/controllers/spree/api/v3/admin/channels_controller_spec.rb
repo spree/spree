@@ -55,13 +55,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
 
     it 'does not publish a product owned by another store' do
       other_store = spree_stores(:other)
-      cross_store = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      cross_store = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
 
       post :add_products, params: {
         id: channel.prefixed_id, product_ids: [cross_store.prefixed_id]
@@ -150,13 +144,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
 
     it 'is a no-op for products that have no publication on this channel' do
       other_store = spree_stores(:other)
-      foreign = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      foreign = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
 
       expect do
         post :remove_products, params: {
@@ -233,13 +221,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
 
       context 'with a secret key that manages settings and API keys' do
         let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: %w[write_settings write_api_keys]
-          )
+          create_api_key(name: 'API key 1', store: store, scopes: %w[write_settings write_api_keys])
         end
         let(:headers) { api_key_headers }
 
@@ -252,15 +234,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       end
 
       context 'with a secret key that manages settings but not API keys' do
-        let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 2',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: %w[write_settings]
-          )
-        end
+        let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_settings]) }
         let(:headers) { api_key_headers }
 
         it 'creates the channel without a key' do
@@ -437,17 +411,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
   end
   describe 'fulfillment-origin allowlist' do
     let!(:channel) { Spree::Channel.create!(name: 'Channel 5', code: 'channel-5', store: store) }
-    let!(:warehouse) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'Channel Warehouse'
-      )
-    end
+    let!(:warehouse) { create_stock_location(store: store, name: 'Channel Warehouse') }
 
     it 'replaces the allowlist and serializes prefixed ids' do
       patch :update, params: { id: channel.prefixed_id, stock_location_ids: [warehouse.prefixed_id] }, as: :json
@@ -460,15 +424,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'rejects a cross-store location with 404' do
-      foreign = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: spree_stores(:other)
-      )
+      foreign = create_stock_location(name: 'Location 2', store: spree_stores(:other))
 
       patch :update, params: { id: channel.prefixed_id, stock_location_ids: [foreign.prefixed_id] }, as: :json
 

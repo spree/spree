@@ -187,10 +187,8 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
 
   context 'with a secret key lacking the email templates scope' do
     let(:headers) do
-      { 'x-spree-api-key' => Spree::ApiKey.create!(
+      { 'x-spree-api-key' => create_api_key(
         name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
         store: store,
         scopes: %w[read_settings]
       ).plaintext_token }

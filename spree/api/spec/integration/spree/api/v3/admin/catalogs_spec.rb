@@ -151,15 +151,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '200', 'products imported' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { catalog.prefixed_id }
-        let!(:product) do
-          Spree::Product.create!(
-            name: 'Linen Shirt',
-            sku: 'LINEN-SHIRT',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
-        end
+        let!(:product) { create_product(name: 'Linen Shirt', sku: 'LINEN-SHIRT', store: store) }
 
         before do
           price_list = Spree::PriceList.create!(
@@ -229,10 +221,9 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
         let(:catalog_id) { catalog.prefixed_id }
         let(:expand) { 'catalog_price' }
         let(:product) do
-          Spree::Product.create!(
+          create_product(
             name: 'Canvas Tote',
             sku: 'CANVAS-TOTE',
-            status: 'active',
             store: store,
             prices: [{ currency: 'USD', amount: 100 }]
           )
@@ -275,15 +266,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       request_body_for
 
       response '201', 'products added' do
-        let!(:product) do
-          Spree::Product.create!(
-            name: 'Wool Scarf',
-            sku: 'WOOL-SCARF',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
-        end
+        let!(:product) { create_product(name: 'Wool Scarf', sku: 'WOOL-SCARF', store: store) }
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -312,15 +295,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       request_body_for
 
       response '200', 'products removed' do
-        let!(:product) do
-          Spree::Product.create!(
-            name: 'Leather Belt',
-            sku: 'LEATHER-BELT',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
-        end
+        let!(:product) { create_product(name: 'Leather Belt', sku: 'LEATHER-BELT', store: store) }
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -470,15 +445,7 @@ RSpec.describe 'Admin Catalogs API', type: :request, swagger_doc: 'api-reference
       response '204', 'quantity rules set' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:catalog_id) { catalog.prefixed_id }
-        let(:product) do
-          Spree::Product.create!(
-            name: 'Rain Jacket',
-            sku: 'RAIN-JACKET',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
-        end
+        let(:product) { create_product(name: 'Rain Jacket', sku: 'RAIN-JACKET', store: store) }
         let(:body) do
           { terms: { product.prefixed_id => { minimum_order_quantity: 48, order_multiple: 24 } } }
         end

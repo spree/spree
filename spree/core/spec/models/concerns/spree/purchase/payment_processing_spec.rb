@@ -204,13 +204,7 @@ RSpec.shared_examples 'a payment processing host' do
       store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true, store: store)
       customer = spree_customers(:jane)
       record.update!(customer: customer)
-      Spree::StoreCredit.create!(
-        amount: 150,
-        created_by: spree_admin_users(:admin),
-        customer: customer,
-        store: store,
-        currency: record.currency
-      )
+      create_store_credit(amount: 150, customer: customer, store: store, currency: record.currency)
 
       expect(store_credit_method.available_for_order?(record)).to be(true)
       expect(record.payment_methods).not_to include(store_credit_method)

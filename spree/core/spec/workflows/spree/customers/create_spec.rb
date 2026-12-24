@@ -86,9 +86,7 @@ RSpec.describe Spree::Customers::Create do
 
   describe 'custom fields at registration' do
     let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: Spree.customer_class.name,
         label: 'User Preference',
         store: store,
@@ -119,8 +117,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'leaves no account behind when a value is refused' do
-      Spree::CustomFieldDefinition.create!(
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: Spree.customer_class.name,
         field_type: 'Spree::CustomFields::Number',
         key: 'priority',
@@ -193,15 +190,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     context "when only another store's customer has the order email" do
-      before do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'new@customer.com',
-          store: spree_stores(:other)
-        )
-      end
+      before { create_customer(email: 'new@customer.com', store: spree_stores(:other)) }
 
       it "registers a customer in the order's store" do
         expect(result).to be_success
@@ -211,14 +200,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     context 'when a customer with the order email already exists' do
-      let!(:existing_customer) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'new@customer.com'
-        )
-      end
+      let!(:existing_customer) { create_customer(email: 'new@customer.com') }
 
       it 'links the order to the existing account instead of registering' do
         expect { result }.not_to change { Spree.customer_class.count }

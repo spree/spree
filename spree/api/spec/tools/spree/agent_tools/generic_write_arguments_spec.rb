@@ -7,15 +7,7 @@ RSpec.describe 'agent generic write arguments' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(name)
@@ -33,15 +25,7 @@ RSpec.describe 'agent generic write arguments' do
       )
     end
     let(:stock_location) do
-      store.stock_locations.first || Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
     end
     let(:variant) { spree_variants(:large_mug) }
 
@@ -122,15 +106,7 @@ RSpec.describe 'agent generic write arguments' do
       )
     end
     let(:stock_location) do
-      store.stock_locations.first || Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      store.stock_locations.first || create_stock_location(name: 'Location 2', store: store)
     end
     let(:variant) { spree_variants(:large_mug) }
 

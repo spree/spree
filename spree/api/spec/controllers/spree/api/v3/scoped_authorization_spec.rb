@@ -9,16 +9,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   include_context 'API v3 Admin'
 
   let!(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
-  let(:secret_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      created_by: admin_user,
-      scopes: scopes
-    )
-  end
+  let(:secret_key) { create_api_key(name: 'API key 1', store: store, created_by: admin_user, scopes: scopes) }
 
   before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 
@@ -220,16 +211,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
   render_views
   include_context 'API v3 Admin'
 
-  let(:secret_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 2',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      created_by: admin_user,
-      scopes: scopes
-    )
-  end
+  let(:secret_key) { create_api_key(name: 'API key 2', store: store, created_by: admin_user, scopes: scopes) }
 
   before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 
@@ -264,16 +246,7 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
   include_context 'API v3 Admin'
 
   describe 'secret-key request reaching the guard before the key is resolved' do
-    let(:secret_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 3',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        created_by: admin_user,
-        scopes: scopes
-      )
-    end
+    let(:secret_key) { create_api_key(name: 'API key 3', store: store, created_by: admin_user, scopes: scopes) }
 
     before { request.headers['X-Spree-Api-Key'] = secret_key.plaintext_token }
 

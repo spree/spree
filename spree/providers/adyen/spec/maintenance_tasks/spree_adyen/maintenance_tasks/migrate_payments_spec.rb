@@ -20,7 +20,7 @@ RSpec.describe SpreeAdyen::MaintenanceTasks::MigratePayments do
   end
 
   def legacy_payment(response_code: 'PSPLEGACY0000001', status: 'completed')
-    Spree::Payment.create!(
+    create_payment(
       order: order,
       payment_method: gateway,
       amount: 10,

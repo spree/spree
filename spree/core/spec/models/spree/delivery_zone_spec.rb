@@ -11,9 +11,8 @@ describe Spree::DeliveryZone, type: :model do
     # the old nullify behaviour once anything soft-deleted the row — assert
     # the actual mechanism: the method is soft-deleted, zone link intact.
     it 'takes its delivery methods with it' do
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_zone: zone,
         delivery_origin_group: zone.delivery_origin_group

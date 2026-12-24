@@ -59,9 +59,7 @@ describe Spree::TaxCategory, type: :model do
       expect(Spree::TaxCategory.new(name: 'standard')).not_to be_valid
       expect(Spree::TaxCategory.new(
                name: 'Standard',
-               store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com',
-                                           mail_from_address: 'no-reply@example.com',
-                                           default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+               store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
              )).to be_valid
     end
 
@@ -76,14 +74,7 @@ describe Spree::TaxCategory, type: :model do
     let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 10') }
     let!(:tax_rate) { Spree::TaxRate.create!(name: 'Tax Rate 1', country_code: 'US', amount: 0.1, tax_category: tax_category) }
     let!(:product) { spree_products(:shirt).tap { |product| product.update!(tax_category: tax_category) } }
-    let!(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        tax_category: tax_category
-      )
-    end
+    let!(:variant) { create_variant(sku: 'SKU-1', product: product, tax_category: tax_category) }
 
     it 'removes all tax rates' do
       expect { tax_category.destroy }.to change { Spree::TaxRate.count }.by(-1)

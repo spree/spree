@@ -12,11 +12,9 @@ RSpec.describe 'Spree::Api::V3::JwtAuthentication' do
 
     it 'includes jti, iss, and aud claims in generated token', type: :request do
       store = Spree::Store.default || spree_stores(:other)
-      api_key = Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'publishable', store: store)
-      existing_user = Spree.customer_class.create!(
+      api_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store)
+      existing_user = create_customer(
         email: 'customer1@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
         password: 'password123',
         password_confirmation: 'password123'
       )
@@ -41,15 +39,9 @@ RSpec.describe 'Spree::Api::V3::JwtAuthentication' do
 
   describe 'token verification and extraction' do
     let!(:store) { Spree::Store.default || spree_stores(:other) }
-    let!(:api_key) { Spree::ApiKey.create!(name: 'API key 2', server_side: false, key_type: 'publishable', store: store) }
+    let!(:api_key) { create_api_key(name: 'API key 2', key_type: 'publishable', store: store) }
     let!(:user) do
-      Spree.customer_class.create!(
-        email: 'customer2@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        password: 'password123',
-        password_confirmation: 'password123'
-      )
+      create_customer(email: 'customer2@example.com', password: 'password123', password_confirmation: 'password123')
     end
     let(:headers) { { 'X-Spree-Api-Key' => api_key.token, 'Content-Type' => 'application/json' } }
 

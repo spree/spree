@@ -7,12 +7,7 @@ RSpec.describe 'Cart Fulfillments API', type: :request, swagger_doc: 'api-refere
 
   include_context 'API v3 Store'
 
-  let!(:shipping_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-    )
-  end
+  let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 1') }
   let(:cart_customer) { user }
   let!(:order) do
     spree_carts(:filled).tap { |cart| cart.update!(customer: cart_customer) }.tap do |o|

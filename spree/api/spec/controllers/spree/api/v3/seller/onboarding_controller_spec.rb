@@ -124,9 +124,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
 
   describe 'the fields a requirement asks for' do
     let(:legal_form) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Seller',
         key: 'legal_form',
         label: 'Legal form',
@@ -136,9 +134,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
       )
     end
     let(:delivery_areas) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Seller',
         key: 'areas',
         label: 'Delivery areas',
@@ -147,9 +143,7 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
       )
     end
     let(:founded_on) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Seller',
         key: 'founded_on',
         label: 'Founded on',

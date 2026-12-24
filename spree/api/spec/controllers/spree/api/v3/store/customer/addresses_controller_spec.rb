@@ -10,18 +10,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
   let(:country) { Spree::Country.by_iso('FR') }
   let(:state) { country.states.first }
   let!(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: user,
-      country_code: country.iso,
-      state_code: state.abbr
-    )
+    create_address(address1: '1 Lovely Street', owner: user, country_code: country.iso, state_code: state.abbr)
   end
 
   before do
@@ -46,18 +35,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
 
     it 'only returns addresses belonging to the current user' do
       other_user = spree_customers(:jane)
-      other_address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: other_user
-      )
+      other_address = create_address(address1: '2 Lovely Street', owner: other_user)
 
       get :index
 
@@ -105,20 +83,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
 
     context 'when address belongs to another user' do
       let(:other_user) { spree_customers(:jane) }
-      let(:other_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '3 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: other_user
-        )
-      end
+      let(:other_address) { create_address(address1: '3 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         get :show, params: { id: other_address.prefixed_id }
@@ -234,20 +199,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
 
     context 'when address belongs to another user' do
       let(:other_user) { spree_customers(:jane) }
-      let(:other_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '4 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: other_user
-        )
-      end
+      let(:other_address) { create_address(address1: '4 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         patch :update, params: { id: other_address.prefixed_id, first_name: 'Hacker' }
@@ -425,20 +377,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
 
     context 'when address belongs to another user' do
       let!(:other_user) { spree_customers(:jane) }
-      let!(:other_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '5 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: other_user
-        )
-      end
+      let!(:other_address) { create_address(address1: '5 Lovely Street', owner: other_user) }
 
       it 'returns not found' do
         expect {

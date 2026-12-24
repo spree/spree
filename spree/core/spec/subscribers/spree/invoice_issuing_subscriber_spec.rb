@@ -69,21 +69,8 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
 
     it 'issues a credit note for a completed refund, once' do
       subscriber.call(event(order, 'order.paid'))
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      refund = Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: payment,
-        amount: 10
-      )
+      payment = create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
+      refund = create_refund(transaction_id: 'refund-1', payment: payment, amount: 10)
 
       # A manual payment method's refund is complete when its creation is
       # heard; only its payment's announcement issues.
@@ -98,18 +85,10 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
 
     it 'issues a credit note for a refund paid as store credit' do
       subscriber.call(event(order, 'order.paid'))
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      credit = Spree::StoreCredit.create!(
+      create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed')
+      credit = create_store_credit(
         store: store,
         customer: order.customer,
-        created_by: spree_admin_users(:admin),
         refunded_order: order,
         amount: 10,
         currency: order.currency
@@ -220,14 +199,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
 
     it 'issues no credit note for the refund that settles a lowered total' do
       subscriber.call(event(order, 'order.paid'))
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
+      payment = create_payment(response_code: 'BGS-3', order: order, amount: order.total, status: 'completed')
       order_change = Spree::OrderChange.create!(
         order: order,
         status: 'confirmed',
@@ -236,10 +208,9 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       )
       order.update_columns(total: order.total - 10)
       subscriber.call(event(order_change, 'order_change.confirmed'))
-      refund = Spree::Refund.create!(
+      refund = create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         payment: payment,
         amount: 10
       )
@@ -265,18 +236,10 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
         tax_total: 18.70,
         file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
       )
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-4',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-      refund = Spree::Refund.create!(
+      payment = create_payment(response_code: 'BGS-4', order: order, amount: order.total, status: 'completed')
+      refund = create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
-        status: 'completed',
         payment: payment,
         amount: 10
       )

@@ -4,14 +4,7 @@ RSpec.describe Spree::Customers::DataExport do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      email: 'buyer@example.com',
-      first_name: 'Ada',
-      last_name: 'Lovelace'
-    )
-  end
+  let(:customer) { create_customer(email: 'buyer@example.com', first_name: 'Ada', last_name: 'Lovelace') }
 
   subject(:payload) { described_class.new(customer: customer, store: store).call }
 
@@ -59,15 +52,12 @@ RSpec.describe Spree::Customers::DataExport do
     end
 
     it 'includes what the shopper wrote on each line' do
-      definition = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
       order.line_items.first.set_custom_field(definition, 'Sam')
 
@@ -92,20 +82,7 @@ RSpec.describe Spree::Customers::DataExport do
   end
 
   context 'with an address book' do
-    let!(:address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        address1: '5 Baker Street'
-      )
-    end
+    let!(:address) { create_address(owner: customer, address1: '5 Baker Street') }
 
     it 'includes the addresses the shop holds' do
       expect(payload[:addresses].map { |a| a[:address1] }).to include('5 Baker Street')
@@ -157,18 +134,7 @@ RSpec.describe Spree::Customers::DataExport do
     end
 
     it 'includes an address the person removed' do
-      removed = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        address1: '1 Old Street'
-      )
+      removed = create_address(owner: customer, address1: '1 Old Street')
       removed.update_columns(deleted_at: 1.day.ago)
 
       expect(payload[:addresses].map { |a| a[:address1] }).to include('1 Old Street')
@@ -242,18 +208,7 @@ RSpec.describe Spree::Customers::DataExport do
     # A note staff wrote about someone is still about them, and erasure
     # already treats it that way by clearing it.
     it 'discloses the address fields erasure clears' do
-      address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '3 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer
-      )
+      address = create_address(address1: '3 Lovely Street', owner: customer)
       address.update_columns(alternative_phone: '555-0100', latitude: 51.52, longitude: -0.15)
 
       exported = payload[:addresses].find { |row| row[:alternative_phone].present? }
@@ -266,12 +221,7 @@ RSpec.describe Spree::Customers::DataExport do
     # The email branch is for consent given before an account existed. A row
     # another account owns is that person's, however the address now reads.
     it 'leaves another account\'s consent alone' do
-      neighbour = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: customer.email.sub('@', '+other@')
-      )
+      neighbour = create_customer(email: customer.email.sub('@', '+other@'))
       theirs = Spree::ConsentRecord.create!(
         store: store, owner: neighbour, purpose: Spree::ConsentRecord::EMAIL_MARKETING,
         source: 'account', accepted: true, email: customer.email,
@@ -284,14 +234,7 @@ RSpec.describe Spree::Customers::DataExport do
     end
 
     it 'discloses a consent given in another store' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
       Spree::ConsentRecord.create!(
         store: other_store, owner: customer, purpose: Spree::ConsentRecord::EMAIL_MARKETING,
         source: 'account', accepted: true, email: customer.email, recorded_at: Time.current
@@ -303,14 +246,7 @@ RSpec.describe Spree::Customers::DataExport do
     # Customers belong to a store, so another store's sign-up at this address
     # is that store's customer's, not this one's.
     it 'leaves out a newsletter sign-up in another store' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 2',
-        code: 'other-2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com')
       Spree::NewsletterSubscriber.create!(store: other_store, email: customer.email)
 
       expect(payload[:marketing_consent][:newsletter_subscriptions]).to be_empty
@@ -335,17 +271,7 @@ RSpec.describe Spree::Customers::DataExport do
     end
 
     it 'discloses where a split checkout was going' do
-      address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        address1: '5 Baker Street'
-      )
+      address = create_address(address1: '5 Baker Street')
       group = Spree::OrderGroup.create!(currency: 'USD', email: 'buyer@example.com', store: store, customer: customer)
       group.update_columns(bill_address_id: address.id, ship_address_id: address.id)
 
@@ -369,14 +295,7 @@ RSpec.describe Spree::Customers::DataExport do
 
     # Erasure matches guest rows in the customer's store only, and so does the export.
     it 'leaves out a guest checkout left at this address in another store' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 3',
-        code: 'other-3',
-        url: 'other3.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com')
       Spree::Cart.create!(currency: 'USD', customer: nil, store: other_store, email: customer.email)
 
       expect(payload[:carts].pluck(:email)).not_to include(customer.email)
@@ -393,21 +312,13 @@ RSpec.describe Spree::Customers::DataExport do
     end
 
     def guest_card(name)
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: name,
-        number: '4111111111111111',
-        verification_value: 123,
-        month: 12,
-        year: 1.year.from_now.year,
-        cc_type: 'visa'
-      )
+      create_credit_card(name: name)
     end
 
     it 'discloses a card left on an unfinished checkout' do
       cart = Spree::Cart.create!(currency: 'USD', customer: customer, store: store)
       card = guest_card('Ada Abandoned')
-      Spree::Payment.create!(cart: cart, source: card, payment_method: card.payment_method, amount: 0)
+      create_payment(cart: cart, source: card, payment_method: card.payment_method, amount: 0)
 
       expect(payload[:payment_sources].map { |source| source[:name] }).to include('Ada Abandoned')
     end
@@ -416,7 +327,7 @@ RSpec.describe Spree::Customers::DataExport do
       guest_order = spree_orders(:placed)
       guest_order.update_columns(customer_id: nil, email: customer.email)
       card = guest_card('Ada Lovelace')
-      Spree::Payment.create!(order: guest_order, source: card, payment_method: card.payment_method, amount: 45.75)
+      create_payment(order: guest_order, source: card, payment_method: card.payment_method)
 
       expect(payload[:payment_sources].map { |source| source[:name] }).to include('Ada Lovelace')
     end
@@ -433,17 +344,7 @@ RSpec.describe Spree::Customers::DataExport do
 
     it 'discloses where an abandoned checkout was going, and its note' do
       cart = Spree::Cart.create!(currency: 'USD', customer: customer, store: store)
-      address = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        address1: '5 Baker Street'
-      )
+      address = create_address(address1: '5 Baker Street')
       cart.update_columns(bill_address_id: address.id, ship_address_id: address.id,
                           customer_note: 'leave at the back door')
 
@@ -465,9 +366,7 @@ RSpec.describe Spree::Customers::DataExport do
 
     it 'discloses what the shopper filled in at checkout' do
       cart = Spree::Cart.create!(currency: 'USD', customer: customer, store: store)
-      definition = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -482,15 +381,12 @@ RSpec.describe Spree::Customers::DataExport do
 
     it "discloses what the shopper wrote on the cart's lines" do
       cart = Spree::Cart.create!(currency: 'USD', customer: customer, store: store)
-      definition = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
       line_item = Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
       line_item.set_custom_field(definition, 'Sam')

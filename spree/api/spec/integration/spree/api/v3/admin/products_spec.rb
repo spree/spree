@@ -311,14 +311,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '200', 'cross-store products silently dropped' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:other_store_product) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}", code: "other-#{SecureRandom.hex(3)}",
-                                        url: "other#{SecureRandom.hex(3)}.example.com", mail_from_address: 'no-reply@example.com',
-                                        default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+            store: create_store(
+              name: "Other Store #{SecureRandom.hex(3)}",
+              code: "other-#{SecureRandom.hex(3)}",
+              url: "other#{SecureRandom.hex(3)}.example.com"
+            )
           )
         end
         let(:body) { { ids: [other_store_product.prefixed_id], status: 'archived' } }
@@ -642,10 +642,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'product approved' do
         let(:submitted) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'proposed'
           )
@@ -692,10 +691,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '200', 'product rejected' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:submitted) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'proposed'
           )
@@ -732,10 +730,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '200', 'product active' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'draft'
           ).prefixed_id
@@ -751,10 +748,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'proposed'
           ).prefixed_id
@@ -788,12 +784,10 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '200', 'product archived' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store,
-            status: 'active'
+            store: store
           ).prefixed_id
         end
 
@@ -807,10 +801,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'proposed'
           ).prefixed_id
@@ -844,12 +837,10 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '200', 'product draft' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store,
-            status: 'active'
+            store: store
           ).prefixed_id
         end
 
@@ -863,10 +854,9 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             status: 'proposed'
           ).prefixed_id

@@ -14,10 +14,9 @@ RSpec.describe Spree::FreightSummary do
 
   # 40 x 30 x 25 cm = 0.03 CBM per carton.
   let(:packed_variant) do
-    Spree::Variant.create!(
+    create_variant(
       product: spree_products(:shirt),
       sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       cartons_per_pallet: 40,
       carton_weight: 10,
@@ -94,10 +93,9 @@ RSpec.describe Spree::FreightSummary do
   # The merchant recorded the carton's own weight; leaving it out of a
   # summary that calls itself complete loses the packaging from the load.
   it 'counts the empty carton weight when no gross weight is declared' do
-    variant = Spree::Variant.create!(
+    variant = create_variant(
       product: spree_products(:cap),
       sku: 'SKU-2',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       carton_package_type: tared_carton,
       carton_weight: nil,
@@ -111,10 +109,9 @@ RSpec.describe Spree::FreightSummary do
   end
 
   it 'trusts a declared gross weight, which already includes the box' do
-    variant = Spree::Variant.create!(
+    variant = create_variant(
       product: spree_products(:cap),
       sku: 'SKU-3',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       carton_package_type: tared_carton,
       carton_weight: 10,
@@ -133,10 +130,9 @@ RSpec.describe Spree::FreightSummary do
 
   describe 'pallet counting' do
     it 'reports nothing when a carton-bearing line does not say how it stacks' do
-      unstacked = Spree::Variant.create!(
+      unstacked = create_variant(
         product: spree_products(:cap),
         sku: 'SKU-4',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 6,
         carton_package_type: carton,
         cartons_per_pallet: nil
@@ -175,10 +171,9 @@ RSpec.describe Spree::FreightSummary do
       width: nil,
       height: nil
     )
-    variant = Spree::Variant.create!(
+    variant = create_variant(
       product: spree_products(:cap),
       sku: 'SKU-5',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       carton_weight: 10,
       weight_unit: 'kg',
@@ -239,10 +234,9 @@ RSpec.describe Spree::FreightSummary do
     # Goods scale with units and sum correctly; the packaging scales with
     # cartons, and a carton the merge collapses must give its share back.
     it 're-derives a declared gross weight from the recombined cartons' do
-      heavy = Spree::Variant.create!(
+      heavy = create_variant(
         product: spree_products(:cap),
         sku: 'SKU-6',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 12,
         carton_package_type: carton,
         carton_weight: 10,
@@ -255,10 +249,9 @@ RSpec.describe Spree::FreightSummary do
     end
 
     it 'counts a collapsed carton tare once, while the goods keep summing' do
-      variant = Spree::Variant.create!(
+      variant = create_variant(
         product: spree_products(:cap),
         sku: 'SKU-7',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 12,
         carton_package_type: tared_carton,
         carton_weight: nil,
@@ -282,10 +275,9 @@ RSpec.describe Spree::FreightSummary do
     end
 
     it 'keeps distinct variants as separate lines' do
-      other = Spree::Variant.create!(
+      other = create_variant(
         product: spree_products(:cap),
         sku: 'SKU-8',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 6,
         carton_package_type: carton
       )

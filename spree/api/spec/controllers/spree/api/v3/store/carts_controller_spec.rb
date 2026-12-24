@@ -133,8 +133,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         other_store = spree_stores(:other)
         Spree::Cart.create!(
           currency: 'USD',
-          customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                                 store: other_store),
+          customer: create_customer(email: 'customer1@example.com', store: other_store),
           store: other_store
         ).tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
@@ -219,7 +218,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it "names the reason when the shipping address is outside the cart's market" do
-      Spree::Market.create!(
+      create_market(
         name: 'Europe',
         currency: 'EUR',
         default_locale: 'de',
@@ -268,13 +267,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'sets market from Spree::Current on the cart' do
-      market = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 2',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 2', store: store)
       allow(Spree::Current).to receive(:market).and_return(market)
 
       post :create
@@ -337,8 +330,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     context 'with line_items' do
       let(:product) { spree_products(:shirt) }
       let(:product2) { spree_products(:cap) }
-      let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-      let(:variant2) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product2) }
+      let(:variant) { create_variant(sku: 'SKU-1', product: product) }
+      let(:variant2) { create_variant(sku: 'SKU-2', product: product2) }
 
       before do
         [variant, variant2].each do |v|
@@ -659,14 +652,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'generates shipments when address is present but shipments are empty' do
-        address = Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        address = create_address(
           address1: '1 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           owner: user,
           country_code: country.iso,
           state_code: us_state.abbr
@@ -684,14 +671,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'advances through the configured checkout advance service' do
-        address = Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        address = create_address(
           address1: '2 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           owner: user,
           country_code: country.iso,
           state_code: us_state.abbr
@@ -708,14 +689,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'surfaces a delivery_unavailable warning when the cart cannot be delivered' do
-        address = Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        address = create_address(
           address1: '3 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           owner: user,
           country_code: country.iso,
           state_code: us_state.abbr
@@ -774,14 +749,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
       before do
         request.headers['x-spree-token'] = cart.token
-        cart.update!(ship_address: Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        cart.update!(ship_address: create_address(
           address1: '4 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           country_code: country.iso,
           state_code: country.states.first.abbr
         ))
@@ -961,13 +930,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'replacing the whole list of items' do
-      let(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: spree_products(:shirt)
-        )
-      end
+      let(:variant) { create_variant(sku: 'SKU-3', product: spree_products(:shirt)) }
       let(:kept) { order.line_items.first }
 
       before { Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, price: 10, cart: order, order: nil) }
@@ -1085,22 +1048,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     context 'with custom fields on items' do
       let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
       let(:variant) do
-        Spree::Variant.create!(
+        create_variant(
           sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           product: spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
         )
       end
       let!(:engraving) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
           store: store,
-          namespace: 'custom',
           validations: { max: 12 }
         )
       end
@@ -1134,8 +1093,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     context 'with custom fields' do
       let!(:delivery_date) do
-        Spree::CustomFieldDefinition.create!(
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::Order',
           field_type: 'Spree::CustomFields::Date',
           key: 'delivery_date',
@@ -1146,9 +1104,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         )
       end
       let!(:gift_message) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::Order',
           label: 'Order Notes',
           store: store,
@@ -1196,9 +1152,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'refuses a key shoppers cannot write, without creating a definition' do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::Order',
           label: 'Order Notes',
           store: store,
@@ -1301,18 +1255,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     # the API's own tax handler; the endpoint still has to answer as it would.
     context 'when the tax engine fails on the new address' do
       let(:address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '5 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: user,
-          country_code: country.iso,
-          state_code: us_state.abbr
-        )
+        create_address(address1: '5 Lovely Street', owner: user, country_code: country.iso, state_code: us_state.abbr)
       end
 
       def fail_tax_with(error)
@@ -1344,7 +1287,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     it "refuses a shipping address outside the cart's market" do
       germany = Spree::Country.by_iso('DE')
-      Spree::Market.create!(
+      create_market(
         name: 'Europe',
         currency: 'EUR',
         default_locale: 'de',
@@ -1374,7 +1317,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       before do
-        Spree::Market.create!(
+        create_market(
           name: 'Europe',
           currency: 'EUR',
           default_locale: 'de',
@@ -1392,7 +1335,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it "leaves a guest's address as it was" do
-        guest_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil, bill_address: nil, ship_address: Spree::Address.create!(first_name: 'John', last_name: 'Doe', address1: '6 Lovely Street', city: 'New York', postal_code: '10118', company: 'Company', phone: '555-555-0199', country_code: country.iso, state_code: us_state.abbr)) }
+        guest_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil, bill_address: nil, ship_address: create_address(address1: '6 Lovely Street', country_code: country.iso, state_code: us_state.abbr)) }
         request.headers['Authorization'] = nil
         request.headers['X-Spree-Token'] = guest_cart.token
 
@@ -1405,14 +1348,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     it 'accepts shipping_address_id to use an existing address' do
       order.update!(email: 'customer@example.com')
-      existing_address = user.addresses.first || Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
+      existing_address = user.addresses.first || create_address(
         address1: '7 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
         owner: user,
         country_code: country.iso,
         state_code: us_state.abbr
@@ -1427,12 +1364,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     it 'accepts shipping_address_id from the company the cart is for' do
       company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
       Spree::CompanyMembership.create!(company: company, customer: user)
-      site = Spree::Address.create!(
+      site = create_address(
         address1: '8 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
         label: 'Site 8',
         country_code: country.iso,
         state_code: us_state.abbr,
@@ -1554,18 +1487,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     context 'selecting a pickup location' do
-      let!(:pickup_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          pickup_enabled: true,
-          store: store
-        )
-      end
+      let!(:pickup_location) { create_stock_location(name: 'Location 1', pickup_enabled: true, store: store) }
 
       it 'persists the choice and returns it as a prefixed id' do
         patch :update, params: { id: order.prefixed_id, preferred_stock_location_id: pickup_location.prefixed_id }
@@ -1576,16 +1498,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it 'returns 404 for a location that is not pickup-enabled' do
-        not_pickup = Spree::StockLocation.create!(
-          name: 'Location 2',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          pickup_enabled: false,
-          store: store
-        )
+        not_pickup = create_stock_location(name: 'Location 2', pickup_enabled: false, store: store)
 
         patch :update, params: { id: order.prefixed_id, preferred_stock_location_id: not_pickup.prefixed_id }
 
@@ -1596,14 +1509,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
     context 'when a line item cannot be delivered to the address' do
       let(:address) do
-        user.addresses.first || Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
+        user.addresses.first || create_address(
           address1: '9 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           owner: user,
           country_code: country.iso,
           state_code: us_state.abbr
@@ -1644,7 +1551,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         order.update!(market: market)
 
         de_country = Spree::Country.by_iso('DE')
-        eu_market = Spree::Market.create!(
+        eu_market = create_market(
           name: 'Europe',
           currency: 'EUR',
           default_locale: 'de',
@@ -1671,7 +1578,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         order.update!(market: market)
 
         de_country = Spree::Country.by_iso('DE')
-        eu_market = Spree::Market.create!(
+        eu_market = create_market(
           name: 'Europe',
           currency: 'EUR',
           default_locale: 'de',
@@ -1792,30 +1699,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         end
 
         it 'sets user addresses on cart when user has addresses' do
-          bill = Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '10 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            firstname: 'Bill'
-          )
-          ship = Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '11 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            firstname: 'Ship'
-          )
+          bill = create_address(address1: '10 Lovely Street', firstname: 'Bill')
+          ship = create_address(address1: '11 Lovely Street', firstname: 'Ship')
           user.update!(bill_address: bill, ship_address: ship)
 
           patch :associate, params: { id: guest_cart.prefixed_id }
@@ -2019,8 +1904,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'completes the checkout' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
+      create_payment(
         source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
         response_code: 'BGS-1',
         cart: order,
@@ -2035,8 +1919,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     it 'releases stock reservations on successful completion' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
+      create_payment(
         source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
         response_code: 'BGS-2',
         cart: order,
@@ -2250,8 +2133,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         request.headers['Authorization'] = nil
         request.headers['x-spree-token'] = guest_order.token
 
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
+        create_payment(
           source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
           response_code: 'BGS-3',
           cart: guest_order,

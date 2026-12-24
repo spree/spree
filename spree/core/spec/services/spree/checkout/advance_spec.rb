@@ -23,18 +23,13 @@ module Spree
     end
 
     it 'proposes fulfillments for a pure-pickup cart with no shipping address' do
-      pickup_location = Spree::StockLocation.create!(
+      pickup_location = create_stock_location(
         name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         pickup_stock_policy: 'any',
         store: store
       )
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Store pickup 1',
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
@@ -51,10 +46,7 @@ module Spree
 
     context 'with shipping method selection' do
       let!(:other_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        ).tap do |delivery_method|
+        create_delivery_method(name: 'UPS Ground 1').tap do |delivery_method|
           delivery_method.calculator.preferred_amount = 33
           delivery_method.calculator.save!
         end

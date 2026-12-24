@@ -20,19 +20,7 @@ describe Spree::Addresses::PhoneValidator do
 
   describe '#validate' do
     context 'when no phone is provided' do
-      let(:address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '1 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: nil
-        )
-      end
+      let(:address) { create_address(address1: '1 Lovely Street', phone: nil) }
 
       before do
         @default_store.update!(preferred_address_requires_phone: false)
@@ -65,19 +53,7 @@ describe Spree::Addresses::PhoneValidator do
     context 'when phone is provided' do
       context 'and country is US' do
         context 'and phone is valid' do
-          let(:address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '2 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: phone
-            )
-          end
+          let(:address) { create_address(address1: '2 Lovely Street', phone: phone) }
 
           context 'without prefix' do
             let(:phone) { '2025550123' }

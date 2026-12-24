@@ -6,11 +6,9 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
   include_context 'API v3 Store'
 
   let(:store) do
-    Spree::Store.create!(
+    create_store(
       code: 'other-1',
       url: 'other1.example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       name: 'Coffee Shop',
       default_locale: 'en',
       seo_title: 'Coffee Shop — Fresh Beans',
@@ -74,7 +72,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       end
 
       it 'is true for a server-side key' do
-        request.headers['X-Spree-Api-Key'] = Spree::ApiKey.create!(
+        request.headers['X-Spree-Api-Key'] = create_api_key(
           name: 'API key 1',
           key_type: 'publishable',
           server_side: true,
@@ -142,14 +140,11 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
 
     context 'with a storefront-visible custom field on the store' do
       let(:definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
+        create_custom_field_definition(
           label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
           resource_type: 'Spree::Store',
           key: 'opening_hours',
-          store: store,
-          storefront_visible: true
+          store: store
         )
       end
 

@@ -60,9 +60,11 @@ RSpec.describe 'Admin Seller Requirement Submissions API', type: :request,
         let(:body) do
           { requirement_id: Spree::SellerRequirements::Attestation.create!(
             name: "Confirm something #{SecureRandom.hex(3)}",
-            store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}", code: "other-#{SecureRandom.hex(3)}",
-                                        url: "other#{SecureRandom.hex(3)}.example.com", mail_from_address: 'no-reply@example.com',
-                                        default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+            store: create_store(
+              name: "Other Store #{SecureRandom.hex(3)}",
+              code: "other-#{SecureRandom.hex(3)}",
+              url: "other#{SecureRandom.hex(3)}.example.com"
+            )
           ).prefixed_id }
         end
 

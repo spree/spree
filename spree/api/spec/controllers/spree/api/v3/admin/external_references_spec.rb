@@ -68,13 +68,7 @@ RSpec.describe 'Admin API external references', type: :controller do
     end
 
     it 'does not reach a product in another store through its external id' do
-      elsewhere = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      elsewhere = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
       elsewhere.set_external_id('erp', 'MAT-999')
 
       patch :update, params: { id: 'external:erp:MAT-999', name: 'Hijacked' }, as: :json
@@ -92,17 +86,7 @@ RSpec.describe 'Admin API external references', type: :controller do
   end
 
   describe Spree::Api::V3::Admin::StockLocationsController do
-    let!(:stock_location) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'Main'
-      )
-    end
+    let!(:stock_location) { create_stock_location(store: store, name: 'Main') }
 
     it 'upserts rather than duplicating when the feed re-sends a known id' do
       stock_location.set_external_id('erp', 'WH-1')
@@ -126,15 +110,7 @@ RSpec.describe 'Admin API external references', type: :controller do
 
     it 'does not treat another store external id as a match, so the feed creates its own row' do
       other_store = spree_stores(:other)
-      Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: other_store
-      ).set_external_id('erp', 'WH-9')
+      create_stock_location(name: 'Location 2', store: other_store).set_external_id('erp', 'WH-9')
 
       expect do
         post :create, params: { name: 'Ours', external_references: [{ system: 'erp', external_id: 'WH-9' }] }, as: :json
@@ -200,15 +176,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id',
   end
 
   context 'with a key that writes orders but cannot read customers' do
-    let(:orders_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['write_orders']
-      )
-    end
+    let(:orders_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_orders']) }
     let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
 
     it 'refuses to reassign the matched order to another customer' do

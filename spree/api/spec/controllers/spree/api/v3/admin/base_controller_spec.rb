@@ -54,14 +54,7 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
     end
 
     context 'with publishable API key instead of secret' do
-      let(:publishable_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'publishable',
-          store: store
-        )
-      end
+      let(:publishable_key) { create_api_key(name: 'API key 1', key_type: 'publishable', store: store) }
 
       before { request.headers['X-Spree-Api-Key'] = publishable_key.token }
 
@@ -108,15 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
 
     context 'with secret API key from another store' do
       let(:other_store) { spree_stores(:other) }
-      let(:other_secret_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: other_store
-        )
-      end
+      let(:other_secret_key) { create_api_key(name: 'API key 2', scopes: ['write_all'], store: other_store) }
 
       before { request.headers['X-Spree-Api-Key'] = other_secret_key.plaintext_token }
 

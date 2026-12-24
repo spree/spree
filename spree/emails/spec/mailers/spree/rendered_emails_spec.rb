@@ -15,16 +15,10 @@ describe 'rendered emails', type: :mailer do
       order.bill_address.update_columns(first_name: payload)
       order.line_items.first.product.update_columns(name: payload)
       order.update_columns(po_number: payload)
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
-        source: Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          store: store,
-          customer: order.customer,
-          amount: 150
-        ),
+        source: create_store_credit(store: store, customer: order.customer, amount: 150),
         amount: 1
       )
     end
@@ -108,11 +102,9 @@ describe 'rendered emails', type: :mailer do
   end
 
   def gift_wrap_field
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
+    create_custom_field_definition(
       field_type: 'Spree::CustomFields::Choice',
       validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] },
-      storefront_visible: true,
       resource_type: 'Spree::Order',
       store: store,
       key: 'gift_wrap',
@@ -154,12 +146,10 @@ describe 'rendered emails', type: :mailer do
           file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
         )
       ),
-      'password reset' => Spree::CustomerMailer.password_reset_email(Spree.customer_class.create!(
-                                                                       email: 'customer1@example.com',
-                                                                       password: 'secret123',
-                                                                       last_name: 'Doe',
-                                                                       first_name: payload
-                                                                     ), 'token', store),
+      'password reset' => Spree::CustomerMailer.password_reset_email(create_customer(
+        email: 'customer1@example.com',
+        first_name: payload
+      ), 'token', store),
       'data export' => Spree::CustomerMailer.data_export_email(Spree::DataRequest.create!(
                                                                  customer: spree_customers(:jane),
                                                                  kind: 'access',
@@ -209,45 +199,34 @@ describe 'rendered emails', type: :mailer do
 
   it "prints a purchase's storefront-visible custom fields by label, escaped, and never an admin-only one" do
     gift_wrap = gift_wrap_field
-    gift_note = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    gift_note = create_custom_field_definition(
       resource_type: 'Spree::Order',
       store: store,
       key: 'gift_note',
       label: 'Gift note'
     )
-    fraud_score = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
+    fraud_score = create_custom_field_definition(
       resource_type: 'Spree::Order',
       storefront_visible: false,
       store: store,
       key: 'fraud_score',
       label: 'Fraud score'
     )
-    insured = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      storefront_visible: true,
+    insured = create_custom_field_definition(
       field_type: 'Spree::CustomFields::Boolean',
       resource_type: 'Spree::Order',
       store: store,
       key: 'insured',
       label: 'Insured'
     )
-    deliver_at = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      storefront_visible: true,
+    deliver_at = create_custom_field_definition(
       field_type: 'Spree::CustomFields::DateTime',
       resource_type: 'Spree::Order',
       store: store,
       key: 'deliver_at',
       label: 'Deliver at'
     )
-    directions = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      storefront_visible: true,
+    directions = create_custom_field_definition(
       field_type: 'Spree::CustomFields::LongText',
       resource_type: 'Spree::Order',
       store: store,
@@ -276,18 +255,13 @@ describe 'rendered emails', type: :mailer do
   it "prints custom fields in the order's language, falling back to the default language" do
     store.default_market.update!(supported_locales: 'en,de')
     gift_wrap = gift_wrap_field
-    gift_note = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    gift_note = create_custom_field_definition(
       resource_type: 'Spree::Order',
       store: store,
       key: 'gift_note',
       label: 'Gift note'
     )
-    care = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      storefront_visible: true,
+    care = create_custom_field_definition(
       resource_type: 'Spree::Order',
       field_type: 'Spree::CustomFields::LongText',
       store: store,
@@ -308,19 +282,14 @@ describe 'rendered emails', type: :mailer do
   end
 
   it 'prints what the shopper wrote on each line under it, escaped, and never an admin-only field' do
-    engraving = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
+    engraving = create_custom_field_definition(
       resource_type: 'Spree::LineItem',
       key: 'engraving',
       storefront_writable: true,
       store: store,
       label: 'Engraving'
     )
-    packing_note = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
+    packing_note = create_custom_field_definition(
       storefront_visible: false,
       store: store,
       resource_type: 'Spree::LineItem',
@@ -343,12 +312,7 @@ describe 'rendered emails', type: :mailer do
 
   it 'names the pickup location on a pickup order, escaping what the merchant typed' do
     instructions = '<b onclick="steal()">Ask at the pickup desk</b>'
-    location = Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
+    location = create_stock_location(
       store: store,
       name: 'Pickup counter',
       pickup_enabled: true,
@@ -357,7 +321,7 @@ describe 'rendered emails', type: :mailer do
     fulfillment = order.fulfillments.first
     fulfillment.update_columns(stock_location_id: location.id)
     fulfillment.delivery_rates.update_all(selected: false)
-    fulfillment.delivery_rates.create!(delivery_method: Spree::DeliveryMethod.create!(
+    fulfillment.delivery_rates.create!(delivery_method: create_delivery_method(
       name: 'Store pickup 1',
       fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)

@@ -125,7 +125,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           get :index
           original_etag = response.headers['ETag']
 
-          Spree::Product.create!(name: 'New arrival', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], store: store).
+          create_product(name: 'New arrival', store: store).
             publications.find_or_create_by!(channel: store.default_channel)
 
           get :index
@@ -170,7 +170,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         context 'when the country resolves a different market' do
           let!(:germany) { Spree::Country.by_iso('DE') }
           let!(:de_market) do
-            Spree::Market.create!(
+            create_market(
               name: 'Market 1',
               store: store,
               currency: store.default_currency,

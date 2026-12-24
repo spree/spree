@@ -12,17 +12,7 @@ RSpec.describe 'Seller Transfers API', type: :request, swagger_doc: 'api-referen
   end
 
   let(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
-  let!(:transfer) do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
-      status: 'completed',
-      seller: seller,
-      order: order,
-      amount: 42
-    )
-  end
+  let!(:transfer) { create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 42) }
 
   path '/api/v3/seller/transfers' do
     get 'List transfers' do

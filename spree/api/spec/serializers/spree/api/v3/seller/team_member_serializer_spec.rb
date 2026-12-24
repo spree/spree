@@ -4,16 +4,7 @@ RSpec.describe Spree::Api::V3::Seller::TeamMemberSerializer do
   use_record_fixtures
 
   let!(:store) { @default_store }
-  let!(:other_store) do
-    Spree::Store.create!(
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      name: 'Unrelated Store',
-      code: 'unrelated'
-    )
-  end
+  let!(:other_store) { create_store(url: 'other1.example.com', name: 'Unrelated Store', code: 'unrelated') }
   let(:seller) { spree_sellers(:newcomer) }
   let(:member) { spree_admin_users(:admin) }
 

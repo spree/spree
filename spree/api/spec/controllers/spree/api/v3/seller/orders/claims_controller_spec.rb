@@ -43,12 +43,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ClaimsController, type: :controll
     end
 
     it 'refuses a replacement variant belonging to another seller' do
-      theirs = Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        seller: other_seller
-      )
+      theirs = create_variant(product: spree_products(:shirt), sku: 'SKU-1', seller: other_seller)
 
       post :create, params: {
         order_id: order.prefixed_id,

@@ -38,14 +38,7 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
       end
 
       it 'does not override store when already set' do
-        existing_store = Spree::Store.create!(
-          name: 'Other Store 1',
-          code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
-        )
+        existing_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
         record = Spree::NewsletterSubscriber.new(email: 'reader3@example.com', store: existing_store)
         record.valid?
         expect(record.store).to eq(existing_store)

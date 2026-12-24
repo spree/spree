@@ -57,9 +57,7 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     it 'lets checkout stop asking once that part has been paid' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-1',
         cart: cart,
         order: nil,
@@ -74,9 +72,7 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     it 'completes the order owing the rest' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-2',
         cart: cart,
         order: nil,
@@ -92,9 +88,7 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     end
 
     it 'dispatches an order that has paid only that part' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-3',
         cart: cart,
         order: nil,
@@ -116,15 +110,7 @@ RSpec.describe Spree::Purchases::AmountDueAtCheckout do
     # The guard still has to refuse an underpaid order — the replacement moves
     # the line, it does not remove it.
     it 'still refuses a cart that has paid less than its arrangement asks' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-4',
-        cart: cart,
-        order: nil,
-        amount: 1,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-4', cart: cart, order: nil, amount: 1, status: 'completed')
 
       expect(Spree::Carts::Complete.call(cart: cart.reload)).to be_failure
     end

@@ -140,8 +140,7 @@ RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
     end
 
     it 'returns existing payment if present' do
-      payment = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      payment = create_payment(
         order: order,
         payment_method: gateway,
         response_code: payment_session.external_id,

@@ -168,12 +168,10 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     # settle earnings it cancels, paying the seller for a refunded sale.
     it 'always counts reversals, whatever is available' do
       earning = earn(40)
-      reversal = Spree::SellerTransfer.create!(
-        provider: 'Spree::PayoutProvider::System',
+      reversal = create_seller_transfer(
         kind: 'refund_reversal',
         status: 'completed',
         seller: seller,
-        currency: 'USD',
         amount: -10,
         reversed_from: earning,
         order: earning.order

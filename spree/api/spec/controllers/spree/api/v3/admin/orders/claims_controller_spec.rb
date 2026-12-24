@@ -101,15 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
     end
 
     context 'with a key that may handle orders but not refund them' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_orders]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_orders]) }
       let(:headers) { api_key_headers }
 
       it 'refuses a refund resolution' do

@@ -55,12 +55,7 @@ RSpec.describe 'Spree::Variant carton details', type: :model do
     # One edit to a carton size corrects every product packed in it — the
     # reason geometry is shared rather than copied onto each variant.
     it 'follows the carton when the carton is resized' do
-      variant = Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-3',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        carton_package_type: carton
-      )
+      variant = create_variant(product: spree_products(:shirt), sku: 'SKU-3', carton_package_type: carton)
       carton.update!(length: 80)
 
       expect(variant.reload.carton_volume).to eq(BigDecimal('0.06'))
@@ -127,13 +122,7 @@ RSpec.describe 'Spree::Variant carton details', type: :model do
     it 'falls back to the variant own store, not the default store' do
       other_store = spree_stores(:other)
       stub_store_preferences(other_store, weight_unit: 'kg')
-      product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       variant = product.default_variant
       variant.update_columns(weight_unit: nil)
 

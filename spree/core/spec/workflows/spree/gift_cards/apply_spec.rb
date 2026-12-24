@@ -57,15 +57,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   context 'when the order has applied store credit' do
     let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
-    let!(:store_credit) do
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        customer: order.customer,
-        amount: 10,
-        store: store
-      )
-    end
+    let!(:store_credit) { create_store_credit(customer: order.customer, amount: 10, store: store) }
 
     before do
       order.add_store_credit_payments
@@ -172,12 +164,7 @@ RSpec.describe Spree::GiftCards::Apply do
     let(:gift_card) { Spree::GiftCard.create!(amount: 100, store: store) }
     let(:users) do
       Array.new(5) do
-        Spree.customer_class.create!(
-          email: "customer#{SecureRandom.hex(3)}@example.com",
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe'
-        )
+        create_customer(email: "customer#{SecureRandom.hex(3)}@example.com")
       end
     end
     let(:orders) do
@@ -513,15 +500,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   context 'when the order belongs to a non-default store' do
     let(:other_store) { spree_stores(:other) }
-    let(:order_user) do
-      Spree.customer_class.create!(
-        email: 'customer2@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: other_store
-      )
-    end
+    let(:order_user) { create_customer(email: 'customer2@example.com', store: other_store) }
     let(:order) do
       product = spree_products(:elsewhere).tap { |product| product.default_variant.update!(track_inventory: false) }
       Spree::Order.create!(store: other_store, customer: order_user, email: order_user.email).tap do |order|

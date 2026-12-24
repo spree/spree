@@ -30,18 +30,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
   describe '#generate' do
     let(:seller) { spree_sellers(:northwind) }
     let(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
-    let(:seller_location) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: seller,
-        name: 'Seller Shed'
-      )
-    end
+    let(:seller_location) { create_stock_location(store: store, seller: seller, name: 'Seller Shed') }
 
     before do
       product.default_variant.update!(sku: 'SHED-MUG', track_inventory: true)
@@ -69,16 +58,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     it "leaves out a seller's inactive locations, which their import refuses" do
-      closed = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: seller,
-        name: 'Closed Shed',
-        active: false
-      )
+      closed = create_stock_location(store: store, seller: seller, name: 'Closed Shed', active: false)
       product.default_variant.set_stock(3, false, closed)
       export = described_class.new(store: store, seller: seller)
       export.save!
@@ -89,13 +69,11 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     it 'filters a seller export only on custom fields the seller can see' do
-      hidden = Spree::CustomFieldDefinition.create!(
+      hidden = create_custom_field_definition(
         label: 'Custom Field',
         store: store,
-        resource_type: 'Spree::Product',
         namespace: 'internal',
         key: 'margin',
-        field_type: 'Spree::CustomFields::ShortText',
         searchable: true,
         storefront_visible: false
       )
@@ -123,14 +101,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
 
     let!(:product) do
       dutch_store.default_market.update!(default_locale: 'nl', supported_locales: 'nl,en')
-      Spree::Product.create!(
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: dutch_store.reload,
-        name: 'Fiets',
-        description: 'Een stadsfiets'
-      )
+      create_product(sku: 'PRODUCT-1', store: dutch_store.reload, name: 'Fiets', description: 'Een stadsfiets')
     end
 
     %i[nl en].each do |job_locale|
@@ -222,16 +193,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     context 'when custom_fields exist' do
-      let!(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          resource_type: 'Spree::Product',
-          namespace: 'custom',
-          key: 'field1'
-        )
-      end
+      let!(:custom_field_definition) { create_custom_field_definition(label: 'Custom Field', key: 'field1') }
 
       it 'includes custom_field headers' do
         expect(export.csv_headers).to eq(base_headers + ['custom_field.custom.field1'])

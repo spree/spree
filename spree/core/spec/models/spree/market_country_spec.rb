@@ -6,15 +6,7 @@ RSpec.describe Spree::MarketCountry, type: :model do
   describe 'validations' do
     describe '#country_covered_by_shipping_zone' do
       let(:store) { spree_stores(:other) }
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       context 'when country is in a zone with a shipping method' do
         let(:country) { Spree::Country.by_iso('DE') }
@@ -22,11 +14,7 @@ RSpec.describe Spree::MarketCountry, type: :model do
 
         before do
           zone.members.create!(member_type: 'country', country_code: country.iso)
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 1',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            delivery_zone: zone
-          )
+          create_delivery_method(name: 'UPS Ground 1', delivery_zone: zone)
         end
 
         it 'is valid' do
@@ -79,11 +67,7 @@ RSpec.describe Spree::MarketCountry, type: :model do
 
         before do
           zone.members.create!(member_type: 'state', country_code: state.country_code, state_code: state.abbr)
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 2',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            delivery_zone: zone
-          )
+          create_delivery_method(name: 'UPS Ground 2', delivery_zone: zone)
         end
 
         it 'is valid' do
@@ -96,25 +80,11 @@ RSpec.describe Spree::MarketCountry, type: :model do
     describe '#country_unique_per_store' do
       let(:store) { spree_stores(:other) }
       let(:country) { Spree::Country.by_iso('FR') }
-      let(:market1) do
-        Spree::Market.create!(
-          name: 'Market 2',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store,
-          countries: [country]
-        )
-      end
+      let(:market1) { create_market(name: 'Market 2', store: store, countries: [country]) }
 
       it 'prevents assigning same country to another market in the same store' do
         market1 # ensure it exists
-        market2 = Spree::Market.create!(
-          name: 'Market 4',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store,
-          countries: [Spree::Country.by_iso('DE')]
-        )
+        market2 = create_market(name: 'Market 4', store: store, countries: [Spree::Country.by_iso('DE')])
         market_country = Spree::MarketCountry.new(market: market2, country_code: country.iso)
         expect(market_country).not_to be_valid
         expect(market_country.errors[:country]).to include(/already assigned to another market/)
@@ -122,21 +92,8 @@ RSpec.describe Spree::MarketCountry, type: :model do
 
       it 'allows same country in markets of different stores' do
         market1 # ensure it exists
-        other_store = Spree::Store.create!(
-          name: 'Other Store 1',
-          code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
-        )
-        market2 = Spree::Market.create!(
-          name: 'Market 3',
-          currency: 'USD',
-          default_locale: 'en',
-          store: other_store,
-          countries: [country]
-        )
+        other_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
+        market2 = create_market(name: 'Market 3', store: other_store, countries: [country])
         expect(market2).to be_valid
       end
     end

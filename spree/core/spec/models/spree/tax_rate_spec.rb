@@ -12,18 +12,7 @@ describe Spree::TaxRate, type: :model do
     # its ISO code (BE) now that Germany carries the gem's subdivision list,
     # and these examples are about an address whose jurisdiction is unknown.
     let(:german_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        country_code: germany.iso,
-        state_code: nil,
-        state_name: 'Somewhere'
-      )
+      create_address(address1: '1 Lovely Street', country_code: germany.iso, state_code: nil, state_name: 'Somewhere')
     end
 
     it 'falls back to rates that tax everywhere when the jurisdiction is unknown' do
@@ -63,17 +52,7 @@ describe Spree::TaxRate, type: :model do
 
     context 'with state-level rates' do
       let(:berlin_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '2 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          country_code: germany.iso,
-          state_code: berlin.abbr
-        )
+        create_address(address1: '2 Lovely Street', country_code: germany.iso, state_code: berlin.abbr)
       end
 
       it 'matches the state rate alongside the country rate' do

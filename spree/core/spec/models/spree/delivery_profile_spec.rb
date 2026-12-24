@@ -64,7 +64,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
   describe 'kind-declared capabilities' do
     it 'makes products digital through the Digital profile kind' do
       profile = Spree::DeliveryProfiles::Digital.create!(name: 'Digital 1', store: store)
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Download',
         fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
         calculator: Spree::Calculator::Shipping::DigitalDelivery.new,
@@ -78,7 +78,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
 
     it 'derives the address requirement from providers on physical profiles' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 6', store: store)
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Store pickup 1',
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
@@ -88,12 +88,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
 
       expect(profile.requires_shipping_address?).to be false
 
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        delivery_profile: profile
-      )
+      create_delivery_method(name: 'UPS Ground 1', store: store, delivery_profile: profile)
       expect(profile.reload.requires_shipping_address?).to be true
     end
 
@@ -103,7 +98,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
       expect(profile.offers_pickup?).to be false
       expect(profile.offers_shipping?).to be false
 
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'Store pickup 2',
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
@@ -113,12 +108,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
       expect(profile.reload.offers_pickup?).to be true
       expect(profile.offers_shipping?).to be false
 
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        delivery_profile: profile
-      )
+      create_delivery_method(name: 'UPS Ground 2', store: store, delivery_profile: profile)
       expect(profile.reload.offers_shipping?).to be true
     end
   end
@@ -126,15 +116,7 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
   describe 'origin groups' do
     it 'gives every new profile a default nameless group covering all locations' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 8', store: store)
-      location = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      location = create_stock_location(name: 'Location 1', store: store)
 
       group = profile.default_origin_group
       expect(group).to be_present
@@ -145,24 +127,8 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
 
     it 'narrows coverage to the union of group members' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 9', store: store)
-      warehouse = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'Warehouse A'
-      )
-      other = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'Warehouse B'
-      )
+      warehouse = create_stock_location(store: store, name: 'Warehouse A')
+      other = create_stock_location(store: store, name: 'Warehouse B')
       profile.default_origin_group.stock_locations = [warehouse]
 
       expect(profile.covers_location?(warehouse)).to be true
@@ -173,9 +139,8 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
     it 'assigns zones and methods to the default group and keeps them consistent' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 10', store: store)
       zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1', store: store, delivery_profile: profile)
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_zone: zone
@@ -209,29 +174,12 @@ RSpec.describe Spree::DeliveryProfile, type: :model do
 
     it 'only offers a method from origins its group covers' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 12', store: store)
-      us_warehouse = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'US'
-      )
-      eu_warehouse = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'EU'
-      )
+      us_warehouse = create_stock_location(store: store, name: 'US')
+      eu_warehouse = create_stock_location(store: store, name: 'EU')
       eu_group = profile.delivery_origin_groups.create!(name: 'EU')
       eu_group.stock_locations = [eu_warehouse]
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 5',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_origin_group: eu_group

@@ -27,11 +27,8 @@ RSpec.describe Spree::SellerPayouts::Complete do
     end
 
     it 'debits the balance, which is what completing means' do
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:empty),
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         amount: 40,

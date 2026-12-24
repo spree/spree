@@ -30,9 +30,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'with custom fields' do
       let!(:gender) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: Spree.customer_class.name,
           label: 'User Preference',
           store: store,
@@ -64,8 +62,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'names a standard field and every refused custom field in one response' do
-        birthday = Spree::CustomFieldDefinition.create!(
-          storefront_visible: true,
+        birthday = create_custom_field_definition(
           resource_type: Spree.customer_class.name,
           field_type: 'Spree::CustomFields::Date',
           label: 'Delivery date',
@@ -231,15 +228,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
     end
 
     context "with another store's customer's token" do
-      let(:user) do
-        Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          store: spree_stores(:other)
-        )
-      end
+      let(:user) { create_customer(email: 'customer1@example.com', store: spree_stores(:other)) }
 
       it 'is not signed in' do
         get :show
@@ -249,12 +238,9 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
     end
 
     it 'includes storefront visible custom fields on expand' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      definition = create_custom_field_definition(
         key: 'custom_field_3',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: Spree.customer_class.to_s
       )
       Spree::CustomField.create!(
@@ -296,14 +282,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
       context 'when the request store is not the default store' do
         let(:store) do
-          Spree::Store.create!(
-            name: 'Other Store 1',
-            code: 'other-1',
-            url: 'other1.example.com',
-            mail_from_address: 'no-reply@example.com',
-            supported_currencies: 'USD,EUR,GBP',
-            default_currency: 'EUR'
-          )
+          create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default_currency: 'EUR')
         end
 
         it 'derives currency fallbacks from the request store, not the default store' do
@@ -343,11 +322,8 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
       it 'is null when the only subscriber is on a different store' do
         other_store = spree_stores(:other)
-        Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: Spree.customer_class.create!(
+        Spree::NewsletterSubscriber.create!(verified_at: Time.current, customer: create_customer(
           email: 'customer2@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
           store: other_store
         ), email: user.email, store: other_store).
           tap { |legacy| legacy.update_column(:customer_id, user.id) }
@@ -401,9 +377,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
     context 'with custom fields' do
       let!(:gender) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: Spree.customer_class.name,
           label: 'User Preference',
           store: store,
@@ -414,9 +388,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
         )
       end
       let!(:nickname) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: Spree.customer_class.name,
           label: 'User Preference',
           store: store,

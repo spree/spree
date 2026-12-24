@@ -6,10 +6,9 @@ RSpec.describe 'freight serialization' do
   let(:store) { @default_store }
   let(:carton) { Spree::PackageType.create!(store: store, name: 'Carton', kind: 'carton', length: 40, width: 30, height: 25, max_weight: 20) }
   let(:variant) do
-    Spree::Variant.create!(
+    create_variant(
       product: spree_products(:shirt),
       sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       cartons_per_pallet: 40,
       carton_weight: 10,
@@ -47,8 +46,7 @@ RSpec.describe 'freight serialization' do
       snapshot = Spree::FreightSummary.new(lines: [Spree::FreightSummary::Line.new(**line)]).as_json
       fulfillment = Spree::Fulfillment.create!(cart: cart, stock_location: spree_stock_locations(:warehouse))
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 1',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 1'),
         fulfillment: fulfillment,
         selected: true,
         unpriced: true,
@@ -96,8 +94,7 @@ RSpec.describe 'freight serialization' do
     it 'carries the unpriced flag and label through the fulfillment' do
       fulfillment = spree_fulfillments(:empty_parcel)
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 2',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,
@@ -117,8 +114,7 @@ RSpec.describe 'freight serialization' do
     it 'says the same on every money display, and is not free' do
       fulfillment = spree_fulfillments(:empty_parcel)
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 3',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 3'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,
@@ -135,8 +131,7 @@ RSpec.describe 'freight serialization' do
     it 'stays money for a priced fulfillment' do
       fulfillment = spree_fulfillments(:empty_parcel)
       Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 4',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 4'),
         fulfillment: fulfillment,
         cost: 12,
         selected: true
@@ -155,8 +150,7 @@ RSpec.describe 'freight serialization' do
 
     it 'says a freight rate is unpriced rather than free' do
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 5',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 5'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true
@@ -172,8 +166,7 @@ RSpec.describe 'freight serialization' do
     # show "$0.00" over a container of goods nobody has quoted yet.
     it 'says the same on every money display, not just the cost' do
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 6',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 6'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true
@@ -191,8 +184,7 @@ RSpec.describe 'freight serialization' do
                                                 complete: true)]
       ).as_json
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 7',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 7'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,
@@ -211,8 +203,7 @@ RSpec.describe 'freight serialization' do
                                                 units: 48, cartons: 4, complete: true)]
       ).as_json
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 8',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 8'),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,
@@ -227,8 +218,7 @@ RSpec.describe 'freight serialization' do
 
     it 'leaves an ordinary parcel rate priced and unsummarized' do
       rate = Spree::DeliveryRate.create!(
-        delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 9',
-                                                       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+        delivery_method: create_delivery_method(name: 'UPS Ground 9'),
         fulfillment: fulfillment,
         cost: 12
       )

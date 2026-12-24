@@ -113,13 +113,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     describe 'market-aware locale resolution' do
       let!(:germany) { Spree::Country.by_iso('DE') }
       let!(:eu_market) do
-        Spree::Market.create!(
-          store: store,
-          name: 'Europe',
-          default_locale: 'de',
-          currency: 'EUR',
-          countries: [germany]
-        )
+        create_market(store: store, name: 'Europe', default_locale: 'de', currency: 'EUR', countries: [germany])
       end
 
       before do

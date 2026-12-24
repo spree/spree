@@ -452,8 +452,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     context 'when the payment intent is accepted and succeeded' do
       let(:stripe_pi) { Stripe::StripeObject.construct_from(**intent_money, id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' }) }
       let(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-1',
           order: order,
           payment_method: gateway,
@@ -662,8 +661,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         )
       end
       let(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-2',
           order: order,
           payment_method: gateway,
@@ -751,8 +749,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         )
       end
       let(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-3',
           order: order,
           payment_method: gateway,

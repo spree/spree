@@ -5,14 +5,7 @@ describe Spree::CustomFields::Number, type: :model do
 
   let(:product) { spree_products(:shirt) }
   let(:custom_field_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::Number',
-      key: 'priority',
-      label: 'Priority'
-    )
+    create_custom_field_definition(field_type: 'Spree::CustomFields::Number', key: 'priority', label: 'Priority')
   end
   let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '123', resource: product) }
 

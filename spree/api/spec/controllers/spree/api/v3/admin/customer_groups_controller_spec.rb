@@ -55,7 +55,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'embeds customers when expand=customers is passed' do
-      user = Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'vip@example.com')
+      user = create_customer(email: 'vip@example.com')
       customer_group.customers << user
 
       get :show, params: { id: customer_group.prefixed_id, expand: 'customers' }, as: :json
@@ -87,13 +87,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'attaches customers when customer_ids is given (decodes prefixed IDs)' do
-      alice = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'alice@example.com'
-      )
-      bob = Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'bob@example.com')
+      alice = create_customer(email: 'alice@example.com')
+      bob = create_customer(email: 'bob@example.com')
 
       post :create, params: create_params.merge(customer_ids: [alice.prefixed_id, bob.prefixed_id]), as: :json
 

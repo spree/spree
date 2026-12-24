@@ -6,15 +6,7 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
   let(:store) { @default_store }
   let(:variant) { spree_variants(:large_mug) }
   let(:location) do
-    store.stock_locations.first || Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
+    store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
   end
 
   def level_for(variant, location, count)
@@ -102,38 +94,19 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
   # shelf the id names, including another merchant's.
   describe 'a row naming another store' do
     let(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store 1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
     end
 
     it 'leaves their shelf alone' do
-      theirs = Spree::Product.create!(
+      theirs = create_product(
         name: 'Product 1',
         sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         store: other_store
-      ).variants.first || Spree::Variant.create!(
+      ).variants.first || create_variant(
         sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: Spree::Product.create!(name: 'Product 2', sku: 'PRODUCT-2', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: other_store)
+        product: create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
       )
-      their_location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: other_store
-      )
+      their_location = create_stock_location(name: 'Location 2', store: other_store)
       their_level = level_for(theirs, their_location, 7)
 
       result = described_class.call(store: store, rows: [
@@ -147,17 +120,13 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
 
     it 'applies the rows that are ours and skips the rest' do
       ours = level_for(variant, location, 1)
-      theirs = Spree::Product.create!(
+      theirs = create_product(
         name: 'Product 3',
         sku: 'PRODUCT-3',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         store: other_store
-      ).variants.first || Spree::Variant.create!(
+      ).variants.first || create_variant(
         sku: 'SKU-4',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: Spree::Product.create!(name: 'Product 4', sku: 'PRODUCT-4', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: other_store)
+        product: create_product(name: 'Product 4', sku: 'PRODUCT-4', store: other_store)
       )
 
       result = described_class.call(store: store, rows: [

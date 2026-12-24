@@ -5,15 +5,7 @@ describe Spree::PaymentMethod::StoreCredit do
 
   let(:store) { @default_store }
   let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 100) } }
-  let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      amount: 45.75,
-      response_code: 'BGS-1',
-      order: order
-    )
-  end
+  let(:payment) { create_payment(response_code: 'BGS-1', order: order) }
   let(:gateway_options) { payment.gateway_options }
 
   def money(amount)
@@ -26,15 +18,7 @@ describe Spree::PaymentMethod::StoreCredit do
     end
 
     let(:auth_amount) { money(store_credit.amount_remaining) }
-    let(:store_credit) do
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store
-      )
-    end
+    let(:store_credit) { create_store_credit(customer: spree_customers(:jane), amount: 150, store: store) }
     let(:gateway_options) { super().merge(originator: originator) }
     let(:originator) { nil }
 
@@ -58,14 +42,7 @@ describe Spree::PaymentMethod::StoreCredit do
     end
 
     context 'when the currency does not match the order currency' do
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:sam),
-          amount: 150,
-          created_by: spree_admin_users(:admin),
-          currency: 'AUD'
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:sam), amount: 150, currency: 'AUD') }
 
       it 'declines the credit' do
         expect(subject.success?).to be false
@@ -110,11 +87,9 @@ describe Spree::PaymentMethod::StoreCredit do
       )
     end
     let(:store_credit) do
-      Spree::StoreCredit.create!(
+      create_store_credit(
         customer: spree_customers(:jane),
         amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
         amount_authorized: authorized_amount,
         store: store
       )
@@ -145,10 +120,9 @@ describe Spree::PaymentMethod::StoreCredit do
 
     context 'when the currency does not match the order currency' do
       let(:store_credit) do
-        Spree::StoreCredit.create!(
+        create_store_credit(
           customer: spree_customers(:sam),
           amount: 150,
-          created_by: spree_admin_users(:admin),
           currency: 'AUD',
           amount_authorized: authorized_amount,
           store: store
@@ -189,10 +163,7 @@ describe Spree::PaymentMethod::StoreCredit do
     let(:gateway_options) { super().merge(originator: originator) }
     let(:auth_event) do
       Spree::StoreCreditEvent.create!(
-        store_credit: Spree::StoreCredit.create!(
-          customer: spree_customers(:jane), amount: 150, currency: 'USD',
-          created_by: spree_admin_users(:admin)
-        ),
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
         action: Spree::StoreCredit::AUTHORIZE_ACTION,
         amount: 100,
         authorization_code: '2-SC-20140602164814476128'
@@ -236,13 +207,7 @@ describe Spree::PaymentMethod::StoreCredit do
   context '#purchase' do
     it "declines a purchase if it can't find a pending credit for the correct amount" do
       amount = 100.0
-      store_credit = Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store
-      )
+      store_credit = create_store_credit(customer: spree_customers(:jane), amount: 150, store: store)
       auth_code = store_credit.generate_authorization_code
       store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
                                                amount: amount,
@@ -257,13 +222,7 @@ describe Spree::PaymentMethod::StoreCredit do
 
     it 'captures a purchase if it can find a pending credit for the correct amount' do
       amount = 100.0
-      store_credit = Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store
-      )
+      store_credit = create_store_credit(customer: spree_customers(:jane), amount: 150, store: store)
       auth_code = store_credit.generate_authorization_code
       store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
                                                amount: amount, authorization_code: auth_code)
@@ -276,19 +235,23 @@ describe Spree::PaymentMethod::StoreCredit do
 
     it "captures under the payment's own code when a removed payment left an eligibility for the same amount" do
       amount = BigDecimal('49.99')
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        amount: 100,
-        customer: order.customer
-      )
+      store_credit = create_store_credit(store: store, amount: 100, customer: order.customer)
       store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true, store: store)
-      removed = Spree::Payment.create!(order: order, source: store_credit, payment_method: store_credit_method,
-                                       amount: amount, response_code: store_credit.generate_authorization_code)
+      removed = create_payment(
+        order: order,
+        source: store_credit,
+        payment_method: store_credit_method,
+        amount: amount,
+        response_code: store_credit.generate_authorization_code
+      )
       removed.invalidate!
-      reapplied = Spree::Payment.create!(order: order, source: store_credit, payment_method: store_credit_method,
-                                         amount: amount, response_code: store_credit.generate_authorization_code)
+      reapplied = create_payment(
+        order: order,
+        source: store_credit,
+        payment_method: store_credit_method,
+        amount: amount,
+        response_code: store_credit.generate_authorization_code
+      )
 
       response = subject.purchase(money(amount), store_credit, reapplied.gateway_options)
 
@@ -298,18 +261,17 @@ describe Spree::PaymentMethod::StoreCredit do
 
     it "captures under the named payment's code ahead of an older untaken eligibility for the same amount" do
       amount = BigDecimal('49.99')
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        amount: 100,
-        customer: order.customer
-      )
+      store_credit = create_store_credit(store: store, amount: 100, customer: order.customer)
       store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 2', auto_capture: true, store: store)
       store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
                                                amount: amount, authorization_code: store_credit.generate_authorization_code)
-      payment = Spree::Payment.create!(order: order, source: store_credit, payment_method: store_credit_method,
-                                       amount: amount, response_code: store_credit.generate_authorization_code)
+      payment = create_payment(
+        order: order,
+        source: store_credit,
+        payment_method: store_credit_method,
+        amount: amount,
+        response_code: store_credit.generate_authorization_code
+      )
 
       response = subject.purchase(money(amount), store_credit, payment.gateway_options)
 
@@ -319,16 +281,15 @@ describe Spree::PaymentMethod::StoreCredit do
 
     it "never captures under a removed payment's code when the options do not name a store credit payment" do
       amount = BigDecimal('49.99')
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        amount: 100,
-        customer: order.customer
-      )
+      store_credit = create_store_credit(store: store, amount: 100, customer: order.customer)
       store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 3', auto_capture: true, store: store)
-      removed = Spree::Payment.create!(order: order, source: store_credit, payment_method: store_credit_method,
-                                       amount: amount, response_code: store_credit.generate_authorization_code)
+      removed = create_payment(
+        order: order,
+        source: store_credit,
+        payment_method: store_credit_method,
+        amount: amount,
+        response_code: store_credit.generate_authorization_code
+      )
       removed.invalidate!
       auth_code = store_credit.generate_authorization_code
       store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
@@ -351,10 +312,7 @@ describe Spree::PaymentMethod::StoreCredit do
     let(:gateway_options) { super().merge(originator: originator) }
     let(:auth_event) do
       Spree::StoreCreditEvent.create!(
-        store_credit: Spree::StoreCredit.create!(
-          customer: spree_customers(:jane), amount: 150, currency: 'USD',
-          created_by: spree_admin_users(:admin)
-        ),
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
         action: Spree::StoreCredit::AUTHORIZE_ACTION,
         amount: 100,
         authorization_code: '3-SC-20140602164814476128'
@@ -406,14 +364,7 @@ describe Spree::PaymentMethod::StoreCredit do
     end
 
     let(:store_credit) do
-      Spree::StoreCredit.create!(
-        customer: spree_customers(:jane),
-        amount: 150,
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        amount_used: captured_amount,
-        store: store
-      )
+      create_store_credit(customer: spree_customers(:jane), amount: 150, amount_used: captured_amount, store: store)
     end
     let(:auth_code) { '1-SC-20141111111111' }
     let(:captured_amount) { 10.0 }
@@ -468,9 +419,7 @@ describe Spree::PaymentMethod::StoreCredit do
     context 'when the capture authorized less than it held' do
       let(:gift_card) { Spree::GiftCard.create!(amount: 100, amount_used: 100, status: :redeemed, redeemed_at: Time.current, store: store) }
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
+        create_store_credit(
           store: store,
           customer: nil,
           amount: 100,
@@ -518,15 +467,7 @@ describe Spree::PaymentMethod::StoreCredit do
     context 'when user have store credits' do
       let(:store) { @default_store }
       let!(:user_with_store_credits) { spree_customers(:jane) }
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          amount: 150,
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: user_with_store_credits,
-          store: store
-        )
-      end
+      let!(:store_credit) { create_store_credit(amount: 150, customer: user_with_store_credits, store: store) }
       let!(:order_with_store_credit) { spree_orders(:empty).tap { |order| order.update!(customer: user_with_store_credits) } }
 
       it { expect(store_credit_payment_method.available_for_order?(order_with_store_credit)).to be true }

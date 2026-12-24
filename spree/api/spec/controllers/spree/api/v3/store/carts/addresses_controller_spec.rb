@@ -8,20 +8,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
   include_context 'API v3 Store'
 
   let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
-  let!(:own_address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      owner: user
-    )
-  end
+  let!(:own_address) { create_address(address1: '1 Lovely Street', owner: user) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -54,18 +41,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
     end
 
     it 'leaves out another customer\'s book' do
-      foreign = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: spree_customers(:jane)
-      )
+      foreign = create_address(address1: '2 Lovely Street', owner: spree_customers(:jane))
 
       get :index, params: { cart_id: cart.prefixed_id }
 
@@ -76,14 +52,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
       let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
       let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
       let!(:headquarters) do
-        Spree::Address.create!(
+        create_address(
           address1: '3 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           label: 'Site 3',
           owner: company,
           first_name: 'Dana',
@@ -91,14 +61,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
         )
       end
       let!(:site) do
-        Spree::Address.create!(
+        create_address(
           address1: '4 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
           label: 'Site 4',
           owner: division,
           first_name: 'Sam',

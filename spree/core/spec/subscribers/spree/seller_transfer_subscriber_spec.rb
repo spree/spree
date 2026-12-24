@@ -50,14 +50,7 @@ RSpec.describe Spree::SellerTransferSubscriber, :events do
 
       perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do
         order.publish_event('order.fulfilled')
-        Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          payment: payment,
-          order: order,
-          amount: 40
-        )
+        create_refund(transaction_id: 'refund-1', payment: payment, order: order, amount: 40)
       end
 
       expect(seller.balance('USD')).to eq(60)

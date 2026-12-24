@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   include_context 'API v3 Store'
 
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let!(:order) { spree_carts(:empty).tap { |cart| cart.update!(customer: user) } }
 
   before do
@@ -133,7 +133,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # `options` could once replace the checked variant after it was priced,
     # buying an expensive item at a cheap one's price.
     it 'ignores a variant or quantity sent in options' do
-      expensive = Spree::Variant.create!(sku: 'SKU-2', product: product, prices: [{ currency: 'USD', amount: 2000 }])
+      expensive = create_variant(sku: 'SKU-2', product: product, prices: [{ currency: 'USD', amount: 2000 }])
 
       post :create, params: {
         cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1,
@@ -366,15 +366,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     # The market's tax provider can change while the cart is open; the old
     # provider's rows must not stay on the cart at their old amount.
     context 'after the market switches away from Spree tax rates' do
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       before do
         stub_const('SpecDisconnectedTaxProvider', Class.new(Spree::TaxProvider::Base) do
@@ -512,15 +504,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
     let(:product) { spree_products(:cap).tap { |product| product.update!(product_type: product_type, name: 'Signet ring') } }
     let!(:engraving) do
-      Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
         store: store,
-        namespace: 'custom',
         validations: { max: 12 }
       )
     end

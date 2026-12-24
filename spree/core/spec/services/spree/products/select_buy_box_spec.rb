@@ -17,21 +17,21 @@ describe Spree::Products::SelectBuyBox do
   end
 
   it 'returns the only variant there is' do
-    only = Spree::Variant.create!(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 10 }])
+    only = create_variant(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 10 }])
 
     expect(winner).to eq(only)
   end
 
   it 'ranks first-party ahead of a cheaper seller' do
-    Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 1 }])
-    ours = Spree::Variant.create!(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 100 }])
+    create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 1 }])
+    ours = create_variant(product: product, sku: 'O-1', prices: [{ currency: 'USD', amount: 100 }])
 
     expect(winner).to eq(ours)
   end
 
   it 'ranks sellers by price among themselves' do
-    Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 30 }])
-    cheaper = Spree::Variant.create!(
+    create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 30 }])
+    cheaper = create_variant(
       product: product,
       seller: other_seller,
       sku: 'S-2',
@@ -42,9 +42,9 @@ describe Spree::Products::SelectBuyBox do
   end
 
   it 'passes over an out-of-stock variant for one that can be bought' do
-    empty = Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
+    empty = create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 5 }])
     empty.stock_levels.update_all(count_on_hand: 0, backorderable: false)
-    available = Spree::Variant.create!(
+    available = create_variant(
       product: product,
       seller: other_seller,
       sku: 'S-2',
@@ -56,7 +56,7 @@ describe Spree::Products::SelectBuyBox do
 
   it 'passes over a variant with no price in the currency' do
     Spree::Variant.create!(product: product, seller: seller, sku: 'S-1')
-    priced = Spree::Variant.create!(product: product, seller: other_seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 50 }])
+    priced = create_variant(product: product, seller: other_seller, sku: 'S-2', prices: [{ currency: 'USD', amount: 50 }])
 
     expect(winner).to eq(priced)
   end
@@ -70,9 +70,9 @@ describe Spree::Products::SelectBuyBox do
        holiday_mode_until: 2.weeks.from_now,
        store: store
      )].each_with_index do |unavailable, index|
-      Spree::Variant.create!(product: product, seller: unavailable, sku: "X-#{index}", prices: [{ currency: 'USD', amount: 1 }])
+      create_variant(product: product, seller: unavailable, sku: "X-#{index}", prices: [{ currency: 'USD', amount: 1 }])
     end
-    available = Spree::Variant.create!(product: product, seller: seller, sku: 'S-9', prices: [{ currency: 'USD', amount: 90 }])
+    available = create_variant(product: product, seller: seller, sku: 'S-9', prices: [{ currency: 'USD', amount: 90 }])
 
     expect(winner).to eq(available)
   end
@@ -82,15 +82,15 @@ describe Spree::Products::SelectBuyBox do
   # as purchasable.
   it 'prefers an active seller\'s unbuyable variant over a suspended seller\'s' do
     suspended = Spree::Seller.create!(name: 'Seller 4', status: 'suspended', store: store)
-    Spree::Variant.create!(product: product, seller: suspended, sku: 'X-1', prices: [{ currency: 'USD', amount: 1 }])
-    active_empty = Spree::Variant.create!(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 50 }])
+    create_variant(product: product, seller: suspended, sku: 'X-1', prices: [{ currency: 'USD', amount: 1 }])
+    active_empty = create_variant(product: product, seller: seller, sku: 'S-1', prices: [{ currency: 'USD', amount: 50 }])
     active_empty.stock_levels.update_all(count_on_hand: 0, backorderable: false)
 
     expect(winner).to eq(active_empty)
   end
 
   it 'still names a variant when nothing at all is buyable' do
-    only = Spree::Variant.create!(
+    only = create_variant(
       product: product,
       seller: Spree::Seller.create!(name: 'Seller 5', status: 'suspended', store: store),
       sku: 'S-1',
@@ -106,21 +106,21 @@ describe Spree::Products::SelectBuyBox do
     let(:new_value) { Spree::OptionValue.create!(option_type: condition, name: 'new', label: 'New') }
 
     it 'gives each condition its own winner' do
-      used_cheap = Spree::Variant.create!(
+      used_cheap = create_variant(
         product: product,
         seller: seller,
         sku: 'U-1',
         prices: [{ currency: 'USD', amount: 4 }],
         option_values: [used]
       )
-      Spree::Variant.create!(
+      create_variant(
         product: product,
         seller: other_seller,
         sku: 'U-2',
         prices: [{ currency: 'USD', amount: 9 }],
         option_values: [used]
       )
-      new_one = Spree::Variant.create!(
+      new_one = create_variant(
         product: product,
         sku: 'N-1',
         prices: [{ currency: 'USD', amount: 40 }],
@@ -134,7 +134,7 @@ describe Spree::Products::SelectBuyBox do
     end
 
     it 'returns nothing when no variant carries the combination' do
-      Spree::Variant.create!(product: product, sku: 'N-1', prices: [{ currency: 'USD', amount: 40 }], option_values: [new_value])
+      create_variant(product: product, sku: 'N-1', prices: [{ currency: 'USD', amount: 40 }], option_values: [new_value])
 
       expect(described_class.call(product: product.reload, currency: 'USD', option_value_ids: [used.id]).value).to be_nil
     end

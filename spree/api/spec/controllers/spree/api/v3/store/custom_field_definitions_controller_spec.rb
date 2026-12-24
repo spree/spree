@@ -10,8 +10,7 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
   let!(:delivery_date) do
-    Spree::CustomFieldDefinition.create!(
-      storefront_visible: true,
+    create_custom_field_definition(
       resource_type: 'Spree::Order',
       field_type: 'Spree::CustomFields::Date',
       key: 'delivery_date',
@@ -23,14 +22,13 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
     )
   end
   let!(:gender) do
-    Spree::CustomFieldDefinition.create!(
+    create_custom_field_definition(
       store: store,
       namespace: 'profile',
       key: 'gender',
       label: 'Gender',
       field_type: 'Spree::CustomFields::Choice',
       resource_type: Spree.customer_class.name,
-      storefront_visible: true,
       storefront_writable: true,
       validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] }
     )
@@ -82,28 +80,20 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
     end
 
     it "never lists a field shoppers only read, an admin-only one, or another store's" do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'read_only'
       )
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
+      create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         storefront_visible: false,
         store: store,
         key: 'internal'
       )
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: spree_stores(:other),

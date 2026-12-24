@@ -8,16 +8,7 @@ RSpec.describe 'Admin custom fields parent', type: :request do
   include_context 'API v3 Admin'
 
   let(:category) { Spree::Category.create!(name: 'Category 1') }
-  let(:definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      key: 'title',
-      label: 'Title',
-      resource_type: 'Spree::Category'
-    )
-  end
+  let(:definition) { create_custom_field_definition(key: 'title', label: 'Title', resource_type: 'Spree::Category') }
 
   it 'keeps the routed parent when the query string names a store' do
     post "/api/v3/admin/categories/#{category.prefixed_id}/custom_fields?store_id=#{spree_stores(:other).prefixed_id}",

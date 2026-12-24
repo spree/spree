@@ -205,15 +205,7 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
       # Regression: a secret-key principal has no user to introspect. The
       # controller must 404 (pointing at /api_keys/current) rather than 500
       # from serializing a nil user — see NoMethodError: undefined method 'email' for nil.
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', scopes: ['write_all'], store: store) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       it 'returns not found instead of raising' do
@@ -295,15 +287,7 @@ RSpec.describe Spree::Api::V3::Admin::MeController, type: :controller do
     end
 
     context 'when authenticated via a secret API key (no Spree user)' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 2', scopes: ['write_all'], store: store) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
       let(:params) { { selected_locale: 'de' } }
 

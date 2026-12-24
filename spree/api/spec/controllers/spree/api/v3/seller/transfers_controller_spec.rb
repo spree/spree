@@ -21,24 +21,11 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
   end
 
   let(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
-  let!(:mine) do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
-      status: 'completed',
-      seller: seller,
-      order: order,
-      amount: 42
-    )
-  end
+  let!(:mine) { create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 42) }
   let(:other_seller) { spree_sellers(:northwind) }
   let!(:theirs) do
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
+    create_seller_transfer(
       amount: 20,
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
       seller: other_seller,
       order: spree_orders(:other_placed).tap { |order| order.update!(seller: other_seller) }
     )
@@ -66,14 +53,7 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
 
     it 'filters to one order' do
       other_order = spree_orders(:third_placed).tap { |order| order.update!(seller: seller) }
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        seller: seller,
-        order: other_order
-      )
+      create_seller_transfer(amount: 20, seller: seller, order: other_order)
 
       get :index, params: { q: { order_id_eq: other_order.prefixed_id } }, as: :json
 
@@ -82,11 +62,8 @@ RSpec.describe Spree::Api::V3::Seller::TransfersController, type: :controller do
 
     it 'filters to the earnings one settlement covers' do
       payout = Spree::SellerPayout.create!(currency: 'USD', amount: 20, provider: 'Spree::PayoutProvider::System', seller: seller)
-      settled = Spree::SellerTransfer.create!(
-        currency: 'USD',
+      settled = create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout,

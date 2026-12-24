@@ -17,12 +17,7 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
     spree_products(:shirt).tap do |product|
       product.update!(status: 'active', categories: [child_category], description: '<p>A <strong>comfortable</strong> cotton t-shirt.</p>')
       product.option_types << option_type
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [option_value_small]
-      )
+      create_variant(sku: 'SKU-1', product: product, option_values: [option_value_small])
     end
   end
   let!(:product2) { spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_category]) } }

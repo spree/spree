@@ -55,14 +55,12 @@ RSpec.describe Spree::Api::V3::Admin::PriceLists::ProductsController, type: :con
     # edit reaches for (docs/plans/6.0-volume-pricing.md).
     it 'prices the page without a query per variant' do
       3.times do
-        product = Spree::Product.create!(
+        product = create_product(
           name: "Product #{SecureRandom.hex(3)}",
           sku: "PRODUCT-#{SecureRandom.hex(3)}",
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         )
-        Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product)
         price_list.add_products([product.id])
       end
 

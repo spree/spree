@@ -10,12 +10,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'UPS Ground'
-      )
-    end
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
 
     it 'lists delivery methods with admin fields' do
       get :index, params: {}, as: :json
@@ -99,13 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
 
 
   describe 'carrier services' do
-    let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
-    end
+    let(:delivery_method) { create_delivery_method(name: 'UPS Ground 2', store: store) }
 
     it 'creates service rows with markup and label from a flat payload' do
       patch :update, params: {
@@ -219,15 +208,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
     end
 
     it 'assigns configured pickup locations' do
-      location = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        pickup_enabled: true
-      )
+      location = create_stock_location(name: 'Location 1', pickup_enabled: true)
 
       post :create, params: {
         name: 'Counter pickup',
@@ -250,12 +231,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'PATCH #update' do
-    let!(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'UPS Ground'
-      )
-    end
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
 
     it 'updates attributes and calculator preferences' do
       patch :update, params: {
@@ -373,13 +349,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
     # An unreachable product cannot become an exclusion, but it must not fail
     # the whole save either — the merchant would have no way to clear it.
     it 'drops nested rule products from another store' do
-      foreign_product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
       own_product = spree_products(:shirt)
 
       patch :update, params: {
@@ -396,12 +366,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'DELETE #destroy' do
-    let!(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 4',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
-    end
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground 4') }
 
     it 'soft deletes the delivery method' do
       delete :destroy, params: { id: delivery_method.prefixed_id }, as: :json

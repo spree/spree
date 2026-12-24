@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::DataRequests::Confirm do
   let(:store) { @default_store }
   let(:data_request) do
-    customer = Spree.customer_class.create!(store: store, email: 'jane@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe')
+    customer = create_customer(store: store, email: 'jane@example.com')
     Spree::DataRequest.create!(
       store: store,
       customer: customer,

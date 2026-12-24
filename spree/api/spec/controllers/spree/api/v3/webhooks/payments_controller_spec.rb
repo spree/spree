@@ -232,10 +232,8 @@ RSpec.describe Spree::Api::V3::Webhooks::PaymentsController, type: :controller d
       end
 
       it 'passes the payment a capture outcome names' do
-        payment = Spree::Payment.create!(
+        payment = create_payment(
           order: spree_orders(:placed),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
           response_code: 'BGS-1',
           payment_method: payment_method,
           status: 'processing'

@@ -25,13 +25,7 @@ describe Spree::Catalog, type: :model do
 
     it 'adds store products once, skipping duplicates and foreign rows' do
       product = spree_products(:shirt)
-      foreign = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
       fresh = spree_products(:cap)
       catalog.add_products([product.id, foreign.id])
 

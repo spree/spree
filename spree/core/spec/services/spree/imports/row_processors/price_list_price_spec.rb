@@ -12,7 +12,7 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
   let(:csv_row_headers) { Spree::ImportSchemas::PriceListPrices.new.headers }
 
   let(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
+  let!(:variant) { create_variant(product: product, sku: 'DENIM-M') }
 
   before do
     Spree.import_start_mapping_workflow.call(import: import)
@@ -134,7 +134,7 @@ RSpec.describe Spree::Imports::RowProcessors::PriceListPrice, type: :service do
 
     before do
       other = spree_products(:cap).tap { |product| product.update!(seller: spree_sellers(:newcomer)) }
-      Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: other, sku: 'DENIM-M')
+      create_variant(product: other, sku: 'DENIM-M')
     end
 
     it 'fails the row rather than guessing' do

@@ -16,17 +16,7 @@ RSpec.describe 'Admin Purchase Orders API', type: :request, swagger_doc: 'api-re
       name: 'Acme Wholesale'
     )
   end
-  let!(:destination) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Brooklyn'
-    )
-  end
+  let!(:destination) { create_stock_location(store: store, name: 'Brooklyn') }
   let!(:variant) { spree_variants(:large_mug) }
   let!(:order_record) do
     Spree::PurchaseOrders::Create.call(
@@ -149,9 +139,11 @@ RSpec.describe 'Admin Purchase Orders API', type: :request, swagger_doc: 'api-re
               contact_name: 'Dana Okafor',
               email: "supplier#{SecureRandom.hex(3)}@example.com",
               phone: '555-0100',
-              store: Spree::Store.create!(name: "Other Store #{SecureRandom.hex(3)}", code: "other-#{SecureRandom.hex(3)}",
-                                          url: "other#{SecureRandom.hex(3)}.example.com", mail_from_address: 'no-reply@example.com',
-                                          default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+              store: create_store(
+                name: "Other Store #{SecureRandom.hex(3)}",
+                code: "other-#{SecureRandom.hex(3)}",
+                url: "other#{SecureRandom.hex(3)}.example.com"
+              )
             ).prefixed_id,
             destination_location_id: destination.prefixed_id,
             items: [{ variant_id: variant.prefixed_id, quantity_ordered: 1, unit_cost: '1.00' }]

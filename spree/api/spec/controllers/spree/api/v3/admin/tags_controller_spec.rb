@@ -58,14 +58,7 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
       let(:other_store) { spree_stores(:other) }
       let!(:own_product) { spree_products(:shirt).tap { |product| product.update!(tag_list: ['bestseller']) } }
       let!(:foreign_product) do
-        Spree::Product.create!(
-          name: 'Product 1',
-          sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: other_store,
-          tag_list: ['clearance']
-        )
+        create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store, tag_list: ['clearance'])
       end
 
       it 'excludes another store\'s product tags' do
@@ -89,24 +82,8 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
       let(:headers) { bearer_headers }
 
       let(:other_store) { spree_stores(:other) }
-      let!(:own_user) do
-        Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          tag_list: ['newsletter']
-        )
-      end
-      let!(:foreign_user) do
-        Spree.customer_class.create!(
-          email: 'customer2@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          tag_list: ['wholesale']
-        )
-      end
+      let!(:own_user) { create_customer(email: 'customer1@example.com', tag_list: ['newsletter']) }
+      let!(:foreign_user) { create_customer(email: 'customer2@example.com', tag_list: ['wholesale']) }
 
       before do
         own_user.taggings.update_all(tenant: store.id.to_s)
@@ -125,26 +102,10 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
 
     describe 'API-key scope enforcement' do
       let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
-      let!(:tagged_user) do
-        Spree.customer_class.create!(
-          email: 'customer3@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          tag_list: ['vip']
-        )
-      end
+      let!(:tagged_user) { create_customer(email: 'customer3@example.com', tag_list: ['vip']) }
 
       context 'with a key lacking read_customers' do
-        let(:api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_products']
-          )
-        end
+        let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_products']) }
 
         it 'forbids listing customer tags' do
           get :index, params: { taggable_type: Spree.customer_class.api_type }, as: :json
@@ -155,15 +116,7 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
       end
 
       context 'with a key holding read_customers' do
-        let(:api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 2',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_customers']
-          )
-        end
+        let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_customers']) }
 
         it 'allows listing customer tags' do
           get :index, params: { taggable_type: Spree.customer_class.api_type }, as: :json

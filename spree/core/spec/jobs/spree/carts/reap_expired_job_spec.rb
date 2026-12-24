@@ -29,12 +29,9 @@ RSpec.describe Spree::Carts::ReapExpiredJob do
     refused = spree_carts(:other_empty).tap { |cart| cart.update!(updated_at: 1.year.ago) }
     reaped = Spree::Cart.create!(currency: 'USD', store: store, updated_at: 1.year.ago)
     pay = lambda do |cart, status|
-      Spree::Payment.create!(
+      create_payment(
         cart: cart,
         status: status,
-        amount: 45.75,
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
         skip_amount_limit: true,
         metadata: { Spree::Payment::REFUND_BY_HAND => true }
       )
@@ -42,10 +39,9 @@ RSpec.describe Spree::Carts::ReapExpiredJob do
     pay.call(kept, 'invalid')
     [refused, reaped].each do |cart|
       payment = pay.call(cart, 'completed')
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: "refund-#{SecureRandom.hex(3)}",
         reason: Spree::RefundReason.create!(name: "Goodwill #{SecureRandom.hex(3)}"),
-        status: 'completed',
         payment: payment,
         amount: payment.amount
       )

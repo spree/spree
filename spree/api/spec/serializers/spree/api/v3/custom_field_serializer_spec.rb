@@ -5,16 +5,7 @@ RSpec.describe Spree::Api::V3::CustomFieldSerializer do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
-  let(:custom_field_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      key: 'custom_field_1',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Product'
-    )
-  end
+  let(:custom_field_definition) { create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field') }
   let(:custom_field) do
     Spree::CustomField.create!(
       type: 'Spree::CustomFields::ShortText',
@@ -67,14 +58,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
   let(:custom_field_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      key: 'custom_field_2',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      resource_type: 'Spree::Product',
-      storefront_visible: false
-    )
+    create_custom_field_definition(key: 'custom_field_2', label: 'Custom Field', storefront_visible: false)
   end
   let(:custom_field) do
     Spree::CustomField.create!(
@@ -112,14 +96,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
     end
 
     it 'includes storefront_visible as true for storefront-visible definitions' do
-      public_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_3',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Product'
-      )
+      public_definition = create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field')
       public_custom_field = Spree::CustomField.create!(
         type: 'Spree::CustomFields::ShortText',
         resource: product,
@@ -141,21 +118,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
   describe 'custom_fields expand' do
     let(:address) { spree_addresses(:home) }
     let(:public_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        key: 'custom_field_4',
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Address'
-      )
+      create_custom_field_definition(key: 'custom_field_4', label: 'Custom Field', resource_type: 'Spree::Address')
     end
     let(:private_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      create_custom_field_definition(
         key: 'custom_field_5',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
         storefront_visible: false,
         resource_type: 'Spree::Address'
       )
@@ -212,20 +180,15 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
       customer = spree_customers(:jane)
       group = create_order_group
       { order => 'Spree::Order', group.orders.first => 'Spree::Order', customer => Spree.customer_class.name }.each do |record, resource_type|
-        visible = Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
+        visible = create_custom_field_definition(
           key: "custom_field_#{SecureRandom.hex(3)}",
           label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
           store: store,
           resource_type: resource_type
         )
-        admin_only = Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
+        admin_only = create_custom_field_definition(
           key: "custom_field_#{SecureRandom.hex(3)}",
           label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
           storefront_visible: false,
           store: store,
           resource_type: resource_type
@@ -254,25 +217,15 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
     it 'reads labels and text in that language in an event payload, falling back to the default language' do
       store.default_market.update!(supported_locales: 'en,de')
       order = spree_orders(:empty)
-      zone = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      zone = create_custom_field_definition(
         key: 'zone',
         label: 'Zone',
         field_type: 'Spree::CustomFields::Choice',
-        storefront_visible: true,
         resource_type: 'Spree::Order',
         store: store,
         validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] }
       )
-      note = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        resource_type: 'Spree::Order',
-        store: store,
-        key: 'note',
-        label: 'Note'
-      )
+      note = create_custom_field_definition(resource_type: 'Spree::Order', store: store, key: 'note', label: 'Note')
       zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
       zone.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
       order.set_custom_field(zone, 'a')
@@ -289,20 +242,15 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
       group = create_order_group
       order = group.orders.first
       line_item = Spree::LineItem.create!(variant: spree_variants(:cap), quantity: 1, price: 10, order: order)
-      visible = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      visible = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
         store: store
       )
-      admin_only = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      admin_only = create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
         storefront_visible: false,
         store: store,
         resource_type: 'Spree::LineItem',

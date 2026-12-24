@@ -94,40 +94,24 @@ RSpec.describe Spree::Purchase::Totals do
 
   describe '#refresh_payment_total!' do
     let(:order) { spree_orders(:placed) }
-    let(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-    end
+    let(:payment) { create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed') }
 
     it 'nets out completed and empty refunds only' do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: payment,
-        amount: 5
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 5)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         payment: payment,
         amount: 3
       ).update_column(:status, nil)
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
         status: 'requested',
         payment: payment,
         amount: 2
       )
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-4',
         reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
         status: 'failed',

@@ -8,21 +8,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   include_context 'API v3 Admin authenticated'
 
   let(:product) { spree_products(:shirt) }
-  let(:short_text_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      key: 'title',
-      label: 'Title'
-    )
-  end
+  let(:short_text_definition) { create_custom_field_definition(key: 'title', label: 'Title') }
   let(:long_text_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
+    create_custom_field_definition(
       field_type: 'Spree::CustomFields::LongText',
       key: 'description',
       label: 'Description'
@@ -234,17 +222,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     let(:other_product) { spree_products(:elsewhere) }
     # The other store's own definition: a record may only carry one from the
     # store that owns it, so this is the only shape the row can take.
-    let(:other_store_definition) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        key: 'title',
-        label: 'Title',
-        store: other_store
-      )
-    end
+    let(:other_store_definition) { create_custom_field_definition(key: 'title', label: 'Title', store: other_store) }
     let!(:foreign_field) do
       Spree::CustomField.create!(
         type: 'Spree::CustomFields::ShortText',
@@ -285,15 +263,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
   end
 
   describe 'API key scope enforcement' do
-    let(:api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: [granted_scope]
-      )
-    end
+    let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
     let(:api_key_headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
     let(:headers) { api_key_headers }
 
@@ -366,14 +336,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       let(:granted_scope) { 'write_products' }
       let(:variant) { spree_variants(:large_mug) }
       let(:variant_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          key: 'title',
-          label: 'Title',
-          resource_type: 'Spree::Variant'
-        )
+        create_custom_field_definition(key: 'title', label: 'Title', resource_type: 'Spree::Variant')
       end
 
       it 'allows creating a variant custom field with write_products' do
@@ -395,14 +358,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       let(:granted_scope) { 'write_settings' }
       let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1') }
       let(:payment_method_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          key: 'title',
-          label: 'Title',
-          resource_type: 'Spree::PaymentMethod'
-        )
+        create_custom_field_definition(key: 'title', label: 'Title', resource_type: 'Spree::PaymentMethod')
       end
 
       it 'gates by the settings scope' do
@@ -425,14 +381,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       let(:granted_scope) { 'write_categories' }
       let(:category) { Spree::Category.create!(name: 'Category 1') }
       let(:category_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          key: 'title',
-          label: 'Title',
-          resource_type: 'Spree::Category'
-        )
+        create_custom_field_definition(key: 'title', label: 'Title', resource_type: 'Spree::Category')
       end
 
       it 'resolves the parent and gates by the categories scope' do

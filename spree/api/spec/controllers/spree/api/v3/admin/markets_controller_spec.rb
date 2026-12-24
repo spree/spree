@@ -7,23 +7,9 @@ RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      name: 'Market 1',
-      currency: 'USD',
-      default_locale: 'en',
-      store: store
-    )
-  end
+  let!(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
   let!(:other_store_market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('DE')],
-      name: 'Market 2',
-      currency: 'USD',
-      default_locale: 'en',
-      store: spree_stores(:other)
-    )
+    create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: spree_stores(:other))
   end
 
   before { request.headers.merge!(headers) }
@@ -40,20 +26,8 @@ RSpec.describe Spree::Api::V3::Admin::MarketsController, type: :controller do
 
     it 'returns markets in list order' do
       market.update!(name: 'Anchor market')
-      second = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('IT')],
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        name: 'Second market'
-      )
-      third = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('ES')],
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        name: 'Third market'
-      )
+      second = create_market(countries: [Spree::Country.by_iso('IT')], store: store, name: 'Second market')
+      third = create_market(countries: [Spree::Country.by_iso('ES')], store: store, name: 'Third market')
       third.insert_at(1)
       market.insert_at(2)
 

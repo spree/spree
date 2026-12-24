@@ -10,24 +10,16 @@ describe 'Payment' do
 
     context 'a store credit' do
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          amount: 150,
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          amount_used: captured_amount,
-          store: store
-        )
+        create_store_credit(customer: spree_customers(:jane), amount: 150, amount_used: captured_amount, store: store)
       end
       let(:auth_code) { '1-SC-20141111111111' }
       let(:captured_amount) { 10.0 }
       let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: spree_customers(:jane), total: 100) } }
       let(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           order: order,
           payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, store: store),
           source: store_credit,
-          amount: 45.75,
           response_code: auth_code
         )
       end

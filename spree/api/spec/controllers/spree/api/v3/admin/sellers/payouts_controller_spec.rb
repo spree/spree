@@ -12,9 +12,12 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::PayoutsController, type: :control
   let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, currency: 'USD')
-    Spree::SellerTransfer.create!(
-      seller: seller, store: store, amount: amount, currency: currency, kind: 'earning',
-      provider: 'Spree::PayoutProvider::System', status: 'completed',
+    create_seller_transfer(
+      seller: seller,
+      store: store,
+      amount: amount,
+      currency: currency,
+      status: 'completed',
       order: Spree::Order.create!(
         email: 'buyer@example.com', store: store, seller: seller, status: 'placed', completed_at: Time.current
       )

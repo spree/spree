@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
   include_context 'API v3 Admin authenticated'
 
   let!(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
 
   before { request.headers.merge!(headers) }
 
@@ -41,7 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       counts = [0, 3].map do |extra_variants|
         if extra_variants.positive?
           Array.new(extra_variants) do
-            Spree::Variant.create!(sku: "SKU-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+            create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product)
           end
         end
 
@@ -82,13 +82,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
     end
 
     context 'with search query' do
-      let!(:searchable_variant) do
-        Spree::Variant.create!(
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          sku: 'UNIQUE-SKU-12345'
-        )
-      end
+      let!(:searchable_variant) { create_variant(product: product, sku: 'UNIQUE-SKU-12345') }
 
       it 'filters variants by SKU' do
         get :index, params: { q: { search: 'UNIQUE-SKU' } }, as: :json
@@ -129,7 +123,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
 
       context 'and a market' do
         let(:market) do
-          Spree::Market.create!(
+          create_market(
             countries: [Spree::Country.by_iso('FR')],
             name: 'Europe',
             currency: 'EUR',
@@ -197,15 +191,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       end
 
       context 'with a key that holds products but not customers' do
-        let(:products_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_products']
-          )
-        end
+        let(:products_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_products']) }
         let(:headers) { { 'x-spree-api-key' => products_key.plaintext_token } }
 
         it 'refuses to price for a customer' do

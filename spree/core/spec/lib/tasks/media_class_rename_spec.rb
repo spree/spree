@@ -40,14 +40,7 @@ describe 'spree:migrate_media_class_names' do
   end
 
   it 'rewrites custom field resource types' do
-    definition = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Media',
-      key: 'legacy_key'
-    )
+    definition = create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Media', key: 'legacy_key')
     custom_field = Spree::CustomField.create!(
       type: 'Spree::CustomFields::ShortText',
       custom_field_definition: definition,
@@ -62,19 +55,9 @@ describe 'spree:migrate_media_class_names' do
   end
 
   it 'folds a legacy definition into the one that already uses the new name' do
-    survivor = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
+    survivor = create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Media', key: 'shared_key')
+    legacy = create_custom_field_definition(
       label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Media',
-      key: 'shared_key'
-    )
-    legacy = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
       resource_type: 'Spree::Media',
       key: 'shared_key_legacy'
     )
@@ -96,22 +79,8 @@ describe 'spree:migrate_media_class_names' do
   it 'collapses two legacy definitions that share a key with no survivor' do
     # Both rewrite to Spree::Media, so without a merge the second violates the
     # uniqueness index and aborts the task partway through.
-    asset_def = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Media',
-      key: 'shared'
-    )
-    image_def = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Media',
-      key: 'shared_two'
-    )
+    asset_def = create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Media', key: 'shared')
+    image_def = create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Media', key: 'shared_two')
     Spree::CustomFieldDefinition.where(id: asset_def.id).
       update_all(resource_type: 'Spree::Asset', key: 'shared')
     Spree::CustomFieldDefinition.where(id: image_def.id).

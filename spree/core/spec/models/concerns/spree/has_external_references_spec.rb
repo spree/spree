@@ -80,13 +80,7 @@ RSpec.describe Spree::HasExternalReferences do
 
     it 'honours the scope it is chained onto, so another store is invisible' do
       other_store = spree_stores(:other)
-      other_product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      other_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       other_product.set_external_id('erp', 'MAT-100')
 
       expect(store.products.with_external_id('erp', 'MAT-100')).to be_empty
@@ -130,7 +124,7 @@ RSpec.describe Spree::HasExternalReferences do
 
   describe 'store resolution for records that reach the store through a parent' do
     it 'uses the product store for a variant' do
-      variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
 
       expect(variant.set_external_id('erp', 'V-1').store).to eq(store)
     end

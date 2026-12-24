@@ -62,13 +62,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
     end
 
     it "expands each payment's method within a narrowed response" do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order_group: group,
-        amount: 50
-      )
+      payment = create_payment(response_code: 'BGS-1', order_group: group, amount: 50)
 
       get :show, params: { id: group.prefixed_id, fields: 'payments,number', expand: 'payments.payment_method' }
 

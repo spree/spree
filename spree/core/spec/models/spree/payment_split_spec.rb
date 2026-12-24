@@ -15,17 +15,7 @@ RSpec.describe Spree::PaymentSplit, type: :model do
   # The order exists before the payment: a payment is sized against what it is
   # paying for, and an empty group is worth nothing.
   let!(:order) { spree_orders(:empty).tap { |order| order.update!(order_group: group, total: 60) } }
-  let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: nil,
-      cart: nil,
-      order_group: group,
-      amount: 40
-    )
-  end
+  let(:payment) { create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 40) }
 
   describe 'one share per order and payment' do
     it 'refuses a second share for the same pair' do
@@ -58,15 +48,7 @@ RSpec.describe Spree::PaymentSplit, type: :model do
         payment: payment,
         order: order
       )
-      other_payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 10
-      )
+      other_payment = create_payment(response_code: 'BGS-2', order: nil, cart: nil, order_group: group, amount: 10)
 
       expect(Spree::PaymentSplit.new(
                currency: 'USD',
@@ -81,16 +63,7 @@ RSpec.describe Spree::PaymentSplit, type: :model do
 
   describe '#refundable_amount' do
     let(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 40,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-3', order: nil, cart: nil, order_group: group, amount: 40, status: 'completed')
     end
 
     it 'reserves a requested refund and releases a failed one' do
@@ -102,15 +75,8 @@ RSpec.describe Spree::PaymentSplit, type: :model do
         authorized_amount: 40,
         captured_amount: 40
       )
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        order: order,
-        amount: 10
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, order: order, amount: 10)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',

@@ -152,16 +152,7 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
     end
 
     describe 'the rejected value' do
-      let(:definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          key: 'title',
-          label: 'Title'
-        )
-      end
+      let(:definition) { create_custom_field_definition(key: 'title', label: 'Title') }
       let(:custom_field) do
         Spree::CustomField.create!(
           type: 'Spree::CustomFields::ShortText',
@@ -185,15 +176,7 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
       end
 
       it "keeps a custom field value's code when its error is reported on the record that owns it" do
-        length = Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          label: 'Title',
-          key: 'code',
-          validations: { max: 3 }
-        )
+        length = create_custom_field_definition(label: 'Title', key: 'code', validations: { max: 3 })
         choice = Spree::CustomFieldDefinition.create!(
           namespace: 'custom',
           resource_type: 'Spree::Product',
@@ -203,12 +186,7 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
           validations: { choices: [{ value: 'a', label: 'Grade A' }] }
         )
         refused = lambda do |definition, value|
-          product = Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
+          product = create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
           expect { product.update(custom_fields: [{ custom_field_definition_id: definition.prefixed_id, value: value }]) }.
             to raise_error(ActiveRecord::RecordInvalid)
           details_of(product)

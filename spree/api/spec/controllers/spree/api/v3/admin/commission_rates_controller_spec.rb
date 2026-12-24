@@ -38,15 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
 
     # A seller rule embeds whole seller records, which `read_sellers` guards.
     context 'with a key that reads commissions but not sellers' do
-      let(:commissions_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_commissions']
-        )
-      end
+      let(:commissions_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_commissions']) }
       let(:headers) { { 'x-spree-api-key' => commissions_key.plaintext_token } }
 
       it 'names the sellers a rule targets without embedding them' do
@@ -231,13 +223,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # A rate narrowed to another marketplace's catalog would also read those
     # products' ids straight back through the serializer.
     it 'drops a product this store cannot reach' do
-      foreign_product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       patch :update, params: {
         id: rate.prefixed_id,

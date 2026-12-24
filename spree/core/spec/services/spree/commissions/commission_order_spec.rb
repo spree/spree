@@ -11,11 +11,9 @@ RSpec.describe Spree::Commissions::CommissionOrder do
   let!(:rate) { Spree::CommissionRate.create!(name: 'Commission rate 1', store: store, kind: 'percentage', value: 10) }
 
   def line_for(seller, price: 100)
-    product = Spree::Product.create!(
+    product = create_product(
       name: "Product #{SecureRandom.hex(3)}",
       sku: "PRODUCT-#{SecureRandom.hex(3)}",
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       store: store,
       seller: seller
     )

@@ -8,18 +8,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
   include_context 'API v3 Store'
 
   let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
-  let!(:credit_card) do
-    Spree::CreditCard.create!(
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa',
-      customer: user,
-      payment_method: payment_method
-    )
-  end
+  let!(:credit_card) { create_credit_card(customer: user, payment_method: payment_method) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -43,16 +32,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
 
     it 'only returns credit cards belonging to the current user' do
       other_user = spree_customers(:jane)
-      other_card = Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        customer: other_user,
-        payment_method: payment_method
-      )
+      other_card = create_credit_card(customer: other_user, payment_method: payment_method)
 
       get :index
 
@@ -82,18 +62,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
 
     context 'when credit card belongs to another user' do
       let(:other_user) { spree_customers(:jane) }
-      let(:other_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: other_user,
-          payment_method: payment_method
-        )
-      end
+      let(:other_card) { create_credit_card(customer: other_user, payment_method: payment_method) }
 
       it 'returns not found' do
         get :show, params: { id: other_card.prefixed_id }
@@ -124,18 +93,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
 
     context 'when credit card belongs to another user' do
       let!(:other_user) { spree_customers(:jane) }
-      let!(:other_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: other_user,
-          payment_method: payment_method
-        )
-      end
+      let!(:other_card) { create_credit_card(customer: other_user, payment_method: payment_method) }
 
       it 'returns not found' do
         expect {
@@ -160,18 +118,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::CreditCardsController, type: :co
   describe 'cross-store isolation' do
     let(:other_store) { spree_stores(:other) }
     let(:other_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: other_store) }
-    let!(:foreign_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        customer: user,
-        payment_method: other_payment_method
-      )
-    end
+    let!(:foreign_card) { create_credit_card(customer: user, payment_method: other_payment_method) }
 
     it 'excludes cards from other stores in the index' do
       get :index

@@ -258,14 +258,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     # but it must never resolve onto the other store's product either.
     context "when another store's product has that slug" do
       let!(:foreign_product) do
-        Spree::Product.create!(
-          sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          slug: 'denim-shirt',
-          name: 'Old Name',
-          store: spree_stores(:other)
-        )
+        create_product(sku: 'PRODUCT-1', slug: 'denim-shirt', name: 'Old Name', store: spree_stores(:other))
       end
 
       it "refuses the row rather than editing the other store's product" do
@@ -447,7 +440,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       let(:blue_option_value) { Spree::OptionValue.create!(name: 'Blue', label: 'Blue', option_type: color_option_type) }
       let(:xs_option_value) { Spree::OptionValue.create!(name: 'XS', label: 'XS', option_type: size_option_type) }
       let!(:variant) do
-        Spree::Variant.create!(
+        create_variant(
           product: product,
           sku: 'DENIM-SHIRT-XS-BLUE',
           prices: [{ currency: 'USD', amount: 50.99 }],
@@ -509,7 +502,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     let!(:existing_variant) do
-      Spree::Variant.create!(
+      create_variant(
         product: product,
         sku: 'DENIM-SHIRT-BLUE',
         prices: [{ currency: 'USD', amount: 62.99 }],
@@ -553,14 +546,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
 
     it 'preserves product custom_fields' do
-      Spree::CustomFieldDefinition.create!(
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'brand',
-        label: 'Brand',
-        resource_type: 'Spree::Product',
-        field_type: 'Spree::CustomFields::ShortText'
-      )
+      create_custom_field_definition(key: 'brand', label: 'Brand')
       product.set_custom_field('custom.brand', 'Awesome Brand')
       expect(product.reload.custom_fields.count).to eq 1
 
@@ -615,17 +601,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   context 'when importing stock-only rows for a named location' do
     let!(:product) { spree_products(:mug).tap { |product| product.update!(name: 'Mug') } }
     let!(:existing_variant) { product.default_variant.tap { |variant| variant.update!(sku: 'MUG', track_inventory: true) } }
-    let!(:warehouse) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        name: 'Warehouse B'
-      )
-    end
+    let!(:warehouse) { create_stock_location(store: store, name: 'Warehouse B') }
     let(:location_name) { '  warehouse   b ' }
 
     let(:row_data) do
@@ -676,18 +652,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     # locations, a seller's names their own, so a shared name is never ambiguous.
     context "when the name is a seller's location" do
       let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: store) }
-      let!(:warehouse) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          seller: seller,
-          name: 'Warehouse B'
-        )
-      end
+      let!(:warehouse) { create_stock_location(store: store, seller: seller, name: 'Warehouse B') }
 
       it "does not reach it for a marketplace product" do
         expect { subject.process! }.to raise_error(ArgumentError, 'You have no stock location named warehouse b.')
@@ -695,29 +660,10 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
 
       context "and the product is that seller's" do
         # Created first, so only the ordering keeps it from winning the lookup.
-        let!(:marketplace_namesake) do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: store,
-            name: 'Warehouse B'
-          )
-        end
+        let!(:marketplace_namesake) { create_stock_location(store: store, name: 'Warehouse B') }
         let!(:warehouse) do
           marketplace_namesake
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: store,
-            seller: seller,
-            name: 'Warehouse B'
-          )
+          create_stock_location(store: store, seller: seller, name: 'Warehouse B')
         end
 
         before { product.update!(seller: seller) }
@@ -1130,27 +1076,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   end
 
   context 'with custom_fields' do
-    let!(:brand_custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'brand',
-        label: 'Brand',
-        resource_type: 'Spree::Product',
-        field_type: 'Spree::CustomFields::ShortText'
-      )
-    end
+    let!(:brand_custom_field_definition) { create_custom_field_definition(key: 'brand', label: 'Brand') }
 
-    let!(:material_custom_field_definition) do
-      Spree::CustomFieldDefinition.create!(
-        storefront_visible: true,
-        namespace: 'custom',
-        key: 'material',
-        label: 'Material',
-        resource_type: 'Spree::Product',
-        field_type: 'Spree::CustomFields::ShortText'
-      )
-    end
+    let!(:material_custom_field_definition) { create_custom_field_definition(key: 'material', label: 'Material') }
 
     let(:row_data) do
       base_data = csv_row_hash(

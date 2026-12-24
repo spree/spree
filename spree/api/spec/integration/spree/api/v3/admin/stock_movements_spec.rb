@@ -7,16 +7,7 @@ RSpec.describe 'Admin Stock Movements API', type: :request, swagger_doc: 'api-re
 
   include_context 'API v3 Admin'
 
-  let!(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false
-    )
-  end
+  let!(:stock_location) { create_stock_location(name: 'Location 1') }
   let!(:variant) { spree_variants(:large_mug) }
   let!(:stock_movement) { stock_location.adjust(variant, 5, reason: 'Cycle count') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }

@@ -7,15 +7,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
   let(:names) { Spree::AgentTools::OperationCatalog.all.map(&:name) }
 
@@ -69,13 +61,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     end
 
     it 'offers nothing to a key without the scope' do
-      reader = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_orders']
-      )
+      reader = create_api_key(name: 'API key 2', store: store, scopes: ['read_orders'])
       reader_context = Spree::AgentTools::Context.new(store: store, api_key: reader,
                                                       request_headers: agent_headers_for_key(reader))
 
@@ -141,13 +127,7 @@ RSpec.describe Spree::AgentTools::OperationTool do
     # The caller named the payment; the order it belongs to follows from it.
     it 'reads a parent segment off the record the call names' do
       order = spree_orders(:draft)
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: 10
-      )
+      payment = create_payment(response_code: 'BGS-1', order: order, amount: 10)
 
       result = tool('payments_void').call(id: payment.prefixed_id)
 

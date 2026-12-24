@@ -23,15 +23,7 @@ describe Spree::Products::ForContext do
   # Applied here rather than by each caller, so a new read surface cannot
   # show a market what it may not buy by forgetting the scope.
   context 'with a product a market may not buy' do
-    let(:europe) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        name: 'Europe'
-      )
-    end
+    let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
 
     before { listed.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id]) }
 

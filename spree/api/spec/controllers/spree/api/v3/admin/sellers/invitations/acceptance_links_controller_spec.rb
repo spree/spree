@@ -21,15 +21,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::Invitations::AcceptanceLinksContr
 
   describe 'GET #show' do
     context 'with a key that can change sellers' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_sellers']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_sellers']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'returns the link with its token' do
@@ -41,15 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::Invitations::AcceptanceLinksContr
     end
 
     context 'with a key that can only read sellers' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_sellers']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_sellers']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden' do

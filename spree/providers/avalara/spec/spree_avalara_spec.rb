@@ -41,7 +41,7 @@ RSpec.describe SpreeAvalara do
       ).tap { |entity| entity.set_external_id('avalara', 'EU-GMBH') }
     end
     let(:eu_market) do
-      Spree::Market.create!(
+      create_market(
         countries: [Spree::Country.by_iso('FR')],
         name: 'Europe',
         currency: 'EUR',
@@ -74,14 +74,7 @@ RSpec.describe SpreeAvalara do
     end
 
     it "is the integration's code for a store with no business entity" do
-      bare = Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      bare = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
 
       expect(described_class.company_code(Spree::Cart.create!(currency: 'USD', store: bare), integration)).to eq('DEFAULT')
     end

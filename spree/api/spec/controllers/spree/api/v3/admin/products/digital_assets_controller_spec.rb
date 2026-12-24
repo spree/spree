@@ -50,7 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
     # PostgreSQL, so the listing must order by the assets' own table. Asserting
     # the order keeps this honest on SQLite too, where the bad query still runs.
     it 'returns the assets oldest first, across variants' do
-      second_variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      second_variant = create_variant(sku: 'SKU-1', product: product)
       newer = Spree::DigitalAsset.create!(
         attachment: attachable_fixture('thinking-cat.jpg'),
         variant: second_variant,
@@ -206,15 +206,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   end
 
   context 'with a product from another store' do
-    let(:other_product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
-    end
+    let(:other_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)) }
 
     it 'returns not found' do
       get :index, params: { product_id: other_product.prefixed_id }

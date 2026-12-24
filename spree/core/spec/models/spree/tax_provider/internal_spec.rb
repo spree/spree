@@ -161,17 +161,13 @@ describe Spree::TaxProvider::Internal, type: :model do
     # A sale is taxed where the customer takes the goods.
     context 'when the customer collects the order at a counter in another state' do
       let(:counter) do
-        Spree::StockLocation.create!(
+        create_stock_location(
           name: 'Location 1',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
           pickup_enabled: true,
           address1: '400 Broad St',
           city: 'Seattle',
           state_code: 'WA',
-          zipcode: '98109',
-          country_code: 'US'
+          zipcode: '98109'
         )
       end
       let!(:shopper_rate) do
@@ -196,11 +192,11 @@ describe Spree::TaxProvider::Internal, type: :model do
       before do
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                          name: 'Store pickup 1',
-                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                        ), true)
+        fulfillment.add_delivery_method(create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         order.reload
       end
@@ -373,13 +369,7 @@ describe Spree::TaxProvider::Internal, type: :model do
     context 'with a classified delivery charge' do
       let(:fulfillment) { order.fulfillments.first }
       let(:reduced_rate_category) { Spree::TaxCategory.create!(name: "Reduced #{Time.current.to_f}") }
-      let(:delivery_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          tax_category: reduced_rate_category
-        )
-      end
+      let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1', tax_category: reduced_rate_category) }
 
       before do
         fulfillment.delivery_rates.destroy_all
@@ -625,11 +615,7 @@ describe Spree::TaxProvider::Internal, type: :model do
             fulfillment_item: shipped,
             line_item: shipped.line_item,
             original_variant: shipped.variant,
-            new_variant: Spree::Variant.create!(
-              product: shipped.variant.product,
-              sku: 'REPLACEMENT',
-              prices: [{ currency: 'USD', amount: 19.99 }]
-            ),
+            new_variant: create_variant(product: shipped.variant.product, sku: 'REPLACEMENT'),
             quantity: 1
           )
         ]

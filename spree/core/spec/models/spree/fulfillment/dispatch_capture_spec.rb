@@ -9,14 +9,7 @@ RSpec.describe Spree::Fulfillment, 'capture on dispatch' do
   let(:order) { spree_orders(:empty_parcel).tap { |order| order.update!(total: 50) } }
   let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store, capture_method: 'on_dispatch') }
   let!(:payment) do
-    Spree::Payment.create!(
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: order,
-      amount: 50,
-      status: status,
-      payment_method: payment_method
-    )
+    create_payment(response_code: 'BGS-1', order: order, amount: 50, status: status, payment_method: payment_method)
   end
 
   def dispatch

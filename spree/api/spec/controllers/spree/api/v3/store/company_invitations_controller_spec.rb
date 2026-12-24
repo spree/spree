@@ -69,7 +69,7 @@ RSpec.describe Spree::Api::V3::Store::CompanyInvitationsController, type: :contr
       end
 
       it 'tells someone who already has an account to sign in' do
-        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: invitation.email)
+        create_customer(email: invitation.email)
 
         post :accept, params: {
           token: invitation.token, password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret'

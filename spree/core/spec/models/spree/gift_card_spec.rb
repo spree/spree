@@ -319,14 +319,7 @@ RSpec.describe Spree::GiftCard, type: :model do
   end
 
   describe '#to_csv' do
-    let(:user) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'John',
-        last_name: 'Doe',
-        email: 'john@example.com'
-      )
-    end
+    let(:user) { create_customer(first_name: 'John', email: 'john@example.com') }
     let(:gift_card) { Spree::GiftCard.create!(store: store, customer: user, amount: 50.00) }
 
     subject { gift_card.to_csv }

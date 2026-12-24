@@ -42,8 +42,7 @@ RSpec.describe Spree::Api::V3::Store::DataRequestsController, type: :controller 
       other_request = Spree::DataRequest.create!(
         kind: 'access',
         store: other_store,
-        customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                               store: other_store)
+        customer: create_customer(email: 'customer1@example.com', store: other_store)
       )
       other_request.update_column(:customer_id, user.id)
 

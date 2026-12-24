@@ -133,11 +133,9 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
           )
         end
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             seller: other_seller
           ).prefixed_id
@@ -220,10 +218,9 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:id) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             seller: seller,
             status: 'draft'
@@ -328,10 +325,9 @@ RSpec.describe 'Seller Products API', type: :request, swagger_doc: 'api-referenc
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let!(:draft) do
-          Spree::Product.create!(
+          create_product(
             name: "Product #{SecureRandom.hex(3)}",
             sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store,
             seller: seller,
             status: 'draft'

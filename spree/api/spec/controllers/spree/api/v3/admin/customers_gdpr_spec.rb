@@ -7,14 +7,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      last_name: 'Doe',
-      email: 'buyer@example.com',
-      first_name: 'Ada'
-    )
-  end
+  let!(:customer) { create_customer(email: 'buyer@example.com', first_name: 'Ada') }
 
   before { request.headers.merge!(headers) }
 

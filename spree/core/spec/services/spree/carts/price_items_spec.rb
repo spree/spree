@@ -92,8 +92,7 @@ RSpec.describe Spree::Carts::PriceItems do
         Spree::LineItem.create!(
           price: 10,
           order: cart,
-          variant: Spree::Variant.create!(product: spree_products(:shirt), sku: "SKU-#{SecureRandom.hex(3)}",
-                                          prices: [{ currency: 'USD', amount: 19.99 }]),
+          variant: create_variant(product: spree_products(:shirt), sku: "SKU-#{SecureRandom.hex(3)}"),
           quantity: 1
         )
       end

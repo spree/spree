@@ -2,18 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Payments::RemoveSavedCardJob, type: :job do
   let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
-  let(:card) do
-    Spree::CreditCard.create!(
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa',
-      payment_method: payment_method,
-      gateway_payment_profile_id: 'TOKEN1'
-    )
-  end
+  let(:card) { create_credit_card(payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1') }
 
   it 'asks the payment method to remove the card, though it is already removed in Spree' do
     card.destroy

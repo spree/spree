@@ -11,16 +11,7 @@ RSpec.describe Spree::Seeds::TaxCategories do
       ]
     end
 
-    let(:other_store) do
-      Spree::Store.create!(
-        name: 'Other Store',
-        code: 'other',
-        url: 'other.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
-    end
+    let(:other_store) { create_store(name: 'Other Store', code: 'other', url: 'other.example.com') }
 
     it 'creates all TaxCategories for the store' do
       expect { subject }.to change(Spree::TaxCategory, :count).by(expected_categories.count)

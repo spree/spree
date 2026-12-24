@@ -5,31 +5,11 @@ module Spree
     use_record_fixtures
 
     let(:store) { spree_stores(:other) }
-    let(:user) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: store
-      )
-    end
+    let(:user) { create_customer(email: 'customer1@example.com', store: store) }
     let(:cart) { Spree::Cart.create!(currency: 'USD', customer: user, store: store) }
     let!(:stock_location) { Spree::StockLocation.create!(name: 'Depot', store: store) }
-    let(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:elsewhere)
-      )
-    end
-    let(:variant2) do
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: spree_products(:other_elsewhere)
-      )
-    end
+    let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:elsewhere)) }
+    let(:variant2) { create_variant(sku: 'SKU-2', product: spree_products(:other_elsewhere)) }
 
     before do
       [variant, variant2].each do |v|
@@ -393,15 +373,12 @@ module Spree
     describe 'fields customers fill in' do
       let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
       let!(:engraving) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
-          store: store,
-          namespace: 'custom'
+          store: store
         )
       end
       let(:engraved) { [{ key: 'custom.engraving', value: 'Anna' }] }
@@ -650,9 +627,8 @@ module Spree
 
     describe 'naming the line' do
       let(:gift_card_variant) do
-        Spree::Product.create!(
+        create_product(
           name: 'Gift Card',
-          status: 'active',
           gift_card: true,
           prices: [{ currency: 'USD', amount: 50 }],
           store: store

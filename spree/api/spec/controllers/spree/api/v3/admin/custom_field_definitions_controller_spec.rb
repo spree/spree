@@ -7,25 +7,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product_definition) do
-    Spree::CustomFieldDefinition.create!(
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      label: 'Title',
-      namespace: 'specs',
-      key: 'fabric'
-    )
-  end
+  let!(:product_definition) { create_custom_field_definition(label: 'Title', namespace: 'specs', key: 'fabric') }
   let!(:order_definition) do
-    Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      resource_type: 'Spree::Order',
-      key: 'order_notes',
-      label: 'Order Notes'
-    )
+    create_custom_field_definition(resource_type: 'Spree::Order', key: 'order_notes', label: 'Order Notes')
   end
 
   before { request.headers.merge!(headers) }
@@ -75,14 +59,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
     # hold definitions for them, which keep working until 6.6.
     context 'with a definition for a type that is no longer registered' do
       let!(:payment_definition) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          resource_type: 'Spree::Payment',
-          key: 'bank_reference'
-        )
+        create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Payment', key: 'bank_reference')
       end
 
       it 'finds it by the name it is read under' do
@@ -368,11 +345,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
   # not found.
   describe 'store isolation' do
     let!(:other_store_definition) do
-      Spree::CustomFieldDefinition.create!(
+      create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
         store: spree_stores(:other),
         namespace: 'specs',
         key: 'supplier'
@@ -418,15 +392,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
   end
 
   describe 'API key scope enforcement' do
-    let(:api_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: [granted_scope]
-      )
-    end
+    let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
     let(:api_key_headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
     let(:headers) { api_key_headers }
 

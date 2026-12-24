@@ -68,12 +68,7 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     it "reads a signed-in customer's cart by the customer's email and name, and finds it by search" do
-      member = Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'member@example.com',
-        first_name: 'Grace',
-        last_name: 'Hopper'
-      )
+      member = create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
       cart = Spree::Cart.create!(
         currency: 'USD',
         store: store,
@@ -119,10 +114,8 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
 
     context 'with a key that may read orders' do
       let(:headers) do
-        { 'x-spree-api-key' => Spree::ApiKey.create!(
+        { 'x-spree-api-key' => create_api_key(
           name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
           store: store,
           scopes: %w[read_orders]
         ).plaintext_token }
@@ -138,10 +131,8 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
 
     context 'with a key that may not read orders' do
       let(:headers) do
-        { 'x-spree-api-key' => Spree::ApiKey.create!(
+        { 'x-spree-api-key' => create_api_key(
           name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
           store: store,
           scopes: %w[read_products]
         ).plaintext_token }
@@ -195,15 +186,7 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     let(:buyer) { spree_customers(:sam) }
     let(:seller) { spree_sellers(:northwind) }
     let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
     let!(:target) do
       filled_cart(
         first_name: 'Grace', last_name: 'Hopper', email: 'target@example.com', customer: buyer, po_number: 'PO-77',

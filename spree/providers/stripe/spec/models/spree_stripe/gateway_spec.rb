@@ -433,9 +433,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the shipping address is different' do
       let(:address) do
-        Spree::Address.create!(
-          company: 'Company',
-          phone: '555-555-0199',
+        create_address(
           country_code: usa_country.iso,
           state_code: california_state.abbr,
           first_name: 'Jane',
@@ -501,8 +499,7 @@ RSpec.describe SpreeStripe::Gateway do
       end
 
       let!(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           status: 'completed',
           order: order,
           payment_method: gateway,
@@ -510,15 +507,7 @@ RSpec.describe SpreeStripe::Gateway do
           response_code: payment_intent_id
         )
       end
-      let!(:refund) do
-        Spree::Refund.create!(
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          payment: payment,
-          amount: 2.0
-        )
-      end
+      let!(:refund) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 2.0) }
 
       let(:payment_intent_id) { 'pi_3QXmL12ESifGlJez0v0B8tUn' }
 
@@ -564,10 +553,9 @@ RSpec.describe SpreeStripe::Gateway do
 
       context 'if amount to refund is zero' do
         let!(:refund) do
-          Spree::Refund.create!(
+          create_refund(
             transaction_id: 'refund-2',
             reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-            status: 'completed',
             payment: payment,
             amount: payment.amount
           )
@@ -583,15 +571,7 @@ RSpec.describe SpreeStripe::Gateway do
     end
 
     context 'when payment is not completed' do
-      let!(:payment) do
-        Spree::Payment.create!(
-          order: spree_orders(:placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          response_code: payment_intent_id
-        )
-      end
+      let!(:payment) { create_payment(order: spree_orders(:placed), response_code: payment_intent_id) }
 
       let(:payment_intent_id) { 'pi_3QY1o72ESifGlJez06ZbKHjy' }
 
@@ -742,20 +722,9 @@ RSpec.describe SpreeStripe::Gateway do
         payment_method: gateway
       )
     end
-    let!(:credit_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        gateway_payment_profile_id: payment_method_id,
-        payment_method: gateway
-      )
-    end
+    let!(:credit_card) { create_credit_card(gateway_payment_profile_id: payment_method_id, payment_method: gateway) }
     let!(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         number: 'ABC1DEF2',
         amount: order.total,
         payment_method: gateway,
@@ -823,7 +792,7 @@ RSpec.describe SpreeStripe::Gateway do
         )
       end
       let!(:other_payment) do
-        Spree::Payment.create!(
+        create_payment(
           amount: order.total,
           payment_method: other_gateway,
           order: order,
@@ -847,7 +816,7 @@ RSpec.describe SpreeStripe::Gateway do
     # gateway that splits on the hyphen looks up the wrong record entirely.
     context 'when the payment carries a derived, hyphenated number' do
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           number: "#{order.number}-P1",
           amount: order.total,
           payment_method: gateway,
@@ -877,7 +846,7 @@ RSpec.describe SpreeStripe::Gateway do
         )
       end
       let!(:other_payment) do
-        Spree::Payment.create!(
+        create_payment(
           number: 'OTHER123',
           amount: order.total,
           payment_method: other_gateway,
@@ -896,18 +865,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the card was never saved to Stripe' do
       let(:payment_intent_id) { nil }
-      let!(:credit_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          gateway_payment_profile_id: nil,
-          payment_method: gateway
-        )
-      end
+      let!(:credit_card) { create_credit_card(gateway_payment_profile_id: nil, payment_method: gateway) }
 
       it 'refuses it' do
         expect(subject.success?).to be(false)
@@ -920,13 +878,7 @@ RSpec.describe SpreeStripe::Gateway do
       let(:payment_intent_id) { nil }
       let(:new_intent_id) { 'pi_off_session' }
       let!(:credit_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
+        create_credit_card(
           customer: order.customer,
           gateway_payment_profile_id: payment_method_id,
           gateway_customer_profile_id: 'cus_saved',
@@ -1111,13 +1063,7 @@ RSpec.describe SpreeStripe::Gateway do
 
       context 'when the saved card has no Stripe customer' do
         let!(:credit_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
+          create_credit_card(
             customer: order.customer,
             gateway_payment_profile_id: payment_method_id,
             gateway_customer_profile_id: nil,
@@ -1135,13 +1081,7 @@ RSpec.describe SpreeStripe::Gateway do
       # The order's customer was changed after the payment was added.
       context 'when the card belongs to another customer' do
         let!(:credit_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
+          create_credit_card(
             customer: spree_customers(:sam),
             gateway_payment_profile_id: payment_method_id,
             gateway_customer_profile_id: 'cus_saved',
@@ -1220,18 +1160,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the merchant charges a source with no saved payment method' do
       let(:gateway_options) { { order_id: payment.number, payment_id: payment.number, initiator: :merchant } }
-      let!(:credit_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          gateway_payment_profile_id: nil,
-          payment_method: gateway
-        )
-      end
+      let!(:credit_card) { create_credit_card(gateway_payment_profile_id: nil, payment_method: gateway) }
 
       it 'fails as source_invalid without confirming anything' do
         allow(gateway).to receive(:retrieve_payment_intent).
@@ -1281,27 +1210,9 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#create_profile' do
     let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: spree_customers(:jane)) } }
     let(:credit_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: gateway,
-        gateway_payment_profile_id: nil,
-        gateway_customer_profile_id: nil
-      )
+      create_credit_card(payment_method: gateway, gateway_payment_profile_id: nil, gateway_customer_profile_id: nil)
     end
-    let(:payment) do
-      Spree::Payment.create!(
-        amount: 45.75,
-        response_code: 'BGS-8',
-        payment_method: gateway,
-        order: order,
-        source: credit_card
-      )
-    end
+    let(:payment) { create_payment(response_code: 'BGS-8', payment_method: gateway, order: order, source: credit_card) }
 
     it 'leaves the card as saved at checkout, without calling Stripe' do
       expect { gateway.create_profile(payment) }.not_to change(Spree::GatewayCustomer, :count)
@@ -1336,40 +1247,24 @@ RSpec.describe SpreeStripe::Gateway do
     subject { gateway.create_customer(order: order, customer: customer) }
 
     let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer, bill_address: bill_address, email: 'test@example.com') } }
-    let(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'test@example.com',
-        first_name: 'Jane',
-        last_name: 'Moe',
-        bill_address: customer_bill_address
-      )
-    end
+    let(:customer) { create_customer(email: 'test@example.com', last_name: 'Moe', bill_address: customer_bill_address) }
 
     let(:bill_address) do
-      Spree::Address.create!(
-        company: 'Company',
+      create_address(
         country_code: usa_country.iso,
         state_code: california_state.abbr,
         city: 'San Francisco',
         address1: '100 California Street',
         address2: 'Apt 1',
         postal_code: '94111',
-        first_name: 'John',
-        last_name: 'Doe',
         phone: '1234567890'
       )
     end
 
     let(:customer_bill_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        company: 'Company',
-        phone: '555-555-0199',
+      create_address(
         country_code: usa_country.iso,
         state_code: new_york_state.abbr,
-        city: 'New York',
         address1: '100 Main Street',
         address2: 'Apt 2',
         postal_code: '10001'
@@ -1471,39 +1366,24 @@ RSpec.describe SpreeStripe::Gateway do
 
     let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer, bill_address: bill_address) } }
     let(:customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'test-updated@example.com',
-        first_name: 'Jane',
-        last_name: 'Moe',
-        bill_address: customer_bill_address
-      )
+      create_customer(email: 'test-updated@example.com', last_name: 'Moe', bill_address: customer_bill_address)
     end
 
     let(:bill_address) do
-      Spree::Address.create!(
-        company: 'Company',
-        phone: '555-555-0199',
+      create_address(
         country_code: usa_country.iso,
         state_code: california_state.abbr,
         city: 'San Francisco',
         address1: '200 California Street',
         address2: 'Apt 11',
-        postal_code: '94112',
-        first_name: 'John',
-        last_name: 'Doe'
+        postal_code: '94112'
       )
     end
 
     let(:customer_bill_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        company: 'Company',
-        phone: '555-555-0199',
+      create_address(
         country_code: usa_country.iso,
         state_code: new_york_state.abbr,
-        city: 'New York',
         address1: '200 Main Street',
         address2: 'Apt 22',
         postal_code: '10002'
@@ -2124,8 +2004,7 @@ RSpec.describe SpreeStripe::Gateway do
         other_store_account = SpreeStripe::Gateway.create!(
           preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
                          secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
-          store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
-                                      default_currency: 'USD', supported_currencies: 'USD,EUR,GBP'),
+          store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com'),
           name: 'Stripe Other'
         )
 

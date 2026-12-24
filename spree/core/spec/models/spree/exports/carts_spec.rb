@@ -56,12 +56,7 @@ RSpec.describe Spree::Exports::Carts, type: :model do
   end
 
   it "writes a signed-in customer's email and name when the cart has none of its own" do
-    member = Spree.customer_class.create!(
-      password: 'secret123',
-      email: 'member@example.com',
-      first_name: 'Grace',
-      last_name: 'Hopper'
-    )
+    member = create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
     cart = Spree::Cart.create!(currency: 'USD', store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
 
     row = export_rows(search_params: { search: 'member@' }).find { |line| line['Cart ID'] == cart.prefixed_id }

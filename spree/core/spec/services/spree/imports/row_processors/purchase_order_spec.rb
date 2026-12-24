@@ -22,20 +22,10 @@ RSpec.describe Spree::Imports::RowProcessors::PurchaseOrder, type: :service do
       name: 'Acme Wholesale'
     )
   end
-  let!(:destination) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Brooklyn'
-    )
-  end
+  let!(:destination) { create_stock_location(store: store, name: 'Brooklyn') }
   let(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-M') }
-  let!(:other_variant) { Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'DENIM-L') }
+  let!(:variant) { create_variant(product: product, sku: 'DENIM-M') }
+  let!(:other_variant) { create_variant(product: product, sku: 'DENIM-L') }
 
   before do
     Spree.import_start_mapping_workflow.call(import: import)
@@ -101,11 +91,7 @@ RSpec.describe Spree::Imports::RowProcessors::PurchaseOrder, type: :service do
       to raise_error(ArgumentError, I18n.t('spree.purchase_order_import_unknown_sku', sku: 'NOPE'))
 
     # Past the SKU validation, the way a legacy catalogue can be.
-    Spree::Variant.create!(
-      sku: 'SKU-3',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: spree_products(:cap)
-    ).update_columns(sku: 'denim-m')
+    create_variant(sku: 'SKU-3', product: spree_products(:cap)).update_columns(sku: 'denim-m')
     expect { process(line) }.
       to raise_error(ArgumentError, I18n.t('spree.purchase_order_import_ambiguous_sku', sku: 'DENIM-M'))
   end

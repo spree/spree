@@ -25,10 +25,8 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::SampleRecordsController, t
 
   context 'without permission to read the records' do
     let(:headers) do
-      { 'x-spree-api-key' => Spree::ApiKey.create!(
+      { 'x-spree-api-key' => create_api_key(
         name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
         store: store,
         scopes: %w[write_email_templates]
       ).plaintext_token }

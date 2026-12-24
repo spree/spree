@@ -332,16 +332,7 @@ describe Spree::Order, type: :model do
 
   describe '#cancel' do
     let(:order) { spree_orders(:placed) }
-    let!(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-    end
+    let!(:payment) { create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed') }
     let(:payment_method) { double }
 
     it 'marks the payments as void' do
@@ -353,26 +344,8 @@ describe Spree::Order, type: :model do
     end
 
     context 'with incomplete payments' do
-      let!(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          amount: order.total - 10,
-          status: 'pending',
-          response_code: 'abc'
-        )
-      end
-      let!(:other_payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          amount: 10,
-          status: 'checkout',
-          response_code: 'def'
-        )
-      end
+      let!(:payment) { create_payment(order: order, amount: order.total - 10, status: 'pending', response_code: 'abc') }
+      let!(:other_payment) { create_payment(order: order, amount: 10, status: 'checkout', response_code: 'def') }
 
       it 'marks the incomplete payments as void' do
         order.cancel
@@ -394,15 +367,7 @@ describe Spree::Order, type: :model do
       let(:gift_card) { Spree::GiftCard.create!(amount: 110, amount_used: 110, status: :redeemed, redeemed_at: Time.current) }
       let(:order) { spree_orders(:placed).tap { |order| order.update!(gift_card: gift_card) } }
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          store: store,
-          customer: nil,
-          amount: 110,
-          amount_used: 110,
-          originator: gift_card
-        )
+        create_store_credit(store: store, customer: nil, amount: 110, amount_used: 110, originator: gift_card)
       end
       let!(:payment) do
         pay_with_store_credit(source: store_credit, status: 'completed', amount: 110, response_code: '1-SC-20141111111111')
@@ -606,23 +571,15 @@ describe Spree::Order, type: :model do
     let(:returned) { create_return }
 
     before do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: payment,
-        amount: 5,
-        originator: returned
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 5, originator: returned)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         payment: payment,
         amount: 3,
         originator: returned
       ).update_column(:status, nil)
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
         status: 'requested',
@@ -630,7 +587,7 @@ describe Spree::Order, type: :model do
         amount: 2,
         originator: returned
       )
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-4',
         reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
         status: 'failed',
@@ -700,8 +657,7 @@ describe Spree::Order, type: :model do
     let(:order_from_different_store) do
       Spree::Order.create!(
         email: 'buyer@example.com',
-        customer: Spree.customer_class.create!(email: 'customer9@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                               store: store_2),
+        customer: create_customer(email: 'customer9@example.com', store: store_2),
         store: store_2
       )
     end
@@ -987,10 +943,7 @@ describe Spree::Order, type: :model do
 
     context 'when order has shipments and is not completed' do
       let(:express) do
-        Spree::DeliveryMethod.create!(
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          name: 'Express'
-        ).tap do |method|
+        create_delivery_method(name: 'Express').tap do |method|
           method.calculator.preferred_amount = 15
           method.calculator.save
         end
@@ -1336,16 +1289,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#inferred_preferred_stock_location_id' do
-    let(:preferred) do
-      Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
-    end
+    let(:preferred) { create_stock_location(name: 'Location 1') }
 
     it 'returns the explicit value when set' do
       order.preferred_stock_location_id = preferred.id
@@ -1755,48 +1699,9 @@ describe Spree::Order, type: :model do
 
     let(:user) { spree_customers(:sam) }
     let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, bill_address: bill_address, ship_address: ship_address) } }
-    let(:bill_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '9 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: user
-      )
-    end
-    let(:ship_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '10 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: user
-      )
-    end
-    let(:address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '11 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: user
-      )
-    end
+    let(:bill_address) { create_address(address1: '9 Lovely Street', owner: user) }
+    let(:ship_address) { create_address(address1: '10 Lovely Street', owner: user) }
+    let(:address) { create_address(address1: '11 Lovely Street', owner: user) }
 
     it 'does not set address as user default bill address' do
       subject
@@ -1963,24 +1868,16 @@ describe Spree::Order, type: :model do
     context 'when orders has refunds' do
       let!(:order) { spree_orders(:ready_to_ship) }
       let!(:refund) do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-5',
           reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
-          status: 'completed',
           amount: amount,
           payment: order.payments.first
         )
       end
 
       let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 4') }
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: order.customer,
-          amount: 15
-        )
-      end
+      let!(:store_credit) { create_store_credit(customer: order.customer, amount: 15) }
 
       before do
         order.update_column(:total, 110)
@@ -2062,24 +1959,16 @@ describe Spree::Order, type: :model do
     context 'when orders has refunds' do
       let!(:order) { spree_orders(:ready_to_ship) }
       let!(:refund) do
-        Spree::Refund.create!(
+        create_refund(
           transaction_id: 'refund-6',
           reason: Spree::RefundReason.create!(name: 'Goodwill 6'),
-          status: 'completed',
           amount: amount,
           payment: order.payments.first
         )
       end
 
       let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 5') }
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: order.customer,
-          amount: 15
-        )
-      end
+      let!(:store_credit) { create_store_credit(customer: order.customer, amount: 15) }
 
       before do
         order.update_column(:total, 110)
@@ -2143,15 +2032,7 @@ describe Spree::Order, type: :model do
     let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
     let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 6') }
 
-    before do
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-5',
-        order: order,
-        payment_method: payment_method
-      )
-    end
+    before { create_payment(response_code: 'BGS-5', order: order, payment_method: payment_method) }
 
     it 'returns the payment method' do
       expect(subject).to eq(payment_method)
@@ -2162,27 +2043,9 @@ describe Spree::Order, type: :model do
     subject { order.payment_source }
 
     let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
-    let(:payment_source) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa'
-      )
-    end
+    let(:payment_source) { create_credit_card }
 
-    before do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        amount: 45.75,
-        response_code: 'BGS-6',
-        order: order,
-        source: payment_source
-      )
-    end
+    before { create_payment(response_code: 'BGS-6', order: order, source: payment_source) }
 
     it 'returns the payment source' do
       expect(subject).to eq(payment_source)
@@ -2244,8 +2107,7 @@ describe Spree::Order, type: :model do
     context 'when order has shipments with shipping rates' do
       let!(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 3',
-                                                         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+          delivery_method: create_delivery_method(name: 'UPS Ground 3'),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: BigDecimal(10),
           shipment: shipment
@@ -2302,8 +2164,7 @@ describe Spree::Order, type: :model do
     context 'when order has shipments with shipping rates' do
       let!(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: Spree::DeliveryMethod.create!(name: 'UPS Ground 4',
-                                                         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)),
+          delivery_method: create_delivery_method(name: 'UPS Ground 4'),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: BigDecimal(10),
           shipment: shipment
@@ -2341,19 +2202,16 @@ describe Spree::Order, type: :model do
 
   context 'quick checkout' do
     let(:digital_product) do
-      Spree::Product.create!(
+      create_product(
         name: 'Ebook 1',
         sku: 'EBOOK-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         track_inventory: false,
         delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
       )
     end
     let(:digital_variant) do
-      Spree::Variant.create!(
+      create_variant(
         sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         product: digital_product,
         digitals: [Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: spree_variants(:shirt))]
       )
@@ -2373,18 +2231,7 @@ describe Spree::Order, type: :model do
       end
 
       it 'returns true if the order has a quick checkout shipping address' do
-        order.shipping_address = Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '12 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          quick_checkout: true
-        )
+        order.shipping_address = create_address(address1: '12 Lovely Street', quick_checkout: true)
         expect(order.quick_checkout?).to be true
       end
     end

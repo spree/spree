@@ -8,15 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCredits::EventsController, type: :con
   include_context 'API v3 Admin authenticated'
 
   let(:customer) { spree_customers(:jane) }
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      store: store,
-      customer: customer,
-      amount: 50,
-      currency: 'USD'
-    )
-  end
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50) }
 
   before { request.headers.merge!(headers) }
 
@@ -61,10 +53,8 @@ RSpec.describe Spree::Api::V3::Admin::StoreCredits::EventsController, type: :con
     end
 
     it '404s for a credit belonging to another store' do
-      other = Spree::StoreCredit.create!(
+      other = create_store_credit(
         customer: Spree.customer_class.create!(email: 'elsewhere@example.com', password: 'secret123', store: spree_stores(:other)),
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
         store: spree_stores(:other),
         amount: 25
       )

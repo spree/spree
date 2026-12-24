@@ -16,15 +16,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       preferred_guest_checkout: false
     )
   end
-  let(:bound_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'publishable',
-      store: store,
-      channel: wholesale
-    )
-  end
+  let(:bound_key) { create_api_key(name: 'API key 1', key_type: 'publishable', store: store, channel: wholesale) }
 
   let!(:dtc_product) { spree_products(:shirt).tap { |product| product.update!(status: 'active', name: 'DTC Only') } }
   let!(:wholesale_product) do

@@ -34,12 +34,9 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'leaves custom fields out without the key to read the profile' do
-      definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      definition = create_custom_field_definition(
         key: 'custom_field_1',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
         resource_type: 'Spree::Company',
         store: store
       )

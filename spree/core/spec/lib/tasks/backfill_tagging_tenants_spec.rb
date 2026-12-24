@@ -16,22 +16,12 @@ describe 'spree:upgrade:backfill_tagging_tenants' do
   before { subject.reenable }
 
   let(:product) do
-    Spree::Product.create!(
-      name: 'Product 1',
-      sku: 'PRODUCT-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: spree_stores(:other),
-      tag_list: ['summer']
-    )
+    create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other), tag_list: ['summer'])
   end
   # A customer the store-assignment step has not reached yet has no tenant to stamp.
   let(:user) do
-    Spree.customer_class.create!(
+    create_customer(
       email: 'customer1@example.com',
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
       tag_list: ['newsletter']
     ).tap { |customer| customer.update_column(:store_id, nil) }
   end

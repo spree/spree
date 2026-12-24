@@ -6,10 +6,9 @@ RSpec.describe Spree::Purchase::Freight do
   let(:store) { @default_store }
   let(:carton) { Spree::PackageType.create!(name: 'Carton', kind: 'carton', store: store, length: 40, width: 30, height: 25) }
   let(:variant) do
-    Spree::Variant.create!(
+    create_variant(
       product: spree_products(:shirt),
       sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       units_per_carton: 12,
       cartons_per_pallet: 40,
       carton_package_type: carton

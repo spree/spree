@@ -42,60 +42,28 @@ RSpec.describe Spree::DerivedNumber do
 
   describe 'payments' do
     it 'derives the number from the order and position' do
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-1',
-        order: paid_order
-      )
+      payment = create_payment(response_code: 'BGS-1', order: paid_order)
 
       expect(payment.number).to eq("#{paid_order.number}-P1")
     end
 
     it 'numbers a second payment on the same order' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-2',
-        order: paid_order
-      )
-      second = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-3',
-        order: paid_order,
-        amount: 0
-      )
+      create_payment(response_code: 'BGS-2', order: paid_order)
+      second = create_payment(response_code: 'BGS-3', order: paid_order, amount: 0)
 
       expect(second.number).to eq("#{paid_order.number}-P2")
     end
 
     it 'derives from the cart while checkout is still in progress' do
       cart = spree_carts(:empty)
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-4',
-        cart: cart,
-        order: nil,
-        amount: 0
-      )
+      payment = create_payment(response_code: 'BGS-4', cart: cart, order: nil, amount: 0)
 
       expect(payment.number).to eq("#{cart.number}-P1")
     end
   end
 
   describe 'gateway options' do
-    let(:payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        order: paid_order
-      )
-    end
+    let(:payment) { create_payment(order: paid_order) }
 
     it 'sends the payment number as the gateway order reference' do
       expect(payment.gateway_options[:order_id]).to eq(payment.number)
@@ -106,20 +74,8 @@ RSpec.describe Spree::DerivedNumber do
     end
 
     it 'keeps the idempotency key stable when an earlier sibling is destroyed' do
-      first = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        amount: 45.75,
-        response_code: 'BGS-5',
-        order: paid_order
-      )
-      second = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-6',
-        order: paid_order,
-        amount: 0
-      )
+      first = create_payment(response_code: 'BGS-5', order: paid_order)
+      second = create_payment(response_code: 'BGS-6', order: paid_order, amount: 0)
       key_before = second.gateway_options[:idempotency_key]
 
       first.destroy!

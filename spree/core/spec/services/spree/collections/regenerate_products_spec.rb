@@ -103,13 +103,7 @@ module Spree
         rules_match_policy: 'all',
         store: other_store
       )
-      product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       Spree::ProductCollection.create!(source: 'rule', collection: orphaned, product: product, position: 1)
       orphaned.update_columns(automatic: false)
       other_store.update_column(:deleted_at, Time.current)
@@ -141,7 +135,7 @@ module Spree
 
     it 'appends in batches without skipping a position' do
       stub_const("#{described_class}::INSERT_BATCH_SIZE", 2)
-      Array.new(4) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], tags: [tag]) }
+      Array.new(4) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", tags: [tag]) }
 
       described_class.call(collection: collection)
 

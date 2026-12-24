@@ -318,14 +318,11 @@ describe Spree::OptionType, type: :model do
     end
 
     it "does not offer another store's option types" do
-      expect(described_class.unknown_options(Spree::Store.create!(
-                                               name: 'Other Store 1',
-                                               code: 'other-1',
-                                               url: 'other1.example.com',
-                                               mail_from_address: 'no-reply@example.com',
-                                               default_currency: 'USD',
-                                               supported_currencies: 'USD,EUR,GBP'
-                                             ), [%w[Size Small]]).first[:option_type]).to be_nil
+      expect(described_class.unknown_options(create_store(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com'
+      ), [%w[Size Small]]).first[:option_type]).to be_nil
     end
   end
 end

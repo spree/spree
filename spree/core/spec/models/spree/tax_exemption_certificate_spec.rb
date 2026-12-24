@@ -117,19 +117,7 @@ describe Spree::TaxExemptionCertificate, type: :model do
   describe '.for_address' do
     let(:germany) { Spree::Country.by_iso('DE') }
     let(:berlin) { Spree::State.new(abbr: 'BE', name: 'Berlin', country_code: germany.iso) }
-    let(:address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        country_code: germany.iso,
-        state_code: berlin.abbr
-      )
-    end
+    let(:address) { create_address(address1: '1 Lovely Street', country_code: germany.iso, state_code: berlin.abbr) }
 
     it 'matches a certificate naming no jurisdiction' do
       certificate = Spree::TaxExemptionCertificate.create!(

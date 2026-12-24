@@ -53,14 +53,7 @@ module Spree
         before do
           cart.update_column(:completing_at, 6.minutes.ago)
           draft.update_column(:total, 10)
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-1',
-            order: draft,
-            amount: 10,
-            status: 'pending'
-          )
+          create_payment(response_code: 'BGS-1', order: draft, amount: 10, status: 'pending')
         end
 
         include_examples 'refusing the direct mutation'
@@ -150,23 +143,19 @@ module Spree
     context 'with fields customers fill in' do
       let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: cart.store) }
       let(:variant) do
-        Spree::Variant.create!(
+        create_variant(
           sku: 'SKU-1',
           prices: [{ currency: 'USD', amount: 20 }],
-          product: Spree::Product.create!(sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], store: cart.store,
-                                          product_type: product_type, name: 'Signet ring')
+          product: create_product(sku: 'PRODUCT-1', store: cart.store, product_type: product_type, name: 'Signet ring')
         )
       end
       let!(:engraving) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
-          store: cart.store,
-          namespace: 'custom'
+          store: cart.store
         )
       end
 
@@ -194,13 +183,10 @@ module Spree
 
       it 'refuses a field the product does not take, even onto a matching line' do
         execute
-        other = Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        other = create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           storefront_writable: true,
           store: cart.store,
-          namespace: 'custom',
           key: 'gift_note',
           label: 'Gift note'
         )
@@ -274,10 +260,10 @@ module Spree
     context 'with store_credits payment' do
       let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: spree_customers(:jane)) } }
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           cart: cart,
           payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
-          source: Spree::StoreCredit.create!(customer: cart.customer, created_by: spree_admin_users(:admin), amount: 150, currency: 'USD'),
+          source: create_store_credit(customer: cart.customer, amount: 150),
           amount: 5
         )
       end

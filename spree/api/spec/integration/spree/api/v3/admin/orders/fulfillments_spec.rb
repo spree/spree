@@ -319,16 +319,7 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
         let(:order_id) { order.prefixed_id }
         let(:id) { shipment.prefixed_id }
         let(:variant) { shipment.inventory_units.first.variant }
-        let(:stock_location) do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            name: 'Warehouse 2'
-          )
-        end
+        let(:stock_location) { create_stock_location(name: 'Warehouse 2') }
         let(:body) { { variant_id: variant.prefixed_id, quantity: 1, stock_location_id: stock_location.prefixed_id } }
 
         before do

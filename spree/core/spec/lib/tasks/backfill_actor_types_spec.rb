@@ -56,7 +56,7 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'leaves an actor that is already named alone' do
-    key = Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+    key = create_api_key(name: 'API key 1', scopes: ['write_all'], store: store)
     order = canceled_order(key)
 
     subject.invoke

@@ -447,13 +447,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       end
 
       it "never adopts another customer's card with the same token" do
-        others = Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
+        others = create_credit_card(
           payment_method: gateway,
           customer: spree_customers(:jane),
           gateway_payment_profile_id: 'STORED00000003'

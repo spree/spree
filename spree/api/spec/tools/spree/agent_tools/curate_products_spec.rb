@@ -7,15 +7,7 @@ RSpec.describe 'agent product curation' do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['write_all']
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(ctx = context)
@@ -110,13 +102,7 @@ RSpec.describe 'agent product curation' do
     # The server promises that a tool a caller cannot see is one the store has
     # not granted, so a write offered to a read-only grant breaks that promise.
     it 'is not offered to a caller who can curate nothing' do
-      read_only = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_categories read_products]
-      )
+      read_only = create_api_key(name: 'API key 2', store: store, scopes: %w[read_categories read_products])
       read_context = Spree::AgentTools::Context.new(store: store, api_key: read_only, request_headers: agent_headers_for_key(read_only))
 
       expect(tool(read_context)).to be_nil
@@ -125,13 +111,7 @@ RSpec.describe 'agent product curation' do
     # A caller correcting itself should not pick a parent it will then be
     # refused for.
     it 'names only the parents the caller may curate' do
-      partial = Spree::ApiKey.create!(
-        name: 'API key 3',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[write_categories read_products]
-      )
+      partial = create_api_key(name: 'API key 3', store: store, scopes: %w[write_categories read_products])
       partial_context = Spree::AgentTools::Context.new(store: store, api_key: partial, request_headers: agent_headers_for_key(partial))
 
       result = tool(partial_context).call(target: 'shelf', id: category.prefixed_id,
@@ -142,10 +122,8 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'refuses a caller holding only the read permission' do
-      elsewhere = Spree::ApiKey.create!(
+      elsewhere = create_api_key(
         name: 'API key 4',
-        server_side: false,
-        key_type: 'secret',
         store: store,
         scopes: %w[write_collections read_categories read_products]
       )
@@ -172,13 +150,7 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'ignores a product id that names nothing in this store' do
-      foreign = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       result = tool.call(target: 'category', id: category.prefixed_id, products: [foreign.prefixed_id])
 

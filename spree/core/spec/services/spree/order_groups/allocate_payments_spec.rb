@@ -19,9 +19,7 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
   end
 
   def payment_for(amount, status: 'completed')
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
+    create_payment(
       response_code: "BGS-#{SecureRandom.hex(3)}",
       order: nil,
       cart: nil,

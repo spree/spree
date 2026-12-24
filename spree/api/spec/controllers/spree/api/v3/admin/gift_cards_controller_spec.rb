@@ -103,12 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'does not embed customer or created_by by default' do
-      gift_card.update!(customer: Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'vip@example.com'
-      ))
+      gift_card.update!(customer: create_customer(email: 'vip@example.com'))
 
       subject
       entry = json_response['data'].find { |g| g['id'] == gift_card.prefixed_id }
@@ -129,12 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'embeds customer + created_by when expand=customer,created_by is passed' do
-      customer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'vip@example.com'
-      )
+      customer = create_customer(email: 'vip@example.com')
       admin = Spree.admin_user_class.create!(
         password: 'secret123',
         first_name: 'Ada',
@@ -209,12 +199,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     end
 
     it 'attaches a customer when customer_id is passed as a prefixed ID' do
-      customer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'buyer@example.com'
-      )
+      customer = create_customer(email: 'buyer@example.com')
 
       post :create, params: create_params.merge(customer_id: customer.prefixed_id, expand: 'customer'), as: :json
 
@@ -236,24 +221,11 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
     # Attaching a customer embeds their record in the response, so a key
     # cleared only for gift cards must not be able to read customers this way.
     context 'with a key that holds gift cards but not customers' do
-      let(:gift_card_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_gift_cards']
-        )
-      end
+      let(:gift_card_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_gift_cards']) }
       let(:headers) { { 'x-spree-api-key' => gift_card_key.plaintext_token } }
 
       it 'refuses to attach a customer' do
-        customer = Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'secret@example.com'
-        )
+        customer = create_customer(email: 'secret@example.com')
 
         expect {
           post :create, params: create_params.merge(customer_id: customer.prefixed_id, expand: 'customer'), as: :json
@@ -264,12 +236,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
       end
 
       it 'does not embed the customer through expand' do
-        gift_card.update!(customer: Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'secret@example.com'
-        ))
+        gift_card.update!(customer: create_customer(email: 'secret@example.com'))
 
         get :show, params: { id: gift_card.prefixed_id, expand: 'customer' }, as: :json
 

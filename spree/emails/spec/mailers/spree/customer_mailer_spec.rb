@@ -6,14 +6,7 @@ describe Spree::CustomerMailer, type: :mailer do
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:user) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'customer@example.com'
-    )
-  end
+  let(:user) { create_customer(email: 'customer@example.com') }
   let(:reset_token) { 'secret-reset-token' }
 
   describe '#password_reset_email' do

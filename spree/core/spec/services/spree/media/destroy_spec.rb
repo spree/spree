@@ -43,13 +43,7 @@ describe Spree::Media::Destroy do
   # stays inside the file's own store and the foreign key preserves storage.
   it 'leaves another store alone' do
     other_store = spree_stores(:other)
-    foreign = media.duplicate_for(Spree::Product.create!(
-                                    name: 'Product 1',
-                                    sku: 'PRODUCT-1',
-                                    status: 'active',
-                                    prices: [{ currency: 'USD', amount: 19.99 }],
-                                    store: other_store
-                                  ))
+    foreign = media.duplicate_for(create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store))
     foreign.save!
     blob = media.attachment.blob
 

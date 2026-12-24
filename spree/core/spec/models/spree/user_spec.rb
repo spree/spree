@@ -77,17 +77,7 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
     context 'payment source' do
       let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
       let!(:cc) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer_id: user.id,
-          payment_method: payment_method,
-          gateway_customer_profile_id: '2342343'
-        )
+        create_credit_card(customer_id: user.id, payment_method: payment_method, gateway_customer_profile_id: '2342343')
       end
 
       it 'drops payment source' do
@@ -210,14 +200,7 @@ describe Spree.customer_class, type: :model do
   # array answers true for any non-empty value, so the "not erased" half
   # silently returned erased accounts instead.
   describe 'changing the email', events: true do
-    let!(:user) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'before@example.com'
-      )
-    end
+    let!(:user) { create_customer(email: 'before@example.com') }
     let!(:refresh_token) do
       Spree::RefreshToken.create!(
         audience: 'store_api',
@@ -333,25 +316,9 @@ describe Spree.customer_class, type: :model do
       let!(:user) { spree_customers(:sam) }
       let(:amount) { 120.25 }
       let(:additional_amount) { 55.75 }
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: user,
-          amount: amount,
-          amount_used: 0.0,
-          store: store
-        )
-      end
+      let!(:store_credit) { create_store_credit(customer: user, amount: amount, amount_used: 0.0, store: store) }
       let!(:additional_store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: user,
-          amount: additional_amount,
-          amount_used: 0.0,
-          store: store
-        )
+        create_store_credit(customer: user, amount: additional_amount, amount_used: 0.0, store: store)
       end
 
       context 'part of the store credit has been used' do
@@ -400,14 +367,7 @@ describe Spree.customer_class, type: :model do
       # and currency, gift cards excluded.
       context 'when the store_credits association is preloaded' do
         let!(:eur_credit) do
-          Spree::StoreCredit.create!(
-            created_by: spree_admin_users(:admin),
-            customer: user,
-            amount: 40,
-            amount_used: 0.0,
-            currency: 'EUR',
-            store: store
-          )
+          create_store_credit(customer: user, amount: 40, amount_used: 0.0, currency: 'EUR', store: store)
         end
         let(:other_store) { spree_stores(:other) }
         let!(:other_store_credit) do
@@ -449,16 +409,7 @@ describe Spree.customer_class, type: :model do
       let(:user) { spree_customers(:sam) }
       let(:usd_amount) { 120.25 }
       let(:additional_amount) { 55.75 }
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          customer: user,
-          amount: usd_amount,
-          amount_used: 0.0,
-          store: store
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: user, amount: usd_amount, amount_used: 0.0, store: store) }
 
       context 'store credits have never been used' do
         it 'returns store credit amount' do
@@ -471,22 +422,8 @@ describe Spree.customer_class, type: :model do
         let(:eur_amount) { '321.31' }
 
         before do
-          Spree::StoreCredit.create!(
-            created_by: spree_admin_users(:admin),
-            customer: user,
-            amount: gbp_amount,
-            amount_used: 0.0,
-            store: store,
-            currency: 'GBP'
-          )
-          Spree::StoreCredit.create!(
-            created_by: spree_admin_users(:admin),
-            customer: user,
-            amount: eur_amount,
-            amount_used: 0.0,
-            store: store,
-            currency: 'EUR'
-          )
+          create_store_credit(customer: user, amount: gbp_amount, amount_used: 0.0, store: store, currency: 'GBP')
+          create_store_credit(customer: user, amount: eur_amount, amount_used: 0.0, store: store, currency: 'EUR')
         end
 
         it 'returns sum of amounts' do
@@ -515,34 +452,8 @@ describe Spree.customer_class, type: :model do
 
       let!(:user) { user_with_addresses }
       let!(:other_user) { spree_customers(:sam) }
-      let(:bill_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '1 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: assigned_user
-        )
-      end
-      let(:ship_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '2 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: assigned_user
-        )
-      end
+      let(:bill_address) { create_address(address1: '1 Lovely Street', owner: assigned_user) }
+      let(:ship_address) { create_address(address1: '2 Lovely Street', owner: assigned_user) }
 
       shared_examples 'invalid' do
         it 'is invalid' do
@@ -608,20 +519,7 @@ describe Spree.customer_class, type: :model do
       subject { user }
 
       let!(:user) { user_with_addresses }
-      let(:address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '3 Lovely Street',
-          city: 'New York',
-          country_code: 'US',
-          state_code: 'NY',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          owner: user
-        )
-      end
+      let(:address) { create_address(address1: '3 Lovely Street', owner: user) }
 
       shared_examples 'invalid' do
         it 'is invalid' do

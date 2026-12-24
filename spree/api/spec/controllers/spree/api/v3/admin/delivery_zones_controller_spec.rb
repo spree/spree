@@ -128,9 +128,8 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
     # The confirm dialog promises the methods go with the zone — hold the API
     # to it, since a nullify regression would silently widen them to worldwide.
     it 'deletes the zone methods with it' do
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_zone: zone,
         delivery_profile: zone.delivery_profile,

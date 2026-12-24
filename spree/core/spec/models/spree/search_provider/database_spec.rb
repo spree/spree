@@ -229,24 +229,9 @@ module Spree
         let(:large) { Spree::OptionValue.create!(option_type: size, name: 'l', label: 'L') }
 
         before do
-          Spree::Variant.create!(
-            sku: 'SKU-1',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product_1,
-            option_values: [blue, small]
-          ) # product_1: Blue + S
-          Spree::Variant.create!(
-            sku: 'SKU-2',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product_2,
-            option_values: [red, small]
-          ) # product_2: Red + S
-          Spree::Variant.create!(
-            sku: 'SKU-3',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product_3,
-            option_values: [blue, large]
-          ) # product_3: Blue + L
+          create_variant(sku: 'SKU-1', product: product_1, option_values: [blue, small]) # product_1: Blue + S
+          create_variant(sku: 'SKU-2', product: product_2, option_values: [red, small]) # product_2: Red + S
+          create_variant(sku: 'SKU-3', product: product_3, option_values: [blue, large]) # product_3: Blue + L
         end
 
         it 'ORs within same option type: Blue OR Red returns all 3 products' do
@@ -287,14 +272,7 @@ module Spree
         context 'when the shopper asks for stock' do
           let(:filters) { { 'with_option_value_ids' => [blue.prefixed_id], 'in_stock' => '1' } }
           # product_1 stays in stock through this red variant; its blue one is sold out.
-          let!(:product_1_red) do
-            Spree::Variant.create!(
-              sku: 'SKU-4',
-              prices: [{ currency: 'USD', amount: 19.99 }],
-              product: product_1,
-              option_values: [red, large]
-            )
-          end
+          let!(:product_1_red) { create_variant(sku: 'SKU-4', product: product_1, option_values: [red, large]) }
 
           before do
             Spree::StockLevel.update_all(count_on_hand: 0, backorderable: false)
@@ -374,17 +352,7 @@ module Spree
       end
 
       context 'with searchable custom_fields' do
-        let!(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
-            field_type: 'Spree::CustomFields::ShortText',
-            label: 'Title',
-            searchable: true,
-            namespace: 'custom',
-            key: 'label'
-          )
-        end
+        let!(:definition) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
 
         before do
           product_2.set_custom_field(definition, 'wool-blend')
@@ -401,8 +369,7 @@ module Spree
       # be able to read it back through search, a sort or a range filter.
       context 'with admin-only custom_fields' do
         let!(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
+          create_custom_field_definition(
             field_type: 'Spree::CustomFields::Number',
             label: 'Priority',
             storefront_visible: false,
@@ -414,9 +381,7 @@ module Spree
         # Text, so the search probe cannot collide with a generated SKU the
         # way a short number can.
         let!(:note) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            field_type: 'Spree::CustomFields::ShortText',
+          create_custom_field_definition(
             label: 'Title',
             storefront_visible: false,
             searchable: true,
@@ -447,17 +412,7 @@ module Spree
       end
 
       context 'with sortable custom_fields' do
-        let!(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
-            field_type: 'Spree::CustomFields::ShortText',
-            label: 'Title',
-            sortable: true,
-            namespace: 'custom',
-            key: 'label'
-          )
-        end
+        let!(:definition) { create_custom_field_definition(label: 'Title', sortable: true, key: 'label') }
 
         before do
           product_1.set_custom_field(definition, 'charlie')
@@ -502,25 +457,12 @@ module Spree
       end
 
       context 'with custom_field filters' do
-        let!(:material) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
-            field_type: 'Spree::CustomFields::ShortText',
-            label: 'Title',
-            searchable: true,
-            namespace: 'custom',
-            key: 'material'
-          )
-        end
+        let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
         let!(:weight) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
+          create_custom_field_definition(
             field_type: 'Spree::CustomFields::Number',
             label: 'Priority',
             sortable: true,
-            namespace: 'custom',
             key: 'weight'
           )
         end
@@ -618,13 +560,10 @@ module Spree
 
       context 'with sortable number custom_fields' do
         let!(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
+          create_custom_field_definition(
             field_type: 'Spree::CustomFields::Number',
             label: 'Priority',
             sortable: true,
-            namespace: 'custom',
             key: 'weight'
           )
         end
@@ -663,17 +602,7 @@ module Spree
       end
 
       context 'with sortable custom_field definitions' do
-        let!(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            resource_type: 'Spree::Product',
-            storefront_visible: true,
-            field_type: 'Spree::CustomFields::ShortText',
-            sortable: true,
-            namespace: 'custom',
-            key: 'label',
-            label: 'Material'
-          )
-        end
+        let!(:definition) { create_custom_field_definition(sortable: true, key: 'label', label: 'Material') }
 
         it 'includes custom_field sort options' do
           ids = result.sort_options.map { |o| o[:id] }

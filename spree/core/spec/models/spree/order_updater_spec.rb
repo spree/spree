@@ -21,21 +21,8 @@ module Spree
       end
 
       it 'updates payment totals' do
-        payment = Spree::Payment.create!(
-          order: order,
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-5',
-          amount: 20,
-          status: 'completed'
-        )
-        Spree::Refund.create!(
-          payment: payment,
-          transaction_id: 'refund-1',
-          reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-          status: 'completed',
-          amount: 5
-        )
+        payment = create_payment(order: order, response_code: 'BGS-5', amount: 20, status: 'completed')
+        create_refund(payment: payment, transaction_id: 'refund-1', amount: 5)
         order.updater.update_payment_total
         expect(order.payment_total).to eq(15)
       end
@@ -226,14 +213,7 @@ module Spree
       end
 
       it 'is authorized when a payment is only pending' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-1',
-          order: order,
-          amount: order_total,
-          status: 'pending'
-        )
+        create_payment(response_code: 'BGS-1', order: order, amount: order_total, status: 'pending')
 
         updater.update_payment_state
 
@@ -242,14 +222,7 @@ module Spree
 
       context 'order total is greater than payment total' do
         it 'is partially_paid' do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-2',
-            order: order,
-            amount: order_total - 1,
-            status: 'completed'
-          )
+          create_payment(response_code: 'BGS-2', order: order, amount: order_total - 1, status: 'completed')
 
           updater.update_payment_state
 
@@ -259,14 +232,7 @@ module Spree
 
       context 'order total equals payment total' do
         it 'is paid' do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-3',
-            order: order,
-            amount: order_total,
-            status: 'completed'
-          )
+          create_payment(response_code: 'BGS-3', order: order, amount: order_total, status: 'completed')
 
           updater.update_payment_state
 
@@ -277,16 +243,7 @@ module Spree
       # A refund paid as store credit writes no Spree::Refund row, so an order
       # settled that way used to read `paid` on money already given back.
       context 'refunded to store credit' do
-        before do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-4',
-            order: order,
-            amount: order_total,
-            status: 'completed'
-          )
-        end
+        before { create_payment(response_code: 'BGS-4', order: order, amount: order_total, status: 'completed') }
 
         it 'is partially_refunded when part of it came back as credit' do
           Spree::StoreCredit.create!(currency: 'USD', refunded_order: order, store: order.store, customer: order.customer, amount: order_total - 1)
@@ -305,13 +262,7 @@ module Spree
         end
 
         it 'ignores credit that settles no order' do
-          Spree::StoreCredit.create!(
-            currency: 'USD',
-            created_by: spree_admin_users(:admin),
-            store: order.store,
-            customer: order.customer,
-            amount: order_total
-          )
+          create_store_credit(store: order.store, customer: order.customer, amount: order_total)
 
           updater.update_payment_state
 
@@ -332,21 +283,8 @@ module Spree
 
         context 'and payment is refunded' do
           it 'is voided' do
-            payment = Spree::Payment.create!(
-              payment_method: spree_payment_methods(:credit_card),
-              source: spree_credit_cards(:ready_to_ship),
-              response_code: 'BGS-5',
-              order: order,
-              amount: order_total,
-              status: 'completed'
-            )
-            Spree::Refund.create!(
-              transaction_id: 'refund-1',
-              reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-              status: 'completed',
-              payment: payment,
-              amount: order_total
-            )
+            payment = create_payment(response_code: 'BGS-5', order: order, amount: order_total, status: 'completed')
+            create_refund(transaction_id: 'refund-1', payment: payment, amount: order_total)
 
             updater.update_payment_state
 
@@ -359,10 +297,7 @@ module Spree
     shared_context 'with original shipping method gone backend only' do
       before do
         order.fulfillments.first.delivery_method.update(storefront_visible: false)
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        ) # create a storefront-visible shipping method
+        create_delivery_method(name: 'UPS Ground 1') # create a storefront-visible shipping method
       end
     end
 

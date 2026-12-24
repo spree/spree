@@ -3,17 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Invitation, type: :model do
   use_record_fixtures
 
-  let!(:store) do
-    Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      default: true
-    )
-  end
+  let!(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true) }
   let(:invitation) do
     Spree::Invitation.create!(
       role: store.default_user_role,

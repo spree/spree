@@ -27,16 +27,8 @@ RSpec.describe Spree::ValidatesStoreUniqueness do
   describe 'the scope the value is unique within' do
     it 'checks a move between sellers, not only a rename' do
       seller = spree_sellers(:newcomer)
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'Standard',
-        seller: seller
-      )
-      other = Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'Standard',
-        seller: spree_sellers(:other_newcomer)
-      )
+      create_delivery_method(name: 'Standard', seller: seller)
+      other = create_delivery_method(name: 'Standard', seller: spree_sellers(:other_newcomer))
 
       # Same name, different seller until now: moving it collides.
       other.seller = seller

@@ -246,13 +246,7 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
 
       response '201', 'products added' do
         let!(:product) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
         end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }
@@ -285,13 +279,7 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
 
       response '200', 'products removed' do
         let!(:product) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
         end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }
@@ -329,13 +317,7 @@ RSpec.describe 'Admin Categories API', type: :request, swagger_doc: 'api-referen
 
       response '204', 'product repositioned' do
         let!(:product) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
         end
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:category_id) { category.prefixed_id }

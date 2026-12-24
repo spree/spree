@@ -14,15 +14,7 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     subject { post :create, params: { origin: 'https://attacker.example' }, as: :json }
 
     context 'with a settings key' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_settings]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_settings]) }
 
       it 'is denied' do
         expect { subject }.not_to change(Spree::AllowedOrigin, :count)
@@ -34,15 +26,7 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     # Keys minted with the API keys permission stay within the caller's own
     # permissions; an origin reaches every admin's session, so it does not.
     context 'with an api keys key' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_api_keys]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_api_keys]) }
 
       it 'is denied' do
         expect { subject }.not_to change(Spree::AllowedOrigin, :count)
@@ -59,15 +43,7 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
     end
 
     context 'with an unrestricted key' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 3',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_all]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 3', store: store, scopes: %w[write_all]) }
 
       it 'creates the origin' do
         expect { subject }.to change(Spree::AllowedOrigin, :count).by(1)

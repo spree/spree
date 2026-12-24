@@ -62,8 +62,7 @@ RSpec.describe Spree::ExternalReference, type: :model do
       other_store = spree_stores(:other)
       Spree::ExternalReference.create!(resource: product, store: store, system: 'erp', external_id: 'MAT-100')
       elsewhere = Spree::ExternalReference.new(
-        resource: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                         store: other_store),
+        resource: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store),
         store: other_store,
         system: 'erp',
         external_id: 'MAT-100'

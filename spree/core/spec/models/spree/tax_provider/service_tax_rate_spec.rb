@@ -11,20 +11,7 @@ RSpec.describe 'Spree::TaxProvider service tax rate' do
       is_default: true
     )
   end
-  let(:address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      country_iso: 'DE'
-    )
-  end
+  let(:address) { create_address(address1: '1 Lovely Street', country_iso: 'DE') }
 
   describe Spree::TaxProvider::Base do
     # A provider that cannot price a service supply says nothing rather than

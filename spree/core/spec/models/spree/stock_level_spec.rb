@@ -314,14 +314,7 @@ describe Spree::StockLevel, type: :model do
       it 'touches its variant' do
         expect do
           perform_enqueued_jobs do
-            Spree::StockLocation.create!(
-              name: 'Location 1',
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
-              backorderable_default: true,
-              propagate_all_variants: true
-            )
+            create_stock_location(name: 'Location 1', propagate_all_variants: true)
           end
         end.to change { subject.variant.reload.updated_at }
       end
@@ -633,26 +626,8 @@ describe Spree::StockLevel, type: :model do
 
     describe '.out_of_stock_overall and .low_stock_overall' do
       let(:variant) { spree_variants(:lamp) }
-      let(:warehouse) do
-        Spree::StockLocation.create!(
-          name: 'Location 2',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
-      let(:shop) do
-        Spree::StockLocation.create!(
-          name: 'Location 3',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
+      let(:warehouse) { create_stock_location(name: 'Location 2') }
+      let(:shop) { create_stock_location(name: 'Location 3') }
       let!(:stocked) { warehouse.stock_level_or_create(variant).tap { |l| l.update_columns(count_on_hand: 40) } }
       let!(:empty_shelf) { shop.stock_level_or_create(variant).tap { |l| l.update_columns(count_on_hand: 0) } }
 

@@ -5,15 +5,7 @@ RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
 
   let(:store) { @default_store }
   let(:other_store) { spree_stores(:other) }
-  let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      store: store,
-      email: 'ada@example.com'
-    )
-  end
+  let(:customer) { create_customer(store: store, email: 'ada@example.com') }
   let!(:integration) { active_integration(store) }
   let!(:other_integration) { active_integration(other_store) }
 
@@ -21,8 +13,7 @@ RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
     Spree::Integrations::Klaviyo.create!(
       preferred_klaviyo_private_api_key: 'pk_test_key',
       preferred_default_newsletter_list_id: 'LIST01',
-      store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', mail_from_address: 'no-reply@example.com',
-                                  default_currency: 'USD', supported_currencies: 'USD,EUR,GBP'),
+      store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com'),
       active: false
     )
   end

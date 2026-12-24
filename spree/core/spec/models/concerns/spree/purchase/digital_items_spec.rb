@@ -2,20 +2,17 @@ require 'spec_helper'
 
 RSpec.shared_examples 'a digital items host' do
   let(:digital_product) do
-    Spree::Product.create!(
+    create_product(
       name: 'Ebook 1',
       sku: 'EBOOK-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       track_inventory: false,
       delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
     )
   end
 
   def digital_variant
-    Spree::Variant.create!(
+    create_variant(
       sku: "SKU-#{SecureRandom.hex(3)}",
-      prices: [{ currency: 'USD', amount: 19.99 }],
       digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg'))],
       product: digital_product
     )
@@ -28,13 +25,12 @@ RSpec.shared_examples 'a digital items host' do
 
     it 'understands that not all products are digital' do
       3.times { add_line_item(record, digital_variant, 1) }
-      add_line_item(record, Spree::Variant.create!(
-                              product: spree_products(:belt),
-                              sku: 'SKU-2',
-                              prices: [{ currency: 'USD', amount: 19.99 }],
-                              digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:cap),
+      add_line_item(record, create_variant(
+        product: spree_products(:belt),
+        sku: 'SKU-2',
+        digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:cap),
                                                                      attachment: attachable_fixture('thinking-cat.jpg'))]
-                            ), 1) # analog product with assets
+      ), 1) # analog product with assets
 
       expect(record.digital?).to be false
     end
@@ -58,11 +54,7 @@ RSpec.shared_examples 'a digital items host' do
 
     it 'returns false/false for an exclusively non-digital record' do
       3.times do
-        add_line_item(record, Spree::Variant.create!(
-                                product: spree_products(:cap),
-                                sku: "SKU-#{SecureRandom.hex(3)}",
-                                prices: [{ currency: 'USD', amount: 19.99 }]
-                              ), 1)
+        add_line_item(record, create_variant(product: spree_products(:cap), sku: "SKU-#{SecureRandom.hex(3)}"), 1)
       end
 
       expect(record).not_to be_digital
@@ -94,12 +86,11 @@ RSpec.shared_examples 'a digital items host' do
 
     it 'correctly loads the links' do
       digital_assets.each do |digital_asset|
-        add_line_item(record, Spree::Variant.create!(
-                                product: spree_products(:belt),
-                                sku: "SKU-#{SecureRandom.hex(3)}",
-                                prices: [{ currency: 'USD', amount: 19.99 }],
-                                digital_assets: [digital_asset]
-                              ), 1)
+        add_line_item(record, create_variant(
+          product: spree_products(:belt),
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          digital_assets: [digital_asset]
+        ), 1)
       end
       add_line_item(record, spree_variants(:large_mug), 1)
       expected_links = record.digital_line_items.map do |line_item|

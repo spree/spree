@@ -59,13 +59,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'refuses a secret API key in the Admin API header' do
-      api_key = Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['write_all']
-      )
+      api_key = create_api_key(name: 'API key 1', store: store, scopes: ['write_all'])
 
       post_rpc('tools/list', headers: { 'X-Spree-API-Key' => api_key.plaintext_token })
 
@@ -73,13 +67,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'refuses a secret API key as a bearer token' do
-      api_key = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['write_all']
-      )
+      api_key = create_api_key(name: 'API key 2', store: store, scopes: ['write_all'])
 
       post_with_token(api_key.plaintext_token)
 
@@ -327,14 +315,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # token has to select its own store — otherwise the endpoint would serve
     # the default store whatever the grant said.
     it 'serves the store its application belongs to, with no store header' do
-      other = Spree::Store.create!(
-        name: 'Other Store 1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      other = create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )
@@ -486,21 +467,8 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # token carries is the whole answer, so the header is simply not
     # consulted.
     it 'ignores a header naming another store' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
-      other_product = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
+      other_store = create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
+      other_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
 
       body = post_rpc('tools/call',
                       { name: 'get_resource',
@@ -515,28 +483,9 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # the token must not ride along on the call a tool makes: the grant is
     # this endpoint's only credential.
     it 'does not carry a secret key sent beside the token into a tool call' do
-      other_store = Spree::Store.create!(
-        name: 'Other Store 3',
-        url: 'other3.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
-      other_product = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: other_store
-      )
-      other_key = Spree::ApiKey.create!(
-        name: 'API key 3',
-        server_side: false,
-        key_type: 'secret',
-        store: other_store,
-        scopes: ['write_all']
-      )
+      other_store = create_store(name: 'Other Store 3', url: 'other3.example.com', code: "other-#{SecureRandom.hex(4)}")
+      other_product = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
+      other_key = create_api_key(name: 'API key 3', store: other_store, scopes: ['write_all'])
 
       body = post_rpc('tools/call',
                       { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id } },
@@ -554,13 +503,10 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
 
     it 'does not find another store\'s record' do
-      other_product = Spree::Product.create!(
+      other_product = create_product(
         name: 'Product 4',
         sku: 'PRODUCT-4',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: Spree::Store.create!(name: 'Other Store 4', url: 'other4.example.com', mail_from_address: 'no-reply@example.com',
-                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP', code: "other-#{SecureRandom.hex(4)}")
+        store: create_store(name: 'Other Store 4', url: 'other4.example.com', code: "other-#{SecureRandom.hex(4)}")
       )
 
       body = post_rpc('tools/call',

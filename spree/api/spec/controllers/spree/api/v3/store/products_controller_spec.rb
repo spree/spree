@@ -23,15 +23,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
   describe 'market availability' do
     let!(:germany) { Spree::Country.by_iso('DE') }
-    let!(:europe) do
-      Spree::Market.create!(
-        default_locale: 'en',
-        store: store,
-        name: 'Europe',
-        currency: 'USD',
-        countries: [germany]
-      )
-    end
+    let!(:europe) { create_market(store: store, name: 'Europe', countries: [germany]) }
 
     before do
       product.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id])
@@ -270,10 +262,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       subject { get :index, params: { expand: 'custom_fields' } }
 
       let(:care) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::LongText',
           store: store,
           key: 'care',
@@ -285,9 +274,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       let(:shelf) { create_choice_field('shelf', 'Shelf') }
 
       def create_choice_field(key, label)
-        Spree::CustomFieldDefinition.create!(
-          store: store, namespace: 'custom', key: key, label: label, field_type: 'Spree::CustomFields::Choice',
-          resource_type: 'Spree::Product', storefront_visible: true,
+        create_custom_field_definition(
+          store: store,
+          key: key,
+          label: label,
+          field_type: 'Spree::CustomFields::Choice',
           validations: { choices: %w[a b c].map { |value| { value: value, label: "#{label} #{value.upcase}" } } }
         )
       end
@@ -388,16 +379,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     # predicates as the Admin API — both route through the search provider.
     context 'with custom field filtering and sorting' do
       let!(:definition) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          label: 'Title',
-          searchable: true,
-          sortable: true,
-          namespace: 'custom',
-          key: 'warranty'
-        )
+        create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'warranty')
       end
 
       before do
@@ -429,7 +411,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
     context 'with ids' do
       it 'returns the products by product id, variant id and handle, in the order asked' do
-        variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-1', product: product)
         third = spree_products(:scarf).tap { |record| record.update!(status: 'active', slug: 'third-product') }
 
         get :index, params: { ids: ['third-product', variant.prefixed_id, product2.prefixed_id] }
@@ -440,7 +422,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
 
       it 'lists a product once, at the first id that matched it' do
-        variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-2', product: product)
 
         get :index, params: { ids: [product2.prefixed_id, variant.prefixed_id, product.slug, product2.slug] }
 
@@ -605,15 +587,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         let(:option_value_red) { Spree::OptionValue.create!(option_type: option_type, name: 'red', label: 'Red') }
         let(:option_value_blue) { Spree::OptionValue.create!(option_type: option_type, name: 'blue', label: 'Blue') }
         let!(:product_with_red) do
-          Spree::Product.create!(
+          create_product(
             name: 'Product 1',
             sku: 'PRODUCT-1',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            status: 'active',
             channels: [store.default_channel],
             option_types: [option_type]
           ).tap do |p|
-            Spree::Variant.create!(
+            create_variant(
               sku: 'SKU-3',
               product: p,
               option_values: [option_value_red],
@@ -622,15 +602,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           end
         end
         let!(:product_with_blue) do
-          Spree::Product.create!(
+          create_product(
             name: 'Product 2',
             sku: 'PRODUCT-2',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            status: 'active',
             channels: [store.default_channel],
             option_types: [option_type]
           ).tap do |p|
-            Spree::Variant.create!(
+            create_variant(
               sku: 'SKU-4',
               product: p,
               option_values: [option_value_blue],
@@ -798,35 +776,27 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
 
       before do
-        engraving = Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        engraving = create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
           store: store,
-          namespace: 'custom',
           validations: { max: 12 }
         )
-        gift_note = Spree::CustomFieldDefinition.create!(
-          storefront_visible: true,
+        gift_note = create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           storefront_writable: true,
           field_type: 'Spree::CustomFields::LongText',
           label: 'Description',
           store: store,
-          namespace: 'custom',
           key: 'gift_note'
         )
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           label: 'Engraving',
           storefront_writable: true,
           store: store,
-          namespace: 'custom',
           key: 'not_listed'
         )
         product_type.product_type_custom_field_definitions.create!(custom_field_definition: gift_note, sort_order: 1)
@@ -856,7 +826,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     # the product it belongs to.
     context 'finding by a variant id' do
       it 'returns the variant\'s product' do
-        variant = Spree::Variant.create!(sku: 'SKU-5', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-5', product: product)
 
         get :show, params: { id: variant.prefixed_id }
 
@@ -874,7 +844,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
 
       it 'finds a product by its own slug even when the slug decodes to another product\'s variant' do
-        variant = Spree::Variant.create!(sku: 'SKU-6', prices: [{ currency: 'USD', amount: 19.99 }], product: product2)
+        variant = create_variant(sku: 'SKU-6', product: product2)
         product.update_column(:slug, variant.prefixed_id)
 
         get :show, params: { id: variant.prefixed_id }

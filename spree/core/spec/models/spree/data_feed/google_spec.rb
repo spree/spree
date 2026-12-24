@@ -1,16 +1,7 @@
 require 'spec_helper'
 
 describe Spree::DataFeed::Google, type: :model do
-  let(:store) do
-    Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      url: 'http://store.test'
-    )
-  end
+  let(:store) { create_store(name: 'Other Store 1', code: 'other-1', url: 'http://store.test') }
 
   describe '#create' do
     context 'when slug is not provided' do
@@ -33,7 +24,7 @@ describe Spree::DataFeed::Google, type: :model do
   describe '#file_targets' do
     let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
     let!(:europe) do
-      Spree::Market.create!(
+      create_market(
         store: store,
         name: 'Europe',
         currency: 'EUR',

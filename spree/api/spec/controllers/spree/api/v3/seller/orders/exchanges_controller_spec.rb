@@ -20,14 +20,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ExchangesController, type: :contr
   let(:fulfillment_item) { order.fulfillment_items.first }
 
   let(:other_seller) { spree_sellers(:northwind) }
-  let(:replacement) do
-    Spree::Variant.create!(
-      product: spree_products(:shirt),
-      sku: 'SKU-1',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      seller: seller
-    )
-  end
+  let(:replacement) { create_variant(product: spree_products(:shirt), sku: 'SKU-1', seller: seller) }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -57,12 +50,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ExchangesController, type: :contr
     # theirs to promise — and reaching one here would put another seller's
     # goods on this order.
     it 'refuses a replacement variant belonging to another seller' do
-      theirs = Spree::Variant.create!(
-        product: spree_products(:cap),
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        seller: other_seller
-      )
+      theirs = create_variant(product: spree_products(:cap), sku: 'SKU-2', seller: other_seller)
 
       post :create, params: create_params(variant: theirs), as: :json
 

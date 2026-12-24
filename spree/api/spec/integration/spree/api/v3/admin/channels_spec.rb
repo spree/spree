@@ -161,14 +161,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
       response '200', 'products published' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { channel.prefixed_id }
-        let(:product) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
-        end
+        let(:product) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}") }
         let(:body) { { product_ids: [product.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -201,14 +194,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
       response '200', 'products unpublished' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { channel.prefixed_id }
-        let(:product) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
-        end
+        let(:product) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}") }
         let(:body) { { product_ids: [product.prefixed_id] } }
 
         before { channel.add_products([product.id]) }

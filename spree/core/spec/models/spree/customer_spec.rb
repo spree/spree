@@ -4,35 +4,17 @@ describe Spree::Customer, type: :model do
   use_record_fixtures
 
   subject(:customer) do
-    Spree.customer_class.create!(
-      email: 'customer1@example.com',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      password: 'secret-123',
-      password_confirmation: 'secret-123'
-    )
+    create_customer(email: 'customer1@example.com', password: 'secret-123', password_confirmation: 'secret-123')
   end
 
   describe 'store' do
     it 'takes the current store when none is given' do
-      expect(Spree.customer_class.create!(
-        email: 'customer2@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: nil
-      ).store).to eq(Spree::Current.store)
+      expect(create_customer(email: 'customer2@example.com', store: nil).store).to eq(Spree::Current.store)
     end
 
     it 'lists only the store\'s own customers' do
       # The other customers belong to the default store.
-      own = Spree.customer_class.create!(
-        email: 'customer3@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: spree_stores(:other)
-      )
+      own = create_customer(email: 'customer3@example.com', store: spree_stores(:other))
       storeless = spree_customers(:sam)
       storeless.update_column(:store_id, nil)
 
@@ -48,13 +30,7 @@ describe Spree::Customer, type: :model do
     end
 
     it 'gives its identities and tags the store it takes' do
-      storeless = Spree.customer_class.create!(
-        email: 'customer4@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        tag_list: ['vip']
-      )
+      storeless = create_customer(email: 'customer4@example.com', tag_list: ['vip'])
       identity = Spree::UserIdentity.create!(provider: 'email', uid: 'user_1', user: storeless)
       storeless.update_column(:store_id, nil)
       identity.update_column(:store_id, nil)
@@ -93,12 +69,7 @@ describe Spree::Customer, type: :model do
 
     # Until the upgrade step gives it a store, nobody can take its email first.
     it 'refuses the email of a customer that has no store yet' do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'ada@example.com'
-      ).update_column(:store_id, nil)
+      create_customer(email: 'ada@example.com').update_column(:store_id, nil)
 
       expect(Spree.customer_class.new(
                password: 'secret123',
@@ -116,7 +87,7 @@ describe Spree::Customer, type: :model do
     end
 
     it 'may hold an account in each store' do
-      Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'ada@example.com')
+      create_customer(email: 'ada@example.com')
       other_store = spree_stores(:other)
 
       expect(Spree.customer_class.new(
@@ -193,20 +164,7 @@ describe Spree::Customer, type: :model do
 
   describe 'use_billing' do
     let(:customer) { spree_customers(:jane) }
-    let(:address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer
-      )
-    end
+    let(:address) { create_address(address1: '1 Lovely Street', owner: customer) }
 
     # One entry serving both slots. The old copy left the customer's default
     # shipping address as a row their own address book could not see.
@@ -222,29 +180,9 @@ describe Spree::Customer, type: :model do
     # Overwriting the existing shipping entry in place copied the billing
     # entry's label onto it, and two entries in one book cannot share a label.
     it 'replaces an existing shipping address rather than overwriting it' do
-      labelled = Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: customer,
-        label: 'Home'
-      )
-      customer.update!(bill_address: labelled, ship_address: Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
+      labelled = create_address(address1: '2 Lovely Street', owner: customer, label: 'Home')
+      customer.update!(bill_address: labelled, ship_address: create_address(
         address1: '3 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
         owner: customer,
         label: 'Office'
       ))

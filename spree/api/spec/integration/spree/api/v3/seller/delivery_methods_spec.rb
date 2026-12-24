@@ -10,22 +10,8 @@ RSpec.describe 'Seller Delivery Methods API', type: :request, swagger_doc: 'api-
   end
 
   let!(:delivery_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Parcel') }
-  let!(:own_method) do
-    Spree::DeliveryMethod.create!(
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store,
-      seller: seller,
-      name: 'My courier'
-    )
-  end
-  let!(:shared_method) do
-    Spree::DeliveryMethod.create!(
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store,
-      available_to_sellers: true,
-      name: 'Marketplace post'
-    )
-  end
+  let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
+  let!(:shared_method) { create_delivery_method(store: store, available_to_sellers: true, name: 'Marketplace post') }
 
   path '/api/v3/seller/delivery_methods' do
     get 'List delivery methods' do

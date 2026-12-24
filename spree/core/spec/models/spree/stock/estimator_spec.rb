@@ -7,12 +7,7 @@ module Spree
 
       subject { Estimator.new(order) }
 
-      let!(:shipping_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        )
-      end
+      let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 1') }
       let(:package)          { Package.new(spree_stock_locations(:warehouse)) }
       let(:ship_address)     { spree_addresses(:home) }
       let(:order)            { Spree::Order.new(currency: 'USD', ship_address: ship_address) }
@@ -22,50 +17,16 @@ module Spree
       describe 'seller-owned methods' do
         let(:seller) { spree_sellers(:newcomer) }
         let(:other_seller) { spree_sellers(:other_newcomer) }
-        let(:sellers_warehouse) do
-          Spree::StockLocation.create!(
-            name: 'Location 1',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: @default_store,
-            seller: seller
-          )
-        end
+        let(:sellers_warehouse) { create_stock_location(name: 'Location 1', store: @default_store, seller: seller) }
         let(:package) { Package.new(sellers_warehouse) }
 
-        let!(:own_method) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 2',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: @default_store,
-            seller: seller
-          )
-        end
+        let!(:own_method) { create_delivery_method(name: 'UPS Ground 2', store: @default_store, seller: seller) }
         let!(:shared_method) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 3',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: @default_store,
-            available_to_sellers: true
-          )
+          create_delivery_method(name: 'UPS Ground 3', store: @default_store, available_to_sellers: true)
         end
-        let!(:unshared_method) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 4',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: @default_store
-          )
-        end
+        let!(:unshared_method) { create_delivery_method(name: 'UPS Ground 4', store: @default_store) }
         let!(:rivals_method) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 5',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: @default_store,
-            seller: other_seller
-          )
+          create_delivery_method(name: 'UPS Ground 5', store: @default_store, seller: other_seller)
         end
 
         before do
@@ -81,17 +42,7 @@ module Spree
         end
 
         context 'when the package comes out of the marketplace’s own warehouse' do
-          let(:sellers_warehouse) do
-            Spree::StockLocation.create!(
-              name: 'Location 2',
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
-              backorderable_default: true,
-              propagate_all_variants: false,
-              store: @default_store
-            )
-          end
+          let(:sellers_warehouse) { create_stock_location(name: 'Location 2', store: @default_store) }
 
           it 'quotes the marketplace methods only' do
             quoted = subject.delivery_rates(package).map(&:delivery_method)
@@ -106,20 +57,10 @@ module Spree
       describe 'default rate selection' do
         # Pickup only quotes from a counter customers may collect at, and the
         # package's location must be the persisted one the method serves.
-        let(:counter) do
-          Spree::StockLocation.create!(
-            name: 'Location 3',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            pickup_enabled: true
-          )
-        end
+        let(:counter) { create_stock_location(name: 'Location 3', pickup_enabled: true) }
         let(:package) { Package.new(counter) }
         let(:pickup) do
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
             calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
             name: 'Store Pickup'
@@ -195,7 +136,7 @@ module Spree
 
         context 'pickup methods are gated on the package source location' do
           let(:shipping_method) do
-            Spree::DeliveryMethod.create!(
+            create_delivery_method(
               name: 'Store pickup 2',
               fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
               calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
@@ -208,15 +149,7 @@ module Spree
 
           context 'when the package is sourced from a pickup-enabled location' do
             let(:package) do
-              Package.new(Spree::StockLocation.create!(
-                            name: 'Location 4',
-                            country_code: 'US',
-                            state_code: 'NY',
-                            active: true,
-                            backorderable_default: true,
-                            propagate_all_variants: false,
-                            pickup_enabled: true
-                          ))
+              Package.new(create_stock_location(name: 'Location 4', pickup_enabled: true))
             end
 
             it_behaves_like 'shipping rate matches'
@@ -224,16 +157,7 @@ module Spree
 
           context 'when a ship-to-store counter accepts remote stock' do
             let!(:any_policy_counter) do
-              Spree::StockLocation.create!(
-                name: 'Location 5',
-                country_code: 'US',
-                state_code: 'NY',
-                active: true,
-                backorderable_default: true,
-                propagate_all_variants: false,
-                pickup_enabled: true,
-                pickup_stock_policy: 'any'
-              )
+              create_stock_location(name: 'Location 5', pickup_enabled: true, pickup_stock_policy: 'any')
             end
 
             it_behaves_like 'shipping rate matches'
@@ -266,10 +190,7 @@ module Spree
 
         it 'sorts shipping rates by cost' do
           shipping_methods = Array.new(3) do
-            Spree::DeliveryMethod.create!(
-              name: "UPS Ground #{SecureRandom.hex(3)}",
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-            )
+            create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}")
           end
           allow(shipping_methods[0]).to receive_message_chain(:calculator, :compute).and_return(5.00)
           allow(shipping_methods[1]).to receive_message_chain(:calculator, :compute).and_return(3.00)
@@ -283,10 +204,7 @@ module Spree
         context 'general shipping methods' do
           let(:shipping_methods) do
             Array.new(2) do
-              Spree::DeliveryMethod.create!(
-                name: "UPS Ground #{SecureRandom.hex(3)}",
-                calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-              )
+              create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}")
             end
           end
 
@@ -310,19 +228,8 @@ module Spree
         end
 
         context 'involves backend only shipping methods' do
-          let(:backend_method) do
-            Spree::DeliveryMethod.create!(
-              name: 'UPS Ground 8',
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-              storefront_visible: false
-            )
-          end
-          let(:generic_method) do
-            Spree::DeliveryMethod.create!(
-              name: 'UPS Ground 9',
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-            )
-          end
+          let(:backend_method) { create_delivery_method(name: 'UPS Ground 8', storefront_visible: false) }
+          let(:generic_method) { create_delivery_method(name: 'UPS Ground 9') }
 
           before do
             allow(backend_method).to receive_message_chain(:calculator, :compute).and_return(0.00)
@@ -368,13 +275,7 @@ module Spree
         # tax sits inside it is the market's choice (DeliveryRate#tax_amount).
         context 'when the order ships to another country that charges VAT' do
           let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 2') }
-          let!(:shipping_method) do
-            Spree::DeliveryMethod.create!(
-              name: 'UPS Ground 10',
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-              tax_category: tax_category
-            )
-          end
+          let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 10', tax_category: tax_category) }
           let(:other_country) { Spree::Country.by_iso('FR') }
           let!(:other_vat) do
             Spree::TaxRate.create!(
@@ -412,11 +313,7 @@ module Spree
           wholesale = Spree::Channel.create!(code: 'channel-1', store: @default_store, name: "Wholesale #{SecureRandom.hex(3)}")
           retail = Spree::Channel.create!(code: 'channel-2', store: @default_store, name: "Retail #{SecureRandom.hex(3)}")
 
-          wholesale_rate = Spree::DeliveryMethod.create!(
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: @default_store,
-            name: 'Wholesale Rate'
-          )
+          wholesale_rate = create_delivery_method(store: @default_store, name: 'Wholesale Rate')
           wholesale_rate.rules = [{ type: 'channel_rule', preferences: { channel_ids: [wholesale.prefixed_id] } }]
           wholesale_rate.save!
 
@@ -464,12 +361,7 @@ module Spree
       # provider replaces calculator pricing while the surrounding filtering,
       # tax and sorting behavior stays identical.
       describe 'rate provider dispatch' do
-        let(:delivery_method) do
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 12',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-          )
-        end
+        let(:delivery_method) { create_delivery_method(name: 'UPS Ground 12') }
         let(:package) { Package.new(spree_stock_locations(:warehouse)) }
 
         before do
@@ -597,12 +489,7 @@ module Spree
         # A zero cost would otherwise sort first and be preselected, handing
         # every mixed offering to freight.
         describe 'unpriced rates beside priced ones' do
-          let(:priced_method) do
-            Spree::DeliveryMethod.create!(
-              name: 'UPS Ground 13',
-              calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-            )
-          end
+          let(:priced_method) { create_delivery_method(name: 'UPS Ground 13') }
 
           before do
             allow(priced_method.calculator).to receive(:compute).and_return(BigDecimal('25'))

@@ -25,8 +25,7 @@ RSpec.describe Spree::Fulfillment, 'capture on dispatch in a split checkout' do
 
   let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store, capture_method: 'on_dispatch') }
   let(:payment) do
-    Spree::Payment.create!(
-      source: spree_credit_cards(:ready_to_ship),
+    create_payment(
       response_code: 'BGS-1',
       order: nil,
       cart: nil,

@@ -29,7 +29,7 @@ RSpec.describe 'SpreeAdyen payment sources paid later' do
   %w[BankTransfer Boleto].each do |name|
     it "holds back a download until the #{name.underscore.humanize(capitalize: false)} is paid" do
       source = "SpreeAdyen::PaymentSources::#{name}".constantize.create!(payment_method: gateway)
-      payment = Spree::Payment.create!(
+      payment = create_payment(
         response_code: 'BGS-1',
         order: order,
         payment_method: gateway,

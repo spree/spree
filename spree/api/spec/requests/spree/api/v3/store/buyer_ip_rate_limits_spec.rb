@@ -7,13 +7,7 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
   include_context 'API v3 Store'
 
   let(:customer) do
-    Spree.customer_class.create!(
-      email: 'customer1@example.com',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      password: 'password123',
-      password_confirmation: 'password123'
-    )
+    create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
   end
   let(:login_limit) { Spree::Api::Config[:rate_limit_login] }
   let(:counters) { Hash.new(0) }
@@ -31,7 +25,7 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
   end
 
   context 'with a server-side key' do
-    let(:key) { Spree::ApiKey.create!(name: 'API key 1', key_type: 'publishable', server_side: true, store: store) }
+    let(:key) { create_api_key(name: 'API key 1', key_type: 'publishable', server_side: true, store: store) }
 
     it 'limits each buyer separately' do
       login_limit.times { expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:unauthorized) }

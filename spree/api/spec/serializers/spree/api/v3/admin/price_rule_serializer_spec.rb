@@ -12,24 +12,8 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   subject(:payload) { described_class.new(rule, params: base_params).to_h }
 
   describe 'market rule' do
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
-    let(:other_market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('DE')],
-        name: 'Market 2',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+    let(:other_market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
     let(:rule) do
       r = Spree::PriceRules::MarketRule.create!(price_list: price_list)
       r.preferred_market_ids = [market.id, other_market.id]
@@ -130,15 +114,7 @@ RSpec.describe Spree::Api::V3::Admin::PriceRuleSerializer do
   end
 
   describe 'prefixed-ID decoding via the API surface' do
-    let(:market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('IT')],
-        name: 'Market 3',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-    end
+    let(:market) { create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store) }
     let(:rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
 
     it 'stores raw IDs when the wire sends prefixed IDs' do

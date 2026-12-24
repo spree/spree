@@ -38,15 +38,7 @@ RSpec.describe 'OAuth access after a password change', type: :request do
   describe 'a customer' do
     include_context 'API v3 Store'
 
-    let(:owner) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        password: password,
-        password_confirmation: password
-      )
-    end
+    let(:owner) { create_customer(email: 'customer1@example.com', password: password, password_confirmation: password) }
     let(:bystander) { spree_customers(:jane) }
 
     context 'changing it in their account' do

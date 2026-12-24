@@ -11,8 +11,7 @@ describe Spree::Wishlist, type: :model do
   let(:wishlist) { Spree::Wishlist.create!(customer: user, name: 'My Wishlist', store: store, is_default: true) }
   let(:wishlist_belonging_to_other_store) do
     Spree::Wishlist.create!(
-      customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                             store: other_store),
+      customer: create_customer(email: 'customer1@example.com', store: other_store),
       name: 'My Wishlist',
       store: other_store,
       is_default: true
@@ -83,8 +82,8 @@ describe Spree::Wishlist, type: :model do
 
   describe '#product_ids' do
     let(:product) { spree_products(:shirt) }
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-    let(:variant_2) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: product) }
+    let(:variant_2) { create_variant(sku: 'SKU-2', product: product) }
 
     before do
       wishlist.wishlist_items << Spree::WishlistItem.create!(

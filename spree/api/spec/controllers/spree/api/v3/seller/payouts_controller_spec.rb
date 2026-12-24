@@ -57,10 +57,7 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
     it 'counts the earnings a settlement covers' do
       spree_orders(:placed, :other_placed).each do |order|
         order.update!(seller: seller)
-        Spree::SellerTransfer.create!(
-          seller: seller, payout: mine, order: order, status: 'completed', kind: 'earning',
-          amount: 20, currency: 'USD', provider: 'Spree::PayoutProvider::System'
-        )
+        create_seller_transfer(seller: seller, payout: mine, order: order, status: 'completed', amount: 20)
       end
 
       get :index, as: :json
@@ -97,11 +94,8 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
 
   describe 'GET #show' do
     it 'renders one of their own, counting its earnings' do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
+      create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: mine,

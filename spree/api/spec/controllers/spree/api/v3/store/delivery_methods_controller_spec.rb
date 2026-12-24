@@ -7,28 +7,16 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
 
   include_context 'API v3 Store'
 
-  let!(:shipping_method) do
-    Spree::DeliveryMethod.create!(
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      name: 'Standard',
-      storefront_visible: true
-    )
-  end
+  let!(:shipping_method) { create_delivery_method(name: 'Standard', storefront_visible: true) }
   let!(:pickup_method) do
-    Spree::DeliveryMethod.create!(
+    create_delivery_method(
       fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
       calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
       name: 'Store pickup',
       storefront_visible: true
     )
   end
-  let!(:hidden_method) do
-    Spree::DeliveryMethod.create!(
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      name: 'Internal',
-      storefront_visible: false
-    )
-  end
+  let!(:hidden_method) { create_delivery_method(name: 'Internal', storefront_visible: false) }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
@@ -49,17 +37,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
   end
 
   describe 'GET #pickup_locations' do
-    let!(:pickup_location) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Downtown',
-        pickup_enabled: true
-      )
-    end
+    let!(:pickup_location) { create_stock_location(name: 'Downtown', pickup_enabled: true) }
     let!(:warehouse) { spree_stock_locations(:warehouse).tap { |location| location.update!(pickup_enabled: false) } }
 
     it 'lists pickup-enabled stock locations' do
@@ -72,17 +50,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'when the method has configured pickup locations' do
-      let!(:uptown) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          name: 'Uptown',
-          pickup_enabled: true
-        )
-      end
+      let!(:uptown) { create_stock_location(name: 'Uptown', pickup_enabled: true) }
 
       it 'lists only the configured locations' do
         pickup_method.pickup_locations << pickup_location

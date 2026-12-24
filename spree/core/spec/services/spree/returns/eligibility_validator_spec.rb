@@ -61,13 +61,7 @@ RSpec.describe Spree::Returns::EligibilityValidator do
 
   describe 'the window comes from the market' do
     let(:market) do
-      order.market || Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      order.market || create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
     end
 
     before { order.update_columns(market_id: market.id, completed_at: 20.days.ago) }

@@ -269,7 +269,7 @@ RSpec.describe Spree::MaintenanceTasks::RunJob, type: :job do
   describe 'running time' do
     without_record_fixtures
 
-    let!(:products) { Array.new(6) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], store: store) } }
+    let!(:products) { Array.new(6) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store) } }
 
     it 'adds each batch once rather than compounding the total' do
       freeze_time

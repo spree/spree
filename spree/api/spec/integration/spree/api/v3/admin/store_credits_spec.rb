@@ -9,15 +9,7 @@ RSpec.describe 'Admin Store Credits API', type: :request, swagger_doc: 'api-refe
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:customer) { spree_customers(:jane) }
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      store: store,
-      customer: customer,
-      amount: 50,
-      currency: 'USD'
-    )
-  end
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50) }
 
   path '/api/v3/admin/store_credits' do
     get 'List store credits' do

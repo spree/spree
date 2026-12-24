@@ -5,17 +5,7 @@ RSpec.describe Spree::Carts::CheckAvailability do
 
   let(:store) { @default_store }
   let(:cart) { spree_carts(:empty) }
-  let(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   before do

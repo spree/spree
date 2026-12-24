@@ -25,9 +25,8 @@ describe Spree::DeliveryOriginGroup, type: :model do
     end
 
     it 'takes its methods with it' do
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_origin_group: group
@@ -45,9 +44,8 @@ describe Spree::DeliveryOriginGroup, type: :model do
         delivery_profile: profile,
         delivery_origin_group: group
       )
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_origin_group: group,
@@ -95,9 +93,8 @@ describe Spree::DeliveryOriginGroup, type: :model do
       group = Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU')
       Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'US')
       Spree::DeliveryZone.create!(name: 'Delivery Zone 4', store: store, delivery_profile: profile, delivery_origin_group: group)
-      Spree::DeliveryMethod.create!(
+      create_delivery_method(
         name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_origin_group: group
@@ -110,29 +107,11 @@ describe Spree::DeliveryOriginGroup, type: :model do
     let(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
 
     it 'covers every location when the operator narrowed nothing' do
-      expect(group.covers_location?(Spree::StockLocation.create!(
-                                      name: 'Location 1',
-                                      country_code: 'US',
-                                      state_code: 'NY',
-                                      active: true,
-                                      backorderable_default: true,
-                                      propagate_all_variants: false,
-                                      store: store
-                                    ))).to be true
+      expect(group.covers_location?(create_stock_location(name: 'Location 1', store: store))).to be true
     end
 
     context 'when the operator narrowed the group to particular warehouses' do
-      let(:named_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 2',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store
-        )
-      end
+      let(:named_location) { create_stock_location(name: 'Location 2', store: store) }
 
       before { group.stock_locations << named_location }
 
@@ -141,15 +120,7 @@ describe Spree::DeliveryOriginGroup, type: :model do
       end
 
       it 'leaves out a warehouse it does not name' do
-        expect(group.covers_location?(Spree::StockLocation.create!(
-                                        name: 'Location 3',
-                                        country_code: 'US',
-                                        state_code: 'NY',
-                                        active: true,
-                                        backorderable_default: true,
-                                        propagate_all_variants: false,
-                                        store: store
-                                      ))).to be false
+        expect(group.covers_location?(create_stock_location(name: 'Location 3', store: store))).to be false
       end
 
       # The member list narrows the marketplace's own warehouses and says
@@ -157,16 +128,7 @@ describe Spree::DeliveryOriginGroup, type: :model do
       # allowlist would make every seller's inventory unallocatable
       # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
       it "still covers a seller's own warehouse" do
-        seller_location = Spree::StockLocation.create!(
-          name: 'Location 4',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          seller: spree_sellers(:newcomer)
-        )
+        seller_location = create_stock_location(name: 'Location 4', store: store, seller: spree_sellers(:newcomer))
 
         expect(group.covers_location?(seller_location)).to be true
       end
@@ -175,28 +137,8 @@ describe Spree::DeliveryOriginGroup, type: :model do
 
   describe '#stock_locations' do
     let(:group) { Spree::DeliveryOriginGroup.create!(delivery_profile: profile, name: 'EU') }
-    let(:warehouse) do
-      Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
-    end
-    let(:shop) do
-      Spree::StockLocation.create!(
-        name: 'Location 6',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
-    end
+    let(:warehouse) { create_stock_location(name: 'Location 5', store: store) }
+    let(:shop) { create_stock_location(name: 'Location 6', store: store) }
 
     it 'destroys only the join row, never the stock location itself' do
       group.stock_locations = [warehouse, shop]

@@ -51,14 +51,7 @@ describe Spree::Orders::CreateUserAccount do
   end
 
   context 'when user with the given email already exists' do
-    let!(:user) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'new@customer.com'
-      )
-    end
+    let!(:user) { create_customer(email: 'new@customer.com') }
 
     it 'does not create a new user' do
       expect { subject }.to change { Spree.customer_class.count }.by(0)

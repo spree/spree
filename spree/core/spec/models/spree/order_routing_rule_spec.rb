@@ -98,14 +98,7 @@ RSpec.describe Spree::OrderRoutingRule, type: :model do
   describe '#rank' do
     let(:order) { Spree::Order.new(customer: spree_customers(:jane), store: store) }
     let(:locations) do
-      [Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )]
+      [create_stock_location(name: 'Location 1')]
     end
 
     it 'is implemented by subclasses' do

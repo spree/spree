@@ -26,15 +26,12 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'folds a line in only when it holds the same customer input, and moves the others with theirs' do
-      engraving = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
         storefront_writable: true,
-        store: store,
-        namespace: 'custom'
+        store: store
       )
       product_type = Spree::ProductType.create!(
         name: 'Baseball Cap 1',
@@ -54,30 +51,21 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it "carries the drained cart's checkout answers, and the newer answer to the same field wins" do
-      delivery_date = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      delivery_date = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'delivery_date',
         storefront_writable: true
       )
-      gift_message = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      gift_message = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
         key: 'gift_message',
         storefront_writable: true
       )
-      delivery_slot = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      delivery_slot = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -98,10 +86,7 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'keeps when a carried answer was given, so a later merge still keeps the newer one' do
-      delivery_date = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      delivery_date = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,
@@ -217,8 +202,7 @@ RSpec.describe Spree::Carts::Merge do
             # Line items created directly leave the total at zero, and a
             # payment may not exceed what the cart owes.
             other_cart.update_column(:total, 10)
-            Spree::Payment.create!(
-              source: spree_credit_cards(:ready_to_ship),
+            create_payment(
               cart: other_cart,
               order: nil,
               payment_method: payment_session.payment_method,

@@ -11,11 +11,9 @@ RSpec.describe Spree::ProductTypes::ApplyToProductsJob, type: :job do
 
   # update_column so the seeding callback doesn't do the job's work for it.
   def product_carrying_the_type
-    Spree::Product.create!(
+    create_product(
       name: "Product #{SecureRandom.hex(3)}",
-      sku: "PRODUCT-#{SecureRandom.hex(3)}",
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }]
+      sku: "PRODUCT-#{SecureRandom.hex(3)}"
     ).tap { |product| product.update_column(:product_type_id, product_type.id) }
   end
 

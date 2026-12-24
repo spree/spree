@@ -122,24 +122,8 @@ RSpec.describe Spree::Reporting::Counters do
     let!(:location) do
       Spree::StockLocation.create!(name: 'Warehouse', country_code: 'US', state_code: 'NY', propagate_all_variants: true)
     end
-    let!(:low_stock_product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
-    end
-    let!(:out_of_stock_product) do
-      Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
-    end
+    let!(:low_stock_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
+    let!(:out_of_stock_product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store) }
     let(:low_stock_level) { low_stock_product.default_variant.stock_levels.first }
 
     before { low_stock_level.update!(count_on_hand: 3) }
@@ -193,16 +177,7 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     context 'when a variant is stocked at another location' do
-      let(:second_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
+      let(:second_location) { create_stock_location(name: 'Location 1') }
 
       before do
         second_location.stock_level_or_create(out_of_stock_product.default_variant).update_columns(count_on_hand: 40)
@@ -217,14 +192,7 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     it 'counts each variant once, however many locations hold none of it' do
-      Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      ).stock_level_or_create(out_of_stock_product.default_variant)
+      create_stock_location(name: 'Location 2').stock_level_or_create(out_of_stock_product.default_variant)
 
       expect(evaluate['out_of_stock_items'].value).to eq(1)
     end

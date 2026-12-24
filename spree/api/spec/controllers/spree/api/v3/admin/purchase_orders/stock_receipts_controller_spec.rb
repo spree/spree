@@ -17,17 +17,7 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, t
       store: store
     )
   end
-  let!(:destination_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let!(:destination_location) { create_stock_location(name: 'Location 1', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   let!(:purchase_order) do
@@ -142,20 +132,10 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, t
           phone: '555-0100',
           store: other_store
         ),
-        destination_location: Spree::StockLocation.create!(
-          name: 'Location 2',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: other_store
-        ),
-        items: [{ variant: Spree::Product.create!(
+        destination_location: create_stock_location(name: 'Location 2', store: other_store),
+        items: [{ variant: create_product(
           name: 'Product 1',
           sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: other_store
         ).default_variant, quantity_ordered: 1, unit_cost: 1 }]
       ).value

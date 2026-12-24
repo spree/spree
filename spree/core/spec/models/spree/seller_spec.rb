@@ -165,7 +165,7 @@ describe Spree::Seller do
 
     it 'counts them by status, every status present' do
       seller = spree_sellers(:northwind)
-      Array.new(2) { Spree::Product.create!(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", prices: [{ currency: 'USD', amount: 19.99 }], store: store, seller: seller, status: 'active') }
+      Array.new(2) { create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, seller: seller) }
       spree_products(:shirt).tap { |product| product.update!(seller: seller, status: 'proposed') }
 
       expect(seller.products_count_by_status).to eq(
@@ -280,17 +280,7 @@ describe Spree::Seller do
       end
 
       it "writes it onto the seller's returns location" do
-        location = Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          seller: seller,
-          returns_enabled: true
-        )
+        location = create_stock_location(name: 'Location 1', store: store, seller: seller, returns_enabled: true)
 
         seller.update!(returns_address: returns_address)
 
@@ -309,17 +299,7 @@ describe Spree::Seller do
       end
 
       it 'keeps the state when the same country comes in another case' do
-        location = Spree::StockLocation.create!(
-          name: 'Location 2',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          seller: seller,
-          returns_enabled: true,
-          country_code: 'US',
-          state_code: 'NY'
-        )
+        location = create_stock_location(name: 'Location 2', store: store, seller: seller, returns_enabled: true)
 
         seller.update!(returns_address: { country_code: 'us', address1: '2 Returns Way' })
 
@@ -329,15 +309,7 @@ describe Spree::Seller do
       # Until the seller has an id, the location's name would be checked
       # against the operator's own locations.
       it "creates one named like an operator's own location" do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          name: 'Sparks Audio'
-        )
+        create_stock_location(store: store, name: 'Sparks Audio')
 
         seller = Spree::Seller.new(store: store, name: 'Sparks Audio')
         seller.returns_address = returns_address
@@ -349,16 +321,7 @@ describe Spree::Seller do
       # An inactive location is never the returns location, so a new one is
       # made — under a name this seller already uses.
       it "reports the location's errors under the address" do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: store,
-          seller: seller,
-          name: seller.name,
-          active: false
-        )
+        create_stock_location(store: store, seller: seller, name: seller.name, active: false)
 
         seller.returns_address = returns_address
 
@@ -406,14 +369,7 @@ describe Spree::Seller do
       end
       stub_const('SellerSpec::IndexingProvider', indexing_provider)
       allow(Spree).to receive(:search_provider).and_return('SellerSpec::IndexingProvider')
-      product = Spree::Product.create!(
-        name: 'Product 4',
-        sku: 'PRODUCT-4',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: seller.store,
-        seller: seller
-      )
+      product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: seller.store, seller: seller)
 
       expect { seller.destroy }.to have_enqueued_job(Spree::SearchProvider::IndexJob).
         with('Spree::Product', product.id.to_s, seller.store.id.to_s)
@@ -422,14 +378,7 @@ describe Spree::Seller do
 
     # The Store API's filters cache key reads the products' latest update.
     it 'touches the products it releases' do
-      product = Spree::Product.create!(
-        name: 'Product 5',
-        sku: 'PRODUCT-5',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: seller.store,
-        seller: seller
-      )
+      product = create_product(name: 'Product 5', sku: 'PRODUCT-5', store: seller.store, seller: seller)
 
       expect { seller.destroy }.to(change { product.reload.updated_at })
     end
@@ -516,9 +465,11 @@ describe Spree::Seller do
     let(:seller) { spree_sellers(:northwind) }
 
     def earn(amount, currency: 'USD', status: 'completed')
-      Spree::SellerTransfer.create!(
-        seller: seller, currency: currency, amount: amount, status: status, kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
+      create_seller_transfer(
+        seller: seller,
+        currency: currency,
+        amount: amount,
+        status: status,
         order: Spree::Order.create!(store: store, seller: seller, currency: currency, email: 'buyer@example.com')
       )
     end

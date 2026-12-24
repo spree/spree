@@ -17,13 +17,8 @@ module Spree
 
         it 'keeps one package per profile' do
           product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
-          a = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
-          b = Spree::Variant.create!(
-            sku: 'SKU-2',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product,
-            delivery_profile: oversized
-          )
+          a = create_variant(sku: 'SKU-1', product: product)
+          b = create_variant(sku: 'SKU-2', product: product, delivery_profile: oversized)
 
           package.add(Spree::FulfillmentItem.new(variant: a, quantity: 1))
           package.add(Spree::FulfillmentItem.new(variant: b, quantity: 1))
@@ -34,8 +29,8 @@ module Spree
 
         it 'keeps variants sharing a profile in one package' do
           product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
-          a = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
-          b = Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+          a = create_variant(sku: 'SKU-3', product: product)
+          b = create_variant(sku: 'SKU-4', product: product)
 
           package.add(Spree::FulfillmentItem.new(variant: a, quantity: 1))
           package.add(Spree::FulfillmentItem.new(variant: b, quantity: 1))
@@ -51,20 +46,8 @@ module Spree
           other_seller = spree_sellers(:lakeside)
           product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
 
-          mine = Spree::Variant.create!(
-            sku: 'SKU-5',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product,
-            seller: seller,
-            delivery_profile: standard
-          )
-          theirs = Spree::Variant.create!(
-            sku: 'SKU-6',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product,
-            seller: other_seller,
-            delivery_profile: oversized
-          )
+          mine = create_variant(sku: 'SKU-5', product: product, seller: seller, delivery_profile: standard)
+          theirs = create_variant(sku: 'SKU-6', product: product, seller: other_seller, delivery_profile: oversized)
 
           package.add(Spree::FulfillmentItem.new(variant: mine, quantity: 1))
           package.add(Spree::FulfillmentItem.new(variant: theirs, quantity: 1))

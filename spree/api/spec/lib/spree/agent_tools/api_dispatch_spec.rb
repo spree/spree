@@ -17,15 +17,7 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     described_class.new(context)
   end
 
-  let(:reader) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: ['read_all']
-    )
-  end
+  let(:reader) { create_api_key(name: 'API key 1', store: store, scopes: ['read_all']) }
 
   describe 'reaching an operation' do
     it 'returns what the endpoint rendered' do
@@ -58,13 +50,7 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     # Forwarded verbatim, never replaced by an internal header that skips
     # authentication — that would rebuild the boundary this class removes.
     it 'is what the API authenticates, so a scope it lacks is refused' do
-      key = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: ['read_products']
-      )
+      key = create_api_key(name: 'API key 2', store: store, scopes: ['read_products'])
 
       response = dispatcher_for(key).call(method: :post, path: '/api/v3/admin/products', body: { name: 'No' })
 

@@ -171,15 +171,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
 
   describe 'secret key member scopes' do
     let(:headers) { { 'x-spree-api-key' => reports_key.plaintext_token } }
-    let(:reports_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_reports]
-      )
-    end
+    let(:reports_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_reports]) }
 
     it 'allows order-data queries with read_reports alone' do
       post :query, params: { metrics: %w[total_sales orders] }, as: :json
@@ -194,13 +186,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
     end
 
     it 'allows members once the key carries their scope' do
-      key = Spree::ApiKey.create!(
-        name: 'API key 2',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_reports read_products]
-      )
+      key = create_api_key(name: 'API key 2', store: store, scopes: %w[read_reports read_products])
       request.headers['x-spree-api-key'] = key.plaintext_token
 
       post :query, params: { metrics: %w[net_sales], dimensions: %w[product] }, as: :json
@@ -251,13 +237,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
     end
 
     it 'omits members a secret key cannot reference' do
-      key = Spree::ApiKey.create!(
-        name: 'API key 3',
-        server_side: false,
-        key_type: 'secret',
-        store: store,
-        scopes: %w[read_reports]
-      )
+      key = create_api_key(name: 'API key 3', store: store, scopes: %w[read_reports])
       request.headers['x-spree-api-key'] = key.plaintext_token
       request.headers['Authorization'] = nil
 

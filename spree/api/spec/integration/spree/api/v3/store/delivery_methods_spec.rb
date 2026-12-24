@@ -25,11 +25,8 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
 
       response '200', 'delivery methods found' do
         before do
-          Spree::DeliveryMethod.create!(
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            name: 'Standard'
-          )
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(name: 'Standard')
+          create_delivery_method(
             fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
             calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
             name: 'Store pickup'
@@ -69,7 +66,7 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
       response '200', 'pickup locations for a cart (guest via cart token)' do
         let(:cart) { spree_carts(:filled) }
         let(:id) do
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
             calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
             name: 'Store pickup'
@@ -78,18 +75,7 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
         let(:cart_id) { cart.prefixed_id }
         let(:'x-spree-token') { cart.token }
 
-        before do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            name: 'Downtown',
-            pickup_enabled: true,
-            pickup_stock_policy: 'any'
-          )
-        end
+        before { create_stock_location(name: 'Downtown', pickup_enabled: true, pickup_stock_policy: 'any') }
 
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('StockLocation'))
 
@@ -100,7 +86,7 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
 
       response '200', 'pickup locations found' do
         let(:pickup_method) do
-          Spree::DeliveryMethod.create!(
+          create_delivery_method(
             fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
             calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
             name: 'Store pickup'
@@ -108,17 +94,7 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
         end
         let(:id) { pickup_method.prefixed_id }
 
-        before do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            name: 'Downtown',
-            pickup_enabled: true
-          )
-        end
+        before { create_stock_location(name: 'Downtown', pickup_enabled: true) }
 
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('StockLocation'))
 

@@ -30,13 +30,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxExemptionReasonsController, type: :cont
     # The certificate form picks from this list.
     context 'with a key that manages customers but not settings' do
       let(:customers_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_customers write_customers]
-        )
+        create_api_key(name: 'API key 1', store: store, scopes: %w[read_customers write_customers])
       end
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 

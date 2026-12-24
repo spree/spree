@@ -106,13 +106,9 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
 
   describe 'the reporting location code' do
     def location(admin_name)
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: "Location #{SecureRandom.hex(3)}",
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
-        country_code: 'US',
         state_code: 'CA',
         admin_name: admin_name
       )
@@ -159,25 +155,21 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
       end
 
       before do
-        counter = Spree::StockLocation.create!(
+        counter = create_stock_location(
           name: 'Location 2',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
           pickup_enabled: true,
           address1: '200 N Spring St',
           city: 'Los Angeles',
           state_code: 'CA',
-          zipcode: '90012',
-          country_code: 'US'
+          zipcode: '90012'
         )
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                          name: 'Store pickup 1',
-                                          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                        ), true)
+        fulfillment.add_delivery_method(create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ), true)
         order.update_columns(preferred_stock_location_id: counter.id)
         order.reload
       end
@@ -235,16 +227,7 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     # Avalara refuses a document with no origin, and a cart has no fulfillment
     # until delivery is proposed — so the store's own location stands in.
     it 'ships from the store default location before any fulfillment exists' do
-      Spree::StockLocation.create!(
-        name: 'Location 3',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: @default_store,
-        default: true,
-        country_code: 'US',
-        state_code: 'CA'
-      )
+      create_stock_location(name: 'Location 3', store: @default_store, default: true, state_code: 'CA')
 
       expect(cart.fulfillments).to be_empty
       expect(present[:addresses][:shipFrom]).to include(country: 'US', region: 'CA')
@@ -332,25 +315,21 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     # On the document a claim reaches every line, and a pickup's line goes to the counter.
     it "stays off the document when it does not cover a pickup line's counter" do
       order = spree_orders(:draft).tap { |order| order.update!(ship_address: address, bill_address: address) }
-      counter = Spree::StockLocation.create!(
+      counter = create_stock_location(
         name: 'Location 4',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '200 N Spring St',
         city: 'Los Angeles',
         state_code: 'CA',
-        zipcode: '90012',
-        country_code: 'US'
+        zipcode: '90012'
       )
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 2',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 2',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload
 

@@ -74,15 +74,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
 
       context 'filtering by market and locale' do
-        let(:market) do
-          Spree::Market.create!(
-            countries: [Spree::Country.by_iso('FR')],
-            name: 'Market 1',
-            currency: 'USD',
-            default_locale: 'en',
-            store: store
-          )
-        end
+        let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
         let!(:market_order) { spree_orders(:empty).tap { |order| order.update_columns(market_id: market.id, locale: 'de') } }
 
         it 'returns only orders in the requested market via a prefixed market_id_in' do
@@ -203,15 +195,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       # The operator's view of a seller carries billing and payout settings,
       # so a key cleared only for orders gets the id and no more.
       context 'with a key that reads orders but not sellers' do
-        let(:orders_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['read_orders']
-          )
-        end
+        let(:orders_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_orders']) }
         let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
 
         it 'does not embed the seller through expand' do
@@ -274,10 +258,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   describe 'GET #show' do
     it "expands each line's custom fields in one read" do
       placed = spree_orders(:placed_pair)
-      engraving = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      engraving = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
@@ -312,15 +293,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         store: store
       )
       child = spree_orders(:placed).tap { |order| order.update!(order_group: group) }
-      payment = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 100
-      )
+      payment = create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100)
       split = Spree::PaymentSplit.create!(
         currency: 'USD',
         refunded_amount: 0,
@@ -366,15 +339,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     # A gift card code is spendable, and gift cards are their own permission.
     context 'with a key that reads orders but not gift cards' do
-      let(:orders_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
-      end
+      let(:orders_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_orders']) }
       let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
       let(:gift_card) { Spree::GiftCard.create!(amount: 10, store: store, code: 'secretcode1234') }
 
@@ -474,13 +439,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context "with another store's customer" do
       let(:create_params) do
-        { customer_id: Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          store: spree_stores(:other)
-        ).prefixed_id }
+        { customer_id: create_customer(email: 'customer1@example.com', store: spree_stores(:other)).prefixed_id }
       end
 
       it 'is not found' do
@@ -514,7 +473,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'with inline items' do
       let(:variant) do
-        Spree::Variant.create!(
+        create_variant(
           product: spree_products(:cap),
           sku: 'SKU-1',
           prices: [Spree::Price.new(variant: spree_variants(:shirt), currency: 'USD', amount: 19.99)]
@@ -579,10 +538,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       let(:state)   { country.states.first }
       let!(:zone)   { Spree::Zone.create!(name: 'Zone 1') }
       let!(:shipping_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        ).tap do |sm|
+        create_delivery_method(name: 'UPS Ground 1').tap do |sm|
           sm.calculator.preferred_amount = 5
           sm.calculator.save
         end
@@ -624,16 +580,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'with use_customer_default_address' do
       let(:address) { spree_addresses(:home) }
-      let(:customer) do
-        Spree.customer_class.create!(
-          email: 'customer2@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          bill_address: address,
-          ship_address: address
-        )
-      end
+      let(:customer) { create_customer(email: 'customer2@example.com', bill_address: address, ship_address: address) }
       let(:create_params) do
         {
           customer_id: customer.prefixed_id,
@@ -654,15 +601,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     # Naming a customer, or copying their addresses, reads them.
     context 'with a key that writes orders but cannot read customers' do
-      let(:orders_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 3',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_orders']
-        )
-      end
+      let(:orders_key) { create_api_key(name: 'API key 3', store: store, scopes: ['write_orders']) }
       let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
       let(:customer) { spree_customers(:jane) }
 
@@ -720,10 +659,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       let(:state)   { country.states.first }
       let!(:zone)   { Spree::Zone.create!(name: 'Zone 2') }
       let!(:shipping_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 2',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        ).tap do |sm|
+        create_delivery_method(name: 'UPS Ground 2').tap do |sm|
           sm.calculator.preferred_amount = 5
           sm.calculator.save
         end
@@ -1043,15 +979,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
 
       context 'with a key that writes orders but cannot read customers' do
-        let(:orders_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 4',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: ['write_orders']
-          )
-        end
+        let(:orders_key) { create_api_key(name: 'API key 4', store: store, scopes: ['write_orders']) }
         let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
 
         it 'refuses to reassign the order' do
@@ -1148,7 +1076,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     context 'moving a draft order to another market' do
       let!(:eur_market) do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('DE')],
           name: 'Europe',
           currency: 'EUR',
@@ -1159,13 +1087,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         )
       end
       let!(:gbp_market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('IT')],
-          name: 'United Kingdom',
-          currency: 'GBP',
-          default_locale: 'en',
-          store: store
-        )
+        create_market(countries: [Spree::Country.by_iso('IT')], name: 'United Kingdom', currency: 'GBP', store: store)
       end
       let(:channel) { Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store) }
       let!(:order) { spree_orders(:empty).tap { |order| order.update!(market: eur_market, channel: channel, currency: 'EUR', locale: 'en') } }
@@ -1192,10 +1114,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       let(:state)   { country.states.first }
       let!(:zone)   { Spree::Zone.create!(name: 'Zone 3') }
       let!(:shipping_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 3',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-        ).tap do |sm|
+        create_delivery_method(name: 'UPS Ground 3').tap do |sm|
           sm.calculator.preferred_amount = 5
           sm.calculator.save
         end
@@ -1205,17 +1124,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       let(:product) { spree_products(:lamp) }
       let(:variant) { product.default_variant }
       let(:ship_address) do
-        Spree::Address.create!(
-          first_name: 'John',
-          last_name: 'Doe',
-          address1: '1 Lovely Street',
-          city: 'New York',
-          postal_code: '10118',
-          company: 'Company',
-          phone: '555-555-0199',
-          country_code: country.iso,
-          state_code: state.abbr
-        )
+        create_address(address1: '1 Lovely Street', country_code: country.iso, state_code: state.abbr)
       end
       let!(:order) { spree_orders(:empty).tap { |order| order.update!(ship_address: ship_address) } }
 
@@ -1429,8 +1338,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         spree_orders(:draft)
       end
       let!(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           order: order,
           payment_method: Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store),
           amount: order.total - 5,
@@ -1571,15 +1479,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       let(:params) { { id: order.prefixed_id, refund_payments: 'true' } }
 
       context 'with a key that may handle orders but not refund them' do
-        let(:secret_api_key) do
-          Spree::ApiKey.create!(
-            name: 'API key 5',
-            server_side: false,
-            key_type: 'secret',
-            store: store,
-            scopes: %w[write_orders]
-          )
-        end
+        let(:secret_api_key) { create_api_key(name: 'API key 5', store: store, scopes: %w[write_orders]) }
         let(:headers) { api_key_headers }
 
         it 'refuses to cancel with a refund' do

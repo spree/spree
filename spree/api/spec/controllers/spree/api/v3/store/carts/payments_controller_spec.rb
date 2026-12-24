@@ -98,13 +98,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentsController, type: :controll
 
     it 'rejects store credit, which is applied through its own endpoint' do
       store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true, store: store)
-      Spree::StoreCredit.create!(
-        amount: 150,
-        created_by: spree_admin_users(:admin),
-        customer: user,
-        store: store,
-        currency: order.currency
-      )
+      create_store_credit(amount: 150, customer: user, store: store, currency: order.currency)
 
       post :create, params: { cart_id: order.prefixed_id, payment_method_id: store_credit_method.prefixed_id }
 

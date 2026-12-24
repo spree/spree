@@ -21,16 +21,7 @@ RSpec.describe Spree::Refunds::Create, 'against a shared payment' do
   let!(:first_party_order) { spree_orders(:other_empty).tap { |order| order.update!(order_group: group, total: 60) } }
 
   let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: nil,
-      cart: nil,
-      order_group: group,
-      amount: 100,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100, status: 'completed')
   end
 
   let!(:seller_split) do

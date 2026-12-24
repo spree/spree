@@ -9,24 +9,13 @@ RSpec.describe Spree::Payments::Void do
     allow(gateway).to receive_messages(source_required: true)
     gateway
   end
-  let(:card) do
-    Spree::CreditCard.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      name: 'Spree Commerce',
-      number: '4111111111111111',
-      month: 12,
-      year: 1.year.from_now.year,
-      verification_value: 123,
-      cc_type: 'visa'
-    )
-  end
+  let(:card) { create_credit_card }
   let(:payment) do
-    Spree::Payment.create!(
+    create_payment(
       order: spree_orders(:placed),
       payment_method: gateway,
       source: card,
       status: 'pending',
-      amount: 45.75,
       response_code: '123'
     )
   end
@@ -65,9 +54,8 @@ RSpec.describe Spree::Payments::Void do
     end
 
     it 'is a no-op for an already-void payment' do
-      voided = Spree::Payment.create!(
+      voided = create_payment(
         order: spree_orders(:other_placed),
-        amount: 45.75,
         response_code: 'BGS-2',
         payment_method: gateway,
         source: card,
@@ -79,9 +67,8 @@ RSpec.describe Spree::Payments::Void do
     end
 
     it 'fails without calling the gateway when the payment cannot be voided' do
-      failed = Spree::Payment.create!(
+      failed = create_payment(
         order: spree_orders(:other_placed),
-        amount: 45.75,
         response_code: 'BGS-3',
         payment_method: gateway,
         source: card,

@@ -129,42 +129,29 @@ RSpec.describe SpreeAvalara::EstimateCacheKey do
     # The items go to the counter while the tax address stays the customer's.
     it 'collecting the order at a counter' do
       order = spree_orders(:draft)
-      counter = Spree::StockLocation.create!(
+      counter = create_stock_location(
         name: 'Location 1',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '200 N Spring St',
         city: 'Los Angeles',
         state_code: 'CA',
-        zipcode: '90012',
-        country_code: 'US'
+        zipcode: '90012'
       )
       before_pickup = key(owner: order, items: order.line_items.to_a)
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 1',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       order.update_columns(preferred_stock_location_id: counter.id)
 
       expect(key(owner: order.reload, items: order.line_items.to_a)).not_to eq(before_pickup)
     end
 
     it 'the address of the location it ships from, edited in place' do
-      location = Spree::StockLocation.create!(
-        name: 'Location 2',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: @default_store,
-        default: true,
-        country_code: 'US',
-        state_code: 'CA'
-      )
+      location = create_stock_location(name: 'Location 2', store: @default_store, default: true, state_code: 'CA')
       before_change = key
 
       location.update!(zipcode: '94105')

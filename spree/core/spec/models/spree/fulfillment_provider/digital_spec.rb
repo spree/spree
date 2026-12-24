@@ -11,23 +11,14 @@ describe Spree::FulfillmentProvider::Digital, type: :model do
 
   describe '#create_fulfillment' do
     let(:digital_product) do
-      Spree::Product.create!(
+      create_product(
         name: 'Ebook 1',
         sku: 'EBOOK-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         track_inventory: false,
         delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
       )
     end
-    let(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: digital_product,
-        digitals: digitals
-      )
-    end
+    let(:variant) { create_variant(sku: 'SKU-1', product: digital_product, digitals: digitals) }
     let(:digitals) do
       %i[shirt cap].map do |name|
         Spree::DigitalAsset.create!(

@@ -22,36 +22,21 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     spree_products(:shirt).tap { |product| product.update!(status: 'active', categories: [child_taxon1]) }.tap do |p|
       p.option_types << option_type_size
       p.option_types << option_type_color
-      Spree::Variant.create!(
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: p,
-        option_values: [option_value_small, option_value_red]
-      )
+      create_variant(sku: 'SKU-1', product: p, option_values: [option_value_small, option_value_red])
     end
   end
 
   let!(:product2) do
     spree_products(:cap).tap { |product| product.update!(status: 'active', categories: [child_taxon1]) }.tap do |p|
       p.option_types << option_type_size
-      Spree::Variant.create!(
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: p,
-        option_values: [option_value_medium]
-      )
+      create_variant(sku: 'SKU-2', product: p, option_values: [option_value_medium])
     end
   end
 
   let!(:product3) do
     spree_products(:belt).tap { |product| product.update!(status: 'active', categories: [child_taxon2]) }.tap do |p|
       p.option_types << option_type_color
-      Spree::Variant.create!(
-        sku: 'SKU-3',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: p,
-        option_values: [option_value_blue]
-      )
+      create_variant(sku: 'SKU-3', product: p, option_values: [option_value_blue])
     end
   end
 
@@ -134,14 +119,7 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     # Every product here is listed, since each has something to sell, but a
     # value carried only by a variant the shopper cannot buy is not on offer.
     context 'with variants a shopper cannot buy' do
-      let!(:product3_red) do
-        Spree::Variant.create!(
-          sku: 'SKU-4',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product3,
-          option_values: [option_value_red]
-        )
-      end
+      let!(:product3_red) { create_variant(sku: 'SKU-4', product: product3, option_values: [option_value_red]) }
       let(:product3_blue) { product3.variants.detect { |variant| variant.option_values.include?(option_value_blue) } }
 
       before do
@@ -235,20 +213,8 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
 
       it 'does not serve one market the facets cached for another' do
-        market_a = Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          default_locale: 'en',
-          store: store,
-          currency: 'USD'
-        )
-        market_b = Spree::Market.create!(
-          countries: [Spree::Country.by_iso('DE')],
-          name: 'Market 2',
-          default_locale: 'en',
-          store: store,
-          currency: 'USD'
-        )
+        market_a = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
+        market_b = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store)
         product1.update!(market_availability: 'only', market_ids: [market_a.prefixed_id])
         product3.update!(market_availability: 'only', market_ids: [market_b.prefixed_id])
         Spree::Product.update_all(updated_at: 1.hour.ago)
@@ -291,12 +257,9 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       get :index
       expect(json_response['sort_options'].map { |s| s['id'] }).not_to include('cf_custom_weight')
 
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::Number',
         sortable: true,
-        namespace: 'custom',
         key: 'weight',
         label: 'Weight'
       )

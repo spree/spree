@@ -23,12 +23,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'delivery methods found' do
-        before do
-          Spree::DeliveryMethod.create!(
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            name: 'UPS Ground'
-          )
-        end
+        before { create_delivery_method(name: 'UPS Ground') }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -70,12 +65,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{id}' do
-    let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        name: 'UPS Ground'
-      )
-    end
+    let(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
     let(:id) { delivery_method.prefixed_id }
 
     patch 'Update delivery method' do
@@ -233,12 +223,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules' do
-    let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        name: "UPS Ground #{SecureRandom.hex(3)}",
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
-    end
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
 
     get 'List delivery method rules' do
@@ -311,12 +296,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules/{id}' do
-    let(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        name: "UPS Ground #{SecureRandom.hex(3)}",
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
-    end
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
     let(:rule) do
       Spree::DeliveryMethodRules::ItemTotalRule.create!(delivery_method: delivery_method, preferred_minimum_amount: '25')

@@ -1,5 +1,6 @@
 require 'active_record/fixtures'
 require 'spree/testing_support/default_store'
+require 'spree/testing_support/record_helpers'
 
 module Spree
   module TestingSupport
@@ -187,6 +188,7 @@ end
 RSpec.configure do |config|
   config.extend Spree::TestingSupport::RecordFixtures
   config.include Spree::TestingSupport::RecordFixtures::Files
+  config.include Spree::TestingSupport::RecordHelpers
 
   # A run that was killed never got to remove its fixtures. Reading them needs
   # the default store, which such a run has left behind as well.

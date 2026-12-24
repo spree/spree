@@ -83,14 +83,7 @@ RSpec.describe Spree::PaymentSessions::Complete do
   context 'when the session paid more than its owner still owes' do
     before do
       allow(Rails.error).to receive(:report)
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: 50,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-1', order: order, amount: 50, status: 'completed')
       allow(payment_session).to receive(:payment_method).and_return(payment_method)
       allow(payment_method).to receive(:complete_payment_session) do |payment_session:, **|
         payment_session.settle_payment!(captured: true)

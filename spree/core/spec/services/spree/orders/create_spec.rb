@@ -12,10 +12,7 @@ module Spree
     let(:state)   { country.states.first }
     let!(:zone)   { Spree::Zone.create!(name: 'Zone 1') }
     let!(:shipping_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      ).tap do |sm|
+      create_delivery_method(name: 'UPS Ground 1').tap do |sm|
         sm.calculator.preferred_amount = 5
         sm.calculator.save
       end
@@ -72,7 +69,7 @@ module Spree
 
       context 'with a market' do
         let(:market) do
-          Spree::Market.create!(
+          create_market(
             countries: [Spree::Country.by_iso('FR')],
             name: 'Europe',
             currency: 'EUR',
@@ -486,29 +483,10 @@ module Spree
         end
 
         it 'copies the company defaults rather than the buyer\'s own' do
-          user.update!(bill_address: Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
+          user.update!(bill_address: create_address(
             address1: '3 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
             owner: user
-          ), ship_address: Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '4 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            owner: user
-          ))
+          ), ship_address: create_address(address1: '4 Lovely Street', owner: user))
 
           result = described_class.call(
             store: store, customer: user,
@@ -544,18 +522,7 @@ module Spree
 
         it 'leaves the slots empty rather than falling back to the buyer' do
           company.update!(default_bill_address: nil, default_ship_address: nil)
-          user.update!(bill_address: Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '5 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            owner: user
-          ))
+          user.update!(bill_address: create_address(address1: '5 Lovely Street', owner: user))
 
           result = described_class.call(
             store: store, customer: user,
@@ -568,18 +535,7 @@ module Spree
 
         it 'uses the buyer\'s own defaults when no company is named' do
           Spree::CompanyMembership.create!(company: company, customer: user)
-          own_address = Spree::Address.create!(
-            first_name: 'John',
-            last_name: 'Doe',
-            address1: '6 Lovely Street',
-            city: 'New York',
-            country_code: 'US',
-            state_code: 'NY',
-            postal_code: '10118',
-            company: 'Company',
-            phone: '555-555-0199',
-            owner: user
-          )
+          own_address = create_address(address1: '6 Lovely Street', owner: user)
           user.update!(bill_address: own_address, ship_address: own_address)
 
           result = described_class.call(

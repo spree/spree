@@ -9,21 +9,13 @@ describe Spree::OrderMailer, type: :mailer do
 
   let!(:store) { @default_store }
   let(:second_store) do
-    Spree::Store.create!(
-      code: 'other-1',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      name: 'Second Store',
-      url: 'other.example.com',
-      default_locale: 'en'
-    )
+    create_store(code: 'other-1', name: 'Second Store', url: 'other.example.com', default_locale: 'en')
   end
 
   let(:order) do
     order = spree_orders(:placed).tap { |order| order.update!(email: 'test@example.com') }
     product = spree_products(:shirt).tap { |record| record.update!(name: %(The "BEST" product)) }
-    variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    variant = create_variant(sku: 'SKU-1', product: product)
     line_item = Spree::LineItem.create!(variant: variant, order: order, quantity: 1, price: 4.99)
     allow(product).to receive_messages(default_variant: variant)
     allow(order).to receive_messages(line_items: [line_item])
@@ -41,7 +33,7 @@ describe Spree::OrderMailer, type: :mailer do
       )
     end
     product = spree_products(:cap).tap { |record| record.update!(name: %(The "BESTEST" product)) }
-    variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    variant = create_variant(sku: 'SKU-2', product: product)
     store = second_store
     line_item = Spree::LineItem.create!(variant: variant, order: order, quantity: 1, price: 4.99)
     allow(product).to receive_messages(default_variant: variant)
@@ -119,7 +111,7 @@ describe Spree::OrderMailer, type: :mailer do
       fulfillment = order.fulfillments.first
       fulfillment.update_columns(stock_location_id: pickup_location.id)
       fulfillment.delivery_rates.update_all(selected: false)
-      fulfillment.delivery_rates.create!(delivery_method: Spree::DeliveryMethod.create!(
+      fulfillment.delivery_rates.create!(delivery_method: create_delivery_method(
         fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
         name: 'Store Pickup'
@@ -149,12 +141,7 @@ describe Spree::OrderMailer, type: :mailer do
 
     context 'when it ships to the chosen counter from a warehouse without pickup' do
       let(:counter) do
-        Spree::StockLocation.create!(
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
+        create_stock_location(
           store: store,
           name: 'Brooklyn counter',
           address1: '9 Front Street',
@@ -309,19 +296,13 @@ describe Spree::OrderMailer, type: :mailer do
     before do
       order.update_columns(item_total: 40, delivery_total: 5, additional_tax_total: 0, total: 45)
       order.fulfillments.first.update_columns(cost: 5)
-      store_credit = Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        amount: 10,
-        store: store,
-        customer: order.customer
-      )
+      store_credit = create_store_credit(amount: 10, store: store, customer: order.customer)
       pay_with(store_credit)
       Spree::Payment.create!(payment_method: spree_payment_methods(:manual), order: order, amount: 35)
     end
 
     def pay_with(store_credit)
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         amount: 10,
         source: store_credit,
@@ -353,9 +334,7 @@ describe Spree::OrderMailer, type: :mailer do
       before do
         order.payments.store_credits.each(&:invalidate!)
         gift_card = Spree::GiftCard.create!(amount: 10, store: store)
-        gift_card_credit = Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
+        gift_card_credit = create_store_credit(
           amount: 10,
           store: store,
           customer: order.customer,
@@ -521,14 +500,7 @@ describe Spree::OrderMailer, type: :mailer do
     # A store of its own: the shared default store memoizes its supported
     # locales, which an earlier example may already have read.
     let(:dutch_store) do
-      created = Spree::Store.create!(
-        code: 'other-2',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        name: 'Dutch Store',
-        url: 'nl.example.com'
-      )
+      created = create_store(code: 'other-2', name: 'Dutch Store', url: 'nl.example.com')
       created.default_market.update!(default_locale: 'nl', supported_locales: 'nl')
       Spree::Store.find(created.id)
     end
@@ -536,17 +508,14 @@ describe Spree::OrderMailer, type: :mailer do
     let(:dutch_order) do
       kleur = Spree::OptionType.create!(store: dutch_store, name: 'kleur', label: 'Kleur', position: 1)
       formaat = Spree::OptionType.create!(store: dutch_store, name: 'formaat', label: 'Formaat', position: 2)
-      product = Spree::Product.create!(
+      product = create_product(
         sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         name: 'Template binder',
         store: dutch_store,
         option_types: [kleur, formaat]
       )
-      variant = Spree::Variant.create!(
+      variant = create_variant(
         sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         product: product,
         track_inventory: false,
         option_values: [

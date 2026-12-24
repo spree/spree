@@ -10,19 +10,7 @@ describe Spree::Order, type: :model do
   let!(:state) { country.states.first || Spree::State.new(abbr: 'NY', name: 'New York', country_code: country.iso) }
 
   describe '#assign_default_addresses!' do
-    let(:default_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        state_code: state.abbr
-      )
-    end
+    let(:default_address) { create_address(address1: '1 Lovely Street', state_code: state.abbr) }
     let(:order) { spree_orders(:empty).tap { |order| order.update!(ship_address: nil, bill_address: nil, customer: user) } }
 
     shared_examples 'it cloned the default address' do
@@ -38,28 +26,12 @@ describe Spree::Order, type: :model do
     end
 
     it_behaves_like 'it cloned the default address' do
-      let(:user) do
-        Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          ship_address: default_address
-        )
-      end
+      let(:user) { create_customer(email: 'customer1@example.com', ship_address: default_address) }
       let(:address_kind) { 'ship' }
     end
 
     it_behaves_like 'it cloned the default address' do
-      let(:user) do
-        Spree.customer_class.create!(
-          email: 'customer2@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          bill_address: default_address
-        )
-      end
+      let(:user) { create_customer(email: 'customer2@example.com', bill_address: default_address) }
       let(:address_kind) { 'bill' }
     end
 

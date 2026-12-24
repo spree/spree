@@ -4,7 +4,7 @@ RSpec.describe Spree::ApiKeys::MarkAsUsed, type: :job do
   use_record_fixtures
 
   let(:store) { spree_stores(:other) }
-  let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', key_type: 'publishable', server_side: false, store: store) }
+  let(:api_key) { create_api_key(name: 'API key 1', key_type: 'publishable', store: store) }
 
   describe '#perform' do
     let(:used_at) { Time.current }

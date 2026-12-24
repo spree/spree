@@ -56,7 +56,7 @@ RSpec.describe Spree::Catalogs::ResolveQuantityRules do
         minimum_order_quantity: 48,
         order_multiple: 24
       )
-      other = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: spree_products(:cap))
+      other = create_variant(sku: 'SKU-1', product: spree_products(:cap))
       Spree::CatalogQuantityRule.create!(catalog: catalog, variant: other, minimum_order_quantity: 480, order_multiple: 240)
 
       rule = described_class.new([catalog]).call(variant)

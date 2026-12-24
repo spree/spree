@@ -16,7 +16,7 @@ RSpec.describe 'Markets API', type: :request, swagger_doc: 'api-reference/store.
     end
   end
   let!(:eu_market) do
-    Spree::Market.create!(
+    create_market(
       name: 'Europe',
       store: store,
       countries: [germany, france],

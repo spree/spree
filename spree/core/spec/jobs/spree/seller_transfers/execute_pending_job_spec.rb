@@ -15,14 +15,11 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   end
 
   def pending_earning(amount = 40)
-    Spree::SellerTransfer.create!(
+    create_seller_transfer(
       seller: seller,
       store: store,
       order: Spree::Order.create!(email: 'buyer@example.com', store: store, seller: seller),
       amount: amount,
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
       status: 'pending'
     )
   end
@@ -64,10 +61,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
       store: other_store,
       payouts_enabled_at: Time.current
     )
-    Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
       seller: seller,
       amount: 40,
       status: 'pending',
@@ -101,18 +95,13 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # amount is negative — sending one would pay the seller the money it exists
   # to take back.
   it 'never sends a reversal as a payment' do
-    earning = Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    earning = create_seller_transfer(
       status: 'completed',
       seller: seller,
       amount: 40,
       order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
     )
-    reversal = Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    reversal = create_seller_transfer(
       seller: seller,
       amount: -15,
       kind: 'refund_reversal',
@@ -132,9 +121,7 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # goes first and the reversal finds it done.
   it 'reverses a refused reversal after sending its earning' do
     earning = pending_earning
-    reversal = Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    reversal = create_seller_transfer(
       kind: 'refund_reversal',
       amount: -5,
       seller: seller,
@@ -156,18 +143,13 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
   # A seller suspended after a wave of refunds is the one whose money most
   # needs to come back.
   it 'reverses for a seller who can no longer be paid' do
-    earning = Spree::SellerTransfer.create!(
-      currency: 'USD',
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    earning = create_seller_transfer(
       status: 'completed',
       seller: seller,
       amount: 40,
       order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
     )
-    reversal = Spree::SellerTransfer.create!(
-      currency: 'USD',
-      provider: 'Spree::PayoutProvider::System',
+    reversal = create_seller_transfer(
       kind: 'refund_reversal',
       amount: -5,
       seller: seller,

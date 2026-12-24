@@ -51,15 +51,7 @@ RSpec.describe Spree::Api::V3::Admin::InvoicesController, type: :controller do
     end
 
     context 'with a key that may read orders but not payouts' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_orders']) }
       let!(:commission) do
         create_invoice('INV-2', total: 100, seller_payout: Spree::SellerPayout.create!(
           seller: spree_sellers(:newcomer),

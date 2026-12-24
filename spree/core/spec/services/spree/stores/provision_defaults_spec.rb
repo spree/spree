@@ -274,7 +274,7 @@ RSpec.describe Spree::Stores::ProvisionDefaults do
   # calculator captured whatever currency the store had at seed time.
   describe 'methods seeded before the country was known' do
     it 'restates a zero-amount calculator into the store currency' do
-      digital = Spree::DeliveryMethod.create!(
+      digital = create_delivery_method(
         name: 'UPS Ground 1',
         store: store,
         calculator: Spree::Calculator::Shipping::DigitalDelivery.new(preferences: { amount: 0, currency: 'USD' })
@@ -286,7 +286,7 @@ RSpec.describe Spree::Stores::ProvisionDefaults do
     end
 
     it "leaves a merchant's own priced method alone" do
-      priced = Spree::DeliveryMethod.create!(
+      priced = create_delivery_method(
         name: 'UPS Ground 2',
         store: store,
         calculator: Spree::Calculator::Shipping::FlatRate.new(preferences: { amount: 12, currency: 'USD' })

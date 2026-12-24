@@ -8,15 +8,7 @@ RSpec.describe 'v3 Store serializer price gating' do
   use_record_fixtures
 
   let(:store) do
-    @default_store || Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      default: true
-    )
+    @default_store || create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true)
   end
   let(:order) { spree_orders(:draft) }
 
@@ -148,9 +140,7 @@ RSpec.describe 'v3 Store serializer price gating' do
     let(:group) { create_split_checkout }
 
     before do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-1',
         order: nil,
         order_group: group,
@@ -180,15 +170,7 @@ RSpec.describe 'v3 Store serializer price gating' do
   # or an applied gift card.
   describe 'nested cart/order serializers' do
     describe Spree::Api::V3::PaymentSerializer do
-      let(:payment) do
-        Spree::Payment.create!(
-          order: spree_orders(:placed),
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          amount: 45.75,
-          response_code: 'BGS-2'
-        )
-      end
+      let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-2') }
 
       it 'nulls the amount for gated guests' do
         hash = serialize(described_class, payment, hide: true)

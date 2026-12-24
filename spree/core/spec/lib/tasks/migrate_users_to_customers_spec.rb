@@ -96,14 +96,14 @@ describe 'spree:upgrade:migrate_users_to_customers' do
       end
 
       it 'aborts when a source email is already owned by a different customer' do
-        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'alice@example.com')
+        create_customer(email: 'alice@example.com')
 
         expect { subject.invoke }.to raise_error(SystemExit)
       end
 
       it 'treats email conflicts case-insensitively' do
         legacy_users.create!(id: 900_011, email: 'Carol@Example.com', encrypted_password: 'x')
-        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'carol@example.com')
+        create_customer(email: 'carol@example.com')
 
         expect { subject.invoke }.to raise_error(SystemExit)
       end
@@ -158,10 +158,8 @@ describe 'spree:upgrade:migrate_users_to_customers' do
       ).tap { |ru| ru.update_columns(user_type: 'Spree::User') }
     end
     let!(:api_key) do
-      Spree::ApiKey.create!(
+      create_api_key(
         name: 'API key 1',
-        server_side: false,
-        key_type: 'secret',
         scopes: ['write_all']
       ).tap { |k| k.update_columns(created_by_type: 'Spree::User', created_by_id: 1) }
     end

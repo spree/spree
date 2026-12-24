@@ -119,13 +119,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       # The same rule as Product.available_in_market, so the index counts and
       # pages what the database would return.
       it 'keeps to what the current market may buy' do
-        market = Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: store
-        )
+        market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
         allow(Spree::Current).to receive(:market).and_return(market)
 
         expect(mock_index).to receive(:search).with('', satisfy { |p|
@@ -919,16 +913,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
     it 'pushes again when the settings change' do
       described_class.new(store).index(product_1)
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        searchable: true,
-        sortable: true,
-        namespace: 'custom',
-        key: 'label'
-      )
+      create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label')
       described_class.new(store).index(product_2)
 
       expect(mock_index).to have_received(:update_filterable_attributes).twice
@@ -936,16 +921,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
     it 'pushes again when the settings change back to an earlier state' do
       described_class.new(store).index(product_1)
-      definition = Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        searchable: true,
-        sortable: true,
-        namespace: 'custom',
-        key: 'label'
-      )
+      definition = create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label')
       described_class.new(store).index(product_2)
       definition.destroy
       described_class.new(store).index(product_1)
@@ -1066,18 +1042,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe 'custom_field searchable / sortable settings' do
-    let!(:definition) do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        searchable: true,
-        sortable: true,
-        namespace: 'custom',
-        key: 'label'
-      )
-    end
+    let!(:definition) { create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label') }
 
     it 'includes cf_* in searchable and sortable attributes' do
       expect(provider.send(:searchable_attributes)).to include('cf_custom_label')
@@ -1090,8 +1055,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'keeps admin-only definitions out of the index settings, whatever audience built the provider' do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::Number',
         label: 'Priority',
         storefront_visible: false,
@@ -1120,25 +1084,12 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe 'custom_field filter conditions' do
-    let!(:label) do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
-        field_type: 'Spree::CustomFields::ShortText',
-        label: 'Title',
-        searchable: true,
-        namespace: 'custom',
-        key: 'label'
-      )
-    end
+    let!(:label) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
     let!(:weight) do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::Number',
         label: 'Priority',
         sortable: true,
-        namespace: 'custom',
         key: 'weight'
       )
     end
@@ -1163,13 +1114,10 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'compares dates as normalized ISO 8601 strings' do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::DateTime',
         label: 'Pickup at',
         sortable: true,
-        namespace: 'custom',
         key: 'launch'
       )
 
@@ -1182,14 +1130,11 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'builds IN conditions for choices' do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::Choice',
         label: 'Zone',
         validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }], multiple: true },
         searchable: true,
-        namespace: 'custom',
         key: 'zones'
       )
 

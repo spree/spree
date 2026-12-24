@@ -177,8 +177,7 @@ module Spree
       # The buyer pays again by other means while a failed return is retried.
       it 'places the order with a replacement payment while one Spree is returning still stands' do
         ready_cart.payments.each(&:destroy!)
-        returning = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        returning = create_payment(
           response_code: 'BGS-1',
           cart: ready_cart,
           order: nil,
@@ -188,8 +187,7 @@ module Spree
         )
         returning.mark_unapplied!
         ready_cart.refresh_payment_total!
-        replacement = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        replacement = create_payment(
           response_code: 'BGS-2',
           cart: ready_cart.reload,
           order: nil,
@@ -300,15 +298,7 @@ module Spree
     describe 'store credit applied, removed and applied again' do
       let(:customer) { spree_customers(:jane) }
       let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer) } }
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          store: store,
-          customer: customer,
-          amount: 100
-        )
-      end
+      let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 100) }
 
       before do
         unless Spree::PaymentMethod::StoreCredit.exists?
@@ -812,14 +802,7 @@ module Spree
         end
         draft.reload.recalculate_totals!
         draft.payments.destroy_all
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-3',
-          order: draft,
-          status: 'completed',
-          amount: draft.reload.total
-        )
+        create_payment(response_code: 'BGS-3', order: draft, status: 'completed', amount: draft.reload.total)
         filed = []
         provider = instance_double(Spree::TaxProvider::Internal, estimate: nil)
         allow(provider).to receive(:commit) { |placed| filed << placed }
@@ -941,9 +924,7 @@ module Spree
 
     describe 'cart custom fields' do
       it 'carries what the shopper filled in onto the order' do
-        definition = Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        definition = create_custom_field_definition(
           resource_type: 'Spree::Order',
           label: 'Order Notes',
           store: ready_cart.store,
@@ -959,15 +940,12 @@ module Spree
       end
 
       it "carries what the shopper wrote on each line onto the order's copy of it" do
-        definition = Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
+        definition = create_custom_field_definition(
           resource_type: 'Spree::LineItem',
           key: 'engraving',
           label: 'Engraving',
           storefront_writable: true,
-          store: ready_cart.store,
-          namespace: 'custom'
+          store: ready_cart.store
         )
         ready_cart.line_items.first.set_custom_field(definition, 'Anna')
 
@@ -1227,14 +1205,7 @@ module Spree
       let(:order) { spree_orders(:draft) }
 
       it 'finalizes a draft order through the same service' do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
-          response_code: 'BGS-4',
-          order: order,
-          amount: order.total,
-          status: 'pending'
-        )
+        create_payment(response_code: 'BGS-4', order: order, amount: order.total, status: 'pending')
 
         result = described_class.call(cart: order)
         expect(result).to be_success
@@ -1538,8 +1509,7 @@ module Spree
 
       before do
         ready_cart
-        Spree::DeliveryMethod.create!(
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        create_delivery_method(
           store: store,
           name: 'Express'
         ).calculator.update!(preferred_amount: 25, preferred_currency: 'USD')

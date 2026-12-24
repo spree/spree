@@ -23,20 +23,8 @@ describe 'spree:upgrade:fold_store_credit_categories' do
   end
 
   it 'copies the category name into a blank memo and keeps admin-written memos' do
-    blank = Spree::StoreCredit.create!(
-      customer: spree_customers(:jane),
-      amount: 150,
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      memo: nil
-    )
-    written = Spree::StoreCredit.create!(
-      customer: spree_customers(:sam),
-      amount: 150,
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      memo: 'Broken vase'
-    )
+    blank = create_store_credit(customer: spree_customers(:jane), amount: 150, memo: nil)
+    written = create_store_credit(customer: spree_customers(:sam), amount: 150, memo: 'Broken vase')
     blank.update_columns(category_id: goodwill.id)
     written.update_columns(category_id: goodwill.id)
 

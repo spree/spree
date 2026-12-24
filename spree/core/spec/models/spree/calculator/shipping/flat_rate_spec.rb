@@ -44,7 +44,7 @@ RSpec.describe Spree::Calculator::Shipping::FlatRate, type: :model do
   end
 
   let(:variant1) do
-    Spree::Variant.create!(
+    create_variant(
       product: spree_products(:shirt),
       sku: 'SKU-1',
       prices: [{ currency: 'USD', amount: 10 }],

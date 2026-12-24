@@ -18,24 +18,10 @@ RSpec.describe Spree::SellerTransfer, type: :model do
 
   describe 'one earning per order' do
     it 'refuses a second earning for the same order' do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        seller: seller,
-        order: order
-      )
+      create_seller_transfer(amount: 20, seller: seller, order: order)
 
       expect {
-        Spree::SellerTransfer.create!(
-          currency: 'USD',
-          amount: 20,
-          kind: 'earning',
-          provider: 'Spree::PayoutProvider::System',
-          seller: seller,
-          order: order
-        )
+        create_seller_transfer(amount: 20, seller: seller, order: order)
       }.
         to raise_error(ActiveRecord::RecordNotUnique)
     end
@@ -43,20 +29,11 @@ RSpec.describe Spree::SellerTransfer, type: :model do
     # A refund can happen more than once, so reversals are deliberately
     # outside the constraint.
     it 'allows several reversals against the same order' do
-      earning = Spree::SellerTransfer.create!(
-        currency: 'USD',
-        amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        seller: seller,
-        order: order
-      )
+      earning = create_seller_transfer(amount: 20, seller: seller, order: order)
 
       expect {
         2.times do
-          Spree::SellerTransfer.create!(
-            currency: 'USD',
-            provider: 'Spree::PayoutProvider::System',
+          create_seller_transfer(
             kind: 'refund_reversal',
             amount: -5,
             seller: seller,
@@ -130,32 +107,14 @@ RSpec.describe Spree::SellerTransfer, type: :model do
   end
 
   describe '#reversible_amount' do
-    let(:earning) do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        status: 'completed',
-        seller: seller,
-        order: order,
-        amount: 40
-      )
-    end
+    let(:earning) { create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 40) }
 
     it 'is the whole earning while nothing has been given back' do
       expect(earning.reversible_amount).to eq(40)
     end
 
     it 'is what is left after a partial reversal' do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        provider: 'Spree::PayoutProvider::System',
-        kind: 'refund_reversal',
-        seller: seller,
-        order: order,
-        reversed_from: earning,
-        amount: -15
-      )
+      create_seller_transfer(kind: 'refund_reversal', seller: seller, order: order, reversed_from: earning, amount: -15)
 
       expect(earning.reload.reversible_amount).to eq(25)
     end
@@ -163,32 +122,14 @@ RSpec.describe Spree::SellerTransfer, type: :model do
     # However many times an order is refunded, a marketplace can never claw
     # back more than it credited.
     it 'floors at zero rather than going negative' do
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        provider: 'Spree::PayoutProvider::System',
-        kind: 'refund_reversal',
-        seller: seller,
-        order: order,
-        reversed_from: earning,
-        amount: -40
-      )
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        provider: 'Spree::PayoutProvider::System',
-        kind: 'refund_reversal',
-        seller: seller,
-        order: order,
-        reversed_from: earning,
-        amount: -10
-      )
+      create_seller_transfer(kind: 'refund_reversal', seller: seller, order: order, reversed_from: earning, amount: -40)
+      create_seller_transfer(kind: 'refund_reversal', seller: seller, order: order, reversed_from: earning, amount: -10)
 
       expect(earning.reload.reversible_amount).to eq(0)
     end
 
     it 'is nothing for a row that is itself a reversal' do
-      reversal = Spree::SellerTransfer.create!(
-        currency: 'USD',
-        provider: 'Spree::PayoutProvider::System',
+      reversal = create_seller_transfer(
         kind: 'refund_reversal',
         amount: -5,
         seller: seller,
@@ -202,30 +143,16 @@ RSpec.describe Spree::SellerTransfer, type: :model do
 
   describe '.unsettled' do
     it 'is what a payout sweep will pick up' do
-      awaiting = Spree::SellerTransfer.create!(
-        currency: 'USD',
+      awaiting = create_seller_transfer(amount: 20, status: 'completed', seller: seller, order: order)
+      create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        status: 'completed',
-        seller: seller,
-        order: order
-      )
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
-        amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         order: spree_orders(:other_empty).tap { |order| order.update!(seller: seller) },
         payout: Spree::SellerPayout.create!(currency: 'USD', amount: 20, provider: 'Spree::PayoutProvider::System', seller: seller)
       )
-      Spree::SellerTransfer.create!(
-        currency: 'USD',
+      create_seller_transfer(
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         seller: seller,
         order: spree_orders(:third_empty).tap { |order| order.update!(seller: seller) }
       )

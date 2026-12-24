@@ -53,7 +53,7 @@ RSpec.describe 'Retrying a cart token replacement', type: :request do
   end
 
   it 'refuses the old token from another publishable key, even with the same Idempotency-Key' do
-    other_key = Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'publishable', store: store)
+    other_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store)
 
     replace_token(token: old_token, key: 'continue-1', api_key_token: other_key.token)
 

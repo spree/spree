@@ -205,30 +205,19 @@ describe Spree::Variant, type: :model do
     without_record_fixtures
 
     let!(:stock_location) { Spree::StockLocation.create!(name: 'Warehouse', propagate_all_variants: false) }
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }]
-      )
-    end
+    let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1') }
 
     it 'propagate to stock items' do
       stock_location.update!(propagate_all_variants: true)
 
       expect_any_instance_of(Spree::StockLocation).to receive(:propagate_variant)
-      Spree::Variant.create!(sku: 'SKU-20', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      create_variant(sku: 'SKU-20', product: product)
     end
 
     it "does not propagate into another seller's location" do
       seller = Spree::Seller.create!(name: 'Seller 1', store: product.store)
-      location = Spree::StockLocation.create!(
+      location = create_stock_location(
         name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
         store: product.store,
         seller: seller,
         propagate_all_variants: true
@@ -269,14 +258,7 @@ describe Spree::Variant, type: :model do
               track_inventory: track_inventory,
               stock_levels_attributes: {
                 '0' => {
-                  stock_location_id: Spree::StockLocation.create!(
-                    name: 'Location 2',
-                    country_code: 'US',
-                    state_code: 'NY',
-                    active: true,
-                    backorderable_default: true,
-                    propagate_all_variants: false
-                  ).id,
+                  stock_location_id: create_stock_location(name: 'Location 2').id,
                   count_on_hand: 10,
                   backorderable: true
                 }
@@ -304,14 +286,7 @@ describe Spree::Variant, type: :model do
       end
 
       context 'existing variant' do
-        let(:variant) do
-          Spree::Variant.create!(
-            sku: 'SKU-21',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            product: product,
-            track_inventory: true
-          )
-        end
+        let(:variant) { create_variant(sku: 'SKU-21', product: product, track_inventory: true) }
 
         # clear out previous stock items
         before do
@@ -356,14 +331,7 @@ describe Spree::Variant, type: :model do
     context 'when not tracking inventory' do
       subject { variant.update!(track_inventory: false) }
 
-      let!(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-22',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          track_inventory: true
-        )
-      end
+      let!(:variant) { create_variant(sku: 'SKU-22', product: product, track_inventory: true) }
       let!(:stock_level) { variant.stock_levels.first.tap { |stock_level| stock_level.set_count_on_hand(110) } }
 
       it 'updates stock level count on hand to 0' do
@@ -383,14 +351,7 @@ describe Spree::Variant, type: :model do
     context 'when tracking inventory' do
       subject { variant.update!(track_inventory: true) }
 
-      let!(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-23',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          track_inventory: false
-        )
-      end
+      let!(:variant) { create_variant(sku: 'SKU-23', product: product, track_inventory: false) }
       let!(:stock_level) { variant.stock_levels.first.tap { |stock_level| stock_level.set_count_on_hand(110) } }
 
       it 'keeps stock items' do
@@ -402,28 +363,8 @@ describe Spree::Variant, type: :model do
   describe 'scope' do
     describe '.available_at_stock_location' do
       let(:store) { Spree::Store.default }
-      let(:source) do
-        Spree::StockLocation.create!(
-          name: 'Location 3',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          store: store,
-          propagate_all_variants: false
-        )
-      end
-      let(:elsewhere) do
-        Spree::StockLocation.create!(
-          name: 'Location 4',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          store: store,
-          propagate_all_variants: false
-        )
-      end
+      let(:source) { create_stock_location(name: 'Location 3', store: store) }
+      let(:elsewhere) { create_stock_location(name: 'Location 4', store: store) }
       let(:stocked) { spree_variants(:large_mug) }
       let(:empty) { spree_variants(:large_hoodie) }
       let(:stocked_elsewhere) { spree_variants(:large_jacket) }
@@ -487,26 +428,14 @@ describe Spree::Variant, type: :model do
     describe '.not_deleted' do
       context 'when deleted' do
         let!(:deleted_variant) do
-          Spree::Variant.create!(
-            product: spree_products(:shirt),
-            sku: 'SKU-24',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            deleted_at: Time.current
-          )
+          create_variant(product: spree_products(:shirt), sku: 'SKU-24', deleted_at: Time.current)
         end
 
         it { expect(Spree::Variant.not_deleted).not_to include(deleted_variant) }
       end
 
       context 'when not deleted' do
-        let!(:variant_2) do
-          Spree::Variant.create!(
-            product: spree_products(:shirt),
-            sku: 'SKU-25',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            deleted_at: nil
-          )
-        end
+        let!(:variant_2) { create_variant(product: spree_products(:shirt), sku: 'SKU-25', deleted_at: nil) }
 
         it { expect(Spree::Variant.not_deleted).to include(variant_2) }
       end
@@ -597,18 +526,12 @@ describe Spree::Variant, type: :model do
           Spree::OptionValue.create!(option_type: size_type, name: 'xl', label: 'XL')
       end
       let!(:red_xl_variant) do
-        v = Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'SWEATER-RED-XL')
+        v = create_variant(product: product, sku: 'SWEATER-RED-XL')
         v.option_values << [red, xl]
         v
       end
       let!(:other_product) { spree_products(:belt).tap { |product| product.update!(name: 'Plain Tee') } }
-      let!(:other_variant) do
-        Spree::Variant.create!(
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: other_product,
-          sku: 'TEE-001'
-        )
-      end
+      let!(:other_variant) { create_variant(product: other_product, sku: 'TEE-001') }
 
       it 'matches by SKU substring' do
         expect(described_class.search('SWEATER')).to include(red_xl_variant)
@@ -624,12 +547,7 @@ describe Spree::Variant, type: :model do
         # variant to prove the option-value branch fires independently.
         blue = color_type.option_values.find_by(name: 'blue') ||
                Spree::OptionValue.create!(option_type: color_type, name: 'blue', label: 'Blue')
-        plain_blue = Spree::Variant.create!(
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: other_product,
-          sku: 'TEE-002',
-          option_values: [blue]
-        )
+        plain_blue = create_variant(product: other_product, sku: 'TEE-002', option_values: [blue])
         expect(described_class.search('Blue')).to include(plain_blue)
         expect(described_class.search('Blue')).not_to include(other_variant)
       end
@@ -653,7 +571,7 @@ describe Spree::Variant, type: :model do
 
       it 'escapes LIKE wildcards in the query' do
         # `john_doe` should not be treated as `john<any>doe`.
-        Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'JOHNxDOE')
+        create_variant(product: product, sku: 'JOHNxDOE')
         expect(described_class.search('john_doe').pluck(:sku)).not_to include('JOHNxDOE')
       end
     end
@@ -678,11 +596,7 @@ describe Spree::Variant, type: :model do
   context 'product has other variants' do
     describe 'option value accessors' do
       before do
-        @multi_variant = Spree::Variant.create!(
-          sku: 'SKU-30',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: variant.product
-        )
+        @multi_variant = create_variant(sku: 'SKU-30', product: variant.product)
         variant.product.reload
       end
 
@@ -1128,23 +1042,8 @@ describe Spree::Variant, type: :model do
   end
 
   describe '#options' do
-    let(:product) do
-      Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        option_types: [option_type, option_type2]
-      )
-    end
-    let(:variant) do
-      Spree::Variant.create!(
-        sku: 'SKU-31',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        product: product,
-        option_values: [option_value, option_value2]
-      )
-    end
+    let(:product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', option_types: [option_type, option_type2]) }
+    let(:variant) { create_variant(sku: 'SKU-31', product: product, option_values: [option_value, option_value2]) }
     let!(:option_type2) { Spree::OptionType.create!(label: 'Option Type 5', name: 'material') }
     let!(:option_type) do
       Spree::OptionType.find_by(name: 'size') || Spree::OptionType.create!(
@@ -1412,7 +1311,7 @@ describe Spree::Variant, type: :model do
 
   describe '.for_option_filters' do
     let(:product) { spree_products(:shirt) }
-    let!(:priced) { Spree::Variant.create!(sku: 'SKU-38', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let!(:priced) { create_variant(sku: 'SKU-38', product: product) }
     let!(:unpriced) { Spree::Variant.create!(sku: 'UNPRICED', product: product) }
 
     it 'keeps only variants priced in the currency' do
@@ -1436,21 +1335,8 @@ describe Spree::Variant, type: :model do
     context 'when the shopper asks for stock' do
       subject(:variants) { described_class.for_option_filters('USD', in_stock: true) }
 
-      let!(:backorderable) do
-        Spree::Variant.create!(
-          sku: 'SKU-39',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product
-        )
-      end
-      let!(:untracked) do
-        Spree::Variant.create!(
-          sku: 'SKU-40',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          track_inventory: false
-        )
-      end
+      let!(:backorderable) { create_variant(sku: 'SKU-39', product: product) }
+      let!(:untracked) { create_variant(sku: 'SKU-40', product: product, track_inventory: false) }
 
       before do
         Spree::StockLevel.where(variant: [priced, backorderable, untracked]).update_all(count_on_hand: 0, backorderable: false)
@@ -1547,13 +1433,7 @@ describe Spree::Variant, type: :model do
       end
 
       it 'is not valid' do
-        variant.product = Spree::Product.create!(
-          name: 'Product 4',
-          sku: 'PRODUCT-4',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: spree_stores(:other)
-        )
+        variant.product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: spree_stores(:other))
 
         expect(variant).not_to be_valid
         expect(variant.errors[:tax_category]).to be_present
@@ -1583,14 +1463,7 @@ describe Spree::Variant, type: :model do
     context 'when tax category is deleted also in product' do
       let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 5') }
       let!(:product) { spree_products(:shirt).tap { |product| product.update!(tax_category: tax_category) } }
-      let!(:variant) do
-        Spree::Variant.create!(
-          sku: 'SKU-46',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          product: product,
-          tax_category: tax_category
-        )
-      end
+      let!(:variant) { create_variant(sku: 'SKU-46', product: product, tax_category: tax_category) }
 
       context 'with default tax category' do
         let!(:default_tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 6', is_default: true) }
@@ -1984,7 +1857,7 @@ describe Spree::Variant, type: :model do
 
     describe 'variant_count on product' do
       it 'decrements when a variant is destroyed' do
-        variant = Spree::Variant.create!(sku: 'SKU-51', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+        variant = create_variant(sku: 'SKU-51', product: product)
         expect {
           variant.destroy
         }.to change { product.reload.variant_count }.from(2).to(1)
@@ -2054,25 +1927,9 @@ describe Spree::Variant, type: :model do
 
   describe '#stock_levels= (hash array)' do
     let!(:stock_location) do
-      Spree::StockLocation.first || Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      Spree::StockLocation.first || create_stock_location(name: 'Location 5')
     end
-    let!(:stock_location_2) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Warehouse 2'
-      )
-    end
+    let!(:stock_location_2) { create_stock_location(name: 'Warehouse 2') }
 
     context 'on persisted variant' do
       it 'upserts stock by location' do
@@ -2140,15 +1997,7 @@ describe Spree::Variant, type: :model do
     # The id resolves globally, so without scoping to the product's own store
     # this write sets stock in another store's warehouse.
     it 'does not write stock into a stock location belonging to another store' do
-      foreign_location = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: spree_stores(:other),
-        name: 'Foreign warehouse'
-      )
+      foreign_location = create_stock_location(store: spree_stores(:other), name: 'Foreign warehouse')
 
       variant.stock_levels = [{ stock_location_id: foreign_location.prefixed_id, count_on_hand: 7 }]
 
@@ -2157,15 +2006,7 @@ describe Spree::Variant, type: :model do
     end
 
     it 'does not write it through stock_levels_attributes= either' do
-      foreign_location = Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: spree_stores(:other),
-        name: 'Foreign warehouse'
-      )
+      foreign_location = create_stock_location(store: spree_stores(:other), name: 'Foreign warehouse')
 
       variant.stock_levels_attributes = [{ stock_location_id: foreign_location.prefixed_id, count_on_hand: 7 }]
 
@@ -2177,7 +2018,7 @@ describe Spree::Variant, type: :model do
   describe '#options=' do
     it 'calls set_option_value for each option hash' do
       product = spree_products(:shirt)
-      v = Spree::Variant.create!(sku: 'SKU-54', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      v = create_variant(sku: 'SKU-54', product: product)
 
       expect(v).to receive(:set_option_value).with('Color', 'Blue', nil)
       v.options = [{ name: 'Color', value: 'Blue' }]
@@ -2185,7 +2026,7 @@ describe Spree::Variant, type: :model do
 
     it 'skips options with blank name or value' do
       product = spree_products(:shirt)
-      v = Spree::Variant.create!(sku: 'SKU-55', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      v = create_variant(sku: 'SKU-55', product: product)
 
       expect(v).not_to receive(:set_option_value)
       v.options = [{ name: '', value: 'Blue' }, { name: 'Color', value: '' }]

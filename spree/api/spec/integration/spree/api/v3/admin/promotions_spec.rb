@@ -70,20 +70,10 @@ RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-referen
       response '201', 'promotion created with rules and actions' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:product_a) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
         end
         let(:product_b) do
-          Spree::Product.create!(
-            name: "Product #{SecureRandom.hex(3)}",
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
         end
         let(:body) do
           {

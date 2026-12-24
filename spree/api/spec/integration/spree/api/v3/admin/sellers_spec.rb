@@ -14,10 +14,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
   def create_transfer
     order = spree_orders(:placed).tap { |order| order.update!(seller: seller) }
-    Spree::SellerTransfer.create!(
-      seller: seller, store: store, order: order, amount: 40, currency: 'USD',
-      kind: 'earning', provider: 'Spree::PayoutProvider::System', status: 'completed'
-    )
+    create_seller_transfer(seller: seller, store: store, order: order, amount: 40, status: 'completed')
   end
 
   path '/api/v3/admin/sellers' do

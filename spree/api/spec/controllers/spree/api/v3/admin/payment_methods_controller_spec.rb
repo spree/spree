@@ -108,15 +108,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
     end
 
     context 'with a key that manages payments but not settings' do
-      let(:payments_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[write_payments]
-        )
-      end
+      let(:payments_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_payments]) }
       let(:headers) { { 'x-spree-api-key' => payments_key.plaintext_token } }
 
       it 'reads the payment methods but cannot create one' do

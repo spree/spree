@@ -105,10 +105,8 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
 
       context 'with a promotions-only key' do
         let(:headers) do
-          { 'x-spree-api-key' => Spree::ApiKey.create!(
+          { 'x-spree-api-key' => create_api_key(
             name: 'API key 1',
-            server_side: false,
-            key_type: 'secret',
             store: store,
             scopes: ['read_promotions']
           ).plaintext_token }

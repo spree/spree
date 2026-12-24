@@ -65,34 +65,8 @@ RSpec.describe Spree::HasAddressBook do
 
   context 'a customer' do
     let(:owner) { spree_customers(:jane) }
-    let(:address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: owner
-      )
-    end
-    let(:other_address) do
-      Spree::Address.create!(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '2 Lovely Street',
-        city: 'New York',
-        country_code: 'US',
-        state_code: 'NY',
-        postal_code: '10118',
-        company: 'Company',
-        phone: '555-555-0199',
-        owner: owner
-      )
-    end
+    let(:address) { create_address(address1: '1 Lovely Street', owner: owner) }
+    let(:other_address) { create_address(address1: '2 Lovely Street', owner: owner) }
 
     it_behaves_like 'an address book owner'
   end

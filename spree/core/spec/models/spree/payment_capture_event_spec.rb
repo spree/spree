@@ -3,16 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::PaymentCaptureEvent, type: :model do
   use_record_fixtures
 
-  let(:payment) do
-    Spree::Payment.create!(
-      order: spree_orders(:placed),
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      amount: 45.75,
-      response_code: 'BGS-1',
-      status: 'completed'
-    )
-  end
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed') }
   let!(:completed) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10) }
   let!(:unset) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10).tap { |event| event.update_column(:status, nil) } }
   let!(:requested) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'requested', transaction_id: 'capture-1') }

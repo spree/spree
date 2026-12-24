@@ -8,16 +8,7 @@ module Spree
       subject { Packer.new(stock_location, inventory_units) }
 
       let(:inventory_units) { [FulfillmentItem.new(variant: spree_variants(:large_mug))] }
-      let(:stock_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
+      let(:stock_location) { create_stock_location(name: 'Location 1') }
 
       context 'packages' do
         it 'builds an array of packages' do
@@ -36,10 +27,9 @@ module Spree
       context 'default_package' do
         let!(:inventory_units) do
           Array.new(2) do
-            FulfillmentItem.new variant: Spree::Variant.create!(
+            FulfillmentItem.new variant: create_variant(
               product: spree_products(:shirt),
-              sku: "SKU-#{SecureRandom.hex(3)}",
-              prices: [{ currency: 'USD', amount: 19.99 }]
+              sku: "SKU-#{SecureRandom.hex(3)}"
             )
           end
         end
@@ -80,16 +70,7 @@ module Spree
         end
 
         context "location doesn't have order items in stock" do
-          let(:stock_location) do
-            Spree::StockLocation.create!(
-              name: 'Location 2',
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
-              backorderable_default: true,
-              propagate_all_variants: false
-            )
-          end
+          let(:stock_location) { create_stock_location(name: 'Location 2') }
           let(:inventory_units) { [FulfillmentItem.new(variant: spree_variants(:large_hoodie))] }
           let(:packer) { Packer.new(stock_location, inventory_units) }
 
@@ -101,10 +82,9 @@ module Spree
         context "doesn't track inventory levels" do
           let(:inventory_units) do
             Array.new(2) do
-              FulfillmentItem.new(variant: Spree::Variant.create!(
+              FulfillmentItem.new(variant: create_variant(
                 product: spree_products(:cap),
-                sku: "SKU-#{SecureRandom.hex(3)}",
-                prices: [{ currency: 'USD', amount: 19.99 }]
+                sku: "SKU-#{SecureRandom.hex(3)}"
               ))
             end
           end

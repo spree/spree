@@ -207,13 +207,10 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
 
       response '404', 'call log of another integration' do
         let(:other) do
-          SpreeTaxService::Integration.create!(store: Spree::Store.create!(
+          SpreeTaxService::Integration.create!(store: create_store(
             name: "Other Store #{SecureRandom.hex(3)}",
             code: "other-#{SecureRandom.hex(3)}",
-            url: "other#{SecureRandom.hex(3)}.example.com",
-            mail_from_address: 'no-reply@example.com',
-            default_currency: 'USD',
-            supported_currencies: 'USD,EUR,GBP'
+            url: "other#{SecureRandom.hex(3)}.example.com"
           ))
         end
         let(:id) { Spree::IntegrationLog.create!(operation: 'create_transaction', integration: other).prefixed_id }

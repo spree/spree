@@ -9,7 +9,7 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
 
   let(:wishlist) { Spree::Wishlist.create!(name: 'Wishlist 1', customer: user, store: store) }
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let!(:wishlist_item) { Spree::WishlistItem.create!(wishlist: wishlist, variant: variant) }
 
   before do
@@ -19,7 +19,7 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
 
   describe 'POST #create' do
     let(:new_product) { spree_products(:cap) }
-    let(:new_variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: new_product) }
+    let(:new_variant) { create_variant(sku: 'SKU-2', product: new_product) }
 
     it 'adds item to wishlist' do
       expect {
@@ -52,9 +52,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
     # would not show must read as missing.
     context 'with a variant the buyer cannot see' do
       it 'refuses a draft product' do
-        draft_variant = Spree::Variant.create!(
+        draft_variant = create_variant(
           sku: 'SKU-3',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           product: spree_products(:belt).tap { |product| product.update!(status: 'draft') }
         )
 

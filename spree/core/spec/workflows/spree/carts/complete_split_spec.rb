@@ -43,8 +43,7 @@ module Spree
         line_item.update_columns(seller_id: assigned&.id)
       end
       cart.reload.recalculate_totals!
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: "BGS-#{SecureRandom.hex(3)}",
         cart: cart,
         order: nil,
@@ -233,9 +232,7 @@ module Spree
 
       context 'when the shopper filled in order fields' do
         before do
-          definition = Spree::CustomFieldDefinition.create!(
-            field_type: 'Spree::CustomFields::ShortText',
-            storefront_visible: true,
+          definition = create_custom_field_definition(
             resource_type: 'Spree::Order',
             label: 'Order Notes',
             store: cart.store,
@@ -699,14 +696,7 @@ module Spree
           outstanding = built.total - built.payments.sum(:amount)
           if outstanding.positive?
             card = Spree::PaymentMethod.where.not(type: 'Spree::PaymentMethod::StoreCredit').first
-            Spree::Payment.create!(
-              source: spree_credit_cards(:ready_to_ship),
-              response_code: 'BGS-2',
-              cart: built,
-              order: nil,
-              payment_method: card,
-              amount: outstanding
-            )
+            create_payment(response_code: 'BGS-2', cart: built, order: nil, payment_method: card, amount: outstanding)
           end
 
           built.reload

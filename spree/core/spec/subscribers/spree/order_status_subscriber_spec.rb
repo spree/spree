@@ -6,14 +6,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   let(:order) { spree_orders(:placed) }
 
   def refund_as_store_credit
-    Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      refunded_order: order,
-      store: order.store,
-      customer: order.customer,
-      amount: order.total
-    )
+    create_store_credit(refunded_order: order, store: order.store, customer: order.customer, amount: order.total)
   end
 
   it 'subscribes to every status-bearing record family' do
@@ -25,23 +18,9 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes the order once a refund completes, and not while it is requested' do
-    payment = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    payment = create_payment(response_code: 'BGS-1', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_statuses!
-    refund = Spree::Refund.create!(
-      transaction_id: 'refund-1',
-      reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-      status: 'requested',
-      payment: payment,
-      amount: order.total
-    )
+    refund = create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, amount: order.total)
 
     created = Spree::Event.new(name: 'refund.created', payload: { 'id' => refund.prefixed_id }, store_id: order.store_id)
     described_class.new.handle(created)
@@ -57,15 +36,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # Credit issued as a refund is the other half of what an order gave back,
   # and nothing else announces it — a claim settled this way writes no refund.
   it 'recomputes the owning order statuses when a refund is issued as store credit' do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-2',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-2', order: order, cart: nil, amount: order.total, status: 'completed')
     credit = refund_as_store_credit
     order.update_columns(payment_status: 'paid')
 
@@ -76,23 +47,9 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'ignores store credit that settles no order' do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-3',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-3', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_statuses!
-    credit = Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      store: @default_store,
-      customer: order.customer,
-      amount: order.total
-    )
+    credit = create_store_credit(store: @default_store, customer: order.customer, amount: order.total)
 
     event = Spree::Event.new(name: 'store_credit.created', payload: { 'id' => credit.prefixed_id }, store_id: credit.store_id)
 
@@ -102,15 +59,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # Amending or withdrawing a credit changes what the order gave back just as
   # issuing it did, and neither writes a refund row to announce it.
   it 'recomputes when a refund credit is amended' do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-4',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-4', order: order, cart: nil, amount: order.total, status: 'completed')
     credit = refund_as_store_credit
     credit.update!(amount: 1)
     order.update_columns(payment_status: 'refunded')
@@ -122,15 +71,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes when a refund credit is withdrawn' do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-5',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-5', order: order, cart: nil, amount: order.total, status: 'completed')
     credit = refund_as_store_credit
     credit.destroy
     order.update_columns(payment_status: 'refunded')
@@ -161,15 +102,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes the owning order statuses through the single writer' do
-    payment = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-6',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'completed'
-    )
+    payment = create_payment(response_code: 'BGS-6', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_columns(payment_status: nil)
 
     event = Spree::Event.new(name: 'payment.completed', payload: { 'id' => payment.prefixed_id }, store_id: order.store_id)
@@ -180,14 +113,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
 
   it 'skips cart-owned records' do
     cart = spree_carts(:filled)
-    payment = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-7',
-      order: nil,
-      cart: cart,
-      amount: 10
-    )
+    payment = create_payment(response_code: 'BGS-7', order: nil, cart: cart, amount: 10)
 
     event = Spree::Event.new(name: 'payment.created', payload: { 'id' => payment.prefixed_id }, store_id: cart.store_id)
 
@@ -202,15 +128,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   it 'rolls the order up when a payment is captured through the machine', events: true do
     order = spree_orders(:draft)
     order.update_columns(status: 'draft', completed_at: nil)
-    payment = Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-8',
-      order: order,
-      cart: nil,
-      amount: order.total,
-      status: 'pending'
-    )
+    payment = create_payment(response_code: 'BGS-8', order: order, cart: nil, amount: order.total, status: 'pending')
     order.update_columns(payment_status: 'none')
 
     Spree.payment_capture_workflow.call(payment: payment)
@@ -252,16 +170,14 @@ RSpec.describe Spree::OrderStatusSubscriber do
       cart_order = spree_orders(:draft)
       cart_order.update_columns(total: 100, item_total: 100)
       method = Spree::PaymentMethod::Check.create!(name: 'Check 1', store: @default_store)
-      first = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      first = create_payment(
         response_code: 'BGS-9',
         order: cart_order,
         payment_method: method,
         amount: 60,
         status: 'pending'
       )
-      second = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      second = create_payment(
         response_code: 'BGS-10',
         order: cart_order,
         payment_method: method,

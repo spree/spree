@@ -93,27 +93,9 @@ RSpec.describe Spree::Export, :job, type: :model do
     # agree about whose custom-field schema they describe or every value
     # column silently shifts.
     describe 'custom field columns' do
-      let!(:mine) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          store: store,
-          resource_type: 'Spree::Product',
-          namespace: 'custom',
-          key: 'material'
-        )
-      end
+      let!(:mine) { create_custom_field_definition(label: 'Custom Field', store: store, key: 'material') }
       let!(:theirs) do
-        Spree::CustomFieldDefinition.create!(
-          label: 'Custom Field',
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          store: spree_stores(:other),
-          resource_type: 'Spree::Product',
-          namespace: 'custom',
-          key: 'supplier'
-        )
+        create_custom_field_definition(label: 'Custom Field', store: spree_stores(:other), key: 'supplier')
       end
       let!(:product) { spree_products(:shirt) }
 
@@ -258,19 +240,16 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     it 'writes only the custom fields the shopper filled in, lined up with their headers' do
-      shopper_field = Spree::CustomFieldDefinition.create!(
+      shopper_field = create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
         store: store,
         resource_type: 'Spree::Order',
         namespace: 'checkout',
         key: 'gift_message',
-        storefront_visible: true,
         storefront_writable: true
       )
-      internal_field = Spree::CustomFieldDefinition.create!(
+      internal_field = create_custom_field_definition(
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
         store: store,
         resource_type: 'Spree::Order',
         namespace: 'internal',
@@ -319,8 +298,8 @@ RSpec.describe Spree::Export, :job, type: :model do
   end
 
   describe '#records_to_export' do
-    let!(:matching_products) { Array.new(3) { Spree::Product.create!(sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: 'test') } }
-    let!(:non_matching_products) { Array.new(3) { Spree::Product.create!(sku: "PRODUCT-#{SecureRandom.hex(3)}", status: 'active', prices: [{ currency: 'USD', amount: 19.99 }], name: 'something else') } }
+    let!(:matching_products) { Array.new(3) { create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", name: 'test') } }
+    let!(:non_matching_products) { Array.new(3) { create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", name: 'something else') } }
 
     context 'without search params' do
       it 'returns all products' do
@@ -359,7 +338,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     # the current one has to see the store being exported, not the default.
     context 'with a free-text search param' do
       it 'exports a searched customer list' do
-        Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'findme@example.com')
+        create_customer(email: 'findme@example.com')
         customer_export = Spree::Exports::Customers.create!(
           store: store, user: user, format: 'csv', search_params: { search: 'findme' }.to_json
         )
@@ -397,17 +376,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     # the products table, so a `cf_*` filter has to survive the round-trip —
     # Ransack alone has no such attribute.
     context 'with a custom field filter' do
-      let!(:definition) do
-        Spree::CustomFieldDefinition.create!(
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          field_type: 'Spree::CustomFields::ShortText',
-          label: 'Title',
-          searchable: true,
-          namespace: 'custom',
-          key: 'material'
-        )
-      end
+      let!(:definition) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
       let(:target) { matching_products.first }
       let(:search_params) { { cf_custom_material_i_cont: 'wool' }.to_json }
 
@@ -423,8 +392,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     let(:export) { Spree::Exports::Customers.new(store: store, user: user, format: 'csv') }
 
     let!(:malicious_customer) do
-      Spree.customer_class.create!(
-        password: 'secret123',
+      create_customer(
         first_name: '=HYPERLINK("https://evil.example","Click")',
         last_name: '+1-555-EVIL',
         email: 'mallory@example.com'
@@ -456,9 +424,7 @@ RSpec.describe Spree::Export, :job, type: :model do
     end
 
     it 'prefixes a formula a shopper typed into a checkout custom field' do
-      gift_message = Spree::CustomFieldDefinition.create!(
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      gift_message = create_custom_field_definition(
         resource_type: 'Spree::Order',
         label: 'Order Notes',
         store: store,

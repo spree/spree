@@ -41,7 +41,7 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
       expect(response).to have_http_status(:too_many_requests)
       expect(response.headers['Retry-After']).to eq('30')
 
-      key = Spree::ApiKey.create!(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store)
+      key = create_api_key(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store)
       get '/api/v3/store/data_feeds/google', params: { country: market.default_country.iso, locale: market.default_locale },
                                              headers: { 'x-spree-api-key' => key.token }
       expect(response).to have_http_status(:ok)

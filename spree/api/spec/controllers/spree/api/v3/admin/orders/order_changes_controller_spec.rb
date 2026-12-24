@@ -38,13 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a variant from another store' do
-      foreign_variant = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      ).default_variant
+      foreign_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
 
       post :preview, params: {
         order_id: order.prefixed_id,

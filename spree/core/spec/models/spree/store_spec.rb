@@ -50,13 +50,10 @@ describe Spree::Store, type: :model, without_global_store: true do
       end
 
       it 'keeps an identifier the store already has' do
-        store = Spree::Store.create!(
+        store = create_store(
           name: 'Other Store 2',
           code: 'other-2',
           url: 'other2.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           preferred_install_id: 'already-persisted-id'
         )
 
@@ -68,15 +65,7 @@ describe Spree::Store, type: :model, without_global_store: true do
     # leans on the single-default invariant this callback maintains.
     describe '#ensure_default_exists_and_is_unique' do
       it 'demotes every other store when one is saved as default' do
-        default_store = Spree::Store.create!(
-          name: 'Other Store 3',
-          code: 'other-3',
-          url: 'other3.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
+        default_store = create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', default: true)
         other_store = spree_stores(:other)
 
         other_store.update!(default: true)
@@ -137,22 +126,8 @@ describe Spree::Store, type: :model, without_global_store: true do
         end
 
         it 'suffixes the code until unique, counting soft-deleted stores' do
-          Spree::Store.create!(
-            url: 'other6.example.com',
-            mail_from_address: 'no-reply@example.com',
-            default_currency: 'USD',
-            supported_currencies: 'USD,EUR,GBP',
-            name: 'Fancy Shop',
-            code: 'fancy-shop'
-          )
-          Spree::Store.create!(
-            url: 'other7.example.com',
-            mail_from_address: 'no-reply@example.com',
-            default_currency: 'USD',
-            supported_currencies: 'USD,EUR,GBP',
-            name: 'Fancy Shop',
-            code: 'fancy-shop-2'
-          ).destroy
+          create_store(url: 'other6.example.com', name: 'Fancy Shop', code: 'fancy-shop')
+          create_store(url: 'other7.example.com', name: 'Fancy Shop', code: 'fancy-shop-2').destroy
 
           store = Spree::Store.new(
             url: 'other8.example.com',
@@ -341,11 +316,7 @@ describe Spree::Store, type: :model, without_global_store: true do
         before do
           zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1')
           zone.members.create!(member_type: 'country', country_code: country.iso)
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 1',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            delivery_zone: zone
-          )
+          create_delivery_method(name: 'UPS Ground 1', delivery_zone: zone)
           store.default_country_code = country.iso
         end
 
@@ -386,16 +357,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   describe '#setup_url' do
-    let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 15',
-        code: 'other-15',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        url: 'shop.example.com'
-      )
-    end
+    let(:store) { create_store(name: 'Other Store 15', code: 'other-15', url: 'shop.example.com') }
 
     it 'points at the configured dashboard origin' do
       allow(Spree::Stores::DashboardUrl).to receive(:call).and_return('https://admin.example.com')
@@ -587,16 +549,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   context 'Translations' do
-    let!(:store) do
-      Spree::Store.create!(
-        code: 'other-27',
-        url: 'other27.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        name: 'Store EN'
-      )
-    end
+    let!(:store) { create_store(code: 'other-27', url: 'other27.example.com', name: 'Store EN') }
 
     before do
       ::Mobility.with_locale(:pl) do
@@ -670,14 +623,7 @@ describe Spree::Store, type: :model, without_global_store: true do
       allow(Spree::Events).to receive(:publish).and_wrap_original do |original, *args|
         original.call(*args).tap { |event| events << event }
       end
-      other_store = Spree::Store.create!(
-        name: 'Other Store 28',
-        code: 'other-28',
-        url: 'other28.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
+      other_store = create_store(name: 'Other Store 28', code: 'other-28', url: 'other28.example.com')
 
       Spree::Current.with_store(other_store) { store.update!(facebook: 'mystore') }
 
@@ -819,13 +765,10 @@ describe Spree::Store, type: :model, without_global_store: true do
       end
 
       it "ignores another store's integration" do
-        create_sender(replaced: [template_key], store: Spree::Store.create!(
+        create_sender(replaced: [template_key], store: create_store(
           name: 'Other Store 33',
           code: 'other-33',
-          url: 'other33.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
+          url: 'other33.example.com'
         ))
 
         expect(store.sends_customer_email?(template_key)).to be(true)
@@ -856,22 +799,12 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       it "loads another store's active integrations" do
         integration = create_sender(replaced: [])
-        create_sender(replaced: [], active: false, store: Spree::Store.create!(
+        create_sender(replaced: [], active: false, store: create_store(
           name: 'Other Store 34',
           code: 'other-34',
-          url: 'other34.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
+          url: 'other34.example.com'
         ))
-        Spree::Current.store = Spree::Store.create!(
-          name: 'Other Store 35',
-          code: 'other-35',
-          url: 'other35.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
-        )
+        Spree::Current.store = create_store(name: 'Other Store 35', code: 'other-35', url: 'other35.example.com')
 
         expect(store.active_integrations).to eq([integration])
       end
@@ -895,15 +828,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   describe '.default' do
     context 'when a default store is already present' do
       let!(:store_2) do
-        Spree::Store.create!(
-          name: 'Other Store 36',
-          code: 'other-36',
-          url: 'other36.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default: true
-        )
+        create_store(name: 'Other Store 36', code: 'other-36', url: 'other36.example.com', default: true)
       end
 
       before { Spree::Store.where.not(id: store_2.id).update_all(default: false) }
@@ -927,13 +852,10 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe '.available_locales' do
     let!(:store) do
-      Spree::Store.create!(
+      create_store(
         name: 'Other Store 37',
         code: 'other-37',
         url: 'other37.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
         default: true,
         default_locale: 'en',
         supported_locales: 'en,fr'
@@ -957,15 +879,8 @@ describe Spree::Store, type: :model, without_global_store: true do
       let!(:france) { Spree::Country.by_iso('FR') }
 
       before do
-        Spree::Market.create!(
-          name: 'Market 1',
-          default_locale: 'en',
-          store: subject,
-          countries: [germany],
-          currency: 'EUR',
-          default: true
-        )
-        Spree::Market.create!(name: 'Market 2', default_locale: 'en', store: subject, countries: [france], currency: 'EUR')
+        create_market(name: 'Market 1', store: subject, countries: [germany], currency: 'EUR', default: true)
+        create_market(name: 'Market 2', store: subject, countries: [france], currency: 'EUR')
       end
 
       it 'returns countries from all markets' do
@@ -1004,14 +919,7 @@ describe Spree::Store, type: :model, without_global_store: true do
       let!(:france) { Spree::Country.by_iso('FR') }
 
       before do
-        Spree::Market.create!(
-          name: 'Market 3',
-          default_locale: 'en',
-          store: store,
-          countries: [germany, france],
-          currency: 'EUR',
-          default: true
-        )
+        create_market(name: 'Market 3', store: store, countries: [germany, france], currency: 'EUR', default: true)
       end
 
       it 'derives from the default market' do
@@ -1068,33 +976,11 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe '#supported_currencies_list' do
     context 'with markets' do
-      let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 40',
-          code: 'other-40',
-          url: 'other40.example.com',
-          mail_from_address: 'no-reply@example.com',
-          supported_currencies: 'USD,EUR,GBP',
-          default_currency: 'USD'
-        )
-      end
+      let!(:store) { create_store(name: 'Other Store 40', code: 'other-40', url: 'other40.example.com') }
 
       before do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          name: 'Market 4',
-          default_locale: 'en',
-          store: store,
-          currency: 'USD',
-          default: true
-        )
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('DE')],
-          name: 'Market 5',
-          default_locale: 'en',
-          store: store,
-          currency: 'EUR'
-        )
+        create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 4', store: store, default: true)
+        create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 5', store: store, currency: 'EUR')
       end
 
       it 'derives currencies from markets plus the legacy column' do
@@ -1153,33 +1039,17 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe '#default_currency' do
     context 'with markets' do
-      let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 43',
-          code: 'other-43',
-          url: 'other43.example.com',
-          mail_from_address: 'no-reply@example.com',
-          supported_currencies: 'USD,EUR,GBP',
-          default_currency: 'USD'
-        )
-      end
+      let!(:store) { create_store(name: 'Other Store 43', code: 'other-43', url: 'other43.example.com') }
 
       before do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('IT')],
           name: 'Market 6',
-          default_locale: 'en',
           store: store,
           currency: 'EUR',
           default: true
         )
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('ES')],
-          name: 'Market 7',
-          default_locale: 'en',
-          store: store,
-          currency: 'GBP'
-        )
+        create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 7', store: store, currency: 'GBP')
       end
 
       it 'delegates to default market' do
@@ -1188,22 +1058,12 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
 
     context 'with markets but no default_currency on store column' do
-      let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 44',
-          code: 'other-44',
-          url: 'other44.example.com',
-          mail_from_address: 'no-reply@example.com',
-          supported_currencies: 'USD,EUR,GBP',
-          default_currency: 'USD'
-        )
-      end
+      let!(:store) { create_store(name: 'Other Store 44', code: 'other-44', url: 'other44.example.com') }
 
       before do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('NL')],
           name: 'Market 8',
-          default_locale: 'en',
           store: store,
           currency: 'GBP',
           default: true
@@ -1253,15 +1113,7 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe 'the legacy locale and currency columns' do
     let!(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 47',
-        code: 'other-47',
-        url: 'other47.example.com',
-        mail_from_address: 'no-reply@example.com',
-        supported_currencies: 'USD,EUR,GBP',
-        default_currency: 'USD',
-        default_locale: 'en'
-      )
+      create_store(name: 'Other Store 47', code: 'other-47', url: 'other47.example.com', default_locale: 'en')
     end
     let(:market) { store.default_market }
 
@@ -1293,27 +1145,18 @@ describe Spree::Store, type: :model, without_global_store: true do
   describe '#default_locale' do
     context 'with markets' do
       let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 48',
-          code: 'other-48',
-          url: 'other48.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default_locale: 'en'
-        )
+        create_store(name: 'Other Store 48', code: 'other-48', url: 'other48.example.com', default_locale: 'en')
       end
 
       before do
-        Spree::Market.create!(
+        create_market(
           countries: [Spree::Country.by_iso('SE')],
           name: 'Market 9',
-          currency: 'USD',
           store: store,
           default_locale: 'de',
           default: true
         )
-        Spree::Market.create!(name: 'France', currency: 'USD', store: store, countries: [Spree::Country.by_iso('FR')], default_locale: 'fr')
+        create_market(name: 'France', store: store, countries: [Spree::Country.by_iso('FR')], default_locale: 'fr')
       end
 
       it 'delegates to default market' do
@@ -1323,20 +1166,17 @@ describe Spree::Store, type: :model, without_global_store: true do
 
     context 'with markets but no default_locale on store column' do
       let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 49',
-          code: 'other-49',
-          url: 'other49.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default_locale: nil
-        )
+        create_store(name: 'Other Store 49', code: 'other-49', url: 'other49.example.com', default_locale: nil)
       end
 
       before do
-        Spree::Market.create!(name: 'France', currency: 'USD', store: store, countries: [Spree::Country.by_iso('FR')], default_locale: 'fr',
-                              default: true)
+        create_market(
+          name: 'France',
+          store: store,
+          countries: [Spree::Country.by_iso('FR')],
+          default_locale: 'fr',
+          default: true
+        )
       end
 
       it 'returns default market locale' do
@@ -1415,22 +1255,24 @@ describe Spree::Store, type: :model, without_global_store: true do
   describe '#supported_locales_list' do
     context 'with markets' do
       let!(:store) do
-        Spree::Store.create!(
-          name: 'Other Store 54',
-          code: 'other-54',
-          url: 'other54.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default_locale: 'en'
-        )
+        create_store(name: 'Other Store 54', code: 'other-54', url: 'other54.example.com', default_locale: 'en')
       end
 
       before do
-        Spree::Market.create!(name: 'Canada', currency: 'USD', store: store, countries: [Spree::Country.by_iso('CA')], default_locale: 'en',
-                              supported_locales: 'fr', default: true)
-        Spree::Market.create!(name: 'Germany', currency: 'USD', store: store, countries: [Spree::Country.by_iso('DE')], default_locale: 'de',
-                              supported_locales: nil)
+        create_market(
+          name: 'Canada',
+          store: store,
+          countries: [Spree::Country.by_iso('CA')],
+          supported_locales: 'fr',
+          default: true
+        )
+        create_market(
+          name: 'Germany',
+          store: store,
+          countries: [Spree::Country.by_iso('DE')],
+          default_locale: 'de',
+          supported_locales: nil
+        )
       end
 
       it 'includes default_locale from each market even when not in supported_locales' do
@@ -1490,8 +1332,8 @@ describe Spree::Store, type: :model, without_global_store: true do
     let!(:store) { spree_stores(:other) }
 
     context 'with a default market' do
-      let!(:market) { Spree::Market.create!(name: 'Canada', currency: 'USD', store: store, countries: [Spree::Country.by_iso('CA')], default_locale: 'en', default: true) }
-      let!(:other_market) { Spree::Market.create!(name: 'Germany', currency: 'USD', store: store, countries: [Spree::Country.by_iso('DE')], default_locale: 'de') }
+      let!(:market) { create_market(name: 'Canada', store: store, countries: [Spree::Country.by_iso('CA')], default: true) }
+      let!(:other_market) { create_market(name: 'Germany', store: store, countries: [Spree::Country.by_iso('DE')], default_locale: 'de') }
 
       it 'returns the default market' do
         expect(store.default_market).to eq(market)
@@ -1509,15 +1351,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   describe '#market_for_country' do
     let!(:store) { spree_stores(:other) }
     let!(:country) { Spree::Country.by_iso('DE') }
-    let!(:market) do
-      Spree::Market.create!(
-        name: 'Market 10',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store,
-        countries: [country]
-      )
-    end
+    let!(:market) { create_market(name: 'Market 10', store: store, countries: [country]) }
 
     it 'returns the market containing the country' do
       expect(store.market_for_country(country)).to eq(market)
@@ -1537,15 +1371,8 @@ describe Spree::Store, type: :model, without_global_store: true do
 
     context 'with markets' do
       before do
-        Spree::Market.create!(
-          name: 'Market 11',
-          default_locale: 'en',
-          default: true,
-          store: store,
-          countries: [country_a, country_b],
-          currency: 'USD'
-        )
-        Spree::Market.create!(name: 'Market 12', default_locale: 'en', store: store, countries: [country_c], currency: 'EUR')
+        create_market(name: 'Market 11', default: true, store: store, countries: [country_a, country_b])
+        create_market(name: 'Market 12', store: store, countries: [country_c], currency: 'EUR')
       end
 
       it 'returns countries from all markets' do
@@ -1579,18 +1406,7 @@ describe Spree::Store, type: :model, without_global_store: true do
     before { Spree::Current.store = subject }
 
     context 'with default stock location' do
-      let!(:default_stock_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: subject,
-          default: true
-        )
-      end
+      let!(:default_stock_location) { create_stock_location(name: 'Location 1', store: subject, default: true) }
 
       it 'returns the default stock location' do
         expect(subject.default_stock_location).to eq(default_stock_location)
@@ -1599,15 +1415,9 @@ describe Spree::Store, type: :model, without_global_store: true do
       # The lookup is scoped to this store's own locations on both counts —
       # another store's default is not this one's, and neither is a seller's.
       it 'ignores a default belonging to another store' do
-        Spree::StockLocation.create!(
+        create_stock_location(
           name: 'Location 57',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          store: Spree::Store.create!(name: 'Other Store 57', code: 'other-57', url: 'other57.example.com',
-                                      mail_from_address: 'no-reply@example.com', default_currency: 'USD', supported_currencies: 'USD,EUR,GBP'),
+          store: create_store(name: 'Other Store 57', code: 'other-57', url: 'other57.example.com'),
           default: true
         )
 
@@ -1646,11 +1456,7 @@ describe Spree::Store, type: :model, without_global_store: true do
       before do
         zone.members.create!(member_type: 'country', country_code: country1.iso)
         zone.members.create!(member_type: 'country', country_code: country2.iso)
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 2',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          delivery_zone: zone
-        )
+        create_delivery_method(name: 'UPS Ground 2', delivery_zone: zone)
       end
 
       it 'returns countries from those zones' do
@@ -1666,11 +1472,7 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       before do
         zone.members.create!(member_type: 'state', country_code: state.country_code, state_code: state.abbr)
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 3',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          delivery_zone: zone
-        )
+        create_delivery_method(name: 'UPS Ground 3', delivery_zone: zone)
       end
 
       it 'returns countries inferred from state-type zones' do
@@ -1708,16 +1510,8 @@ describe Spree::Store, type: :model, without_global_store: true do
       before do
         zone1.members.create!(member_type: 'country', country_code: country.iso)
         zone2.members.create!(member_type: 'country', country_code: country.iso)
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 4',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          delivery_zone: zone1
-        )
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 5',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          delivery_zone: zone2
-        )
+        create_delivery_method(name: 'UPS Ground 4', delivery_zone: zone1)
+        create_delivery_method(name: 'UPS Ground 5', delivery_zone: zone2)
       end
 
       it 'deduplicates countries' do
@@ -1792,16 +1586,7 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   describe '#storefront_url' do
-    let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 60',
-        code: 'other-60',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        url: 'backend.example.com'
-      )
-    end
+    let(:store) { create_store(name: 'Other Store 60', code: 'other-60', url: 'backend.example.com') }
 
     context 'when the storefront_url preference is set' do
       before do
@@ -1872,14 +1657,7 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe 'preferred_timezone' do
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 61',
-        url: 'other61.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "regional-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 61', url: 'other61.example.com', code: "regional-#{SecureRandom.hex(4)}")
     end
 
     it 'converts a Rails time zone name to its IANA name' do
@@ -1921,14 +1699,7 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe 'preferred_admin_locale' do
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 62',
-        url: 'other62.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "regional-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 62', url: 'other62.example.com', code: "regional-#{SecureRandom.hex(4)}")
     end
 
     it 'stores the listed spelling of a locale code and clears a blank one' do
@@ -2110,19 +1881,7 @@ describe Spree::Store, type: :model, without_global_store: true do
       end
 
       context 'with a stock location carrying no address' do
-        before do
-          Spree::StockLocation.create!(
-            name: 'Location 3',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: store,
-            address1: nil,
-            city: nil
-          )
-        end
+        before { create_stock_location(name: 'Location 3', store: store, address1: nil, city: nil) }
 
         it 'stays pending' do
           expect(subject).to be_falsey

@@ -14,25 +14,12 @@ RSpec.describe Spree::CustomFieldFilterable do
   # Only these three, of all the products there are.
   let(:products) { Spree::Product.where(id: [product_1, product_2, product_3]) }
 
-  let!(:material) do
-    Spree::CustomFieldDefinition.create!(
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
-      field_type: 'Spree::CustomFields::ShortText',
-      label: 'Title',
-      searchable: true,
-      namespace: 'custom',
-      key: 'material'
-    )
-  end
+  let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
   let!(:weight) do
-    Spree::CustomFieldDefinition.create!(
-      resource_type: 'Spree::Product',
-      storefront_visible: true,
+    create_custom_field_definition(
       field_type: 'Spree::CustomFields::Number',
       label: 'Priority',
       sortable: true,
-      namespace: 'custom',
       key: 'weight'
     )
   end
@@ -151,26 +138,20 @@ RSpec.describe Spree::CustomFieldFilterable do
 
   describe 'date and choice fields' do
     def create_choice_field(key, **rules)
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::Choice',
         label: 'Zone',
         searchable: true,
-        namespace: 'custom',
         key: key,
         validations: { choices: %w[a b c].map { |value| { value: value, label: "Zone #{value.upcase}" } }, **rules }
       )
     end
 
     let!(:launch) do
-      Spree::CustomFieldDefinition.create!(
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::DateTime',
         label: 'Pickup at',
         sortable: true,
-        namespace: 'custom',
         key: 'launch'
       )
     end

@@ -29,16 +29,7 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
   end
 
   let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: nil,
-      cart: nil,
-      order_group: group,
-      amount: 100,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100, status: 'completed')
   end
 
   let!(:seller_split) do
@@ -88,16 +79,7 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
   # already completed the shared payment.
   context 'while a capture is still in flight' do
     let(:in_flight_payment) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: nil,
-        cart: nil,
-        order_group: group,
-        amount: 40,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-2', order: nil, cart: nil, order_group: group, amount: 40, status: 'completed')
     end
     let!(:claimed_split) do
       Spree::PaymentSplit.create!(
@@ -141,22 +123,14 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
   context 'when the shared payment is a gift card' do
     let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 100, amount_used: 100, status: 'redeemed', redeemed_at: Time.current) }
     let(:store_credit) do
-      Spree::StoreCredit.create!(
-        currency: 'USD',
-        created_by: spree_admin_users(:admin),
-        store: store,
-        customer: nil,
-        amount: 100,
-        amount_used: 100,
-        originator: gift_card
-      )
+      create_store_credit(store: store, customer: nil, amount: 100, amount_used: 100, originator: gift_card)
     end
     let(:payment) { store_credit_payment(status: 'completed') }
 
     def store_credit_payment(status:)
       # A split checkout carries the card on its cart, not on the group.
       allow_any_instance_of(Spree::PaymentMethod::StoreCredit).to receive(:available_for_order?).and_return(true)
-      Spree::Payment.create!(
+      create_payment(
         order_group: group,
         payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, store: store),
         source: store_credit,
@@ -177,15 +151,7 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
 
     context 'when the shares were only authorized' do
       let(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          store: store,
-          customer: nil,
-          amount: 100,
-          amount_authorized: 100,
-          originator: gift_card
-        )
+        create_store_credit(store: store, customer: nil, amount: 100, amount_authorized: 100, originator: gift_card)
       end
       let(:payment) { store_credit_payment(status: 'pending') }
       let!(:seller_split) do
@@ -253,14 +219,7 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
 
     # A refund still waiting on the provider already holds part of the share.
     it 'gives back only what a refund waiting on the provider has not claimed' do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        order: seller_order,
-        amount: 10
-      )
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, order: seller_order, amount: 10)
 
       described_class.call(order: seller_order, refund_payments: true)
 

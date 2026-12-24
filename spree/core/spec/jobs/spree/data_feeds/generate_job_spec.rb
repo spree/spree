@@ -5,7 +5,7 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
   let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
   let(:default_market) { store.default_market }
   let!(:europe) do
-    Spree::Market.create!(
+    create_market(
       store: store,
       name: 'Europe',
       currency: 'EUR',

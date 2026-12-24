@@ -8,7 +8,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
   include_context 'API v3 Admin'
 
   let!(:order) do
-    customer = Spree.customer_class.create!(store: store, email: 'test@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe')
+    customer = create_customer(store: store, email: 'test@example.com')
     billing_address = Spree::Address.create!(
       first_name: 'Jane', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
       country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199'
@@ -101,17 +101,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '201', 'order created with preferred_stock_location_id' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:preferred_location) do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            name: 'Preferred',
-            default: false
-          )
-        end
+        let!(:preferred_location) { create_stock_location(name: 'Preferred', default: false) }
         let(:body) do
           {
             email: 'pinned@example.com',

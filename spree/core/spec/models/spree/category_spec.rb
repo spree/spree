@@ -81,8 +81,7 @@ RSpec.describe Spree::Category, type: :model do
       child = described_class.create!(name: 'Phones', parent: parent)
       Spree::ProductCategory.create!(
         category: child,
-        product: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: store)
+        product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store)
       )
       expect(parent.reload.products_count).to eq(1)
 
@@ -97,13 +96,11 @@ RSpec.describe Spree::Category, type: :model do
       laptops = described_class.create!(name: 'Laptops', parent: parent)
       Spree::ProductCategory.create!(
         category: phones,
-        product: Spree::Product.create!(name: 'Product 2', sku: 'PRODUCT-2', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: store)
+        product: create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store)
       )
       Spree::ProductCategory.create!(
         category: laptops,
-        product: Spree::Product.create!(name: 'Product 3', sku: 'PRODUCT-3', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: store)
+        product: create_product(name: 'Product 3', sku: 'PRODUCT-3', store: store)
       )
       expect(parent.reload.products_count).to eq(2)
 
@@ -118,8 +115,7 @@ RSpec.describe Spree::Category, type: :model do
       leaf = described_class.create!(name: 'Leaf', parent: mid)
       Spree::ProductCategory.create!(
         category: leaf,
-        product: Spree::Product.create!(name: 'Product 4', sku: 'PRODUCT-4', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                        store: store)
+        product: create_product(name: 'Product 4', sku: 'PRODUCT-4', store: store)
       )
       expect(root.reload.products_count).to eq(1)
 
@@ -132,13 +128,7 @@ RSpec.describe Spree::Category, type: :model do
       root = described_class.create!(name: 'Root', store: store)
       a = described_class.create!(name: 'A', parent: root)
       b = described_class.create!(name: 'B', parent: root)
-      product = Spree::Product.create!(
-        name: 'Product 5',
-        sku: 'PRODUCT-5',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
+      product = create_product(name: 'Product 5', sku: 'PRODUCT-5', store: store)
       Spree::ProductCategory.create!(category: a, product: product)
       Spree::ProductCategory.create!(category: b, product: product)
       expect(root.reload.products_count).to eq(1)
@@ -219,33 +209,15 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'counts a directly-assigned product on the category' do
-      add(Spree::Product.create!(
-            name: 'Product 6',
-            sku: 'PRODUCT-6',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          ), phones)
+      add(create_product(name: 'Product 6', sku: 'PRODUCT-6', store: store), phones)
 
       expect(phones.reload.products_count).to eq(1)
       expect(phones.product_categories.count).to eq(1) # direct
     end
 
     it 'rolls subcategory products up to ancestors' do
-      add(Spree::Product.create!(
-            name: 'Product 7',
-            sku: 'PRODUCT-7',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          ), phones)
-      add(Spree::Product.create!(
-            name: 'Product 8',
-            sku: 'PRODUCT-8',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          ), laptops)
+      add(create_product(name: 'Product 7', sku: 'PRODUCT-7', store: store), phones)
+      add(create_product(name: 'Product 8', sku: 'PRODUCT-8', store: store), laptops)
 
       expect(electronics.reload.products_count).to eq(2) # inclusive
       expect(electronics.product_categories.count).to eq(0) # nothing direct
@@ -254,13 +226,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'de-duplicates a product reachable through several nodes' do
-      product = Spree::Product.create!(
-        name: 'Product 9',
-        sku: 'PRODUCT-9',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
+      product = create_product(name: 'Product 9', sku: 'PRODUCT-9', store: store)
       add(product, phones)
       add(product, electronics) # also directly on the ancestor
 
@@ -268,13 +234,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'decrements ancestors when a product is removed' do
-      product = Spree::Product.create!(
-        name: 'Product 10',
-        sku: 'PRODUCT-10',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
+      product = create_product(name: 'Product 10', sku: 'PRODUCT-10', store: store)
       add(product, phones)
       expect(electronics.reload.products_count).to eq(1)
 
@@ -285,13 +245,7 @@ RSpec.describe Spree::Category, type: :model do
     end
 
     it 'maintains the count on a direct Classification create/destroy' do
-      product = Spree::Product.create!(
-        name: 'Product 11',
-        sku: 'PRODUCT-11',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
+      product = create_product(name: 'Product 11', sku: 'PRODUCT-11', store: store)
       classification = Spree::ProductCategory.create!(category: phones, product: product)
       expect(electronics.reload.products_count).to eq(1)
 
@@ -301,13 +255,7 @@ RSpec.describe Spree::Category, type: :model do
 
     it 'updates both ancestor chains when a subtree moves' do
       other_root = described_class.create!(name: 'Office', store: store)
-      add(Spree::Product.create!(
-            name: 'Product 12',
-            sku: 'PRODUCT-12',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store
-          ), phones)
+      add(create_product(name: 'Product 12', sku: 'PRODUCT-12', store: store), phones)
       expect(electronics.reload.products_count).to eq(1)
 
       phones.reload.move_to_child_of(other_root.reload)
@@ -492,13 +440,10 @@ RSpec.describe Spree::Category, type: :model do
 
   describe '#localized_slugs_for_store' do
     let(:store) do
-      Spree::Store.create!(
+      create_store(
         name: 'Other Store 1',
         code: 'other-1',
         url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
         default_locale: 'fr',
         supported_locales: 'en,pl,fr'
       )

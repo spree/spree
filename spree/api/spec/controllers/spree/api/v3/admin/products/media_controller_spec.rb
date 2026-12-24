@@ -128,8 +128,8 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
 
       context 'with variant_ids on a product-level asset' do
         let!(:product_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product) }
-        let!(:variant_a) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
-        let!(:variant_b) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+        let!(:variant_a) { create_variant(sku: 'SKU-1', product: product) }
+        let!(:variant_b) { create_variant(sku: 'SKU-2', product: product) }
 
         it 'links the picked variants' do
           expect {
@@ -336,7 +336,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, type: :controller do
   end
 
   describe 'variant assets' do
-    let!(:variant) { Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let!(:variant) { create_variant(sku: 'SKU-3', product: product) }
     let!(:variant_image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
     describe 'GET #index' do

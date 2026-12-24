@@ -99,14 +99,7 @@ RSpec.describe 'return refunded email', events: true do
     it 'announces what did go back once the provider fails the last refund' do
       perform_enqueued_jobs { refund_return }
       refund = return_record.refunds.sole
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        originator: return_record,
-        payment: payment,
-        amount: 1
-      )
+      create_refund(transaction_id: 'refund-1', originator: return_record, payment: payment, amount: 1)
 
       perform_enqueued_jobs { provider_reports(:refund_failed, refund) }
 

@@ -113,8 +113,7 @@ describe Spree::UserIdentity, type: :model do
         Spree::UserIdentity.create!(
           provider: provider,
           uid: uid,
-          user: Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', store: other_store,
-                                             email: 'user@example.com')
+          user: create_customer(store: other_store, email: 'user@example.com')
         )
       end
 
@@ -202,14 +201,7 @@ describe Spree::UserIdentity, type: :model do
     end
 
     context 'when identity already exists' do
-      let!(:user) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'existing@example.com'
-        )
-      end
+      let!(:user) { create_customer(email: 'existing@example.com') }
       let!(:identity) do
         Spree::UserIdentity.create!(
           user: user,
@@ -270,14 +262,7 @@ describe Spree::UserIdentity, type: :model do
     end
 
     context 'when a concurrent request creates the identity during the race window' do
-      let!(:winner) do
-        Spree.customer_class.create!(
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          email: 'winner@example.com'
-        )
-      end
+      let!(:winner) { create_customer(email: 'winner@example.com') }
       let!(:winning_identity) do
         Spree::UserIdentity.create!(user: winner, provider: provider, uid: uid)
       end

@@ -322,8 +322,7 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
     let!(:payment) do
       group.orders.each { |order| order.update_columns(status: 'placed', completed_at: Time.current, total: 25) }
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-1',
         order: nil,
         order_group: group,
@@ -362,16 +361,7 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
         amount: order.total
       )
     end
-    let!(:paid) do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-2',
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-    end
+    let!(:paid) { create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed') }
     let!(:payment) do
       payment_session.settle_payment!(captured: true)
       payment_session.own_payment

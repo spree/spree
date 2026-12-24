@@ -195,15 +195,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       request_body_for
 
       response '201', 'item added' do
-        let(:new_product) do
-          Spree::Product.create!(
-            name: 'Linen Shirt',
-            sku: 'LINEN-SHIRT',
-            status: 'active',
-            channels: [store.default_channel],
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
-        end
+        let(:new_product) { create_product(name: 'Linen Shirt', sku: 'LINEN-SHIRT', channels: [store.default_channel]) }
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }

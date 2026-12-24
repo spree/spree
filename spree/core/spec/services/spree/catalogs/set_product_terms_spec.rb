@@ -12,7 +12,7 @@ RSpec.describe Spree::Catalogs::SetProductTerms do
   end
 
   it 'writes a product pair to every one of its variants' do
-    Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+    create_variant(sku: 'SKU-1', product: product)
 
     apply(product => { minimum_order_quantity: 48, order_multiple: 24 })
 
@@ -61,13 +61,7 @@ RSpec.describe Spree::Catalogs::SetProductTerms do
   end
 
   it 'refuses a product from another store' do
-    foreign = Spree::Product.create!(
-      name: 'Product 1',
-      sku: 'PRODUCT-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: spree_stores(:other)
-    )
+    foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
     result = apply(foreign => { minimum_order_quantity: 48 })
 

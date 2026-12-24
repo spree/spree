@@ -19,11 +19,9 @@ describe 'spree:sanitize_rich_text' do
   # +update_columns+ writes past the sanitizing callback to reproduce
   # pre-upgrade rows.
   let!(:product) do
-    Spree::Product.create!(
+    create_product(
       name: 'Product 1',
       sku: 'PRODUCT-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
       store: store
     ).tap { |p| p.update_columns(description: '<p>hi</p><script>alert(1)</script>') }
   end
@@ -44,14 +42,7 @@ describe 'spree:sanitize_rich_text' do
   end
 
   it 'leaves clean rows untouched' do
-    clean = Spree::Product.create!(
-      name: 'Product 2',
-      sku: 'PRODUCT-2',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: store,
-      description: '<p>clean</p>'
-    )
+    clean = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store, description: '<p>clean</p>')
 
     expect { subject.invoke }.not_to change { clean.reload.updated_at }
   end

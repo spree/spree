@@ -45,15 +45,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     context 'with a key that may read orders but not payments or refunds' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_orders]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_orders]) }
       let(:headers) { api_key_headers }
 
       it 'shows the amount but not what identifies the payment' do

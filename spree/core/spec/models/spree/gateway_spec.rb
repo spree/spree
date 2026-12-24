@@ -57,22 +57,9 @@ describe Spree::Gateway, type: :model do
     let(:has_card) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
     let(:no_card) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2') }
 
-    let(:cc) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
-        payment_method: has_card,
-        gateway_customer_profile_id: 'EFWE'
-      )
-    end
+    let(:cc) { create_credit_card(payment_method: has_card, gateway_customer_profile_id: 'EFWE') }
 
-    let(:payment) do
-      Spree::Payment.create!(amount: 45.75, response_code: 'BGS-1', order: order, source: cc, payment_method: has_card)
-    end
+    let(:payment) { create_payment(response_code: 'BGS-1', order: order, source: cc, payment_method: has_card) }
 
     it 'finds credit cards associated with a completed order' do
       allow(payment.order).to receive_messages completed?: true

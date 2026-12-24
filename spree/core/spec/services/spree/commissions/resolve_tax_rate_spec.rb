@@ -4,20 +4,7 @@ RSpec.describe Spree::Commissions::ResolveTaxRate do
   use_record_fixtures
 
   let(:store) { @default_store }
-  let(:billing_address) do
-    Spree::Address.create!(
-      first_name: 'John',
-      last_name: 'Doe',
-      address1: '1 Lovely Street',
-      city: 'New York',
-      country_code: 'US',
-      state_code: 'NY',
-      postal_code: '10118',
-      company: 'Company',
-      phone: '555-555-0199',
-      country_iso: 'DE'
-    )
-  end
+  let(:billing_address) { create_address(address1: '1 Lovely Street', country_iso: 'DE') }
   let(:seller) do
     Spree::Seller.create!(
       name: 'Seller 1',

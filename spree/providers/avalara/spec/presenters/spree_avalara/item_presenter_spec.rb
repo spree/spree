@@ -167,28 +167,24 @@ RSpec.describe SpreeAvalara::ItemPresenter do
   describe 'a pickup' do
     let(:order) { spree_orders(:draft).tap { |order| order.update!(ship_address: address, bill_address: address) } }
     let(:counter) do
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 1',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         pickup_enabled: true,
         address1: '400 Broad St',
         city: 'Seattle',
         state_code: 'WA',
-        zipcode: '98109',
-        country_code: 'US'
+        zipcode: '98109'
       )
     end
 
     before do
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                        name: 'Store pickup 1',
-                                        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                      ), true)
+      fulfillment.add_delivery_method(create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ), true)
       fulfillment.update_columns(stock_location_id: counter.id)
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload

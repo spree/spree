@@ -66,7 +66,7 @@ RSpec.describe 'expand=custom_fields on Admin lists', type: :request do
 
   def create_exchange(order)
     fulfillment_item = order.fulfillment_items.first
-    replacement = Spree::Variant.create!(product: fulfillment_item.variant.product, prices: [{ currency: 'USD', amount: 19.99 }])
+    replacement = create_variant(product: fulfillment_item.variant.product)
     Spree::Exchange.create!(
       order: order, store: store, stock_location: spree_stock_locations(:warehouse),
       exchange_line_items: [
@@ -110,11 +110,9 @@ RSpec.describe 'expand=custom_fields on Admin lists', type: :request do
 
   def give_custom_field(records, resource_type)
     choices = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
-    definition = Spree::CustomFieldDefinition.create!(
-      namespace: 'custom',
+    definition = create_custom_field_definition(
       key: "custom_field_#{SecureRandom.hex(3)}",
       label: 'Custom Field',
-      storefront_visible: true,
       resource_type: resource_type,
       field_type: 'choice',
       store: store,

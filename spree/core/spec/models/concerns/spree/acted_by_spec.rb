@@ -7,15 +7,7 @@ RSpec.describe Spree::ActedBy do
   # table the plan converts first.
   let(:store) { @default_store }
   let(:admin_user) { spree_admin_users(:admin) }
-  let(:api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      scopes: ['write_all'],
-      store: store
-    )
-  end
+  let(:api_key) { create_api_key(name: 'API key 1', scopes: ['write_all'], store: store) }
 
   describe 'the declared associations' do
     it 'lists what the model records' do

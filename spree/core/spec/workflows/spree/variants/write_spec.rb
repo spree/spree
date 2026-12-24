@@ -5,17 +5,7 @@ RSpec.describe 'Spree::Variants write workflows' do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
-  let!(:stock_location) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let!(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
 
   describe Spree::Variants::Create do
     it 'creates a variant on the product' do
@@ -58,7 +48,7 @@ RSpec.describe 'Spree::Variants write workflows' do
   end
 
   describe Spree::Variants::Update do
-    let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: product) }
 
     it 'updates plain attributes' do
       result = described_class.call(variant: variant, attributes: { sku: 'CHANGED' })
@@ -81,15 +71,7 @@ RSpec.describe 'Spree::Variants write workflows' do
     # Stock upserts: a warehouse missing from the payload keeps its stock,
     # because a partial payload must not silently destroy a shelf count.
     it 'leaves a stock level the payload does not mention' do
-      other = Spree::StockLocation.create!(
-        name: 'Location 2',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store
-      )
+      other = create_stock_location(name: 'Location 2', store: store)
       variant.set_stock(5, nil, stock_location)
       variant.set_stock(3, nil, other)
 
@@ -108,15 +90,7 @@ RSpec.describe 'Spree::Variants write workflows' do
     # what the workflow does rather than what creating the variant did.
     it 'ignores a stock location belonging to another store' do
       variant
-      foreign = Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: spree_stores(:other)
-      )
+      foreign = create_stock_location(name: 'Location 3', store: spree_stores(:other))
       levels_before = variant.reload.stock_levels.pluck(:stock_location_id).sort
 
       described_class.call(

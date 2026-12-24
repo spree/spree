@@ -67,13 +67,7 @@ RSpec.shared_examples 'a product membership surface' do
     end
 
     it 'silently drops products of another store' do
-      foreign = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      )
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       post :create,
            params: parent_route_params.merge(product_ids: [foreign.prefixed_id]),

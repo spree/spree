@@ -161,16 +161,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
     end
 
     context 'with a singleton resource type' do
-      let!(:other_store) do
-        Spree::Store.create!(
-          code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          name: 'Some Other Store'
-        )
-      end
+      let!(:other_store) { create_store(code: 'other-1', url: 'other1.example.com', name: 'Some Other Store') }
 
       it 'reports only the current store, never every store in the install' do
         get :index, params: { resource_type: 'store' }, as: :json
@@ -212,10 +203,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
         )
       end
       let!(:care) do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
+        create_custom_field_definition(
           field_type: 'Spree::CustomFields::LongText',
           key: 'description',
           store: store,
@@ -224,15 +212,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
       end
 
       before do
-        Spree::CustomFieldDefinition.create!(
-          namespace: 'custom',
-          key: 'custom_field_2',
-          field_type: 'Spree::CustomFields::ShortText',
-          resource_type: 'Spree::Product',
-          storefront_visible: true,
-          store: spree_stores(:other),
-          label: 'Foreign field'
-        )
+        create_custom_field_definition(key: 'custom_field_2', store: spree_stores(:other), label: 'Foreign field')
       end
 
       it 'lists the definitions of the store by label, counting the label alone' do

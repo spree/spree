@@ -9,24 +9,8 @@ RSpec.describe Spree::OrderRouting::Rules::DefaultLocation, type: :model do
   subject(:rule) { described_class.new(store: store, position: 1) }
 
   it 'ranks the default location 0 and others 1' do
-    default_loc = Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      default: true
-    )
-    secondary = Spree::StockLocation.create!(
-      name: 'Location 2',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      default: false
-    )
+    default_loc = create_stock_location(name: 'Location 1', default: true)
+    secondary = create_stock_location(name: 'Location 2', default: false)
 
     rankings = rule.rank(order, [default_loc, secondary])
 

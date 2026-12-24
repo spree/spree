@@ -5,15 +5,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields d
 
   let(:store) { @default_store }
   let(:order) { spree_orders(:placed) }
-  let(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      amount: 45.75,
-      response_code: 'BGS-1',
-      order: order
-    )
-  end
+  let(:payment) { create_payment(response_code: 'BGS-1', order: order) }
   let(:media) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
 
   # What 6.0 wrote: definitions created on first use, values in custom fields.
@@ -44,14 +36,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields d
   end
 
   it 'leaves the merchant\'s own custom fields alone' do
-    definition = Spree::CustomFieldDefinition.create!(
-      label: 'Custom Field',
-      field_type: 'Spree::CustomFields::ShortText',
-      storefront_visible: true,
-      namespace: 'custom',
-      key: 'alt_source',
-      resource_type: 'Spree::Media'
-    )
+    definition = create_custom_field_definition(label: 'Custom Field', key: 'alt_source', resource_type: 'Spree::Media')
     media.set_custom_field(definition, 'studio')
 
     run_task

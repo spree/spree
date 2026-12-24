@@ -71,7 +71,7 @@ describe '6.0 data migration tasks' do
   end
 
   def digital_method!(name)
-    Spree::DeliveryMethod.create!(
+    create_delivery_method(
       name: name,
       store: store,
       fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
@@ -104,10 +104,7 @@ describe '6.0 data migration tasks' do
     end
 
     it 'marks digital-delivery methods and converts display_on' do
-      digital_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      digital_method = create_delivery_method(name: 'UPS Ground 1')
       digital_method.calculator.destroy!
       Spree::Calculator::Shipping::DigitalDelivery.create!(calculable: digital_method)
       # A 5.x row as it arrives post-migration: storefront_visible at the
@@ -124,10 +121,7 @@ describe '6.0 data migration tasks' do
     # The conversion is one-shot: it clears display_on as it goes, so a later
     # re-run cannot undo a visibility change an admin made in the meantime.
     it 'does not revert a later admin visibility change on re-run' do
-      method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      method = create_delivery_method(name: 'UPS Ground 2')
       method.update_columns(storefront_visible: true, display_on: 'back_end')
 
       run_task('spree:migrate_shipping_to_delivery')
@@ -141,10 +135,7 @@ describe '6.0 data migration tasks' do
     end
 
     it 'repoints legacy shipping method calculators at the delivery method' do
-      method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 3',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      method = create_delivery_method(name: 'UPS Ground 3')
       calculator = method.calculator
       calculator.update_columns(calculable_type: 'Spree::ShippingMethod')
       expect(method.reload.calculator).to be_nil
@@ -166,25 +157,12 @@ describe '6.0 data migration tasks' do
 
   describe 'spree:backfill_delivery_and_stock_store_ids' do
     it 'assigns the default store to unbound rows and skips bound ones' do
-      bound = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 4',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      bound = create_delivery_method(name: 'UPS Ground 4')
       other_store = spree_stores(:other)
       bound.update_columns(store_id: other_store.id)
-      legacy_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 5',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      legacy_method = create_delivery_method(name: 'UPS Ground 5')
       legacy_method.update_columns(store_id: nil)
-      legacy_location = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      legacy_location = create_stock_location(name: 'Location 1')
       legacy_location.update_columns(store_id: nil)
 
       task = Rake::Task['spree:backfill_delivery_and_stock_store_ids']
@@ -197,10 +175,7 @@ describe '6.0 data migration tasks' do
     end
 
     it 'binds soft-deleted delivery methods too' do
-      deleted_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 6',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      deleted_method = create_delivery_method(name: 'UPS Ground 6')
       deleted_method.update_columns(store_id: nil, deleted_at: Time.current)
 
       run_task('spree:backfill_delivery_and_stock_store_ids')
@@ -222,11 +197,7 @@ describe '6.0 data migration tasks' do
 
     it 'folds a non-narrowing category into the store default profile' do
       category = legacy_category!('Default Category')
-      method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 7',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
+      method = create_delivery_method(name: 'UPS Ground 7', store: store)
       method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id)
       Spree::DeliveryMethod.unscoped.where(store: store).find_each do |delivery_method|
         method_categories.find_or_create_by!(shipping_method_id: delivery_method.id, shipping_category_id: category.id)
@@ -242,16 +213,8 @@ describe '6.0 data migration tasks' do
 
     it 'keeps a narrowing category as a profile and moves its solely-linked method in' do
       category = legacy_category!('Oversized')
-      oversized_method = Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        name: 'Freight'
-      )
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        name: 'Regular'
-      )
+      oversized_method = create_delivery_method(store: store, name: 'Freight')
+      create_delivery_method(store: store, name: 'Regular')
       method_categories.create!(shipping_method_id: oversized_method.id, shipping_category_id: category.id)
       product = spree_products(:shirt)
       product.update_columns(delivery_profile_id: category.id)
@@ -268,11 +231,7 @@ describe '6.0 data migration tasks' do
     it 'detects a digital-only category as a Digital profile' do
       category = legacy_category!('Digital Goods')
       digital_method = digital_method!('Downloads')
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 10',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store
-      )
+      create_delivery_method(name: 'UPS Ground 10', store: store)
       method_categories.create!(shipping_method_id: digital_method.id, shipping_category_id: category.id)
       product = spree_products(:shirt)
       product.update_columns(delivery_profile_id: category.id)
@@ -293,11 +252,7 @@ describe '6.0 data migration tasks' do
     end
 
     def flat_rate_method!(name)
-      Spree::DeliveryMethod.create!(
-        name: name,
-        store: store,
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
+      create_delivery_method(name: name, store: store)
     end
 
     context 'with 5.x methods that have no store yet' do
@@ -307,11 +262,9 @@ describe '6.0 data migration tasks' do
         category = legacy_category!('Default Category')
         methods = [legacy_method!(name: 'Ground'), legacy_method!(name: 'Express')]
         methods.each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
-        Spree::Product.create!(
+        create_product(
           name: 'Product 1',
           sku: 'PRODUCT-1',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
 
@@ -329,11 +282,9 @@ describe '6.0 data migration tasks' do
         freight = legacy_method!(name: 'Freight')
         regular = legacy_method!(name: 'Regular')
         method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 2',
           sku: 'PRODUCT-2',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
 
@@ -365,11 +316,9 @@ describe '6.0 data migration tasks' do
         ground = legacy_method!(name: 'Ground')
         digital_method = legacy_method!(digital: true, name: 'Downloads')
         [ground, digital_method].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id) }
-        Spree::Product.create!(
+        create_product(
           name: 'Product 3',
           sku: 'PRODUCT-3',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
 
@@ -399,13 +348,7 @@ describe '6.0 data migration tasks' do
         method = legacy_method!(name: 'Ground')
         legacy_method!(name: 'Retired').update_columns(deleted_at: Time.current)
         method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id)
-        product = Spree::Product.create!(
-          name: 'Product 4',
-          sku: 'PRODUCT-4',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: store
-        )
+        product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: store)
         product.update_columns(delivery_profile_id: category.id)
 
         run_task('spree:migrate_delivery_profiles')
@@ -419,11 +362,9 @@ describe '6.0 data migration tasks' do
         freight = legacy_method!(name: 'Freight')
         regular = legacy_method!(name: 'Regular')
         method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 5',
           sku: 'PRODUCT-5',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
 
@@ -463,11 +404,9 @@ describe '6.0 data migration tasks' do
         ground = legacy_method!(name: 'Ground')
         legacy_method!(name: 'Express')
         method_categories.create!(shipping_method_id: ground.id, shipping_category_id: category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 6',
           sku: 'PRODUCT-6',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
         digital_method = legacy_method!(digital: true, name: 'Downloads')
@@ -489,13 +428,7 @@ describe '6.0 data migration tasks' do
         retired.update_columns(deleted_at: Time.current)
         legacy_method!(name: 'Ground')
         method_categories.create!(shipping_method_id: retired.id, shipping_category_id: category.id)
-        product = Spree::Product.create!(
-          name: 'Product 7',
-          sku: 'PRODUCT-7',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: store
-        )
+        product = create_product(name: 'Product 7', sku: 'PRODUCT-7', store: store)
         product.update_columns(delivery_profile_id: category.id)
 
         run_task('spree:migrate_delivery_profiles')
@@ -508,11 +441,9 @@ describe '6.0 data migration tasks' do
         digital_category = legacy_category!('Downloads')
         downloads = legacy_method!(digital: true, name: 'Download')
         method_categories.create!(shipping_method_id: downloads.id, shipping_category_id: digital_category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 8',
           sku: 'PRODUCT-8',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: digital_category.id)
 
@@ -533,11 +464,9 @@ describe '6.0 data migration tasks' do
         digital_category = legacy_category!('Downloads')
         downloads = legacy_method!(digital: true, name: 'Download')
         method_categories.create!(shipping_method_id: downloads.id, shipping_category_id: digital_category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 9',
           sku: 'PRODUCT-9',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: digital_category.id)
 
@@ -545,11 +474,9 @@ describe '6.0 data migration tasks' do
         ground = legacy_method!(name: 'Ground')
         email = legacy_method!(digital: true, name: 'Email')
         [ground, email].each { |method| method_categories.create!(shipping_method_id: method.id, shipping_category_id: mixed.id) }
-        Spree::Product.create!(
+        create_product(
           name: 'Product 10',
           sku: 'PRODUCT-10',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: mixed.id)
 
@@ -566,13 +493,7 @@ describe '6.0 data migration tasks' do
         retired = legacy_method!(name: 'Retired post')
         retired.update_columns(deleted_at: Time.current)
         method_categories.create!(shipping_method_id: retired.id, shipping_category_id: category.id)
-        product = Spree::Product.create!(
-          name: 'Product 11',
-          sku: 'PRODUCT-11',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
-          store: store
-        )
+        product = create_product(name: 'Product 11', sku: 'PRODUCT-11', store: store)
         product.update_columns(delivery_profile_id: category.id)
 
         run_task('spree:migrate_delivery_profiles')
@@ -612,11 +533,9 @@ describe '6.0 data migration tasks' do
           freight.update_columns(delivery_zone_id: converted_zone.id)
           legacy_method!(name: 'Regular')
           method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
-          Spree::Product.create!(
+          create_product(
             name: 'Product 12',
             sku: 'PRODUCT-12',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
             store: store
           ).update_columns(delivery_profile_id: category.id)
 
@@ -641,12 +560,7 @@ describe '6.0 data migration tasks' do
         end
 
         it 'leaves a 6.x method without a zone shipping everywhere' do
-          native = Spree::DeliveryMethod.create!(
-            name: 'UPS Ground 11',
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-            store: store,
-            delivery_profile: default_profile
-          )
+          native = create_delivery_method(name: 'UPS Ground 11', store: store, delivery_profile: default_profile)
           native.update_columns(delivery_zone_id: nil)
 
           run_task('spree:migrate_delivery_profiles')
@@ -689,11 +603,9 @@ describe '6.0 data migration tasks' do
         freight = legacy_method!(name: 'Freight')
         legacy_method!(name: 'Regular')
         method_categories.create!(shipping_method_id: freight.id, shipping_category_id: category.id)
-        Spree::Product.create!(
+        create_product(
           name: 'Product 13',
           sku: 'PRODUCT-13',
-          status: 'active',
-          prices: [{ currency: 'USD', amount: 19.99 }],
           store: store
         ).update_columns(delivery_profile_id: category.id)
 
@@ -715,16 +627,8 @@ describe '6.0 data migration tasks' do
 
     it 'is idempotent' do
       category = legacy_category!('Oversized')
-      method = Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        name: 'Freight'
-      )
-      Spree::DeliveryMethod.create!(
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        name: 'Regular'
-      )
+      method = create_delivery_method(store: store, name: 'Freight')
+      create_delivery_method(store: store, name: 'Regular')
       method_categories.create!(shipping_method_id: method.id, shipping_category_id: category.id)
       product = spree_products(:shirt)
       product.update_columns(delivery_profile_id: category.id)
@@ -849,13 +753,7 @@ describe '6.0 data migration tasks' do
       end
 
       def market_for(*countries)
-        Spree::Market.create!(
-          name: 'Market 1',
-          currency: 'USD',
-          default_locale: 'en',
-          store: price_list.store,
-          countries: countries
-        )
+        create_market(name: 'Market 1', store: price_list.store, countries: countries)
       end
 
       it 'converts a rule whose zone matches a market exactly' do
@@ -932,12 +830,7 @@ describe '6.0 data migration tasks' do
         legacy_zone_member(zone, country)
       end
     end
-    let!(:delivery_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 14',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
-    end
+    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground 14') }
 
     before do
       delivery_method.update_columns(delivery_zone_id: zone.id)
@@ -975,20 +868,8 @@ describe '6.0 data migration tasks' do
 
     context 'when a legacy zone is split across profiles' do
       let!(:other_profile) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 2', store: delivery_method.store) }
-      let!(:digital_like) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 15',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          store: delivery_method.store
-        )
-      end
-      let!(:later_method) do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 16',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          store: delivery_method.store
-        )
-      end
+      let!(:digital_like) { create_delivery_method(name: 'UPS Ground 15', store: delivery_method.store) }
+      let!(:later_method) { create_delivery_method(name: 'UPS Ground 16', store: delivery_method.store) }
       let!(:later_zone) { Spree::Zone.create!(name: 'Later zone', kind: 'shipping', id: id_of_second_new_delivery_zone) }
 
       # The split makes two delivery zones from the first legacy one; the
@@ -1042,10 +923,7 @@ describe '6.0 data migration tasks' do
     context 'with a method that has no zone' do
       let(:method_categories) { Class.new(ActiveRecord::Base) { self.table_name = 'spree_shipping_method_categories' } }
       let!(:zoneless) do
-        Spree::DeliveryMethod.create!(
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          name: 'Zoneless method'
-        ).tap { |method| method.update_columns(delivery_zone_id: nil) }
+        create_delivery_method(name: 'Zoneless method').tap { |method| method.update_columns(delivery_zone_id: nil) }
       end
 
       # 5.x required a shipping category on every method.
@@ -1076,11 +954,7 @@ describe '6.0 data migration tasks' do
       end
 
       it 'gives each such method its own zone, so adding countries for one enables no other' do
-        other = Spree::DeliveryMethod.create!(
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          name: 'Other zoneless',
-          store: zoneless.store
-        )
+        other = create_delivery_method(name: 'Other zoneless', store: zoneless.store)
         other.update_columns(delivery_zone_id: nil, delivery_profile_id: zoneless.delivery_profile_id,
                              delivery_origin_group_id: zoneless.delivery_origin_group_id)
         from_5x!(other)
@@ -1091,8 +965,7 @@ describe '6.0 data migration tasks' do
       end
 
       it 'leaves a 6.x method without a zone shipping everywhere, as its merchant chose' do
-        native = Spree::DeliveryMethod.create!(
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+        native = create_delivery_method(
           name: 'Ships everywhere'
         ).tap { |method| method.update_columns(delivery_zone_id: nil) }
 
@@ -1128,17 +1001,9 @@ describe '6.0 data migration tasks' do
       require Spree::Core::Engine.root.join('db/migrate/20260809150001_promote_shipping_categories_to_delivery_profiles.rb').to_s
       PromoteShippingCategoriesToDeliveryProfiles.new
     end
-    let(:stored_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 20',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      )
-    end
+    let(:stored_method) { create_delivery_method(name: 'UPS Ground 20') }
     let(:unbound_method) do
-      Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 21',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-      ).tap { |method| method.update_columns(store_id: nil) }
+      create_delivery_method(name: 'UPS Ground 21').tap { |method| method.update_columns(store_id: nil) }
     end
 
     # DDL commits implicitly on MySQL, so the table is created and dropped
@@ -1283,7 +1148,7 @@ describe '6.0 data migration tasks' do
 
       it 'gives an order with no locale the locale of its market' do
         other_order.ship_address.update_columns(country_code: 'DE')
-        other_order.update_columns(market_id: Spree::Market.create!(
+        other_order.update_columns(market_id: create_market(
           name: 'Europe',
           currency: 'EUR',
           default_locale: 'de',
@@ -1324,7 +1189,7 @@ describe '6.0 data migration tasks' do
       end
 
       it "takes the store's market in the order's currency when none serves the address" do
-        eu = Spree::Market.create!(
+        eu = create_market(
           name: 'Europe',
           currency: 'EUR',
           default_locale: 'de',
@@ -1332,13 +1197,10 @@ describe '6.0 data migration tasks' do
           store: other_store,
           countries: [Spree::Country.by_iso('DE')]
         )
-        other_order.update_columns(currency: 'EUR', market_id: Spree::Store.create!(
+        other_order.update_columns(currency: 'EUR', market_id: create_store(
           name: 'Other Store 1',
           code: 'other-1',
-          url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
+          url: 'other1.example.com'
         ).default_market.id)
         other_order.ship_address.update_columns(country_code: 'JP')
 
@@ -1348,13 +1210,10 @@ describe '6.0 data migration tasks' do
       end
 
       it 'replaces a market that belongs to another store' do
-        other_order.update_columns(market_id: Spree::Store.create!(
+        other_order.update_columns(market_id: create_store(
           name: 'Other Store 2',
           code: 'other-2',
-          url: 'other2.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP'
+          url: 'other2.example.com'
         ).default_market.id)
 
         run_task('spree:migrate_incomplete_orders_to_carts')
@@ -1368,9 +1227,8 @@ describe '6.0 data migration tasks' do
         before { other_order.ship_address.update_columns(country_code: 'DE') }
 
         it 'gives a market-less order that market' do
-          market = Spree::Market.create!(
+          market = create_market(
             name: 'Market 4',
-            default_locale: 'en',
             store: other_store,
             currency: other_order.currency,
             countries: [germany]
@@ -1383,9 +1241,8 @@ describe '6.0 data migration tasks' do
         end
 
         it 'moves an order off a market that does not serve the address' do
-          market = Spree::Market.create!(
+          market = create_market(
             name: 'Market 5',
-            default_locale: 'en',
             store: other_store,
             currency: other_order.currency,
             countries: [germany]
@@ -1398,7 +1255,7 @@ describe '6.0 data migration tasks' do
         end
 
         it "keeps the order's market when that market's currency differs from the order's" do
-          Spree::Market.create!(
+          create_market(
             name: 'Europe',
             currency: 'EUR',
             default_locale: 'de',
@@ -1509,15 +1366,7 @@ describe '6.0 data migration tasks' do
   describe 'spree:markets:backfill_tax_inclusive' do
     let(:tax_store) { spree_stores(:other) }
     let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 6', store: tax_store) }
-    let!(:market) do
-      Spree::Market.create!(
-        name: 'Market 7',
-        currency: 'USD',
-        default_locale: 'en',
-        store: tax_store,
-        countries: [Spree::Country.by_iso('DE')]
-      )
-    end
+    let!(:market) { create_market(name: 'Market 7', store: tax_store, countries: [Spree::Country.by_iso('DE')]) }
 
     def legacy_rate(country_code, included:)
       Spree::TaxRate.create!(
@@ -1742,16 +1591,7 @@ describe '6.0 data migration tasks' do
   end
 
   describe 'spree:migrate_stock_movements_to_typed_rows' do
-    let(:stock_location) do
-      Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
-    end
+    let(:stock_location) { create_stock_location(name: 'Location 3') }
     let(:variant) { spree_variants(:large_mug) }
     let(:stock_level) { stock_location.stock_level_or_create(variant) }
     # The legacy authorizations table survives to 6.3 and is reached the same

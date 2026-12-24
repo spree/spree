@@ -171,19 +171,11 @@ module Spree
       let(:order_2) { spree_orders(:other_unpacked).tap { |order| order.update!(gift_card: gift_card, total: 20) } }
       let(:gift_card) { Spree::GiftCard.create!(amount: 20, amount_used: 20) }
       let(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
-      let(:store_credit) do
-        Spree::StoreCredit.create!(
-          customer: spree_customers(:jane),
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          originator: gift_card,
-          amount: 20
-        )
-      end
+      let(:store_credit) { create_store_credit(customer: spree_customers(:jane), originator: gift_card, amount: 20) }
       before { [order_1, order_2].each { |order| order.line_items.first.update!(price: 20) } }
 
       let!(:payment) do
-        Spree::Payment.create!(
+        create_payment(
           response_code: 'BGS-1',
           order: order_2,
           payment_method: store_credit_payment_method,

@@ -45,11 +45,9 @@ RSpec.describe Spree::Api::V3::Admin::RefundReasonsController, type: :controller
 
   context 'with a reason that is already used by a refund' do
     let!(:in_use) do
-      Spree::Refund.create!(
-        payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
-                                        source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-1'),
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-1'),
         transaction_id: 'refund-1',
-        status: 'completed',
         reason: reason,
         amount: 1
       ).reason

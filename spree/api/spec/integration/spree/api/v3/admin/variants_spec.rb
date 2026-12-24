@@ -8,7 +8,7 @@ RSpec.describe 'Admin Variants API', type: :request, swagger_doc: 'api-reference
   include_context 'API v3 Admin'
 
   let!(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/products/{product_id}/variants' do

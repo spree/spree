@@ -210,14 +210,7 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
 
       response '201', 'invitation sent' do
         let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
-        let!(:colleague) do
-          Spree.customer_class.create!(
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'colleague@acme.test'
-          )
-        end
+        let!(:colleague) { create_customer(email: 'colleague@acme.test') }
         let(:company_id) { company.prefixed_id }
         let(:body) { { customer_email: 'colleague@acme.test' } }
         let(:'x-spree-api-key') { api_key.token }

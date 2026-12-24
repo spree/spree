@@ -233,7 +233,7 @@ describe Spree::DigitalLink, type: :model do
         before do
           order.payments.delete_all
           order.update_columns(payment_status: 'authorized')
-          Spree::Payment.create!(
+          create_payment(
             response_code: 'BGS-1',
             order: order,
             payment_method: check,
@@ -252,7 +252,7 @@ describe Spree::DigitalLink, type: :model do
 
         it 'refuses a partial capture with the rest promised by check' do
           order.payments.first.update_columns(amount: order.total - 1)
-          Spree::Payment.create!(
+          create_payment(
             response_code: 'BGS-2',
             order: order,
             payment_method: check,
@@ -266,20 +266,13 @@ describe Spree::DigitalLink, type: :model do
         end
 
         it 'allows a card authorization' do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-3',
-            order: order,
-            amount: order.total,
-            status: 'pending'
-          )
+          create_payment(response_code: 'BGS-3', order: order, amount: order.total, status: 'pending')
           expect(digital_link.reload.authorizable?).to be true
         end
 
         it 'refuses a card authorization that covers only part of the check still owed' do
           order.payments.first.update_columns(amount: order.total - 2)
-          Spree::Payment.create!(
+          create_payment(
             response_code: 'BGS-4',
             order: order,
             payment_method: check,
@@ -287,14 +280,7 @@ describe Spree::DigitalLink, type: :model do
             amount: 1,
             status: 'completed'
           )
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-5',
-            order: order,
-            amount: 1,
-            status: 'pending'
-          )
+          create_payment(response_code: 'BGS-5', order: order, amount: 1, status: 'pending')
           order.update_columns(payment_status: 'partially_paid')
 
           expect(digital_link.reload.authorizable?).to be false
@@ -302,22 +288,13 @@ describe Spree::DigitalLink, type: :model do
 
         it 'counts a payment that completes during the check once' do
           order.payments.first.update_columns(amount: 1)
-          first_card = Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
+          first_card = create_payment(
             response_code: 'BGS-6',
             order: order,
             amount: (order.total - 1) / 2,
             status: 'pending'
           )
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-7',
-            order: order,
-            amount: (order.total - 1) / 2,
-            status: 'pending'
-          )
+          create_payment(response_code: 'BGS-7', order: order, amount: (order.total - 1) / 2, status: 'pending')
           completed_meanwhile = false
           allow(digital_link).to receive(:funds_held?).and_wrap_original do |original, payment|
             unless completed_meanwhile
@@ -331,9 +308,7 @@ describe Spree::DigitalLink, type: :model do
         end
 
         it 'refuses a payment the provider received but has not authorized' do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
+          create_payment(
             response_code: 'BGS-8',
             order: order,
             amount: order.total,
@@ -345,14 +320,7 @@ describe Spree::DigitalLink, type: :model do
         end
 
         it 'refuses a pending payment whose source has yet to send the money' do
-          card_payment = Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-9',
-            order: order,
-            amount: order.total,
-            status: 'pending'
-          )
+          card_payment = create_payment(response_code: 'BGS-9', order: order, amount: order.total, status: 'pending')
           allow_any_instance_of(card_payment.source.class).to receive(:holds_funds?).and_return(false)
 
           expect(digital_link.reload.authorizable?).to be false

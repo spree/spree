@@ -4,14 +4,7 @@ require 'spec_helper'
 # print them in the job log.
 RSpec.describe Spree::CustomerMailer, type: :mailer do
   let(:store) { @default_store }
-  let(:user) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'customer@example.com'
-    )
-  end
+  let(:user) { create_customer(email: 'customer@example.com') }
   let(:token) { 'live-credential-value' }
   let(:log) { StringIO.new }
 

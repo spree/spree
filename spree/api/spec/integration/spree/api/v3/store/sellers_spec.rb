@@ -89,8 +89,7 @@ RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.
         let(:id) { seller.slug }
         let(:expand) { 'custom_fields' }
         let(:definition) do
-          Spree::CustomFieldDefinition.create!(
-            storefront_visible: true,
+          create_custom_field_definition(
             resource_type: 'Spree::Seller',
             namespace: 'merchandising',
             key: 'navigation_position',
@@ -110,9 +109,12 @@ RSpec.describe 'Sellers API', type: :request, swagger_doc: 'api-reference/store.
             type: 'Spree::CustomFields::ShortText',
             resource: seller,
             value: 'internal',
-            custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: "custom_field_#{SecureRandom.hex(3)}",
-                                                                          label: 'Custom Field', field_type: 'Spree::CustomFields::ShortText',
-                                                                          storefront_visible: false, resource_type: 'Spree::Seller')
+            custom_field_definition: create_custom_field_definition(
+              key: "custom_field_#{SecureRandom.hex(3)}",
+              label: 'Custom Field',
+              storefront_visible: false,
+              resource_type: 'Spree::Seller'
+            )
           )
         end
 

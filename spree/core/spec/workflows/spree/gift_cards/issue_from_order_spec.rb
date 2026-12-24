@@ -91,14 +91,7 @@ RSpec.describe Spree::GiftCards::IssueFromOrder do
     end
 
     it 'issues once completed payments cover the total' do
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        order: order,
-        amount: order.reload.total,
-        status: 'completed'
-      )
+      create_payment(response_code: 'BGS-1', order: order, amount: order.reload.total, status: 'completed')
 
       expect { subject }.to change(Spree::GiftCard, :count).by(2)
     end

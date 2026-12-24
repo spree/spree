@@ -212,9 +212,8 @@ RSpec.describe 'API discovery', type: :request do
     end
 
     it 'leaves the message alone where digits can be a real identifier' do
-      publishable = { 'x-spree-api-key' => Spree::ApiKey.create!(
+      publishable = { 'x-spree-api-key' => create_api_key(
         name: 'API key 1',
-        server_side: false,
         key_type: 'publishable',
         store: store
       ).token }

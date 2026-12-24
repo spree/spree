@@ -5,13 +5,7 @@ RSpec.describe Spree::Diagnostics do
 
   let(:store) { spree_stores(:other) }
   let!(:market) do
-    Spree::Market.create!(
-      default_locale: 'en',
-      store: store,
-      name: 'Secret Market Name',
-      currency: 'EUR',
-      countries: [Spree::Country.by_iso('DE')]
-    )
+    create_market(store: store, name: 'Secret Market Name', currency: 'EUR', countries: [Spree::Country.by_iso('DE')])
   end
 
   before do

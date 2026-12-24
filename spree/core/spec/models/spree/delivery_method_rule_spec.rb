@@ -6,12 +6,7 @@ describe Spree::DeliveryMethodRule, type: :model do
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-    )
-  end
+  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
   let(:package) { Spree::Stock::Coordinator.new(spree_orders(:other_draft)).packages.first }
 
   describe 'validations' do
@@ -114,10 +109,9 @@ describe Spree::DeliveryMethodRule, type: :model do
     let(:carton) { Spree::PackageType.create!(kind: 'carton', name: 'Carton', length: 100, width: 100, height: 100, dimensions_unit: 'cm') }
     # Two cartons at one cubic meter each.
     let(:freight_package) do
-      variant = Spree::Variant.create!(
+      variant = create_variant(
         product: spree_products(:shirt),
         sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 6,
         carton_package_type: carton
       )
@@ -147,10 +141,9 @@ describe Spree::DeliveryMethodRule, type: :model do
     # load; failing a minimum on that hides the method from the wholesale
     # order it exists for.
     it 'offers the method when the measurement is only partial' do
-      measured = Spree::Variant.create!(
+      measured = create_variant(
         product: spree_products(:cap),
         sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
         units_per_carton: 6,
         carton_package_type: carton
       )

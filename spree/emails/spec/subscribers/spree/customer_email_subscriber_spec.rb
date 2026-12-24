@@ -4,14 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::CustomerEmailSubscriber do
   let(:store) { @default_store }
-  let(:user) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'customer@example.com'
-    )
-  end
+  let(:user) { create_customer(email: 'customer@example.com') }
   let(:subscriber) { described_class.new }
 
   def mock_event(email:, redirect_url: nil, store_id: store.prefixed_id)

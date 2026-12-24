@@ -4,28 +4,19 @@ RSpec.describe Spree::ApiKey, type: :model do
   use_record_fixtures
 
   let(:store) { spree_stores(:other) }
-  let(:api_key) { Spree::ApiKey.create!(name: 'API key 1', key_type: 'publishable', server_side: false, store: store) }
+  let(:api_key) { create_api_key(name: 'API key 1', key_type: 'publishable', store: store) }
 
   describe 'validations' do
     it 'requires a name unique among the store\'s active keys' do
-      store = Spree::Store.create!(
-        name: 'Other Store 1',
-        code: 'other-1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
-      existing = Spree::ApiKey.create!(key_type: 'publishable', server_side: false, name: 'Storefront', store: store)
+      store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
+      existing = create_api_key(key_type: 'publishable', name: 'Storefront', store: store)
 
       expect(Spree::ApiKey.new(key_type: 'publishable', server_side: false, name: 'Storefront', store: store)).not_to be_valid
       expect(Spree::ApiKey.new(
                key_type: 'publishable',
                server_side: false,
                name: 'Storefront',
-               store: Spree::Store.create!(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com',
-                                           mail_from_address: 'no-reply@example.com',
-                                           default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+               store: create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com')
              )).to be_valid
 
       existing.revoke!
@@ -33,16 +24,9 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'still saves a key that shared its name before the rule existed' do
-      store = Spree::Store.create!(
-        name: 'Other Store 3',
-        code: 'other-3',
-        url: 'other3.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP'
-      )
-      Spree::ApiKey.create!(key_type: 'publishable', server_side: false, name: 'Storefront', store: store)
-      older = Spree::ApiKey.create!(key_type: 'publishable', server_side: false, name: 'Storefront (old)', store: store)
+      store = create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com')
+      create_api_key(key_type: 'publishable', name: 'Storefront', store: store)
+      older = create_api_key(key_type: 'publishable', name: 'Storefront (old)', store: store)
       older.update_column(:name, 'Storefront')
 
       expect { older.revoke! }.not_to raise_error
@@ -98,7 +82,7 @@ RSpec.describe Spree::ApiKey, type: :model do
       end
 
       it 'generates publishable key with pk_ prefix' do
-        key = Spree::ApiKey.create!(name: 'API key 10', server_side: false, key_type: 'publishable', store: store)
+        key = create_api_key(name: 'API key 10', key_type: 'publishable', store: store)
         expect(key.token).to start_with('pk_')
       end
 
@@ -107,81 +91,45 @@ RSpec.describe Spree::ApiKey, type: :model do
       end
 
       it 'returns token as plaintext_token' do
-        key = Spree::ApiKey.create!(name: 'API key 11', server_side: false, key_type: 'publishable', store: store)
+        key = create_api_key(name: 'API key 11', key_type: 'publishable', store: store)
         expect(key.plaintext_token).to eq(key.token)
       end
 
       it 'does not set token_digest' do
-        key = Spree::ApiKey.create!(name: 'API key 12', server_side: false, key_type: 'publishable', store: store)
+        key = create_api_key(name: 'API key 12', key_type: 'publishable', store: store)
         expect(key.token_digest).to be_nil
       end
     end
 
     context 'secret keys' do
       it 'generates secret key with sk_ prefix in plaintext_token' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 13',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 13', scopes: ['write_all'], store: store)
         expect(key.plaintext_token).to start_with('sk_')
       end
 
       it 'does not store plaintext token in token column' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 14',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 14', scopes: ['write_all'], store: store)
         expect(key.token).to be_nil
       end
 
       it 'stores token_digest as HMAC-SHA256 hex' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 15',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 15', scopes: ['write_all'], store: store)
         expected_digest = OpenSSL::HMAC.hexdigest('SHA256', Rails.application.secret_key_base, key.plaintext_token)
         expect(key.token_digest).to eq(expected_digest)
       end
 
       it 'stores first 12 chars as token_prefix' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 16',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 16', scopes: ['write_all'], store: store)
         expect(key.token_prefix).to eq(key.plaintext_token[0, 12])
       end
 
       it 'generates plaintext_token of correct length' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 17',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 17', scopes: ['write_all'], store: store)
         expect(key.plaintext_token.length).to eq(3 + Spree::ApiKey::TOKEN_LENGTH)
       end
 
       it 'plaintext_token is not available on fresh load from database' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 18',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store
-        )
+        key = create_api_key(name: 'API key 18', scopes: ['write_all'], store: store)
         reloaded_key = described_class.find(key.id)
         expect(reloaded_key.plaintext_token).to be_nil
       end
@@ -189,31 +137,10 @@ RSpec.describe Spree::ApiKey, type: :model do
   end
 
   describe 'scopes' do
-    let!(:publishable_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 19',
-        server_side: false,
-        key_type: 'publishable',
-        store: store
-      )
-    end
-    let!(:secret_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 20',
-        server_side: false,
-        key_type: 'secret',
-        scopes: ['write_all'],
-        store: store
-      )
-    end
+    let!(:publishable_key) { create_api_key(name: 'API key 19', key_type: 'publishable', store: store) }
+    let!(:secret_key) { create_api_key(name: 'API key 20', scopes: ['write_all'], store: store) }
     let!(:revoked_key) do
-      Spree::ApiKey.create!(
-        name: 'API key 21',
-        key_type: 'publishable',
-        server_side: false,
-        revoked_at: Time.current,
-        store: store
-      )
+      create_api_key(name: 'API key 21', key_type: 'publishable', revoked_at: Time.current, store: store)
     end
 
     describe '.active' do
@@ -283,10 +210,8 @@ RSpec.describe Spree::ApiKey, type: :model do
 
   describe '#created_by_ip_address' do
     it 'is encrypted at rest' do
-      key = Spree::ApiKey.create!(
+      key = create_api_key(
         name: 'API key 26',
-        server_side: false,
-        key_type: 'secret',
         scopes: ['write_all'],
         store: store,
         created_by_ip_address: '203.0.113.7'
@@ -313,7 +238,7 @@ RSpec.describe Spree::ApiKey, type: :model do
       notice = hash_including('name' => 'Warehouse')
 
       expect {
-        Spree::ApiKey.create!(server_side: false, key_type: 'secret', scopes: ['write_all'], store: store, name: 'Warehouse')
+        create_api_key(scopes: ['write_all'], store: store, name: 'Warehouse')
       }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(store, notice, admin).
         and have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(store, notice, second_admin)
     end
@@ -322,13 +247,7 @@ RSpec.describe Spree::ApiKey, type: :model do
     # runs cannot suppress the notice.
     it 'still sends the notice when the key is deleted before the job runs' do
       deliveries = ActionMailer::Base.deliveries
-      Spree::ApiKey.create!(
-        server_side: false,
-        key_type: 'secret',
-        scopes: ['write_all'],
-        store: store,
-        name: 'Short-lived'
-      ).destroy!
+      create_api_key(scopes: ['write_all'], store: store, name: 'Short-lived').destroy!
       expect(deliveries).to be_empty
 
       perform_enqueued_jobs
@@ -338,14 +257,7 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'keeps the IP address encrypted in the job arguments' do
-      Spree::ApiKey.create!(
-        name: 'API key 29',
-        server_side: false,
-        key_type: 'secret',
-        scopes: ['write_all'],
-        store: store,
-        created_by_ip_address: '203.0.113.7'
-      )
+      create_api_key(name: 'API key 29', scopes: ['write_all'], store: store, created_by_ip_address: '203.0.113.7')
 
       arguments = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |job| job['arguments'].to_json }
       expect(arguments).to all(satisfy { |json| json.exclude?('203.0.113.7') })
@@ -358,7 +270,7 @@ RSpec.describe Spree::ApiKey, type: :model do
       allow(Rails.error).to receive(:report)
 
       expect {
-        Spree::ApiKey.create!(name: 'API key 30', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+        create_api_key(name: 'API key 30', scopes: ['write_all'], store: store)
       }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(anything, anything, second_admin)
       expect(Rails.error).to have_received(:report).with(error, source: 'spree.api_keys')
     end
@@ -374,19 +286,19 @@ RSpec.describe Spree::ApiKey, type: :model do
       )
 
       expect {
-        Spree::ApiKey.create!(name: 'API key 31', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+        create_api_key(name: 'API key 31', scopes: ['write_all'], store: store)
       }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).twice
     end
 
     it 'emails every store admin when a server-side publishable key is created' do
       expect {
-        Spree::ApiKey.create!(key_type: 'publishable', server_side: true, store: store, name: 'Storefront')
+        create_api_key(key_type: 'publishable', server_side: true, store: store, name: 'Storefront')
       }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, hash_including('name' => 'Storefront'), admin).
         and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, anything, second_admin)
     end
 
     it 'emails every store admin when an existing key is made server-side' do
-      key = Spree::ApiKey.create!(key_type: 'publishable', server_side: false, store: store, name: 'Storefront')
+      key = create_api_key(key_type: 'publishable', store: store, name: 'Storefront')
 
       expect {
         key.update!(server_side: true)
@@ -395,7 +307,7 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'still emails when the key is saved again in the same transaction' do
-      key = Spree::ApiKey.create!(key_type: 'publishable', server_side: false, store: store, name: 'Storefront')
+      key = create_api_key(key_type: 'publishable', store: store, name: 'Storefront')
 
       expect {
         described_class.transaction do
@@ -408,12 +320,7 @@ RSpec.describe Spree::ApiKey, type: :model do
     it 'sends no enable email for a key created server-side and saved again' do
       expect {
         described_class.transaction do
-          key = Spree::ApiKey.create!(
-            name: "API key #{SecureRandom.hex(3)}",
-            key_type: 'publishable',
-            store: store,
-            server_side: false
-          )
+          key = create_api_key(name: "API key #{SecureRandom.hex(3)}", key_type: 'publishable', store: store)
           key.update!(server_side: true)
         end
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
@@ -422,19 +329,14 @@ RSpec.describe Spree::ApiKey, type: :model do
     it 'sends no enable email for a key created and switched on through another instance' do
       expect {
         described_class.transaction do
-          key = Spree::ApiKey.create!(
-            name: "API key #{SecureRandom.hex(3)}",
-            key_type: 'publishable',
-            store: store,
-            server_side: false
-          )
+          key = create_api_key(name: "API key #{SecureRandom.hex(3)}", key_type: 'publishable', store: store)
           described_class.find(key.id).update!(server_side: true)
         end
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
     end
 
     it 'still emails when a later savepoint on the key rolls back' do
-      key = Spree::ApiKey.create!(key_type: 'publishable', server_side: false, store: store, name: 'Storefront')
+      key = create_api_key(key_type: 'publishable', store: store, name: 'Storefront')
 
       expect {
         described_class.transaction do
@@ -449,7 +351,7 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'sends nothing when the change itself is rolled back in a savepoint' do
-      key = Spree::ApiKey.create!(name: 'API key 38', key_type: 'publishable', server_side: false, store: store)
+      key = create_api_key(name: 'API key 38', key_type: 'publishable', store: store)
 
       expect {
         described_class.transaction do
@@ -463,19 +365,13 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'sends nothing when a revoked key is made server-side' do
-      key = Spree::ApiKey.create!(
-        name: 'API key 39',
-        key_type: 'publishable',
-        server_side: false,
-        revoked_at: Time.current,
-        store: store
-      )
+      key = create_api_key(name: 'API key 39', key_type: 'publishable', revoked_at: Time.current, store: store)
 
       expect { key.update!(server_side: true) }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
     end
 
     it 'sends nothing when a key is made browser-safe or renamed' do
-      key = Spree::ApiKey.create!(name: 'API key 40', key_type: 'publishable', server_side: true, store: store)
+      key = create_api_key(name: 'API key 40', key_type: 'publishable', server_side: true, store: store)
 
       expect {
         key.update!(server_side: false)
@@ -485,36 +381,24 @@ RSpec.describe Spree::ApiKey, type: :model do
 
     it 'sends nothing for a publishable key that is not server-side' do
       expect {
-        Spree::ApiKey.create!(name: 'API key 41', key_type: 'publishable', server_side: false, store: store)
+        create_api_key(name: 'API key 41', key_type: 'publishable', store: store)
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
     end
 
     it 'sends nothing for a key minted while setting up the store' do
       expect {
-        Spree::ApiKey.create!(
-          name: 'API key 42',
-          server_side: false,
-          key_type: 'secret',
-          scopes: ['write_all'],
-          store: store,
-          skip_admin_notification: true
-        )
+        create_api_key(name: 'API key 42', scopes: ['write_all'], store: store, skip_admin_notification: true)
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
     end
 
     it 'sends nothing for a publishable key' do
       expect {
-        Spree::ApiKey.create!(
-          name: 'API key 43',
-          server_side: false,
-          key_type: 'publishable',
-          store: store
-        )
+        create_api_key(name: 'API key 43', key_type: 'publishable', store: store)
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
     end
 
     it 'sends nothing when an existing secret key changes' do
-      key = Spree::ApiKey.create!(name: 'API key 44', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+      key = create_api_key(name: 'API key 44', scopes: ['write_all'], store: store)
 
       expect { key.update!(name: 'Renamed') }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
       expect { key.revoke! }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
@@ -535,13 +419,13 @@ RSpec.describe Spree::ApiKey, type: :model do
 
   describe '.find_by_secret_token' do
     it 'finds a secret key by its plaintext token' do
-      key = Spree::ApiKey.create!(name: 'API key 45', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+      key = create_api_key(name: 'API key 45', scopes: ['write_all'], store: store)
       found = described_class.find_by_secret_token(key.plaintext_token)
       expect(found).to eq(key)
     end
 
     it 'returns nil for wrong token' do
-      Spree::ApiKey.create!(name: 'API key 46', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+      create_api_key(name: 'API key 46', scopes: ['write_all'], store: store)
       expect(described_class.find_by_secret_token('sk_wrong_token')).to be_nil
     end
 
@@ -551,14 +435,14 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'does not find revoked secret keys' do
-      key = Spree::ApiKey.create!(name: 'API key 47', server_side: false, key_type: 'secret', scopes: ['write_all'], store: store)
+      key = create_api_key(name: 'API key 47', scopes: ['write_all'], store: store)
       plaintext = key.plaintext_token
       key.revoke!
       expect(described_class.find_by_secret_token(plaintext)).to be_nil
     end
 
     it 'does not find publishable keys' do
-      key = Spree::ApiKey.create!(name: 'API key 48', server_side: false, key_type: 'publishable', store: store)
+      key = create_api_key(name: 'API key 48', key_type: 'publishable', store: store)
       expect(described_class.find_by_secret_token(key.token)).to be_nil
     end
   end
@@ -593,8 +477,7 @@ RSpec.describe Spree::ApiKey, type: :model do
       other_store_channel = Spree::Channel.create!(
         name: 'Channel 5',
         code: 'channel-5',
-        store: Spree::Store.create!(name: 'Other Store 5', code: 'other-5', url: 'other5.example.com', mail_from_address: 'no-reply@example.com',
-                                    default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+        store: create_store(name: 'Other Store 5', code: 'other-5', url: 'other5.example.com')
       )
       key = Spree::ApiKey.new(
         name: 'API key 52',
@@ -608,14 +491,14 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'is immutable once the key is created' do
-      key = Spree::ApiKey.create!(name: 'API key 53', server_side: false, key_type: 'publishable', store: store, channel: channel)
+      key = create_api_key(name: 'API key 53', key_type: 'publishable', store: store, channel: channel)
       key.channel = Spree::Channel.create!(name: 'Channel 3', code: 'channel-3', store: store)
       expect(key).not_to be_valid
       expect(key.errors[:channel]).to be_present
     end
 
     it 'cannot be bound after creation' do
-      key = Spree::ApiKey.create!(name: 'API key 54', server_side: false, key_type: 'publishable', store: store)
+      key = create_api_key(name: 'API key 54', key_type: 'publishable', store: store)
       key.channel = channel
       expect(key).not_to be_valid
       expect(key.errors[:channel]).to be_present
@@ -643,17 +526,17 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
 
     it 'can be turned on for an existing publishable key' do
-      key = Spree::ApiKey.create!(name: 'API key 57', server_side: false, key_type: 'publishable', store: store)
+      key = create_api_key(name: 'API key 57', key_type: 'publishable', store: store)
       expect(key.update(server_side: true)).to be(true)
     end
 
     it 'can be turned off again' do
-      key = Spree::ApiKey.create!(name: 'API key 58', key_type: 'publishable', server_side: true, store: store)
+      key = create_api_key(name: 'API key 58', key_type: 'publishable', server_side: true, store: store)
       expect(key.update(server_side: false)).to be(true)
     end
 
     it 'still lets a server-side key be revoked' do
-      key = Spree::ApiKey.create!(name: 'API key 59', key_type: 'publishable', server_side: true, store: store)
+      key = create_api_key(name: 'API key 59', key_type: 'publishable', server_side: true, store: store)
       expect { key.revoke! }.not_to raise_error
     end
   end
@@ -707,26 +590,14 @@ RSpec.describe Spree::ApiKey, type: :model do
       end
 
       it 'allows revoking a key minted under an older scope vocabulary' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 65',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 65', store: store, scopes: ['read_orders'])
         key.update_column(:scopes, %w[read_orders read_exports]) # legacy row, since-removed scope
 
         expect { key.reload.revoke! }.to change { key.reload.revoked_at }.from(nil)
       end
 
       it 'still enforces the vocabulary when scopes themselves change' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 66',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 66', store: store, scopes: ['read_orders'])
         key.update_column(:scopes, %w[read_exports])
 
         key.reload.scopes = %w[read_exports read_products]
@@ -737,13 +608,7 @@ RSpec.describe Spree::ApiKey, type: :model do
 
     describe 'immutability' do
       it 'rejects changing scopes on a persisted secret key' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 67',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 67', store: store, scopes: ['read_orders'])
 
         key.scopes = %w[read_orders write_orders]
         expect(key).not_to be_valid
@@ -751,45 +616,27 @@ RSpec.describe Spree::ApiKey, type: :model do
       end
 
       it 'does not allow widening scopes via update' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 68',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 68', store: store, scopes: ['read_orders'])
 
         expect(key.update(scopes: ['write_all'])).to be false
         expect(key.reload.scopes).to eq(['read_orders'])
       end
 
       it 'allows editing the name without touching scopes' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 69',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 69', store: store, scopes: ['read_orders'])
 
         expect(key.update(name: 'Renamed key')).to be true
         expect(key.reload.name).to eq('Renamed key')
       end
 
       it 'allows revoking without re-validating scope immutability' do
-        key = Spree::ApiKey.create!(
-          name: 'API key 70',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_orders']
-        )
+        key = create_api_key(name: 'API key 70', store: store, scopes: ['read_orders'])
 
         expect { key.revoke! }.to change { key.reload.revoked_at }.from(nil)
       end
 
       it 'does not apply to publishable keys' do
-        key = Spree::ApiKey.create!(name: 'API key 71', server_side: false, key_type: 'publishable', store: store)
+        key = create_api_key(name: 'API key 71', key_type: 'publishable', store: store)
 
         key.scopes = ['read_orders']
         expect(key).to be_valid

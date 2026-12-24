@@ -67,16 +67,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::ReturnsController, type: :control
     end
 
     it 'refuses a stock location belonging to another seller' do
-      their_location = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        store: store,
-        seller: other_seller
-      )
+      their_location = create_stock_location(name: 'Location 1', store: store, seller: other_seller)
 
       post :create, params: {
         order_id: order.prefixed_id,

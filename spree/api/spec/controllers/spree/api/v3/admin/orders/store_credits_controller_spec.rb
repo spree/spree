@@ -9,15 +9,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
 
   let(:customer) { spree_customers(:jane) }
   let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      currency: 'USD',
-      created_by: spree_admin_users(:admin),
-      store: store,
-      customer: customer,
-      amount: 50.00
-    )
-  end
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00) }
   let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
 
   before { request.headers.merge!(headers) }
@@ -80,16 +72,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'when the customer has a store credit that is fully used' do
-      let!(:store_credit) do
-        Spree::StoreCredit.create!(
-          currency: 'USD',
-          created_by: spree_admin_users(:admin),
-          store: store,
-          customer: customer,
-          amount: 50.00,
-          amount_used: 50.00
-        )
-      end
+      let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00, amount_used: 50.00) }
 
       it 'returns 422 with a message rather than an empty one' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -151,15 +134,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
 
     context 'with a key holding only write_store_credits' do
-      let(:api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_store_credits']
-        )
-      end
+      let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_store_credits']) }
 
       it 'forbids applying store credit to the order' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -170,15 +145,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'with a key holding write_orders' do
-      let(:api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 2',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_orders']
-        )
-      end
+      let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['write_orders']) }
 
       it 'allows applying store credit to the order' do
         post :create, params: { order_id: order.prefixed_id }, as: :json

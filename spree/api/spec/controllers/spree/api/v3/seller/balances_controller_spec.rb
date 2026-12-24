@@ -22,9 +22,12 @@ RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
   end
 
   def earn(amount, currency: 'USD', status: 'completed')
-    Spree::SellerTransfer.create!(
-      seller: seller, store: store, currency: currency, amount: amount, status: status, kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
+    create_seller_transfer(
+      seller: seller,
+      store: store,
+      currency: currency,
+      amount: amount,
+      status: status,
       order: Spree::Order.create!(
         email: 'buyer@example.com', store: store, seller: seller, currency: currency, status: 'placed', completed_at: Time.current
       )
@@ -47,11 +50,8 @@ RSpec.describe Spree::Api::V3::Seller::BalancesController, type: :controller do
       )
       earn(15).update!(payout: settled)
       # Another seller's ledger must not bleed in.
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:empty),
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: spree_sellers(:northwind),
         amount: 999

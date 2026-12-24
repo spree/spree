@@ -18,13 +18,10 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
   before { subject.reenable }
 
   let!(:store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
@@ -49,15 +46,7 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
       )
     end
     let!(:rule) { Spree::TaxonRules::Tag.create!(taxon: category, value: 'sale', match_policy: 'is_equal_to') }
-    let!(:product) do
-      Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store
-      )
-    end
+    let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
     let!(:membership) { Spree::ProductCategory.create!(category: category, product: product, position: 1) }
 
     it 'creates a Collection mirroring the category and deletes the category' do
@@ -118,9 +107,7 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
     let!(:custom_field) do
       Spree::CustomField.create!(
         resource: spree_products(:shirt),
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_1', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field'),
         value: 'test_value',
         type: 'Spree::CustomFields::ShortText'
       ).tap { |m| m.update_column(:resource_type, 'Spree::Taxon') }

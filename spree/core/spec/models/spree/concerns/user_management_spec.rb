@@ -20,8 +20,7 @@ describe Spree::UserManagement do
       it 'refuses a role owned by another resource' do
         foreign_role = Spree::Role.create!(
           name: 'elsewhere',
-          resource: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com',
-                                         mail_from_address: 'no-reply@example.com', default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+          resource: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
         )
 
         expect { test_store.add_user(admin_user, foreign_role) }.to raise_error(ArgumentError)
@@ -70,14 +69,7 @@ describe Spree::UserManagement do
           )
         end
         let!(:other_store_invitation) do
-          other_store = Spree::Store.create!(
-            name: 'Other Store 2',
-            code: 'other-2',
-            url: 'other2.example.com',
-            mail_from_address: 'no-reply@example.com',
-            default_currency: 'USD',
-            supported_currencies: 'USD,EUR,GBP'
-          )
+          other_store = create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com')
           Spree::Invitation.create!(
             inviter: spree_admin_users(:other_admin),
             resource: other_store,

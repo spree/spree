@@ -26,8 +26,7 @@ describe 'spree:upgrade:backfill_media_store_ids' do
     other_store = spree_stores(:other)
     media = Spree::Media.create!(
       attachment: attachable_fixture('thinking-cat.jpg'),
-      viewable: Spree::Product.create!(name: 'Product 1', sku: 'PRODUCT-1', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                       store: other_store)
+      viewable: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
     )
     unown!(media)
 
@@ -38,11 +37,9 @@ describe 'spree:upgrade:backfill_media_store_ids' do
 
   it 'takes a variant-owned row from the variant product' do
     other_store = spree_stores(:other)
-    variant = Spree::Variant.create!(
+    variant = create_variant(
       sku: 'SKU-2',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      product: Spree::Product.create!(name: 'Product 2', sku: 'PRODUCT-2', status: 'active', prices: [{ currency: 'USD', amount: 19.99 }],
-                                      store: other_store)
+      product: create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
     )
     media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
     unown!(media)

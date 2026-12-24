@@ -16,13 +16,10 @@ describe 'spree:cli:create_api_key' do
   before { subject.reenable }
 
   let!(:store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 1',
       code: 'other-1',
       url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
@@ -65,15 +62,7 @@ describe 'spree:cli:create_api_key' do
     end
 
     context 'when an active key already carries the name' do
-      let!(:previous) do
-        Spree::ApiKey.create!(
-          server_side: false,
-          key_type: 'secret',
-          name: 'CI key',
-          store: store,
-          scopes: %w[read_all]
-        )
-      end
+      let!(:previous) { create_api_key(name: 'CI key', store: store, scopes: %w[read_all]) }
 
       it 'refuses, since names are unique among a store\'s active keys' do
         expect { subject.invoke }.to raise_error(ActiveRecord::RecordInvalid, /Name/)
@@ -137,19 +126,16 @@ describe 'spree:cli:list_api_keys' do
   before { subject.reenable }
 
   let!(:store) do
-    Spree::Store.default || Spree::Store.create!(
+    Spree::Store.default || create_store(
       name: 'Other Store 2',
       code: 'other-2',
       url: 'other2.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
       default: true
     )
   end
 
   it 'prints one row per key, with line breaks in a name turned into spaces' do
-    key = Spree::ApiKey.create!(server_side: false, key_type: 'publishable', name: "Ops|EU\r\nnight shift", store: store)
+    key = create_api_key(key_type: 'publishable', name: "Ops|EU\r\nnight shift", store: store)
 
     expect { subject.invoke }.to output(
       /^#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active$/

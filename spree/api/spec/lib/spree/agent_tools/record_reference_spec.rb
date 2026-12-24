@@ -17,14 +17,7 @@ RSpec.describe Spree::AgentTools::RecordReference do
   end
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability) }
   let(:other_store) do
-    Spree::Store.create!(
-      name: 'Other Store 1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      code: "other-#{SecureRandom.hex(4)}"
-    )
+    create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
   end
 
   def resolve(key, value)
@@ -46,12 +39,7 @@ RSpec.describe Spree::AgentTools::RecordReference do
 
   # Emails keep the case they were entered in.
   it 'resolves a customer by email whatever case it was stored in' do
-    customer = Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'Ana.Smith@Example.com'
-    )
+    customer = create_customer(email: 'Ana.Smith@Example.com')
 
     expect(resolve('customers', 'ana.smith@example.com')).to eq(customer.prefixed_id)
   end
@@ -64,14 +52,7 @@ RSpec.describe Spree::AgentTools::RecordReference do
   end
 
   it 'resolves a product by slug' do
-    product = Spree::Product.create!(
-      name: 'Product 1',
-      sku: 'PRODUCT-1',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: store,
-      slug: 'linen-shirt'
-    )
+    product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store, slug: 'linen-shirt')
 
     expect(resolve('products', 'linen-shirt')).to eq(product.prefixed_id)
   end
@@ -79,41 +60,20 @@ RSpec.describe Spree::AgentTools::RecordReference do
   # A merchant may paste the storefront link of any of the store's locales.
   context "with a slug in another of the store's locales" do
     let(:store) do
-      Spree::Store.create!(
-        name: 'Other Store 2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "multilingual-#{SecureRandom.hex(4)}"
-      )
+      create_store(name: 'Other Store 2', url: 'other2.example.com', code: "multilingual-#{SecureRandom.hex(4)}")
     end
 
     before { store.default_market.update!(default_locale: 'en', supported_locales: %w[en de]) }
 
     it 'resolves the product' do
-      product = Spree::Product.create!(
-        name: 'Product 2',
-        sku: 'PRODUCT-2',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store,
-        slug: 'linen-shirt'
-      )
+      product = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store, slug: 'linen-shirt')
       Mobility.with_locale(:de) { product.update!(name: 'Leinenhemd', slug: 'leinenhemd') }
 
       expect(resolve('products', 'leinenhemd')).to eq(product.prefixed_id)
     end
 
     it 'resolves the product by a translated slug it has since replaced' do
-      product = Spree::Product.create!(
-        name: 'Product 3',
-        sku: 'PRODUCT-3',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: store,
-        slug: 'linen-shirt'
-      )
+      product = create_product(name: 'Product 3', sku: 'PRODUCT-3', store: store, slug: 'linen-shirt')
       Mobility.with_locale(:de) { product.update!(name: 'Leinenhemd', slug: 'leinenhemd') }
       Mobility.with_locale(:de) { product.update!(slug: 'leinen-oberhemd') }
 
@@ -122,14 +82,7 @@ RSpec.describe Spree::AgentTools::RecordReference do
   end
 
   it 'resolves a product by a slug it has since replaced' do
-    product = Spree::Product.create!(
-      name: 'Product 4',
-      sku: 'PRODUCT-4',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: store,
-      slug: 'linen-shirt'
-    )
+    product = create_product(name: 'Product 4', sku: 'PRODUCT-4', store: store, slug: 'linen-shirt')
     product.update!(slug: 'linen-overshirt')
 
     expect(resolve('products', 'linen-shirt')).to eq(product.prefixed_id)
@@ -157,14 +110,7 @@ RSpec.describe Spree::AgentTools::RecordReference do
 
   it "does not resolve another store's records" do
     order = spree_orders(:other_placed).tap { |order| order.update_columns(store_id: other_store.id) }
-    product = Spree::Product.create!(
-      name: 'Product 5',
-      sku: 'PRODUCT-5',
-      status: 'active',
-      prices: [{ currency: 'USD', amount: 19.99 }],
-      store: other_store,
-      slug: 'foreign-shirt'
-    )
+    product = create_product(name: 'Product 5', sku: 'PRODUCT-5', store: other_store, slug: 'foreign-shirt')
 
     expect(resolve('orders', order.number)).to be_nil
     expect(resolve('products', product.slug)).to be_nil

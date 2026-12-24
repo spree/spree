@@ -13,8 +13,7 @@ RSpec.describe Spree::SingleStoreResource do
         currency: 'USD',
         created_by: spree_admin_users(:admin),
         store: store,
-        customer: Spree.customer_class.create!(email: 'customer1@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                               store: other_store)
+        customer: create_customer(email: 'customer1@example.com', store: other_store)
       )
 
       expect(credit).not_to be_valid
@@ -48,8 +47,7 @@ RSpec.describe Spree::SingleStoreResource do
   it "refuses a company membership for another store's customer" do
     membership = Spree::CompanyMembership.new(
       company: Spree::Company.create!(name: 'Acme Corp 1', store: store),
-      customer: Spree.customer_class.create!(email: 'customer2@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                             store: other_store)
+      customer: create_customer(email: 'customer2@example.com', store: other_store)
     )
 
     expect(membership).not_to be_valid

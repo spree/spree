@@ -67,15 +67,7 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
 
     # A seller's import writes no custom fields, so their template offers none.
     it 'offers no custom field columns' do
-      Spree::CustomFieldDefinition.create!(
-        label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
-        store: store,
-        resource_type: 'Spree::Product',
-        namespace: 'internal',
-        key: 'margin'
-      )
+      create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'internal', key: 'margin')
 
       get :template, params: { type: 'products' }, as: :json
 

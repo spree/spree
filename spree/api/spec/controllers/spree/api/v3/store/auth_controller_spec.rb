@@ -13,13 +13,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
   describe 'POST #create (login)' do
     let!(:existing_user) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        password: 'password123',
-        password_confirmation: 'password123'
-      )
+      create_customer(email: 'customer1@example.com', password: 'password123', password_confirmation: 'password123')
     end
 
     it 'authenticates with email and password' do
@@ -52,9 +46,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
     # Customers belong to a store: another store's account with this email
     # does not sign in here.
     it "refuses another store's customer" do
-      other = Spree.customer_class.create!(
-        first_name: 'Jane',
-        last_name: 'Doe',
+      other = create_customer(
         store: spree_stores(:other),
         email: 'ada@example.com',
         password: 'password123',
@@ -203,13 +195,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
   describe 'POST #refresh' do
     let!(:existing_user) do
-      Spree.customer_class.create!(
-        email: 'customer3@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        password: 'password123',
-        password_confirmation: 'password123'
-      )
+      create_customer(email: 'customer3@example.com', password: 'password123', password_confirmation: 'password123')
     end
     let!(:refresh_token) do
       Spree::RefreshToken.create!(
@@ -252,8 +238,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       other_token = Spree::RefreshToken.create!(
         audience: 'store_api',
         expires_at: Spree::RefreshToken.default_expiry.from_now,
-        user: Spree.customer_class.create!(email: 'customer4@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                           store: spree_stores(:other))
+        user: create_customer(email: 'customer4@example.com', store: spree_stores(:other))
       )
 
       post :refresh, params: { refresh_token: other_token.token }
@@ -300,13 +285,7 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
   describe 'POST #logout' do
     let!(:existing_user) do
-      Spree.customer_class.create!(
-        email: 'customer5@example.com',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        password: 'password123',
-        password_confirmation: 'password123'
-      )
+      create_customer(email: 'customer5@example.com', password: 'password123', password_confirmation: 'password123')
     end
     let!(:refresh_token) do
       Spree::RefreshToken.create!(

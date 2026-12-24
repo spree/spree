@@ -8,9 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentCaptureEventSerializer do
   let(:store) { @default_store }
 
   def create_capture_event(**attributes)
-    payment = Spree::Payment.create!(
-      order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card), source: spree_credit_cards(:ready_to_ship), amount: 45.75
-    )
+    payment = create_payment(order: spree_orders(:placed))
     Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, **attributes)
   end
 

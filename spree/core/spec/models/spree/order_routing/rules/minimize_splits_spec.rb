@@ -14,26 +14,8 @@ RSpec.describe Spree::OrderRouting::Rules::MinimizeSplits, type: :model do
     end
   end
 
-  let(:full_coverage) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false
-    )
-  end
-  let(:half_coverage) do
-    Spree::StockLocation.create!(
-      name: 'Location 2',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false
-    )
-  end
+  let(:full_coverage) { create_stock_location(name: 'Location 1') }
+  let(:half_coverage) { create_stock_location(name: 'Location 2') }
 
   before do
     full_coverage.stock_level_or_create(variant_a).update!(count_on_hand: 10)

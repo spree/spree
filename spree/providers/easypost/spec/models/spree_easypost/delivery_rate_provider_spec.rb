@@ -28,12 +28,7 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     end
   end
   let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 1',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store,
-      rate_provider: described_class.to_s
-    )
+    create_delivery_method(name: 'UPS Ground 1', store: store, rate_provider: described_class.to_s)
   end
   let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }
@@ -234,12 +229,7 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider do
     # The whole point of the shared shipment call: several methods quoting
     # through this provider must cost one API round-trip, not one each.
     it 'reuses the shipment across methods within a request' do
-      other_method = Spree::DeliveryMethod.create!(
-        name: 'UPS Ground 2',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-        store: store,
-        rate_provider: described_class.to_s
-      )
+      other_method = create_delivery_method(name: 'UPS Ground 2', store: store, rate_provider: described_class.to_s)
       other_provider = described_class.new(other_method)
       allow(other_provider).to receive(:integration).and_return(integration)
 
@@ -304,12 +294,7 @@ RSpec.describe SpreeEasyPost::DeliveryRateProvider, 'API contract (VCR)' do
     ).tap { |record| record.update_columns(active: true) }
   end
   let(:delivery_method) do
-    Spree::DeliveryMethod.create!(
-      name: 'UPS Ground 3',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-      store: store,
-      rate_provider: described_class.to_s
-    )
+    create_delivery_method(name: 'UPS Ground 3', store: store, rate_provider: described_class.to_s)
   end
   let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }

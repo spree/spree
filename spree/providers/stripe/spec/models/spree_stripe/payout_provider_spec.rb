@@ -18,16 +18,7 @@ RSpec.describe SpreeStripe::PayoutProvider do
     end
   end
   let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 100) } }
-  let(:seller_transfer) do
-    Spree::SellerTransfer.create!(
-      kind: 'earning',
-      provider: 'Spree::PayoutProvider::System',
-      seller: seller,
-      order: order,
-      amount: 42.5,
-      currency: 'USD'
-    )
-  end
+  let(:seller_transfer) { create_seller_transfer(seller: seller, order: order, amount: 42.5) }
 
   before do
     allow(Stripe::Transfer).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'tr_1'))
@@ -53,8 +44,7 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # one set" — which refused every split checkout's transfers.
     context 'when the customer\'s own charge funds it' do
       let(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-1',
           order: order,
           payment_method: gateway,
@@ -162,12 +152,9 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # true, and Stripe refuses the amount — asking it would park the row and
     # have the retry job ask again forever.
     it 'sends nothing when there is nothing to send' do
-      nothing = Spree::SellerTransfer.create!(
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
+      nothing = create_seller_transfer(
         seller: seller,
         amount: 0,
-        currency: 'USD',
         order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
       )
 
@@ -260,26 +247,15 @@ RSpec.describe SpreeStripe::PayoutProvider do
 
   describe '#reverse!' do
     let(:earning) do
-      Spree::SellerTransfer.create!(
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
-        status: 'completed',
-        seller: seller,
-        order: order,
-        amount: 42.5,
-        currency: 'USD',
-        reference: 'tr_1'
-      )
+      create_seller_transfer(status: 'completed', seller: seller, order: order, amount: 42.5, reference: 'tr_1')
     end
     let(:reversal) do
-      Spree::SellerTransfer.create!(
-        provider: 'Spree::PayoutProvider::System',
+      create_seller_transfer(
         kind: 'refund_reversal',
         seller: seller,
         order: order,
         reversed_from: earning,
-        amount: -10.25,
-        currency: 'USD'
+        amount: -10.25
       )
     end
 
@@ -447,10 +423,7 @@ RSpec.describe SpreeStripe::PayoutProvider do
         keys << options[:idempotency_key]
         Stripe::StripeObject.construct_from(id: "po_#{keys.size}")
       end
-      transfer = Spree::SellerTransfer.create!(
-        currency: 'USD',
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
+      transfer = create_seller_transfer(
         status: 'completed',
         seller: seller,
         payout: payout,

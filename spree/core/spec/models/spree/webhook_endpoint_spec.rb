@@ -80,9 +80,7 @@ describe Spree::WebhookEndpoint, type: :model do
       expect(Spree::WebhookEndpoint.new(
                name: 'Endpoint 1',
                url: 'https://example.com/hook',
-               store: Spree::Store.create!(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com',
-                                           mail_from_address: 'no-reply@example.com',
-                                           default_currency: 'USD', supported_currencies: 'USD,EUR,GBP')
+               store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
              )).to be_valid
     end
 

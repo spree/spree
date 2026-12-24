@@ -37,13 +37,7 @@ RSpec.describe 'Admin Translations Coverage API', type: :request, swagger_doc: '
 
         before do
           configure_supported_locales(store, %w[en de])
-          product = Spree::Product.create!(
-            sku: "PRODUCT-#{SecureRandom.hex(3)}",
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }],
-            store: store,
-            name: 'Espresso Machine'
-          )
+          product = create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, name: 'Espresso Machine')
           Mobility.with_locale(:de) { product.update!(name: 'Espressomaschine') }
         end
 

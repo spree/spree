@@ -12,13 +12,7 @@ RSpec.describe Spree::Mcp::Documents do
   # A file is fetched from the Admin API's own download endpoint, so the
   # context carries the credential a real request would.
   def context_for(scopes, store: self.store)
-    key = Spree::ApiKey.create!(
-      name: "API key #{SecureRandom.hex(3)}",
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: scopes
-    )
+    key = create_api_key(name: "API key #{SecureRandom.hex(3)}", store: store, scopes: scopes)
 
     Spree::AgentTools::Context.new(
       store: store, api_key: key, granted_scopes: scopes,
@@ -99,14 +93,7 @@ RSpec.describe Spree::Mcp::Documents do
 
     it 'is not found in another store' do
       invoice = invoice_with(pdf)
-      other_store = Spree::Store.create!(
-        name: 'Other Store 1',
-        url: 'other1.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      other_store = create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
 
       expect(described_class.read(context_for(['read_all'], store: other_store), invoice_uri(invoice))).to be_nil
     end
@@ -238,14 +225,7 @@ RSpec.describe Spree::Mcp::Documents do
 
     it 'is not found in another store' do
       document = document_with(pdf, filename: 'po.pdf', content_type: 'application/pdf')
-      other_store = Spree::Store.create!(
-        name: 'Other Store 2',
-        url: 'other2.example.com',
-        mail_from_address: 'no-reply@example.com',
-        default_currency: 'USD',
-        supported_currencies: 'USD,EUR,GBP',
-        code: "other-#{SecureRandom.hex(4)}"
-      )
+      other_store = create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
 
       expect(described_class.read(context_for(['read_all'], store: other_store), document_uri(document))).to be_nil
     end

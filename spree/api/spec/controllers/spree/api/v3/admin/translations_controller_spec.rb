@@ -186,13 +186,9 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
 
     it "returns 404 for another store's definition" do
-      foreign = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      foreign = create_custom_field_definition(
         key: 'custom_field_1',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
         store: spree_stores(:other)
       )
 
@@ -204,10 +200,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
 
   context 'when the parent has custom fields' do
     let(:care) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::LongText',
         store: store,
         key: 'care',
@@ -215,10 +208,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
       )
     end
     let(:story) do
-      Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
+      create_custom_field_definition(
         field_type: 'Spree::CustomFields::RichText',
         store: store,
         key: 'story',
@@ -229,24 +219,18 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     let!(:story_value) { product.set_custom_field(story, '<p>Made in Kraków</p>') }
 
     before do
-      product.set_custom_field(Spree::CustomFieldDefinition.create!(
-                                 namespace: 'custom',
-                                 resource_type: 'Spree::Product',
-                                 storefront_visible: true,
-                                 field_type: 'Spree::CustomFields::Number',
-                                 key: 'priority',
-                                 label: 'Priority',
-                                 store: store
-                               ), '5')
-      product.set_custom_field(Spree::CustomFieldDefinition.create!(
-                                 namespace: 'custom',
-                                 resource_type: 'Spree::Product',
-                                 field_type: 'Spree::CustomFields::ShortText',
-                                 key: 'title',
-                                 label: 'Title',
-                                 storefront_visible: false,
-                                 store: store
-                               ), 'Internal')
+      product.set_custom_field(create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Number',
+        key: 'priority',
+        label: 'Priority',
+        store: store
+      ), '5')
+      product.set_custom_field(create_custom_field_definition(
+        key: 'title',
+        label: 'Title',
+        storefront_visible: false,
+        store: store
+      ), 'Internal')
       care_value.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
     end
 
@@ -266,10 +250,7 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     it "nests an option value's fields under the value" do
       option_type = Spree::OptionType.create!(name: 'option-type-3', label: 'Option Type 3', store: store)
       values = Array.new(2) { Spree::OptionValue.create!(name: "option-value-#{SecureRandom.hex(3)}", label: "Option Value #{SecureRandom.hex(3)}", option_type: option_type) }
-      note = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      note = create_custom_field_definition(
         store: store,
         resource_type: 'Spree::OptionValue',
         key: 'fit_note',

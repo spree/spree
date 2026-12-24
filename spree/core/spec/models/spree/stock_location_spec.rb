@@ -22,14 +22,7 @@ module Spree
       it 'creates stock_levels for all variants' do
         expect do
           perform_enqueued_jobs do
-            Spree::StockLocation.create!(
-              name: 'Location 1',
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
-              backorderable_default: true,
-              propagate_all_variants: true
-            )
+            create_stock_location(name: 'Location 1', propagate_all_variants: true)
           end
         end.to(
           change { Variant.count }.by(0).and(
@@ -171,16 +164,7 @@ module Spree
     end
 
     describe 'its country, which invoices read as where the goods shipped from' do
-      let(:location) do
-        Spree::StockLocation.create!(
-          name: 'Location 2',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false,
-          country_code: 'DE',
-          state_code: nil
-        )
-      end
+      let(:location) { create_stock_location(name: 'Location 2', country_code: 'DE', state_code: nil) }
       let(:fulfillment) { Spree::Fulfillment.create!(order: spree_orders(:empty), stock_location: location) }
 
       it 'changes freely until goods have shipped from the location' do
@@ -288,24 +272,8 @@ module Spree
     end
 
     it 'ensures only one stock location is default at a time' do
-      first = Spree::StockLocation.create!(
-        name: 'Location 5',
-        country_code: 'US',
-        state_code: 'NY',
-        backorderable_default: true,
-        propagate_all_variants: false,
-        active: true,
-        default: true
-      )
-      second = Spree::StockLocation.create!(
-        name: 'Location 6',
-        country_code: 'US',
-        state_code: 'NY',
-        backorderable_default: true,
-        propagate_all_variants: false,
-        active: true,
-        default: true
-      )
+      first = create_stock_location(name: 'Location 5', default: true)
+      second = create_stock_location(name: 'Location 6', default: true)
 
       expect(first.reload.default).to eq false
       expect(second.reload.default).to eq true
@@ -374,16 +342,7 @@ module Spree
       end
 
       context 'without stock_levels' do
-        subject do
-          Spree::StockLocation.create!(
-            name: 'Location 7',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false
-          )
-        end
+        subject { create_stock_location(name: 'Location 7') }
 
         let(:variant) { spree_variants(:shirt) }
 

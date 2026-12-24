@@ -323,15 +323,7 @@ describe Spree::Company, type: :model do
   describe 'member roles' do
     let(:company) { Spree::Company.create!(name: 'Acme Corp 52') }
     let(:division) { Spree::Company.create!(name: 'Division 1', kind: 'division', parent: company) }
-    let(:customer) do
-      Spree.customer_class.create!(
-        email: 'customer1@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: company.store
-      )
-    end
+    let(:customer) { create_customer(email: 'customer1@example.com', store: company.store) }
 
     describe '#permission_keys_for' do
       it 'is empty without standing' do
@@ -456,8 +448,7 @@ describe Spree::Company, type: :model do
       it 'counts a manager of a company above' do
         division_manager = Spree::CompanyMembership.create!(
           company: division,
-          customer: Spree.customer_class.create!(email: 'customer2@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe',
-                                                 store: company.store),
+          customer: create_customer(email: 'customer2@example.com', store: company.store),
           role: division.admin_role
         )
 

@@ -42,7 +42,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
       # A second currency on a different variant — same variant + EUR
       # would conflict with the default variant's own USD price if Spree
       # auto-mirrored currencies, but it doesn't.
-      eur_variant = Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      eur_variant = create_variant(sku: 'SKU-1', product: product)
       eur_price = Spree::Price.create!(variant: eur_variant, currency: 'EUR', amount: 9.0)
 
       get :index, params: { q: { currency_eq: 'USD' }, limit: 100 }, as: :json
@@ -96,7 +96,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
           Spree::OptionValue.create!(option_type: ot, name: 'red', label: 'Red')
       end
       let!(:red_variant) do
-        v = Spree::Variant.create!(prices: [{ currency: 'USD', amount: 19.99 }], product: product, sku: 'TSHIRT-RED-XL')
+        v = create_variant(product: product, sku: 'TSHIRT-RED-XL')
         v.option_values << red_option_value
         v
       end
@@ -144,7 +144,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
   describe 'POST #bulk_upsert' do
     it 'refuses a price below zero' do
-      variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: spree_products(:cap))
+      variant = create_variant(sku: 'SKU-3', product: spree_products(:cap))
 
       post :bulk_upsert, params: { prices: [{ variant_id: variant.prefixed_id, currency: 'USD', amount: '-5' }] }, as: :json
 
@@ -472,7 +472,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
   describe 'POST #create' do
     it 'creates a price on a variant in the current store' do
-      eur_variant = Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      eur_variant = create_variant(sku: 'SKU-4', product: product)
 
       post :create, params: {
         variant_id: eur_variant.prefixed_id, currency: 'EUR', amount: '9.99'
@@ -522,13 +522,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     it "404s when rebinding a price to another store's variant" do
-      other_variant = Spree::Product.create!(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        status: 'active',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        store: spree_stores(:other)
-      ).default_variant
+      other_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
 
       patch :update, params: {
         id: base_price.prefixed_id, variant_id: other_variant.prefixed_id

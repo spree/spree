@@ -21,35 +21,19 @@ describe Spree::Refund, type: :model do
 
   describe 'status' do
     let(:payment) do
-      Spree::Payment.create!(
-        order: spree_orders(:placed),
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
-        response_code: 'BGS-1',
-        status: 'completed',
-        amount: 100
-      )
+      create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed', amount: 100)
     end
-    let!(:completed) do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: payment,
-        amount: 10
-      )
-    end
+    let!(:completed) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 10) }
     let!(:unset) do
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
-        status: 'completed',
         payment: payment,
         amount: 10
       ).tap { |refund| refund.update_column(:status, nil) }
     end
     let!(:requested) do
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-3',
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
         status: 'requested',
@@ -58,7 +42,7 @@ describe Spree::Refund, type: :model do
       )
     end
     let!(:failed) do
-      Spree::Refund.create!(
+      create_refund(
         transaction_id: 'refund-4',
         reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
         status: 'failed',
@@ -85,8 +69,7 @@ describe Spree::Refund, type: :model do
   describe '#amount=' do
     let(:refund) do
       Spree::Refund.new(
-        payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
-                                        source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-2'),
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-2'),
         amount: 100,
         transaction_id: 'refund-5',
         reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
@@ -111,15 +94,7 @@ describe Spree::Refund, type: :model do
   describe '#perform!' do
     subject { refund.perform! }
 
-    let(:refund) do
-      Spree::Refund.create!(
-        status: 'completed',
-        payment: payment,
-        amount: amount,
-        reason: refund_reason,
-        transaction_id: nil
-      )
-    end
+    let(:refund) { create_refund(payment: payment, amount: amount, reason: refund_reason, transaction_id: nil) }
 
     let(:amount) { 50.0 }
     let(:gateway_amount) { Spree::Money.new(BigDecimal(amount.to_s), currency: payment.currency) }
@@ -127,9 +102,8 @@ describe Spree::Refund, type: :model do
     let(:authorization) { 'fake-refund-transaction-1' }
 
     let(:payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: spree_orders(:placed),
-        source: spree_credit_cards(:ready_to_ship),
         response_code: 'BGS-3',
         amount: payment_amount,
         payment_method: payment_method
@@ -178,13 +152,7 @@ describe Spree::Refund, type: :model do
 
     context 'when the refund was already credited' do
       let(:refund) do
-        Spree::Refund.create!(
-          status: 'completed',
-          payment: payment,
-          amount: amount,
-          reason: refund_reason,
-          transaction_id: '12kfjas0'
-        )
+        create_refund(payment: payment, amount: amount, reason: refund_reason, transaction_id: '12kfjas0')
       end
 
       it 'does not attempt to process a transaction' do
@@ -305,12 +273,10 @@ describe Spree::Refund, type: :model do
     subject { refund.return_line_items }
 
     let(:refund) do
-      Spree::Refund.create!(
-        payment: Spree::Payment.create!(order: spree_orders(:placed), payment_method: spree_payment_methods(:credit_card),
-                                        source: spree_credit_cards(:ready_to_ship), amount: 45.75, response_code: 'BGS-4'),
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-4'),
         transaction_id: 'refund-8',
         reason: Spree::RefundReason.create!(name: 'Goodwill 8'),
-        status: 'completed',
         amount: 10,
         originator: originator
       )

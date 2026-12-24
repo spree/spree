@@ -134,25 +134,9 @@ module Spree
       end
 
       context 'with multiple stock locations/items' do
-        let!(:stock_location_2) do
-          Spree::StockLocation.create!(
-            name: 'Location 1',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: true
-          )
-        end
+        let!(:stock_location_2) { create_stock_location(name: 'Location 1', propagate_all_variants: true) }
         let!(:stock_location_3) do
-          Spree::StockLocation.create!(
-            name: 'Location 2',
-            country_code: 'US',
-            state_code: 'NY',
-            backorderable_default: true,
-            active: false,
-            propagate_all_variants: true
-          )
+          create_stock_location(name: 'Location 2', active: false, propagate_all_variants: true)
         end
 
         before do

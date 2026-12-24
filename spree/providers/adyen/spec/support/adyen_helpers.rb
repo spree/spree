@@ -13,7 +13,7 @@ module AdyenHelpers
       external_id: "CS#{SecureRandom.hex(8).upcase}",
       external_data: { 'session_data' => 'Ab02b4c0!SESSIONDATA', 'manual_capture' => false, 'payable' => false }
     )
-    Spree::Payment.create!(
+    create_payment(
       order: order,
       payment_method: gateway,
       response_code: session.external_id,

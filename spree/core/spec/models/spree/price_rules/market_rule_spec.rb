@@ -7,15 +7,7 @@ describe Spree::PriceRules::MarketRule, type: :model do
   let(:rule) { Spree::PriceRules::MarketRule.create!(price_list: price_list) }
   # Markets are store-scoped via `parse_on_set: normalize_id_preference(scope: …)`,
   # so all markets referenced here live in the same store as the rule.
-  let(:market) do
-    Spree::Market.create!(
-      countries: [Spree::Country.by_iso('FR')],
-      name: 'Market 1',
-      currency: 'USD',
-      default_locale: 'en',
-      store: price_list.store
-    )
-  end
+  let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: price_list.store) }
   let(:variant) { spree_variants(:large_mug) }
 
   describe '#applicable?' do
@@ -37,11 +29,9 @@ describe Spree::PriceRules::MarketRule, type: :model do
       end
 
       it 'returns false when context market does not match' do
-        other_market = Spree::Market.create!(
+        other_market = create_market(
           countries: [Spree::Country.by_iso('DE')],
           name: 'Market 2',
-          currency: 'USD',
-          default_locale: 'en',
           store: price_list.store
         )
         context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', market: other_market)
@@ -62,13 +52,7 @@ describe Spree::PriceRules::MarketRule, type: :model do
   describe '#preferred_market_ids=' do
     it 'rejects a market that belongs to another store' do
       other_store = spree_stores(:other)
-      cross_store_market = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('IT')],
-        name: 'Market 3',
-        currency: 'USD',
-        default_locale: 'en',
-        store: other_store
-      )
+      cross_store_market = create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: other_store)
       expect {
         rule.preferred_market_ids = [cross_store_market.prefixed_id]
       }.to raise_error(ActiveRecord::RecordNotFound)
@@ -77,13 +61,7 @@ describe Spree::PriceRules::MarketRule, type: :model do
 
   describe '#markets' do
     let(:other_market) do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('ES')],
-        name: 'Market 4',
-        currency: 'USD',
-        default_locale: 'en',
-        store: price_list.store
-      )
+      create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: price_list.store)
     end
 
     it 'returns the markets matching the preferred IDs' do

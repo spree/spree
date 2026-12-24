@@ -15,15 +15,7 @@ RSpec.describe Spree::Api::V3::Admin::ResourceController, type: :controller do
   end
 
   let(:store) do
-    @default_store || Spree::Store.create!(
-      name: 'Other Store 1',
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      default: true
-    )
+    @default_store || create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true)
   end
   let!(:default_tax_category) { Spree::TaxCategory.create!(name: 'Default', is_default: true) }
   let!(:other_tax_category) { Spree::TaxCategory.create!(name: 'Other') }

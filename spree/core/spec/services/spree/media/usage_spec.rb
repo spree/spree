@@ -50,14 +50,7 @@ describe Spree::Media::Usage do
   # A Spree::Store has no store_id of its own, so a blank one must not read as
   # "mine" — that reported another tenant's logo, and the delete stripped it.
   it 'ignores another store using the same file for its logo' do
-    foreign_store = Spree::Store.create!(
-      code: 'other-1',
-      url: 'other1.example.com',
-      mail_from_address: 'no-reply@example.com',
-      default_currency: 'USD',
-      supported_currencies: 'USD,EUR,GBP',
-      name: 'Another tenant'
-    )
+    foreign_store = create_store(code: 'other-1', url: 'other1.example.com', name: 'Another tenant')
     foreign_store.logo.attach(media.attachment.blob)
     foreign_store.save!
 

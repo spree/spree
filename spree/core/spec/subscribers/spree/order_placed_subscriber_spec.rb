@@ -7,14 +7,7 @@ RSpec.describe Spree::OrderPlacedSubscriber do
 
   let(:store) { @default_store }
   let(:subscriber) { described_class.new }
-  let(:customer) do
-    Spree.customer_class.create!(
-      password: 'secret123',
-      first_name: 'Jane',
-      last_name: 'Doe',
-      email: 'buyer@example.com'
-    )
-  end
+  let(:customer) { create_customer(email: 'buyer@example.com') }
   let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: customer, email: customer.email) } }
 
   def mock_event(record)

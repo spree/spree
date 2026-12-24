@@ -22,18 +22,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       before do
         gateway = Spree::Gateway::Bogus.create!(name: 'Credit Card 1')
         2.times do
-          card = Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
+          card = create_credit_card(
             customer: customer,
             payment_method: gateway,
             gateway_customer_profile_id: "BGS-#{SecureRandom.hex(3)}"
           )
-          failed = Spree::Payment.create!(
+          failed = create_payment(
             order: unpaid_order,
             payment_method: gateway,
             source: card,
@@ -67,18 +61,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'filters by why a payment failed' do
-      declined = Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      declined = create_payment(
         response_code: 'BGS-2',
         order: order_with_payment,
         amount: 0,
         status: 'failed',
         failure_kind: 'declined'
       )
-      Spree::Payment.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        source: spree_credit_cards(:ready_to_ship),
+      create_payment(
         response_code: 'BGS-3',
         order: order_with_payment,
         amount: 0,
@@ -251,18 +241,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       let(:customer) { spree_customers(:jane) }
       let(:order) { spree_orders(:other_placed).tap { |order| order.update!(customer: customer) } }
       let(:credit_card_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2') }
-      let(:saved_card) do
-        Spree::CreditCard.create!(
-          name: 'Spree Commerce',
-          number: '4111111111111111',
-          month: 12,
-          year: 1.year.from_now.year,
-          verification_value: 123,
-          cc_type: 'visa',
-          customer: customer,
-          payment_method: credit_card_method
-        )
-      end
+      let(:saved_card) { create_credit_card(customer: customer, payment_method: credit_card_method) }
 
       it 'attaches the saved card' do
         post :create, params: {
@@ -280,18 +259,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
 
       context 'when source belongs to a different customer' do
         let(:other_customer) { spree_customers(:sam) }
-        let(:other_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
-            customer: other_customer,
-            payment_method: credit_card_method
-          )
-        end
+        let(:other_card) { create_credit_card(customer: other_customer, payment_method: credit_card_method) }
 
         it 'returns 404 to prevent cross-customer use' do
           post :create, params: {
@@ -308,18 +276,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
 
       context 'when the card was saved through another payment method' do
         let(:other_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 3') }
-        let(:other_method_card) do
-          Spree::CreditCard.create!(
-            name: 'Spree Commerce',
-            number: '4111111111111111',
-            month: 12,
-            year: 1.year.from_now.year,
-            verification_value: 123,
-            cc_type: 'visa',
-            customer: customer,
-            payment_method: other_method
-          )
-        end
+        let(:other_method_card) { create_credit_card(customer: customer, payment_method: other_method) }
 
         it 'returns 404 because this gateway cannot charge it' do
           post :create, params: {
@@ -380,13 +337,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       end
 
       it 'defaults to what the payments already recorded leave unpaid' do
-        first = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          payment_method: payment_method,
-          amount: 40,
-          response_code: nil
-        )
+        first = create_payment(order: order, payment_method: payment_method, amount: 40, response_code: nil)
 
         post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }, as: :json
 
@@ -398,15 +349,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     context "when the order already has a payment that isn't processed" do
-      let!(:first) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          payment_method: payment_method,
-          amount: 40,
-          response_code: nil
-        )
-      end
+      let!(:first) { create_payment(order: order, payment_method: payment_method, amount: 40, response_code: nil) }
 
       it 'leaves it live' do
         post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id, amount: '10' }, as: :json
@@ -419,13 +362,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
 
     context 'when the order has nothing left to pay and no amount is given' do
       it 'refuses a zero payment' do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: order,
-          payment_method: payment_method,
-          amount: order.total,
-          response_code: nil
-        )
+        create_payment(order: order, payment_method: payment_method, amount: order.total, response_code: nil)
 
         post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }, as: :json
 
@@ -499,9 +436,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     context 'when the order total came down after the payment was authorized' do
       let!(:order_with_payment) { spree_orders(:draft_pair) }
       let!(:payment) do
-        Spree::Payment.create!(
-          payment_method: spree_payment_methods(:credit_card),
-          source: spree_credit_cards(:ready_to_ship),
+        create_payment(
           response_code: 'BGS-7',
           order: order_with_payment,
           amount: order_with_payment.total,
@@ -577,20 +512,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer) } }
     let(:credit_card_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 4') }
     let(:saved_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        year: 1.year.from_now.year,
-        verification_value: 123,
-        cc_type: 'visa',
+      create_credit_card(
         customer: customer,
         payment_method: credit_card_method,
         gateway_customer_profile_id: 'BGS-RETRY'
       )
     end
     let!(:failed_payment) do
-      Spree::Payment.create!(
+      create_payment(
         order: order,
         payment_method: credit_card_method,
         source: saved_card,

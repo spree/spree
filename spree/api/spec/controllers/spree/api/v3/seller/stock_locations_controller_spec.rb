@@ -27,17 +27,7 @@ RSpec.describe Spree::Api::V3::Seller::StockLocationsController, type: :controll
   let!(:theirs) do
     other_seller.stock_locations.create!(store: store, name: 'Their Warehouse')
   end
-  let!(:first_party) do
-    Spree::StockLocation.create!(
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store,
-      name: 'Marketplace Warehouse'
-    )
-  end
+  let!(:first_party) { create_stock_location(store: store, name: 'Marketplace Warehouse') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"

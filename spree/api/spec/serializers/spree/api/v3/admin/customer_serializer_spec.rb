@@ -20,13 +20,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     # store's customer; that store's subscription is not this store's to show.
     it "reads the requesting store's subscription, not the customer's store's" do
       other_store = spree_stores(:other)
-      legacy = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        store: other_store,
-        email: 'ada@example.com'
-      )
+      legacy = create_customer(store: other_store, email: 'ada@example.com')
       Spree::NewsletterSubscriber.create!(store: other_store, email: 'ada@example.com', customer: legacy)
 
       json = described_class.new(legacy, params: base_params.merge(expand: ['newsletter_subscriber'])).to_h

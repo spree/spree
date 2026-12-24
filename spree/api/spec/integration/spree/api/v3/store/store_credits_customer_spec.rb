@@ -7,15 +7,7 @@ RSpec.describe 'Customer Store Credits API', type: :request, swagger_doc: 'api-r
 
   include_context 'API v3 Store'
 
-  let!(:store_credit) do
-    Spree::StoreCredit.create!(
-      created_by: spree_admin_users(:admin),
-      customer: user,
-      store: store,
-      currency: 'USD',
-      amount: 100
-    )
-  end
+  let!(:store_credit) { create_store_credit(customer: user, store: store, amount: 100) }
 
   path '/api/v3/store/customers/me/store_credits' do
     get 'List store credits' do

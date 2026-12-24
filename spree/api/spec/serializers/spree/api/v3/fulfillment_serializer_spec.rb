@@ -32,18 +32,7 @@ RSpec.describe Spree::Api::V3::FulfillmentSerializer do
   describe '#pickup_location' do
     let(:order) { spree_orders(:ready_to_ship) }
     let(:shipment) { order.fulfillments.first }
-    let(:counter) do
-      Spree::StockLocation.create!(
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
-        name: 'Brooklyn counter',
-        pickup_enabled: true,
-        pickup_stock_policy: 'any'
-      )
-    end
+    let(:counter) { create_stock_location(name: 'Brooklyn counter', pickup_enabled: true, pickup_stock_policy: 'any') }
 
     it 'is the counter the customer chose, not the warehouse a pickup ships from' do
       shipment.stock_location.update!(pickup_enabled: false)

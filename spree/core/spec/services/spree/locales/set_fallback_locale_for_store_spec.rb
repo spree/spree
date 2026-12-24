@@ -8,13 +8,10 @@ module Spree
 
     describe '#call' do
       let(:store) do
-        Spree::Store.create!(
+        create_store(
           name: 'Other Store 1',
           code: 'other-1',
           url: 'other1.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
           default_locale: 'pl',
           supported_locales: 'en,de,pl'
         )

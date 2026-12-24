@@ -163,9 +163,8 @@ describe Spree::Adjusters::Promotion, type: :model do
 
   describe 'a line no promotion may touch' do
     let!(:gift_card_line) do
-      product = Spree::Product.create!(
+      product = create_product(
         name: 'Gift card',
-        status: 'active',
         store: store,
         gift_card: true,
         delivery_profile: Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: store),

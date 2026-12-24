@@ -61,7 +61,7 @@ RSpec.describe Spree::Api::V3::Admin::DashboardController, type: :controller do
 
     context 'via a secret key' do
       let(:headers) { { 'x-spree-api-key' => key.plaintext_token } }
-      let(:key) { Spree::ApiKey.create!(name: 'API key 1', server_side: false, key_type: 'secret', store: store, scopes: scopes) }
+      let(:key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
 
       context 'with the dashboard scope alone' do
         let(:scopes) { %w[read_dashboard] }

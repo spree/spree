@@ -25,16 +25,7 @@ RSpec.describe 'refunding a child order of a split checkout' do
   let!(:sibling) { grouped_order(spree_orders(:other_shipped), number_suffix: 2) }
 
   let!(:payment) do
-    Spree::Payment.create!(
-      payment_method: spree_payment_methods(:credit_card),
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: nil,
-      cart: nil,
-      order_group: group,
-      amount: 200,
-      status: 'completed'
-    )
+    create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 200, status: 'completed')
   end
 
   let!(:split) do
@@ -135,15 +126,8 @@ RSpec.describe 'refunding a child order of a split checkout' do
     # A refund the provider has not answered yet still holds its money, so the
     # share it came from cannot be refunded again; a failed one gives it back.
     it 'counts a requested refund against the share and not a failed one' do
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'requested',
-        payment: payment,
-        order: order,
-        amount: 95
-      )
-      Spree::Refund.create!(
+      create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, order: order, amount: 95)
+      create_refund(
         transaction_id: 'refund-2',
         reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
         status: 'failed',

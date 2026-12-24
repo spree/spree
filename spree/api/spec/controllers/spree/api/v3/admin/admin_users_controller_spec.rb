@@ -41,15 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::AdminUsersController, type: :controller do
 
   describe 'PATCH #update — role-grant privilege escalation' do
     context 'authenticated via a secret API key (no human identity)' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['write_staff']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_staff']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'forbids granting the admin role' do

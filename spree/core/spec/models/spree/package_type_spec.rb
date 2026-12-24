@@ -274,12 +274,7 @@ RSpec.describe Spree::PackageType, type: :model do
     # that turned into a pallet would leave its products pointing at a row
     # they could no longer choose.
     it 'refuses to stop being a carton while products are packed into it' do
-      Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-1',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        carton_package_type: carton
-      )
+      create_variant(product: spree_products(:shirt), sku: 'SKU-1', carton_package_type: carton)
 
       expect(carton.update(kind: 'pallet')).to be(false)
       expect(carton.errors[:kind]).to be_present
@@ -291,12 +286,7 @@ RSpec.describe Spree::PackageType, type: :model do
     end
 
     it 'leaves other edits to a carton in use alone' do
-      Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-2',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        carton_package_type: carton
-      )
+      create_variant(product: spree_products(:shirt), sku: 'SKU-2', carton_package_type: carton)
 
       expect(carton.update(name: 'Renamed carton', length: 50)).to be(true)
     end
@@ -332,12 +322,7 @@ RSpec.describe Spree::PackageType, type: :model do
     end
 
     it 'refuses while a variant is packed into it' do
-      Spree::Variant.create!(
-        product: spree_products(:shirt),
-        sku: 'SKU-3',
-        prices: [{ currency: 'USD', amount: 19.99 }],
-        carton_package_type: carton
-      )
+      create_variant(product: spree_products(:shirt), sku: 'SKU-3', carton_package_type: carton)
 
       expect(carton.destroy).to be_falsey
       expect(carton.errors[:base]).to be_present

@@ -180,8 +180,7 @@ describe Spree::DataFeed, type: :model do
         name: 'test',
         active: true,
         store: store,
-        market: Spree::Market.create!(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', currency: 'USD', default_locale: 'en',
-                                      store: spree_stores(:other))
+        market: create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: spree_stores(:other))
       )
 
       expect(data_feed).not_to be_valid

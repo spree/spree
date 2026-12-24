@@ -72,7 +72,7 @@ RSpec.describe Spree::PaymentSource, type: :model do
   describe '#remove_from_customer!' do
     let(:cart) { spree_orders(:unpacked) }
     let!(:cart_payment) do
-      Spree::Payment.create!(
+      create_payment(
         response_code: 'BGS-1',
         order: cart,
         source: payment_source,
@@ -82,8 +82,7 @@ RSpec.describe Spree::PaymentSource, type: :model do
       )
     end
     let!(:placed_payment) do
-      Spree::Payment.create!(
-        amount: 45.75,
+      create_payment(
         response_code: 'BGS-2',
         order: spree_orders(:placed),
         source: payment_source,

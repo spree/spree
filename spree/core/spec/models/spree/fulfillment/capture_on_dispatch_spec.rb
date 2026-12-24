@@ -10,14 +10,7 @@ RSpec.describe Spree::Fulfillment, 'capture on dispatch after the order total ca
   let(:order) { spree_orders(:empty_parcel).tap { |order| order.update!(total: 100) } }
   let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store, capture_method: 'on_dispatch') }
   let!(:payment) do
-    Spree::Payment.create!(
-      source: spree_credit_cards(:ready_to_ship),
-      response_code: 'BGS-1',
-      order: order,
-      amount: 100,
-      status: 'pending',
-      payment_method: payment_method
-    )
+    create_payment(response_code: 'BGS-1', order: order, amount: 100, status: 'pending', payment_method: payment_method)
   end
 
   before { order.update_columns(total: 80) }
@@ -34,8 +27,7 @@ RSpec.describe Spree::Fulfillment, 'capture on dispatch after the order total ca
   end
 
   it 'reads the balance afresh when an earlier capture has not reached the loaded order' do
-    Spree::Payment.create!(
-      source: spree_credit_cards(:ready_to_ship),
+    create_payment(
       response_code: 'BGS-2',
       order: order,
       amount: 50,

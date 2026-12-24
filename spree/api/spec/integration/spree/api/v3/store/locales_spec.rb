@@ -14,13 +14,7 @@ RSpec.describe 'Locales API', type: :request, swagger_doc: 'api-reference/store.
     end
   end
   let!(:eu_market) do
-    Spree::Market.create!(
-      name: 'Europe',
-      store: store,
-      countries: [germany],
-      currency: 'EUR',
-      default_locale: 'de'
-    )
+    create_market(name: 'Europe', store: store, countries: [germany], currency: 'EUR', default_locale: 'de')
   end
 
   path '/api/v3/store/locales' do

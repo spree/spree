@@ -21,9 +21,8 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryProfiles::OriginGroupsController, 
         delivery_profile: profile,
         delivery_origin_group: group
       )
-      method = Spree::DeliveryMethod.create!(
+      method = create_delivery_method(
         name: 'UPS Ground 1',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
         store: store,
         delivery_profile: profile,
         delivery_origin_group: group

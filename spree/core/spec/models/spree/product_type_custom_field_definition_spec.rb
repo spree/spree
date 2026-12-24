@@ -7,10 +7,7 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
 
   describe 'validations' do
     it 'rejects a definition scoped to another resource' do
-      order_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      order_definition = create_custom_field_definition(
         resource_type: 'Spree::Order',
         key: 'order_notes',
         label: 'Order Notes'
@@ -25,10 +22,7 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
     it "touches the type's products when a line item field joins or leaves it" do
       product = spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
       product.update_columns(updated_at: 1.day.ago)
-      line_item_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      line_item_definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
@@ -41,10 +35,7 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
     end
 
     it 'takes a line item field customers fill in, and no other line item field' do
-      line_item_definition = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
-        field_type: 'Spree::CustomFields::ShortText',
-        storefront_visible: true,
+      line_item_definition = create_custom_field_definition(
         resource_type: 'Spree::LineItem',
         key: 'engraving',
         label: 'Engraving',
@@ -64,13 +55,9 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
     end
 
     it 'rejects a definition owned by another store' do
-      foreign = Spree::CustomFieldDefinition.create!(
-        namespace: 'custom',
+      foreign = create_custom_field_definition(
         key: 'custom_field_4',
         label: 'Custom Field',
-        field_type: 'Spree::CustomFields::ShortText',
-        resource_type: 'Spree::Product',
-        storefront_visible: true,
         store: spree_stores(:other)
       )
       join = Spree::ProductTypeCustomFieldDefinition.new(product_type: product_type, custom_field_definition: foreign)
@@ -83,16 +70,12 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
   describe 'scopes' do
     it '.required returns only required rows' do
       required = Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_4', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_4', label: 'Custom Field'),
         product_type: product_type,
         required: true
       )
       Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_5', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_5', label: 'Custom Field'),
         product_type: product_type
       )
 
@@ -101,16 +84,12 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
 
     it '.ordered sorts by sort_order' do
       second = Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_6', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_6', label: 'Custom Field'),
         product_type: product_type,
         sort_order: 2
       )
       first = Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_7', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_7', label: 'Custom Field'),
         product_type: product_type,
         sort_order: 1
       )
@@ -122,16 +101,12 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
   describe 'association from the product type' do
     it 'returns definitions in sort order' do
       later = Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_8', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_8', label: 'Custom Field'),
         product_type: product_type,
         sort_order: 5
       )
       earlier = Spree::ProductTypeCustomFieldDefinition.create!(
-        custom_field_definition: Spree::CustomFieldDefinition.create!(namespace: 'custom', key: 'custom_field_9', label: 'Custom Field',
-                                                                      field_type: 'Spree::CustomFields::ShortText', resource_type: 'Spree::Product',
-                                                                      storefront_visible: true),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_9', label: 'Custom Field'),
         product_type: product_type,
         sort_order: 1
       )

@@ -44,13 +44,7 @@ RSpec.describe 'Spree::Order withdrawal period' do
     end
 
     it 'keeps its period after the market it was sold in is deleted' do
-      eurozone = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
+      eurozone = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
       order.update_columns(market_id: eurozone.id)
       eurozone.destroy!
 

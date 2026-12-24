@@ -15,17 +15,7 @@ describe 'purchase order lifecycle', type: :model do
       store: store
     )
   end
-  let(:destination) do
-    Spree::StockLocation.create!(
-      name: 'Location 1',
-      country_code: 'US',
-      state_code: 'NY',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
-      store: store
-    )
-  end
+  let(:destination) { create_stock_location(name: 'Location 1', store: store) }
   let(:variant) { spree_variants(:large_mug) }
 
   let(:purchase_order) do

@@ -55,22 +55,16 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it 'counts the earnings a settlement covers' do
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:empty),
-        currency: 'USD',
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout
       )
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:other_empty),
-        currency: 'USD',
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout
@@ -106,22 +100,16 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it 'still reports how many earnings the settlement covers' do
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:empty),
-        currency: 'USD',
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout
       )
-      Spree::SellerTransfer.create!(
+      create_seller_transfer(
         order: spree_orders(:other_empty),
-        currency: 'USD',
         amount: 20,
-        kind: 'earning',
-        provider: 'Spree::PayoutProvider::System',
         status: 'completed',
         seller: seller,
         payout: payout

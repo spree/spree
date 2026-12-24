@@ -48,12 +48,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     # mean, so even an existing customer joins only by accepting the emailed
     # token — and the response does not reveal that the email has an account.
     it 'invites an existing customer rather than adding them' do
-      buyer = Spree.customer_class.create!(
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        email: 'colleague@example.com'
-      )
+      buyer = create_customer(email: 'colleague@example.com')
 
       post :create, params: { company_id: company.prefixed_id, customer_email: 'colleague@example.com' }, as: :json
 
@@ -99,7 +94,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
 
     it 'lets a member of an ancestor act on a division' do
       division = Spree::Company.create!(name: 'Acme Corp 4', store: store, kind: 'division', parent: company)
-      Spree.customer_class.create!(password: 'secret123', first_name: 'Jane', last_name: 'Doe', email: 'colleague@example.com')
+      create_customer(email: 'colleague@example.com')
 
       post :create, params: { company_id: division.prefixed_id, customer_email: 'colleague@example.com' }, as: :json
 

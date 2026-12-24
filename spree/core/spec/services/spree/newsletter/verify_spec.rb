@@ -17,15 +17,7 @@ module Spree
     end
 
     context 'with associated user' do
-      let(:user) do
-        Spree.customer_class.create!(
-          email: 'customer1@example.com',
-          password: 'secret123',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          accepts_email_marketing: false
-        )
-      end
+      let(:user) { create_customer(email: 'customer1@example.com', accepts_email_marketing: false) }
 
       # Confirming a sign-up is a different gesture from editing a profile,
       # and the stronger evidence of the two — a double opt-in proves the

@@ -185,26 +185,22 @@ RSpec.describe SpreeAvalara::RefundPresenter do
 
   # A return of an order collected at a counter is a credit there, as the sale was.
   it 'ships the credit to the counter its lines were collected from' do
-    counter = Spree::StockLocation.create!(
+    counter = create_stock_location(
       name: 'Location 1',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
       pickup_enabled: true,
       address1: '200 N Spring St',
       city: 'Los Angeles',
       state_code: 'CA',
-      zipcode: '90012',
-      country_code: 'US'
+      zipcode: '90012'
     )
     collected = spree_orders(:draft)
     fulfillment = collected.fulfillments.first
     fulfillment.delivery_rates.destroy_all
-    fulfillment.add_delivery_method(Spree::DeliveryMethod.create!(
-                                      name: 'Store pickup 1',
-                                      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-                                      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-                                    ), true)
+    fulfillment.add_delivery_method(create_delivery_method(
+      name: 'Store pickup 1',
+      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+    ), true)
     collected.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
     collected.reload
 

@@ -9,7 +9,7 @@ RSpec.describe Spree::Api::V3::ClientIp, type: :controller do
 
   include_context 'API v3 Store'
 
-  let(:server_side_key) { Spree::ApiKey.create!(name: 'API key 1', key_type: 'publishable', server_side: true, store: store) }
+  let(:server_side_key) { create_api_key(name: 'API key 1', key_type: 'publishable', server_side: true, store: store) }
 
   def client_ip_for(key, buyer_ip = nil)
     request.headers['X-Spree-Api-Key'] = key.token

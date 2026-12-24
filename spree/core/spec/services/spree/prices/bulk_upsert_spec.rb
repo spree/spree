@@ -6,7 +6,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
   let(:store) { @default_store }
   let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
   let(:product) { spree_products(:shirt) }
-  let!(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let!(:override) do
     Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: BigDecimal('5.00'))
   end
@@ -49,7 +49,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'creates a new row when no match exists' do
-      other_variant = Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      other_variant = create_variant(sku: 'SKU-2', product: product)
 
       result = described_class.call(
         rows: [{
@@ -143,7 +143,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     # asked about. The loop must skip those instead of crashing on a nil
     # row when it looks up the request hash.
     it 'tolerates cross-pair matches in the existing-base-row lookup' do
-      other_variant = Spree::Variant.create!(sku: 'SKU-3', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      other_variant = create_variant(sku: 'SKU-3', product: product)
       # Seed an unrelated base price the cross-pair `IN` query will catch.
       Spree::Price.create!(variant: other_variant, currency: 'EUR', amount: 99.0, price_list_id: nil)
 
@@ -181,7 +181,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'leaves exactly one real-amount row when filling in a placeholder' do
-      placeholder_variant = Spree::Variant.create!(sku: 'SKU-4', prices: [{ currency: 'USD', amount: 19.99 }], product: product)
+      placeholder_variant = create_variant(sku: 'SKU-4', product: product)
       Spree::Price.create!(variant: placeholder_variant, price_list: price_list, currency: 'USD', amount: nil)
 
       result = described_class.call(

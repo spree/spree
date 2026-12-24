@@ -5,13 +5,7 @@ RSpec.describe Spree::Api::V3::Admin::TrackingCarriersController, type: :control
 
   let(:store) { @default_store }
   let(:secret_api_key) do
-    Spree::ApiKey.create!(
-      name: 'API key 1',
-      server_side: false,
-      key_type: 'secret',
-      store: store,
-      scopes: %w[read_fulfillments write_fulfillments]
-    )
+    create_api_key(name: 'API key 1', store: store, scopes: %w[read_fulfillments write_fulfillments])
   end
 
   before { request.headers['X-Spree-Api-Key'] = secret_api_key.plaintext_token }

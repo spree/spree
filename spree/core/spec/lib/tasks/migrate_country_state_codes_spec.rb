@@ -103,11 +103,9 @@ RSpec.describe Spree::CountryStateCodeMigrator do
   describe 'other consumers' do
     it 'names a market country by code' do
       # DE rather than US — the default store's bootstrap market owns US.
-      market = Spree::Market.create!(
+      market = create_market(
         countries: [Spree::Country.by_iso('FR')],
         name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
         store: @default_store,
         country_codes: ['DE']
       )
@@ -120,14 +118,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
     end
 
     it 'names a stock location country and state by code' do
-      stock_location = Spree::StockLocation.create!(
-        name: 'Location 1',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      )
+      stock_location = create_stock_location(name: 'Location 1')
       as_legacy_row(stock_location, country_id: country_id, state_id: state_id)
 
       migrate

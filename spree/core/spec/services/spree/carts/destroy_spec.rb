@@ -22,16 +22,7 @@ module Spree
             end
           end
         end
-        let!(:payment) do
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-1',
-            amount: cart.total,
-            cart: cart,
-            order: nil
-          )
-        end
+        let!(:payment) { create_payment(response_code: 'BGS-1', amount: cart.total, cart: cart, order: nil) }
         let!(:line_item_ids) { cart.line_item_ids }
         let!(:fulfillment_ids) { cart.fulfillment_ids }
         let!(:payment_ids) { cart.payment_ids }
@@ -142,20 +133,7 @@ module Spree
               owner: Spree::Company.create!(name: 'Acme Corp')
             )
           end
-          let(:bill_address) do
-            Spree::Address.create!(
-              first_name: 'John',
-              last_name: 'Doe',
-              address1: '1 Lovely Street',
-              city: 'New York',
-              country_code: 'US',
-              state_code: 'NY',
-              postal_code: '10118',
-              company: 'Company',
-              phone: '555-555-0199',
-              owner: spree_customers(:jane)
-            )
-          end
+          let(:bill_address) { create_address(address1: '1 Lovely Street', owner: spree_customers(:jane)) }
 
           it 'destroys the cart but leaves the book entries in place' do
             subject
@@ -223,15 +201,7 @@ module Spree
         context 'because a payment is completed' do
           let(:cart) { spree_carts(:filled) }
           let!(:payment) do
-            Spree::Payment.create!(
-              payment_method: spree_payment_methods(:credit_card),
-              source: spree_credit_cards(:ready_to_ship),
-              response_code: 'BGS-2',
-              cart: cart,
-              order: nil,
-              status: 'completed',
-              amount: cart.total
-            )
+            create_payment(response_code: 'BGS-2', cart: cart, order: nil, status: 'completed', amount: cart.total)
           end
 
           it 'returns failure' do

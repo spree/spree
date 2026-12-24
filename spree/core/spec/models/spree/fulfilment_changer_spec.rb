@@ -98,16 +98,7 @@ describe Spree::FulfillmentChanger do
     end
 
     context 'when transferring to another stock location' do
-      let(:desired_stock_location) do
-        Spree::StockLocation.create!(
-          name: 'Location 1',
-          country_code: 'US',
-          state_code: 'NY',
-          active: true,
-          backorderable_default: true,
-          propagate_all_variants: false
-        )
-      end
+      let(:desired_stock_location) { create_stock_location(name: 'Location 1') }
       let!(:stock_level) { desired_stock_location.stock_level_or_create(variant) }
 
       before do
@@ -453,7 +444,7 @@ describe Spree::FulfillmentChanger do
     it 'updates desired shipment cost after selecting the shipping rate' do
       Spree::DeliveryMethod.delete_all
       calculator = Spree::Calculator::Shipping::FlatRate.create!(preferred_amount: 10)
-      shipping_method_that_should_be_selected = Spree::DeliveryMethod.create!(name: 'UPS Ground 1', calculator: calculator)
+      shipping_method_that_should_be_selected = create_delivery_method(name: 'UPS Ground 1', calculator: calculator)
 
       subject
 

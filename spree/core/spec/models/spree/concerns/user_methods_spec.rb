@@ -107,12 +107,7 @@ describe Spree::CustomerMethods do
     let(:inactive_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', active: false) }
 
     let!(:valid_credit_card) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        verification_value: 123,
-        cc_type: 'visa',
+      create_credit_card(
         customer: test_user,
         gateway_customer_profile_id: gateway_customer_profile_id,
         year: next_year,
@@ -120,51 +115,24 @@ describe Spree::CustomerMethods do
       )
     end
     let!(:other_user_credit_card) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        verification_value: 123,
-        cc_type: 'visa',
+      create_credit_card(
         customer: other_user,
         gateway_customer_profile_id: gateway_customer_profile_id,
         year: next_year
       )
     end
     let!(:blank_payment_profile_credit_card) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        verification_value: 123,
-        cc_type: 'visa',
-        customer: test_user,
-        gateway_customer_profile_id: nil,
-        year: next_year
-      )
+      create_credit_card(customer: test_user, gateway_customer_profile_id: nil, year: next_year)
     end
     let!(:outdated_credit_card) do
-      Spree::CreditCard.create!(
-        payment_method: spree_payment_methods(:credit_card),
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        verification_value: 123,
-        cc_type: 'visa',
+      create_credit_card(
         customer: test_user,
         gateway_customer_profile_id: gateway_customer_profile_id,
         year: previous_year
       )
     end
     let!(:credit_card_with_inactive_payment_method) do
-      Spree::CreditCard.create!(
-        name: 'Spree Commerce',
-        number: '4111111111111111',
-        month: 12,
-        verification_value: 123,
-        cc_type: 'visa',
+      create_credit_card(
         customer: test_user,
         gateway_customer_profile_id: gateway_customer_profile_id,
         year: next_year,
@@ -212,54 +180,12 @@ describe Spree::CustomerMethods do
   describe '.search' do
     # Fixed, because a random email or name can contain a search term
     # (seth@smithhauck.ca matches 'SMITH').
-    let!(:another_user) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'pat.quill@example.com',
-        first_name: 'Pat',
-        last_name: 'Quill'
-      )
-    end
-    let!(:user_1) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'john.doe@example.com',
-        first_name: 'John',
-        last_name: 'Doe'
-      )
-    end
-    let!(:user_2) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'jane.doe@example.com',
-        first_name: 'Jane',
-        last_name: 'Gone'
-      )
-    end
-    let!(:user_3) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'mary.moe@example.com',
-        first_name: 'Mary',
-        last_name: 'Moe'
-      )
-    end
-    let!(:user_4) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'john_doe@example.com',
-        first_name: 'Ayn',
-        last_name: 'Rand'
-      )
-    end
-    let!(:user_5) do
-      Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'johndoe@example.com',
-        first_name: 'John',
-        last_name: 'Doe'
-      )
-    end
+    let!(:another_user) { create_customer(email: 'pat.quill@example.com', first_name: 'Pat', last_name: 'Quill') }
+    let!(:user_1) { create_customer(email: 'john.doe@example.com', first_name: 'John') }
+    let!(:user_2) { create_customer(email: 'jane.doe@example.com', last_name: 'Gone') }
+    let!(:user_3) { create_customer(email: 'mary.moe@example.com', first_name: 'Mary', last_name: 'Moe') }
+    let!(:user_4) { create_customer(email: 'john_doe@example.com', first_name: 'Ayn', last_name: 'Rand') }
+    let!(:user_5) { create_customer(email: 'johndoe@example.com', first_name: 'John') }
 
     it 'returns users based on a full email' do
       expect(Spree.customer_class.search('john.doe@example.com')).to eq([user_1])
@@ -274,12 +200,7 @@ describe Spree::CustomerMethods do
     end
 
     it 'is case-insensitive across email and name' do
-      mixed = Spree.customer_class.create!(
-        password: 'secret123',
-        email: 'Grevik.Quillmore@Example.COM',
-        first_name: 'Grevik',
-        last_name: 'Quillmore'
-      )
+      mixed = create_customer(email: 'Grevik.Quillmore@Example.COM', first_name: 'Grevik', last_name: 'Quillmore')
 
       expect(Spree.customer_class.search('GREVIK.QUILLMORE@EXAMPLE.COM')).to eq([mixed])
       expect(Spree.customer_class.search('grevik.quillmore@example.com')).to eq([mixed])
@@ -330,15 +251,7 @@ describe Spree::CustomerMethods do
   end
 
   describe 'syncing accepts_email_marketing with newsletter subscription' do
-    let(:user) do
-      Spree.customer_class.create!(
-        email: 'customer8@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        accepts_email_marketing: false
-      )
-    end
+    let(:user) { create_customer(email: 'customer8@example.com', accepts_email_marketing: false) }
 
     around do |example|
       Spree::Current.with(store: current_store) { example.run }
@@ -361,13 +274,7 @@ describe Spree::CustomerMethods do
 
       it 'creates a verified newsletter subscriber for the current store' do
         expect {
-          Spree.customer_class.create!(
-            email: 'customer9@example.com',
-            password: 'secret123',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            accepts_email_marketing: true
-          )
+          create_customer(email: 'customer9@example.com', accepts_email_marketing: true)
         }.to change { Spree::NewsletterSubscriber.where(store: current_store).count }.by(1)
 
         subscriber = Spree::NewsletterSubscriber.find_by!(user_id: new_user.id, store: current_store)
@@ -413,15 +320,7 @@ describe Spree::CustomerMethods do
   end
 
   describe '#newsletter_subscriber' do
-    let(:user) do
-      Spree.customer_class.create!(
-        email: 'customer10@example.com',
-        password: 'secret123',
-        first_name: 'Jane',
-        last_name: 'Doe',
-        accepts_email_marketing: false
-      )
-    end
+    let(:user) { create_customer(email: 'customer10@example.com', accepts_email_marketing: false) }
     let(:other_store) { spree_stores(:other) }
 
     it 'returns the subscriber for the given store' do

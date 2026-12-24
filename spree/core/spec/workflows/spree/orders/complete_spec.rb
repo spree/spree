@@ -46,13 +46,7 @@ module Spree
     end
 
     it 'places a draft in a three-decimal currency priced to the thousandth' do
-      Spree::Market.create!(
-        name: 'Market 1',
-        default_locale: 'en',
-        store: store,
-        currency: 'KWD',
-        countries: [Spree::Country.by_iso('KW')]
-      )
+      create_market(name: 'Market 1', store: store, currency: 'KWD', countries: [Spree::Country.by_iso('KW')])
       draft = spree_orders(:ready_to_ship)
       draft.update_columns(status: 'draft', completed_at: nil, currency: 'KWD')
       draft.line_items.first.update_columns(currency: 'KWD', price: BigDecimal('2.125'))
@@ -69,20 +63,8 @@ module Spree
       draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
       check_method = Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store)
-      first = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: 4,
-        response_code: nil
-      )
-      second = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: draft.total - 4,
-        response_code: nil
-      )
+      first = create_payment(order: draft, payment_method: check_method, amount: 4, response_code: nil)
+      second = create_payment(order: draft, payment_method: check_method, amount: draft.total - 4, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -94,20 +76,8 @@ module Spree
       draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil, total: BigDecimal('49.99'))
       check_method = Spree::PaymentMethod::Check.create!(name: 'Check 2', store: store)
-      first = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: 40,
-        response_code: nil
-      )
-      second = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: 40,
-        response_code: nil
-      )
+      first = create_payment(order: draft, payment_method: check_method, amount: 40, response_code: nil)
+      second = create_payment(order: draft, payment_method: check_method, amount: 40, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -120,29 +90,16 @@ module Spree
       draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
       check_method = Spree::PaymentMethod::Check.create!(name: 'Check 3', store: store)
-      captured = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
+      captured = create_payment(
         order: draft,
         payment_method: check_method,
         amount: draft.total,
         status: 'completed',
         response_code: nil
       )
-      Spree::Refund.create!(
-        transaction_id: 'refund-1',
-        reason: Spree::RefundReason.create!(name: 'Goodwill 1'),
-        status: 'completed',
-        payment: captured,
-        amount: 10
-      )
+      create_refund(transaction_id: 'refund-1', payment: captured, amount: 10)
       draft.update_columns(payment_total: draft.total - 10)
-      top_up = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: 10,
-        response_code: nil
-      )
+      top_up = create_payment(order: draft, payment_method: check_method, amount: 10, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -154,20 +111,8 @@ module Spree
       draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
       check_method = Spree::PaymentMethod::Check.create!(name: 'Check 4', store: store)
-      Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: draft.total,
-        response_code: nil
-      )
-      spare = Spree::Payment.create!(
-        source: spree_credit_cards(:ready_to_ship),
-        order: draft,
-        payment_method: check_method,
-        amount: 1,
-        response_code: nil
-      )
+      create_payment(order: draft, payment_method: check_method, amount: draft.total, response_code: nil)
+      spare = create_payment(order: draft, payment_method: check_method, amount: 1, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -183,13 +128,7 @@ module Spree
       end
       let(:check_method) { Spree::PaymentMethod::Check.create!(name: 'Check 5', store: store) }
       let!(:payment) do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: draft,
-          payment_method: check_method,
-          amount: draft.total - 5,
-          response_code: nil
-        )
+        create_payment(order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil)
       end
 
       it 'is refused, naming the shortfall, before any payment is charged' do
@@ -210,22 +149,14 @@ module Spree
       end
 
       it 'counts a payment already captured toward the total' do
-        Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
-          order: draft,
-          payment_method: check_method,
-          amount: 5,
-          status: 'completed',
-          response_code: nil
-        )
+        create_payment(order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
 
         expect(described_class.call(order: draft)).to be_success
         expect(payment.reload.status).to be_in(%w[pending completed])
       end
 
       it 'counts a capture the provider has yet to confirm toward the total' do
-        awaiting = Spree::Payment.create!(
-          source: spree_credit_cards(:ready_to_ship),
+        awaiting = create_payment(
           order: draft,
           payment_method: check_method,
           amount: 5,
@@ -519,15 +450,7 @@ module Spree
 
     describe 'market availability' do
       let(:draft) { spree_orders(:draft) }
-      let(:market) do
-        Spree::Market.create!(
-          countries: [Spree::Country.by_iso('FR')],
-          currency: 'USD',
-          default_locale: 'en',
-          store: store,
-          name: 'Europe'
-        )
-      end
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
 
       before { draft.update_columns(market_id: market.id) }
 
@@ -587,13 +510,7 @@ module Spree
       let(:draft) { spree_orders(:draft) }
 
       # Something in the store ships to an address, so goods need one.
-      before do
-        Spree::DeliveryMethod.create!(
-          name: 'UPS Ground 1',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
-          store: store
-        )
-      end
+      before { create_delivery_method(name: 'UPS Ground 1', store: store) }
 
       it 'refuses to place a draft that ships with no shipping address' do
         draft.update_columns(ship_address_id: nil)
@@ -619,13 +536,8 @@ module Spree
 
       it 'places a pickup draft with no shipping address' do
         pickup = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
-                                      preferred_stock_location: Spree::StockLocation.create!(
+                                      preferred_stock_location: create_stock_location(
                                         name: 'Location 1',
-                                        country_code: 'US',
-                                        state_code: 'NY',
-                                        active: true,
-                                        backorderable_default: true,
-                                        propagate_all_variants: false,
                                         pickup_enabled: true
                                       ))
         Spree::LineItem.create!(quantity: 1, price: 10, order: pickup, variant: spree_products(:shirt).default_variant)
@@ -639,13 +551,8 @@ module Spree
       # A shipping warehouse named as a routing preference is not pickup.
       it 'refuses a draft preferring a warehouse without pickup and no shipping address' do
         shipped = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
-                                       preferred_stock_location: Spree::StockLocation.create!(
+                                       preferred_stock_location: create_stock_location(
                                          name: 'Location 2',
-                                         country_code: 'US',
-                                         state_code: 'NY',
-                                         active: true,
-                                         backorderable_default: true,
-                                         propagate_all_variants: false,
                                          pickup_enabled: false
                                        ))
         Spree::LineItem.create!(quantity: 1, price: 10, order: shipped, variant: spree_products(:shirt).default_variant)
@@ -754,14 +661,7 @@ module Spree
     end
 
     it 'leaves the fulfillment unfulfilled until someone hands it over' do
-      Spree::Fulfillment.create(order: order, stock_location: Spree::StockLocation.create!(
-        name: 'Location 3',
-        country_code: 'US',
-        state_code: 'NY',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false
-      ))
+      Spree::Fulfillment.create(order: order, stock_location: create_stock_location(name: 'Location 3'))
       order.shipments.reload
 
       allow(order).to receive_messages(paid?: true, complete?: true)
@@ -904,14 +804,7 @@ module Spree
         # Settled before the division, as the money always is: the operator
         # took one payment against the whole order.
         if paid
-          Spree::Payment.create!(
-            payment_method: spree_payment_methods(:credit_card),
-            source: spree_credit_cards(:ready_to_ship),
-            response_code: 'BGS-12',
-            order: draft,
-            status: 'completed',
-            amount: draft.reload.total
-          )
+          create_payment(response_code: 'BGS-12', order: draft, status: 'completed', amount: draft.reload.total)
         end
         draft.reload
       end

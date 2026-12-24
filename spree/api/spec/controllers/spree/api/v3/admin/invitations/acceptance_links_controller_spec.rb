@@ -48,15 +48,7 @@ RSpec.describe Spree::Api::V3::Admin::Invitations::AcceptanceLinksController, ty
     # Reading staff is not enough: the token creates the account and grants
     # the role, so it is authorized like sending the invitation.
     context 'with a secret key that can only read staff' do
-      let(:caller_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: ['read_staff']
-        )
-      end
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_staff']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is forbidden' do

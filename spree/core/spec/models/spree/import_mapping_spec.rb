@@ -109,14 +109,7 @@ RSpec.describe Spree::ImportMapping, type: :model do
 
     context 'when schema_field is a custom_field' do
       let!(:custom_field_definition) do
-        Spree::CustomFieldDefinition.create!(
-          field_type: 'Spree::CustomFields::ShortText',
-          storefront_visible: true,
-          namespace: 'properties',
-          key: 'manufacturer',
-          label: 'Manufacturer',
-          resource_type: 'Spree::Product'
-        )
+        create_custom_field_definition(namespace: 'properties', key: 'manufacturer', label: 'Manufacturer')
       end
       let(:mapping) do
         Spree::ImportMapping.create!(import: import, schema_field: 'custom_field.properties.manufacturer')

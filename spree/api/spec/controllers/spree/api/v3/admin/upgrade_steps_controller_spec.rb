@@ -11,15 +11,7 @@ RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller 
 
   describe 'GET #index' do
     context 'when the installation turns maintenance tasks off' do
-      let(:secret_api_key) do
-        Spree::ApiKey.create!(
-          name: 'API key 1',
-          server_side: false,
-          key_type: 'secret',
-          store: store,
-          scopes: %w[read_maintenance_tasks]
-        )
-      end
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_maintenance_tasks]) }
       let(:headers) { api_key_headers }
 
       before { allow(Spree::Config).to receive(:maintenance_tasks_dashboard_enabled).and_return(false) }

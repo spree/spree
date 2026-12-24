@@ -46,19 +46,13 @@ module Spree
 
         it 'does not re-query origin-group membership per unit and location' do
           4.times do |index|
-            Spree::StockLocation.create!(
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
+            create_stock_location(
               store: store,
               name: "Warehouse #{index} #{SecureRandom.hex(3)}",
-              propagate_all_variants: true,
-              backorderable_default: true
+              propagate_all_variants: true
             )
           end
-          Spree::DeliveryMethod.create!(
-            name: 'UPS Ground', calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10)
-          )
+          create_delivery_method(name: 'UPS Ground')
           big_order = Spree::Order.create!(
             store: store,
             email: 'buyer@example.com',
@@ -68,7 +62,7 @@ module Spree
             )
           )
           4.times do |index|
-            product = Spree::Product.create!(name: "Product #{index}", status: 'active', prices: [{ currency: 'USD', amount: 10 }])
+            product = create_product(name: "Product #{index}", prices: [{ currency: 'USD', amount: 10 }])
             big_order.line_items.create!(variant: product.default_variant, quantity: 1, price: 10)
           end
 
@@ -94,11 +88,7 @@ module Spree
       describe 'multi-origin allocation' do
         let(:profile) { store.default_delivery_profile }
         let!(:us_warehouse) do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
+          create_stock_location(
             store: store,
             name: "US #{SecureRandom.hex(3)}",
             propagate_all_variants: true,
@@ -152,16 +142,14 @@ module Spree
           us_zone = zone_with('US', us_group)
           eu_zone = zone_with('NL', eu_group)
 
-          Spree::DeliveryMethod.create!(
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          create_delivery_method(
             name: 'US Standard',
             store: store,
             delivery_profile: profile,
             delivery_origin_group: us_group,
             delivery_zone: us_zone
           )
-          Spree::DeliveryMethod.create!(
-            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10),
+          create_delivery_method(
             name: 'EU Standard',
             store: store,
             delivery_profile: profile,
@@ -198,28 +186,12 @@ module Spree
 
       describe 'channel-scoped allocation' do
         let!(:warehouse) do
-          Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            store: store,
-            name: "Warehouse #{SecureRandom.hex(3)}",
-            backorderable_default: true,
-            propagate_all_variants: true
-          )
+          create_stock_location(store: store, name: "Warehouse #{SecureRandom.hex(3)}", propagate_all_variants: true)
         end
         let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
         it 'never allocates from a location the order channel is not served by' do
-          channel.stock_locations = [Spree::StockLocation.create!(
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            backorderable_default: true,
-            propagate_all_variants: false,
-            store: store,
-            name: "Other #{SecureRandom.hex(3)}"
-          )]
+          channel.stock_locations = [create_stock_location(store: store, name: "Other #{SecureRandom.hex(3)}")]
           order.update!(channel: channel)
 
           packages = subject.packages
@@ -266,26 +238,10 @@ module Spree
       describe 'units other checkouts hold' do
         let(:variant) { spree_products(:shirt).default_variant }
         let(:first_level) do
-          stock_level_at(Spree::StockLocation.create!(
-                           name: 'Location 5',
-                           country_code: 'US',
-                           state_code: 'NY',
-                           active: true,
-                           propagate_all_variants: false,
-                           store: store,
-                           backorderable_default: false
-                         ), 5)
+          stock_level_at(create_stock_location(name: 'Location 5', store: store, backorderable_default: false), 5)
         end
         let(:second_level) do
-          stock_level_at(Spree::StockLocation.create!(
-                           name: 'Location 6',
-                           country_code: 'US',
-                           state_code: 'NY',
-                           active: true,
-                           propagate_all_variants: false,
-                           store: store,
-                           backorderable_default: false
-                         ), 3)
+          stock_level_at(create_stock_location(name: 'Location 6', store: store, backorderable_default: false), 3)
         end
         let(:cart) { spree_carts(:empty) }
 
@@ -341,34 +297,9 @@ module Spree
       context 'build packages' do
         without_record_fixtures
 
-        let!(:stock_location1) do
-          Spree::StockLocation.create!(
-            name: 'Location 7',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            propagate_all_variants: false,
-            backorderable_default: false
-          )
-        end
-        let!(:stock_location2) do
-          Spree::StockLocation.create!(
-            name: 'Location 8',
-            country_code: 'US',
-            state_code: 'NY',
-            active: true,
-            propagate_all_variants: false,
-            backorderable_default: false
-          )
-        end
-        let!(:product) do
-          Spree::Product.create!(
-            name: 'Product 1',
-            sku: 'PRODUCT-1',
-            status: 'active',
-            prices: [{ currency: 'USD', amount: 19.99 }]
-          )
-        end
+        let!(:stock_location1) { create_stock_location(name: 'Location 7', backorderable_default: false) }
+        let!(:stock_location2) { create_stock_location(name: 'Location 8', backorderable_default: false) }
+        let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1') }
 
         let!(:order) do
           [stock_location1, stock_location2].each do |location|
@@ -396,16 +327,7 @@ module Spree
         end
 
         context 'missing stock items in stock location' do
-          let!(:another_location) do
-            Spree::StockLocation.create!(
-              name: 'Location 9',
-              country_code: 'US',
-              state_code: 'NY',
-              active: true,
-              backorderable_default: true,
-              propagate_all_variants: false
-            )
-          end
+          let!(:another_location) { create_stock_location(name: 'Location 9') }
 
           it 'builds packages only for valid stock locations' do
             expect(subject.build_packages.count).to eq(StockLocation.count - 1)

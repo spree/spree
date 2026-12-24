@@ -50,14 +50,10 @@ RSpec.describe 'AvaTax API contract', :vcr do
     )
     cart = spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) }
     recorded_line_item(cart)
-    Spree::StockLocation.create!(
+    create_stock_location(
       name: 'Location 1',
-      active: true,
-      backorderable_default: true,
-      propagate_all_variants: false,
       store: @default_store,
       default: true,
-      country_code: 'US',
       state_code: 'CA',
       city: 'Irvine',
       zipcode: '92614',
@@ -190,20 +186,16 @@ RSpec.describe 'AvaTax API contract', :vcr do
     # evidence next to the same sale taxed at 23% with nothing changed but the
     # registration.
     def eu_cart
-      market = Spree::Market.create!(
+      market = create_market(
         countries: [Spree::Country.by_iso('FR')],
         name: 'Market 1',
-        default_locale: 'en',
         store: @default_store,
         tax_inclusive: true,
         currency: 'PLN'
       )
       market.update!(country_codes: ['PL'])
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 2',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
         default: true,
         country_code: 'PL',
@@ -296,10 +288,9 @@ RSpec.describe 'AvaTax API contract', :vcr do
     # sale is an export, and an export is not taxed at 23%.
     it 'reports the VAT that is already inside a gross price',
        vcr: { cassette_name: 'estimate/pl_tax_inclusive' } do
-      market = Spree::Market.create!(
+      market = create_market(
         countries: [Spree::Country.by_iso('DE')],
         name: 'Market 2',
-        default_locale: 'en',
         store: @default_store,
         tax_inclusive: true,
         currency: 'PLN'
@@ -317,11 +308,8 @@ RSpec.describe 'AvaTax API contract', :vcr do
         zipcode: '00-526',
         address1: 'Krucza 16'
       )
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 3',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
         default: true,
         country_code: 'PL',
@@ -389,14 +377,10 @@ RSpec.describe 'AvaTax API contract', :vcr do
 
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 4',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
         default: true,
-        country_code: 'US',
         state_code: 'CA',
         city: 'Irvine',
         zipcode: '92614',
@@ -471,14 +455,10 @@ RSpec.describe 'AvaTax API contract', :vcr do
 
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 5',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
         default: true,
-        country_code: 'US',
         state_code: 'CA',
         city: 'Irvine',
         zipcode: '92614',
@@ -536,14 +516,10 @@ RSpec.describe 'AvaTax API contract', :vcr do
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
       allow(SpreeAvalara).to receive(:post_sale_record).and_return(instance_double(Spree::Return, number: 'RET1'))
-      Spree::StockLocation.create!(
+      create_stock_location(
         name: 'Location 6',
-        active: true,
-        backorderable_default: true,
-        propagate_all_variants: false,
         store: @default_store,
         default: true,
-        country_code: 'US',
         state_code: 'CA',
         city: 'Irvine',
         zipcode: '92614',

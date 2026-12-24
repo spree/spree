@@ -5,7 +5,7 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-1', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'store serializer' do
@@ -95,7 +95,7 @@ RSpec.describe Spree::Api::V3::Admin::VariantSerializer do
 
   let(:store) { @default_store }
   let(:product) { spree_products(:shirt) }
-  let(:variant) { Spree::Variant.create!(sku: 'SKU-2', prices: [{ currency: 'USD', amount: 19.99 }], product: product) }
+  let(:variant) { create_variant(sku: 'SKU-2', product: product) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   describe 'admin serializer' do
