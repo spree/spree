@@ -199,7 +199,7 @@ module Spree
           return false if uri.query || uri.fragment || uri.userinfo
 
           origin = normalize_origin(indicator)
-          return "#{origin}#{uri.path.chomp('/')}" == store_address if key.to_sym == :store
+          return "#{origin}#{uri.path.to_s.chomp('/')}" == store_address if key.to_sym == :store
 
           uri.path == path && application_origins.include?(origin)
         rescue URI::InvalidURIError

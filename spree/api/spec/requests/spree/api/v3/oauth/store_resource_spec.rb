@@ -83,6 +83,13 @@ RSpec.describe 'OAuth store resource', type: :request do
       expect(Spree::OauthAccessToken.last.resource).to eq(resource)
     end
 
+    it 'refuses an address with no path' do
+      exchange(code_for(customer, resource: resource), resource: 'urn:example:mcp')
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['error']).to eq('invalid_target')
+    end
+
     it 'refuses a grant for one resource when asked for the other' do
       exchange(code_for(customer, resource: resource), resource: Spree::Api::Oauth.resource_identifier(:admin))
       expect(response.parsed_body['error']).to eq('invalid_target')
@@ -98,6 +105,30 @@ RSpec.describe 'OAuth store resource', type: :request do
     get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{token.plaintext_token}" }
 
     expect(response).to have_http_status(:unauthorized)
+  end
+
+  describe 'the authorization endpoint' do
+    def authorize(resource:)
+      get '/oauth/authorize', params: { client_id: application.uid, redirect_uri: application.redirect_uri,
+                                        response_type: 'code', state: 'xyz', resource: resource }
+
+      Rack::Utils.parse_query(URI.parse(response.location).query)
+    end
+
+    it 'answers a registered client at once, however it sends the address' do
+      [resource, "#{resource}/", [resource]].each do |requested|
+        expect(authorize(resource: requested)).to include('error' => 'invalid_target', 'state' => 'xyz')
+        expect(response.location).to start_with(application.redirect_uri)
+      end
+    end
+
+    # Staff consent refuses it, which it can only do when told the address.
+    it 'passes the address on to consent for a client nobody registered, even sent as a list' do
+      application.update_columns(uid: 'https://agent.example/client.json')
+
+      expect(authorize(resource: [resource])).to include('resource' => resource)
+      expect(response.location).not_to start_with(application.redirect_uri)
+    end
   end
 
   it 'is nothing a staff member can approve' do

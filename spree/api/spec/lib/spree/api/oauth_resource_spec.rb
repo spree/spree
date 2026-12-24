@@ -74,7 +74,7 @@ RSpec.describe Spree::Api::Oauth do
       %w[
         https://shop.example.com/mcp https://shop.example.com/api/v3/store https://www.example.com/api/v3/store
         https://www.example.com https://www.example.com/MCP https://www.example.com/mcp/x https://www.example.com/mcp?x=1
-        http://www.example.com/mcp https://attacker.example/mcp
+        http://www.example.com/mcp https://attacker.example/mcp urn:example:mcp
       ].each { |address| expect(described_class.resource_matches?(:store, address)).to be(false), address }
     end
 

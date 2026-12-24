@@ -61,10 +61,15 @@ module Spree
           # merchant approves it. Redirecting there would let any site use
           # this address as an open redirect (RFC 9700 §4.11.2).
           #
+          # A request for the store is refused the same way. Only the customer
+          # can approve it, and the storefront's consent screen does not exist
+          # yet, so the client is told at once instead of leaving a shopper at
+          # the staff sign-in.
+          #
           # @return [Doorkeeper::OAuth::ErrorResponse, nil]
           def invalid_target_response
-            indicators = Array(params[:resource]).flat_map { |value| value.to_s.split }
-            return if indicators.empty? || Spree::Api::Oauth.indicators_valid?(indicators)
+            return if requested_indicators.empty?
+            return if Spree::Api::Oauth.indicators_valid?(requested_indicators) && !store_requested?
             return if client_from_document?
 
             client = params.permit(:client_id, :redirect_uri, :state).to_h.symbolize_keys
@@ -78,6 +83,14 @@ module Spree
             response if response.redirectable?
           end
 
+          def store_requested?
+            requested_indicators.any? { |indicator| Spree::Api::Oauth.resource_matches?(:store, indicator) }
+          end
+
+          def requested_indicators
+            @requested_indicators ||= Array(params[:resource]).flat_map { |value| value.to_s.split }
+          end
+
           # The client id names the store, not the hostname. An installation
           # serving several stores from one API origin would otherwise send
           # every consent to whichever store that host happens to resolve as,
@@ -86,7 +99,9 @@ module Spree
           # A client read from its metadata document belongs to no store, so
           # nothing here says which one is meant: the dashboard asks.
           def consent_url
-            query = params.permit(*FORWARDED_PARAMETERS).to_h.compact_blank.to_query
+            # A list is dropped by `permit`, and consent would then take the
+            # request for one that names no resource, so it is sent as a string.
+            query = params.permit(*FORWARDED_PARAMETERS).to_h.merge(resource: requested_indicators.join(' ')).compact_blank.to_query
             base = Spree::Stores::DashboardUrl.call(store: current_store)
             return "#{base}/connect?#{query}" if client_from_document?
 
