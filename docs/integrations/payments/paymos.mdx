@@ -1,0 +1,119 @@
+---
+title: "Connect Paymos crypto payments to Spree Commerce"
+sidebarTitle: "Paymos"
+description: "Accept 4 stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT across 13 mainnet networks on Spree Commerce 5 with HMAC-SHA256 signing, Hosted Checkout, verified webhooks, and server-calculated refunds."
+---
+
+[Paymos](https://paymos.io) is a custodial crypto payment processor with unified double-entry merchant balances per asset kept separately in the Paymos ledger. With the `spree_paymos` gem, your Spree Commerce 5 storefront can price orders in any of 45 ISO 4217 fiat currencies (or directly in crypto) and let shoppers settle in **4 stablecoins (`USDT`, `USDC`, `USD1`, `DAI`) and gold-backed `XAUT`** across **13 mainnet networks** (`TRC20`, `ERC20`, `BEP20`, `POLYGON`, `ARBITRUM`, `OPTIMISM`, `BASE`, `TON`, `AVAX`, `SOL`, `NEAR`, `SUI`, and `PLASMA`).
+
+<Info>
+  The Paymos integration for Spree Commerce is maintained by [Paymos Labs](https://github.com/Paymos-labs/spree-paymos).
+
+  Standard processing is **1.0%** per settled incoming transfer (with configurable `0–100%` payer pass-through and a **0.3%** reduced rate available on request for high-volume merchants) and **0% Paymos withdrawal commission** (disclosed subsidised network fee only). Self-serve onboarding lets you test in Sandbox and go live in Production with no KYC or KYB gating at sign-up. See [Paymos Pricing](https://paymos.io/pricing).
+</Info>
+
+## Installation
+
+`spree_paymos` requires Ruby 3.1 or newer and has zero runtime dependencies outside the Ruby standard library.
+
+<CodeGroup>
+
+```bash Spree CLI (Docker)
+spree add --gem spree_paymos
+```
+
+```ruby Without Spree CLI
+# Gemfile
+gem "spree_paymos", "~> 1.0"
+```
+
+</CodeGroup>
+
+If you are not using the Spree CLI, run `bundle install` and restart your Rails server. `SpreePaymos::Engine` automatically registers `Spree::Gateway::Paymos` as an available payment method — no database migrations are required.
+
+## Set up Paymos
+
+### 1. Create a project and API credentials
+
+Sign in to the Paymos Merchant Dashboard ([Paymos Overview](https://paymos.io/docs/overview)) and create a project to obtain your **Project ID** (`prj_*`).
+
+Generate a **Payment API key pair**:
+
+- **Sandbox:** `pk_test_*` and `sk_test_*`
+- **Production:** `pk_live_*` and `sk_live_*`
+
+<Tip>
+  Both Sandbox and Production use the single shared API host `https://api.paymos.io`. Switching environments only requires switching between `*_test_*` and `*_live_*` credentials — never change the API hostname.
+</Tip>
+
+### 2. Mount the webhook endpoint in Spree
+
+Mount `SpreePaymos::WebhookRackApp` in `config/routes.rb` to receive signed Paymos webhook events. The Rack endpoint verifies `X-Webhook-Signature` (`t={unix},v1={64-lower-hex}`) in constant time over exact raw bytes, caps request bodies at `1 MiB` during streaming, and returns strict RFC 9457 `ProblemDetails` (`application/problem+json; charset=utf-8`) on error.
+
+```ruby
+# config/routes.rb
+paymos_webhook_app = SpreePaymos::WebhookRackApp.new(
+  webhook_secret: -> { ENV["PAYMOS_WEBHOOK_SECRET"] },
+  previous_webhook_secret: -> { ENV["PAYMOS_PREVIOUS_WEBHOOK_SECRET"] },
+  tolerance_seconds: 300,
+  project_id: -> { ENV["PAYMOS_PROJECT_ID"] },
+  api_key: -> { ENV["PAYMOS_API_KEY"] },
+  payment_finder: ->(invoice_id, _external_order_id) {
+    Spree::Payment.find_by(response_code: invoice_id)
+  },
+  refund_finder: ->(withdrawal_id, _invoice_id, _external_order_id) {
+    Spree::Refund.find_by(transaction_id: withdrawal_id)
+  }
+)
+
+mount paymos_webhook_app => "/webhooks/paymos"
+```
+
+In your Paymos project settings ([Webhooks Documentation](https://paymos.io/docs/webhooks)), register `https://your-store.example.com/webhooks/paymos`, subscribe to invoice and withdrawal events, and copy the webhook signing secret (`whsec_*`).
+
+<Warning>
+  Always verify the `X-Webhook-Signature` header over the raw request body bytes before parsing JSON. Never mark a Spree order paid from a browser return redirect alone. See [Verifying Paymos Webhooks](https://paymos.io/docs/webhooks/verify).
+</Warning>
+
+### 3. Add the payment method in Spree Admin
+
+In Spree Admin, navigate to **Settings → Payments**, click **New Payment Method**, and select **`Spree::Gateway::Paymos`**. Fill in:
+
+- **Project ID** — your Paymos project identifier (`prj_*`)
+- **API Key** — your Payment key (`pk_test_*` for Sandbox, `pk_live_*` for Production)
+- **API Secret** — your matching Payment secret (`sk_test_*` or `sk_live_*`)
+- **Webhook Secret** — primary `whsec_*` signing secret
+- **Previous Webhook Secret** — optional previous `whsec_*` secret for zero-downtime key rotation
+- **Webhook Tolerance Seconds** — replay window in seconds (`0..86400`, default `300`)
+- **Customer Fee Percent** — share of the processing fee paid by the shopper (`0..100`, default `0`)
+
+Save the payment method to enable Paymos on your storefront.
+
+## Payment lifecycle
+
+1. **Create Hosted Checkout invoice:** During checkout, call `gateway.create_invoice_for_order(order, payment: payment)`. `spree_paymos` signs `POST /v1/invoices` with `Authorization: HMAC-SHA256 {api_key}:{base64_signature}` and `X-Request-Timestamp`, validates the returned `payment_url` against `https://checkout.paymos.io/invoice/{id}` and `https://pay.paymos.io/i/{id}`, and returns the invoice payload. Store `invoice["invoice_id"]` on `payment.response_code` and redirect the shopper to `invoice["payment_url"]`.
+2. **Webhook confirmation:** When Paymos settles the payment on-chain, it delivers `invoice.paid` or `invoice.paid_over`. `WebhookRackApp` verifies the signature, checks order/project/environment/amount bindings, deduplicates `event_id`, and transitions the Spree payment to `completed`.
+3. **Expiry, cancellation, and late payments:**
+   - `invoice.expired` and `invoice.underpaid` transition non-terminal payments to `failed`.
+   - `invoice.cancelled` transitions non-terminal payments to `void`. Unpaid invoices can also be cancelled from Spree via `gateway.cancel(payment.response_code, payment)` (`POST /v1/invoices/{id}/cancel` with a required reason).
+   - `invoice.paid_late` is recorded as an additive audit fact (`paid_late_at`) without mutating payment state automatically, so store operators can review late transfers safely.
+4. **Refunds:** Call `gateway.credit(amount_cents, payment.response_code, mode: "full")` (or `mode: "overpayment"`). Paymos calculates the refund amount and original sender destination address server-side via `POST /v1/refunds` and reports settlement through `withdrawal.completed`, `withdrawal.failed`, `withdrawal.cancelled`, and `withdrawal.completion_rewound` webhooks.
+
+## Supported currencies and networks
+
+- **45 ISO 4217 fiat invoicing currencies:** 0-decimal (`JPY`, `KRW`, `VND`, `CLP`), 3-decimal (`BHD`, `KWD`), and 39 two-decimal currencies (`USD`, `EUR`, `GBP`, and more).
+- **5 crypto assets:** 4 stablecoins (`USDT`, `USDC`, `USD1`, `DAI`, 2 invoice decimal places) and gold-backed `XAUT` (6 invoice decimal places).
+- **13 mainnet deposit networks:** `TRC20`, `ERC20`, `BEP20`, `POLYGON`, `ARBITRUM`, `OPTIMISM`, `BASE`, `TON`, `AVAX`, `SOL`, `NEAR`, `SUI`, `PLASMA`. Withdrawals and Payment Channels support 11 of these networks (`NEAR` and `SUI` are deposit-only).
+
+For the complete currency and network matrix, see [Supported Currencies](https://paymos.io/docs/supported-currencies).
+
+## Testing in Sandbox
+
+Configure your Spree payment method with `pk_test_*` and `sk_test_*` credentials, create a test invoice, and simulate settlement using Paymos Sandbox routes on `https://api.paymos.io`:
+
+```ruby
+client = gateway.client
+client.simulate_invoice_payment(invoice["invoice_id"], stage: "paid")
+```
+
+Paymos delivers signed Sandbox webhooks (`is_test: true`) to your configured webhook URL so you can verify end-to-end order completion before switching to `pk_live_*` / `sk_live_*` credentials. See the [Paymos Testing Guide](https://paymos.io/docs/testing) and [Error Codes Reference](https://paymos.io/docs/errors/codes) for details.
