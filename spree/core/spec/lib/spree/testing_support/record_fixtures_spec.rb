@@ -30,4 +30,11 @@ describe Spree::TestingSupport::RecordFixtures do
     expect(product.id).to be > highest_id
     expect(Spree::Product.last).to eq(product)
   end
+
+  it 'finds one record, several or all of them by label' do
+    expect(spree_stores(:other)).to be_a(Spree::Store)
+    expect(spree_orders(:draft, :placed)).to eq([spree_orders(:draft), spree_orders(:placed)])
+    expect(spree_orders).to match_array(Spree::Order.all)
+    expect { spree_orders(:missing) }.to raise_error(ArgumentError, /No fixture named missing/)
+  end
 end

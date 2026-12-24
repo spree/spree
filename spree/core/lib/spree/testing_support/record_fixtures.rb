@@ -130,20 +130,24 @@ module Spree
         ActiveRecord::Base.connection
       end
 
-      # spree_orders(:draft), or several at once: spree_orders(:draft, :placed).
+      # spree_orders(:draft), several at once with spree_orders(:draft, :placed), or
+      # every one of them with spree_orders, as in Rails.
       module Accessors
         SETS.each do |name|
           define_method(name.tr('/', '_')) do |*labels|
             @record_fixtures ||= {}
+            single = labels.one?
+            labels = RecordFixtures.tables.fetch(name).fixtures.keys if labels.empty?
             records = labels.map do |label|
+              label = label.to_s
               @record_fixtures[[name, label]] ||= begin
                 set = RecordFixtures.tables.fetch(name)
-                raise ArgumentError, "No fixture named #{label} in #{name}.yml" unless set.fixtures.key?(label.to_s)
+                raise ArgumentError, "No fixture named #{label} in #{name}.yml" unless set.fixtures.key?(label)
 
                 set.model_class.unscoped.find(ActiveRecord::FixtureSet.identify(label))
               end
             end
-            labels.one? ? records.first : records
+            single ? records.first : records
           end
         end
       end
