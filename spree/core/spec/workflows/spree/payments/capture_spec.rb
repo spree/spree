@@ -1,22 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::Capture do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store, total: 45.75) }
+  let(:order) { order_owing(45.75) }
   let(:gateway) do
     gateway = store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true)
     allow(gateway).to receive_messages(source_required: true)
     gateway
   end
-  let(:card) { create(:credit_card) }
+  let(:card) { create_credit_card }
   let(:payment) do
-    create(:payment, order: order, payment_method: gateway, source: card,
-                     status: 'pending', amount: 45.75, response_code: '123')
+    create_payment(order: order, payment_method: gateway, source: card, status: 'pending', response_code: '123', amount: 45.75)
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '123')
   end
   let(:failed_response) { Spree::PaymentResponse.new(false, 'card declined') }
+
+  def order_owing(total)
+    spree_orders(:empty).tap { |order| order.update!(total: total) }
+  end
 
   def money(amount, currency = 'USD')
     Spree::Money.new(BigDecimal(amount.to_s), currency: currency)
@@ -29,10 +34,9 @@ RSpec.describe Spree::Payments::Capture do
   # nothing has sent it to the gateway yet.
   describe 'capturing a payment the gateway has never seen' do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
-    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'checkout', amount: 45.75,
-                       response_code: nil)
+      create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil, amount: 45.75)
     end
 
     it 'charges it at the gateway first' do
@@ -121,9 +125,9 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'capturing in full a payment never authorized, on a method that captures at checkout' do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
-    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'failed', amount: 45.75, response_code: nil)
+      create_payment(order: order, payment_method: gateway, source: card, status: 'failed', response_code: nil, amount: 45.75)
     end
 
     before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true) }
@@ -261,7 +265,14 @@ RSpec.describe Spree::Payments::Capture do
       end
 
       it 'carries nothing another pending payment already holds' do
-        create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: BigDecimal('20.25'))
+        create_payment(
+          response_code: 'BGS-4',
+          order: order,
+          payment_method: gateway,
+          source: card,
+          status: 'pending',
+          amount: BigDecimal('20.25')
+        )
         expect(gateway).to receive(:capture).with(money('10'), '123', anything).and_return(success_response)
         expect(gateway).not_to receive(:authorize)
 
@@ -271,7 +282,14 @@ RSpec.describe Spree::Payments::Capture do
       end
 
       it 'counts a capture another payment is waiting on its provider to confirm as collected' do
-        other = create(:payment, order: order, payment_method: gateway, source: card, status: 'requested', amount: BigDecimal('10'))
+        other = create_payment(
+          response_code: 'BGS-5',
+          order: order,
+          payment_method: gateway,
+          source: card,
+          status: 'requested',
+          amount: BigDecimal('10')
+        )
         other.capture_events.create!(amount: BigDecimal('10'), status: 'requested')
         expect(gateway).to receive(:capture).with(money('20.25'), '123', anything).and_return(success_response)
 
@@ -325,7 +343,14 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'is a no-op for an already-captured payment' do
-      completed = create(:payment, payment_method: gateway, source: card, status: 'completed')
+      completed = create_payment(
+        order: spree_orders(:placed),
+        response_code: 'BGS-6',
+        payment_method: gateway,
+        source: card,
+        status: 'completed',
+        amount: 45.75
+      )
       expect(gateway).not_to receive(:capture)
 
       expect(described_class.call(payment: completed)).to be_success
@@ -333,7 +358,7 @@ RSpec.describe Spree::Payments::Capture do
 
     it 'retries a failed capture — a failure can be a transient gateway outage' do
       payment.update_column(:status, 'failed')
-      create(:payment_capture_event, :failed, payment: payment)
+      Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'failed')
       expect(gateway).to receive(:capture).with(money('45.75'), '123', anything).and_return(success_response)
 
       result = described_class.call(payment: payment)
@@ -345,7 +370,7 @@ RSpec.describe Spree::Payments::Capture do
 
     it 'retries a failed capture on a method that only captures pending payments' do
       payment.update_column(:status, 'failed')
-      create(:payment_capture_event, :failed, payment: payment)
+      Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'failed')
       allow(gateway).to receive(:can_capture?) { |captured| captured.pending? || captured.checkout? }
       expect(gateway).to receive(:capture).and_return(success_response)
 
@@ -354,7 +379,14 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'fails without calling the gateway when the payment cannot be captured' do
-      voided = create(:payment, payment_method: gateway, source: card, status: 'void')
+      voided = create_payment(
+        order: spree_orders(:placed),
+        response_code: 'BGS-7',
+        payment_method: gateway,
+        source: card,
+        status: 'void',
+        amount: 45.75
+      )
       expect(gateway).not_to receive(:capture)
 
       result = described_class.call(payment: voided)
@@ -387,13 +419,27 @@ RSpec.describe Spree::Payments::Capture do
   end
 
   describe 'an order carrying other payments' do
-    let(:order) { create(:order, store: store, total: 49.99) }
+    let(:order) { order_owing(49.99) }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: 40,
+        response_code: '123'
+      )
     end
 
     before do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: 40)
+      create_payment(
+        response_code: 'BGS-4',
+        order: order,
+        payment_method: gateway,
+        source: create_credit_card,
+        status: 'completed',
+        amount: 40
+      )
     end
 
     it 'refuses an amount larger than the order still owes' do
@@ -430,13 +476,26 @@ RSpec.describe Spree::Payments::Capture do
   end
 
   describe 'racing another capture on the same order' do
-    let(:order) { create(:order, store: store, total: BigDecimal('49.99')) }
+    let(:order) { order_owing(BigDecimal('49.99')) }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: 40,
+        response_code: '123'
+      )
     end
     let!(:sibling) do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40,
-                       response_code: '456')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: create_credit_card,
+        status: 'pending',
+        amount: 40,
+        response_code: '456'
+      )
     end
 
     it 'refuses once the other has claimed between the first check and this claim' do
@@ -464,9 +523,16 @@ RSpec.describe Spree::Payments::Capture do
   end
 
   describe 'a payment changed by another run after this capture read it' do
-    let(:order) { create(:order, store: store, total: BigDecimal('49.99')) }
+    let(:order) { order_owing(BigDecimal('49.99')) }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: 40,
+        response_code: '123'
+      )
     end
 
     it 'captures the amount the row now holds when a processing run resized it' do
@@ -495,7 +561,14 @@ RSpec.describe Spree::Payments::Capture do
     it 'reports success for a payment another request already captured, even past what is owed' do
       # The split-off rest of a partial capture, captured too: with this
       # payment completed, only 29.99 is owed beside it.
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: BigDecimal('20'))
+      create_payment(
+        response_code: 'BGS-6',
+        order: order,
+        payment_method: gateway,
+        source: create_credit_card,
+        status: 'completed',
+        amount: BigDecimal('20')
+      )
       Spree::Payment.find(payment.id).update_columns(status: 'completed')
       expect(gateway).not_to receive(:capture)
 
@@ -509,9 +582,16 @@ RSpec.describe Spree::Payments::Capture do
   describe 'an authorization larger than the order now owes' do
     # Authorized for 100, then line items changed and the order total dropped
     # to 80: the dashboard's capture sends no amount.
-    let(:order) { create(:order, store: store, total: BigDecimal('100')) }
+    let(:order) { order_owing(BigDecimal('100')) }
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 100, response_code: '123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: 100,
+        response_code: '123'
+      )
     end
 
     before do
@@ -542,7 +622,14 @@ RSpec.describe Spree::Payments::Capture do
     end
 
     it 'refuses when the order is already covered by another payment' do
-      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: 80)
+      create_payment(
+        response_code: 'BGS-7',
+        order: order,
+        payment_method: gateway,
+        source: create_credit_card,
+        status: 'completed',
+        amount: 80
+      )
       expect(gateway).not_to receive(:capture)
 
       result = described_class.call(payment: payment)
@@ -555,8 +642,14 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'a provider that answers later' do
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card,
-                       status: 'pending', amount: BigDecimal('45.75'), response_code: 'BGS-123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: BigDecimal('45.75'),
+        response_code: 'BGS-123'
+      )
     end
 
     before { gateway.update!(preferred_requested_mode: true) }
@@ -604,8 +697,14 @@ RSpec.describe Spree::Payments::Capture do
 
   describe 'a provider that answers at once' do
     let(:payment) do
-      create(:payment, order: order, payment_method: gateway, source: card,
-                       status: 'pending', amount: BigDecimal('45.75'), response_code: 'BGS-123')
+      create_payment(
+        order: order,
+        payment_method: gateway,
+        source: card,
+        status: 'pending',
+        amount: BigDecimal('45.75'),
+        response_code: 'BGS-123'
+      )
     end
 
     it 'records a completed capture event' do

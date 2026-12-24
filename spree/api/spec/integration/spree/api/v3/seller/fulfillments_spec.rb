@@ -3,16 +3,31 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one —
   # fulfilling is gated on the `fulfillments` permission.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+  let(:seller_role) { seller.default_user_role }
+
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
+  let(:fulfillment) { order.fulfillments.first }
+  let(:uploaded_label) do
+    Spree::ShippingLabel.create!(
+      owner: fulfillment, store: store, source: 'uploaded', status: 'purchased', carrier: 'ups', service: 'Ground',
+      tracking_number: '1Z879E930346834440', cost: 7.25, currency: 'USD', format: 'pdf',
+      file: { io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf' }
+    )
   end
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
-  let(:fulfillment) { order.fulfillments.first }
+  # What the API reference shows for this order.
+  before do
+    order.update_columns(number: 'R123456789')
+    fulfillment.update_columns(number: 'R123456789-F1')
+    spree_products(:ready_to_ship_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:ready_to_ship_goods).update_columns(sku: 'DENIM-SHIRT')
+  end
 
   path '/api/v3/seller/orders/{order_id}/fulfillments' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
@@ -209,7 +224,15 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
       request_body_for
 
       response '200', 'parcel split' do
-        let!(:order) { create(:order_ready_to_ship, store: store, seller: seller, line_items_count: 2) }
+        let!(:order) { spree_orders(:ready_to_ship_pair).tap { |order| order.update!(seller: seller) } }
+
+        before do
+          { ready_to_ship_pair_first_goods: 'Denim Jacket', ready_to_ship_pair_second_goods: 'Canvas Tote' }.each do |label, name|
+            spree_products(label).update_columns(name: name, slug: name.parameterize)
+            spree_variants(label).update_columns(sku: name.parameterize.upcase)
+          end
+        end
+
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
@@ -406,7 +429,21 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let!(:shipping_label) { create(:shipping_label, owner: fulfillment, store: store) }
+        let!(:shipping_label) do
+          Spree::ShippingLabel.create!(
+            source: 'purchased',
+            status: 'purchased',
+            carrier: 'ups',
+            service: 'Ground',
+            tracking_number: '1Z879E930346834440',
+            external_id: 'shp_1',
+            cost: 7.25,
+            currency: 'USD',
+            format: 'pdf',
+            owner: fulfillment,
+            store: store
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('ShippingLabel')
 
@@ -478,13 +515,12 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store) }
-        let(:id) { shipping_label.prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ShippingLabel'
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['id']).to eq(shipping_label.prefixed_id)
+          expect(JSON.parse(response.body)['id']).to eq(uploaded_label.prefixed_id)
         end
       end
     end
@@ -508,11 +544,10 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:shipping_label) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store) }
-        let(:id) { shipping_label.prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         run_test! do
-          expect(Spree::ShippingLabel.exists?(shipping_label.id)).to be(false)
+          expect(Spree::ShippingLabel.exists?(uploaded_label.id)).to be(false)
         end
       end
     end
@@ -543,7 +578,7 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:order_id) { order.prefixed_id }
         let(:fulfillment_id) { fulfillment.prefixed_id }
-        let(:id) { create(:shipping_label, :uploaded, :with_file, owner: fulfillment, store: store).prefixed_id }
+        let(:id) { uploaded_label.prefixed_id }
 
         schema type: :string, format: :binary
 

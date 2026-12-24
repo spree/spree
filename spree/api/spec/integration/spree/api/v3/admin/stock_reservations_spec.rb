@@ -3,10 +3,17 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Stock Reservations API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
-  let!(:stock_reservation) { create(:stock_reservation, order: order) }
+  let(:order) { spree_orders(:draft) }
+  let!(:stock_reservation) do
+    line_item = order.line_items.first
+    Spree::StockReservation.create!(
+      order: order, line_item: line_item, stock_level: line_item.variant.stock_levels.first, quantity: 1, expires_at: 10.minutes.from_now
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/stock_reservations' do

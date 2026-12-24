@@ -1,12 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CouponCodesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   def multi_code_promotion(promo_store)
-    create(:promotion, store: promo_store, multi_codes: true, number_of_codes: 2, code_prefix: 'SAVE')
+    Spree::Promotion.create!(
+      name: 'Promo',
+      code: "CODE-#{SecureRandom.hex(3)}",
+      starts_at: 1.hour.ago,
+      store: promo_store,
+      multi_codes: true,
+      number_of_codes: 2,
+      code_prefix: 'SAVE'
+    )
   end
 
   let!(:promotion) { multi_code_promotion(store) }
@@ -22,7 +32,7 @@ RSpec.describe Spree::Api::V3::Admin::CouponCodesController, type: :controller d
     end
 
     it "404s when reading coupon codes of another store's promotion" do
-      foreign_promotion = multi_code_promotion(create(:store))
+      foreign_promotion = multi_code_promotion(spree_stores(:other))
 
       get :index, params: { promotion_id: foreign_promotion.prefixed_id }, as: :json
 

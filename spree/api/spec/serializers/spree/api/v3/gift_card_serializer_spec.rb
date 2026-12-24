@@ -2,7 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::GiftCardSerializer do
   let(:store) { @default_store }
-  let(:gift_card) { create(:gift_card, store: store, amount: 100, amount_used: 25) }
+  let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 100, amount_used: 25) }
   let(:base_params) { { store: store, currency: store.default_currency } }
 
   subject { described_class.new(gift_card, params: base_params).to_h }
@@ -61,7 +61,7 @@ RSpec.describe Spree::Api::V3::GiftCardSerializer do
   end
 
   context 'with expired gift card' do
-    let(:gift_card) { create(:gift_card, :expired, store: store, amount: 50) }
+    let(:gift_card) { Spree::GiftCard.create!(expires_at: 1.day.ago, store: store, amount: 50) }
 
     it 'returns expired status' do
       expect(subject['status']).to eq('expired')
@@ -75,7 +75,7 @@ RSpec.describe Spree::Api::V3::GiftCardSerializer do
   end
 
   context 'with redeemed gift card' do
-    let(:gift_card) { create(:gift_card, :redeemed, store: store, amount: 50) }
+    let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, amount_used: 50, status: :redeemed, redeemed_at: Time.current) }
 
     it 'returns redeemed status' do
       expect(subject['status']).to eq('redeemed')
@@ -91,7 +91,7 @@ RSpec.describe Spree::Api::V3::GiftCardSerializer do
   end
 
   context 'with partially redeemed gift card' do
-    let(:gift_card) { create(:gift_card, store: store, status: :partially_redeemed, amount: 100, amount_used: 40) }
+    let(:gift_card) { Spree::GiftCard.create!(store: store, status: :partially_redeemed, amount: 100, amount_used: 40) }
 
     it 'returns partially_redeemed status' do
       expect(subject['status']).to eq('partially_redeemed')

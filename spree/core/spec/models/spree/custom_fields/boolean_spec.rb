@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Boolean, type: :model do
-  let(:custom_field_definition) { create(:custom_field_definition, :boolean_field) }
+  let(:custom_field_definition) do
+    create_custom_field_definition(field_type: 'Spree::CustomFields::Boolean', key: 'featured', label: 'Featured')
+  end
   let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: 'true') }
 
   describe 'normalizes' do

@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     let!(:manual_discount) do
-      create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
+      Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
     end
 
     it 'lists typed discount rows' do
@@ -112,7 +114,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
     end
 
     it 'refuses a blank label as a draft does' do
-      discount = create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
+      discount = Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
 
       patch :update, params: { order_id: order.prefixed_id, id: discount.prefixed_id, label: '', amount: '-1.00' }, as: :json
 
@@ -122,7 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
     end
 
     it 'never stringifies a label that is not a string' do
-      discount = create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
+      discount = Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
 
       patch :update, params: { order_id: order.prefixed_id, id: discount.prefixed_id, label: { a: 1 }, amount: '-1.00' }, as: :json
 
@@ -130,7 +132,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
     end
 
     it 'leaves a draft order without a change record' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
 
       post :create, params: { order_id: draft.prefixed_id, label: 'Appeasement', value: '1.00' }, as: :json
 
@@ -141,7 +143,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
 
   describe 'PATCH #update' do
     let!(:manual_discount) do
-      create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
+      Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
     end
 
     it 'updates a manual discount' do
@@ -163,7 +165,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountsController, type: :contro
 
   describe 'DELETE #destroy' do
     let!(:manual_discount) do
-      create(:discount, order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
+      Spree::Discount.create!(order: order, line_item: line_item, amount: -2, label: 'Loyalty', kind: 'manual')
     end
 
     it 'removes the row and re-sums totals' do

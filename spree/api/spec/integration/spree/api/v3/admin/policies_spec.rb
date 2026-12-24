@@ -6,8 +6,12 @@ RSpec.describe 'Admin Policies API', type: :request, swagger_doc: 'api-reference
   include_context 'API v3 Admin'
 
   let!(:policy) do
-    create(:policy, owner: store, name: 'Restocking Policy', slug: 'restocking-policy',
-                    body: '<p>Return anything unopened within 30 days.</p>')
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Restocking Policy',
+      slug: 'restocking-policy',
+      body: '<p>Return anything unopened within 30 days.</p>'
+    )
   end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 

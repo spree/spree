@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentCaptureEvent, type: :model do
-  let(:payment) { create(:payment, status: 'completed') }
-  let!(:completed) { create(:payment_capture_event, payment: payment) }
-  let!(:unset) { create(:payment_capture_event, payment: payment).tap { |event| event.update_column(:status, nil) } }
-  let!(:requested) { create(:payment_capture_event, :requested, payment: payment) }
-  let!(:failed) { create(:payment_capture_event, :failed, payment: payment) }
+  use_record_fixtures
+
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed') }
+  let!(:completed) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10) }
+  let!(:unset) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10).tap { |event| event.update_column(:status, nil) } }
+  let!(:requested) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'requested', transaction_id: 'capture-1') }
+  let!(:failed) { Spree::PaymentCaptureEvent.create!(payment: payment, amount: 10, status: 'failed') }
 
   describe '#status' do
     it 'reads an empty status as completed' do

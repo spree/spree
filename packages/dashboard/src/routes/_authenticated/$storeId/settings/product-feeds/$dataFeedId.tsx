@@ -59,6 +59,7 @@ import {
   useRegenerateDataFeed,
   useUpdateDataFeed,
 } from '../../../../../hooks/use-data-feeds'
+import { useAllMarkets } from '../../../../../hooks/use-markets'
 import { useStoreSettings } from '../../../../../hooks/use-store-settings'
 import {
   type DataFeedRun,
@@ -118,6 +119,7 @@ function ProductFeedBody({
   const { data: store } = useStoreSettings()
   const { data: types } = useDataFeedTypes()
   const type = types?.data.find((entry) => entry.type === feed.type)
+  const singleMarket = type?.single_market ?? false
   const regenerateMutation = useRegenerateDataFeed()
 
   // Replaced, so the page's back arrow leaves the page instead of reopening
@@ -176,12 +178,12 @@ function ProductFeedBody({
                 </AlertDescription>
               </Alert>
             )}
-            <FilesSection feed={feed} run={run} />
+            <FilesSection feed={feed} run={run} singleMarket={singleMarket} />
           </>
         }
         sidebar={
           <>
-            <DetailsCard feed={feed} />
+            <DetailsCard feed={feed} singleMarket={singleMarket} />
             <Slot name="data_feed.form_sidebar" context={{ dataFeed: feed }} />
           </>
         }
@@ -189,20 +191,32 @@ function ProductFeedBody({
       {edit && (
         <EditDataFeedSheet
           feed={feed}
+          singleMarket={singleMarket}
           onClose={() => setEditing(false)}
-          onActivated={() => onRunRequested(dataFeedRun(feed.files))}
+          onRunStarted={() => onRunRequested(dataFeedRun(feed.files))}
         />
       )}
     </>
   )
 }
 
-function FilesSection({ feed, run }: { feed: DataFeed; run: DataFeedRun | null }) {
+function FilesSection({
+  feed,
+  run,
+  singleMarket,
+}: {
+  feed: DataFeed
+  run: DataFeedRun | null
+  singleMarket: boolean
+}) {
   const { t } = useTranslation()
   const files = feed.files ?? []
 
   let emptyMessage = t('admin.data_feeds.files.empty')
   if (!feed.active) emptyMessage = t('admin.data_feeds.files.empty_inactive')
+  // Its market was deleted.
+  else if (singleMarket && !feed.market_id)
+    emptyMessage = t('admin.data_feeds.files.empty_no_market')
   else if (run) emptyMessage = t('admin.data_feeds.files.empty_generating')
 
   return (
@@ -295,8 +309,9 @@ function FileRow({ file, run }: { file: DataFeedFile; run: DataFeedRun | null })
   )
 }
 
-function DetailsCard({ feed }: { feed: DataFeed }) {
+function DetailsCard({ feed, singleMarket }: { feed: DataFeed; singleMarket: boolean }) {
   const { t } = useTranslation()
+  const { markets } = useAllMarkets({ enabled: singleMarket })
 
   return (
     <Card>
@@ -312,6 +327,11 @@ function DetailsCard({ feed }: { feed: DataFeed }) {
               inactiveLabel={t('admin.data_feeds.inactive')}
             />
           </DetailRow>
+          {singleMarket && (
+            <DetailRow label={t('admin.fields.data_feed.market_id.label')}>
+              {markets.find((market) => market.id === feed.market_id)?.name ?? '—'}
+            </DetailRow>
+          )}
           <DetailRow label={t('admin.fields.slug.label')}>
             <span className="break-all">{feed.slug}</span>
           </DetailRow>
@@ -335,12 +355,14 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 
 function EditDataFeedSheet({
   feed,
+  singleMarket,
   onClose,
-  onActivated,
+  onRunStarted,
 }: {
   feed: DataFeed
+  singleMarket: boolean
   onClose: () => void
-  onActivated: () => void
+  onRunStarted: () => void
 }) {
   const { t } = useTranslation()
   const updateMutation = useUpdateDataFeed(feed.id)
@@ -349,10 +371,10 @@ function EditDataFeedSheet({
     defaultValues: dataFeedToFormValues(feed),
   })
 
-  async function onSubmit(values: DataFeedFormValues) {
+  async function onSubmit({ market_id, ...values }: DataFeedFormValues) {
     try {
-      await updateMutation.mutateAsync(values)
-      if (values.active && !feed.active) onActivated()
+      await updateMutation.mutateAsync({ ...values, ...(market_id ? { market_id } : {}) })
+      if (values.active && (!feed.active || market_id !== feed.market_id)) onRunStarted()
       onClose()
     } catch (err) {
       if (!mapSpreeErrorsToForm(err, form.setError)) throw err
@@ -367,7 +389,7 @@ function EditDataFeedSheet({
         </SheetHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-            <DataFeedFormFields form={form} />
+            <DataFeedFormFields form={form} singleMarket={singleMarket} />
           </div>
           <SheetFooter>
             <Button

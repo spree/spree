@@ -38,7 +38,7 @@ RSpec.describe Spree::Seeds::All do
   end
 
   it 'seeds every store' do
-    other_store = create(:store)
+    other_store = create_store(name: 'Other Store', code: 'other', url: 'other.example.com')
 
     subject
 
@@ -77,7 +77,7 @@ RSpec.describe Spree::Seeds::All do
       expect(Spree::ProductType.where(store: store)).to exist
     end
 
-    it 'gives the seeded store a digital profile holding the digital delivery method' do
+    it 'sets up digital delivery and leaves the country-shaped defaults to first-run setup', :aggregate_failures do
       subject
 
       store = Spree::Store.find_by(default: true)
@@ -85,16 +85,10 @@ RSpec.describe Spree::Seeds::All do
 
       expect(profile).to be_present
       expect(profile.delivery_methods.map(&:fulfillment_provider)).to eq(['Spree::FulfillmentProvider::Digital'])
-    end
 
-    # The warehouse, delivery zones and pickup are deliberately absent: their
-    # shape depends on a country nobody has named yet. First-run setup (or the
-    # env-credential seed path) provisions them from the merchant's answer.
-    it 'leaves the country-shaped defaults to first-run setup' do
-      subject
-
-      store = Spree::Store.find_by(default: true)
-
+      # The warehouse, delivery zones and pickup are deliberately absent: their
+      # shape depends on a country nobody has named yet. First-run setup (or the
+      # env-credential seed path) provisions them from the merchant's answer.
       expect(store.stock_locations).to be_empty
       expect(store.delivery_zones).to be_empty
       expect(store.delivery_methods.select(&:pickup?)).to be_empty

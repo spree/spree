@@ -8,7 +8,7 @@ RSpec.describe 'Admin Companies API', type: :request, swagger_doc: 'api-referenc
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   let!(:company) do
-    create(:company, store: store, name: 'Acme Industrial').tap { |record| record.set_external_id('erp', 'ACME-1') }
+    Spree::Company.create!(store: store, name: 'Acme Industrial').tap { |record| record.set_external_id('erp', 'ACME-1') }
   end
 
   path '/api/v3/admin/companies' do

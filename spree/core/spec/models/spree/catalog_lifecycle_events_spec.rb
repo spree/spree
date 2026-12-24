@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe 'Collection and category lifecycle events', events: true do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
 
   before { Spree::Events.reset! }
@@ -22,7 +24,7 @@ RSpec.describe 'Collection and category lifecycle events', events: true do
     it 'announces when a collection is created, changed and deleted' do
       collection = nil
       published = events_named(*names) do
-        collection = create(:collection, store: store, automatic: false)
+        collection = Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store, automatic: false)
         collection.update!(name: 'Summer picks')
         collection.destroy!
       end
@@ -35,8 +37,8 @@ RSpec.describe 'Collection and category lifecycle events', events: true do
     end
 
     it 'does not announce an update when a product joins it' do
-      collection = create(:collection, store: store, automatic: false)
-      product = create(:product, store: store)
+      collection = Spree::Collection.create!(name: 'Collection 2', store: store, automatic: false)
+      product = spree_products(:shirt)
 
       published = events_named('collection.updated') { product.update!(collection_ids: [collection.id]) }
 
@@ -50,7 +52,7 @@ RSpec.describe 'Collection and category lifecycle events', events: true do
     it 'announces when a category is created, changed and deleted' do
       category = nil
       published = events_named(*names) do
-        category = create(:category, store: store)
+        category = Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}", store: store)
         category.update!(name: 'Outerwear')
         category.destroy!
       end

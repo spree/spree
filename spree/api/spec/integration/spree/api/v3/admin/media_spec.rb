@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Media Library API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product, store: store) }
-  let!(:media) { create(:media, viewable: product, alt: 'Front view') }
+  let!(:product) { spree_products(:shirt) }
+  let!(:media) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product, alt: 'Front view') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/media' do
@@ -223,7 +225,9 @@ RSpec.describe 'Admin Media Library API', type: :request, swagger_doc: 'api-refe
 
       response '201', 'file placed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:target) { create(:product, store: store) }
+        let(:target) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store)
+        end
         let(:product_id) { target.prefixed_id }
         let(:body) { { source_media_id: media.prefixed_id, alt: 'Front view' } }
 
@@ -297,8 +301,14 @@ RSpec.describe 'Admin Media Library API', type: :request, swagger_doc: 'api-refe
 
       response '200', 'media found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:variant) { create(:variant, product: product) }
-        let!(:variant_media) { create(:media, viewable: variant, alt: 'Variant view') }
+        let(:variant) { create_variant(sku: "SKU-#{SecureRandom.hex(3)}", product: product) }
+        let!(:variant_media) do
+          Spree::Media.create!(
+            attachment: attachable_fixture('thinking-cat.jpg'),
+            viewable: variant,
+            alt: 'Variant view'
+          )
+        end
         let(:product_id) { product.prefixed_id }
         let(:variant_id) { variant.prefixed_id }
 

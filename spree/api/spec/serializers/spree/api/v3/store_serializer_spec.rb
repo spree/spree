@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::StoreSerializer do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
 
   describe 'as the store.updated payload' do
     let(:logo) do

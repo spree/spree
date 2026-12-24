@@ -47,6 +47,9 @@ module Spree
     # pick a live market on their next save, as carts do.
     has_many :orders, class_name: 'Spree::Order', dependent: nil, inverse_of: :market
     has_many :draft_orders, -> { drafts }, class_name: 'Spree::Order', dependent: :nullify, inverse_of: :market
+    # A feed of a deleted market lists nothing until the merchant picks another.
+    has_many :data_feeds, class_name: 'Spree::DataFeed', dependent: :nullify, inverse_of: :market
+    has_many :data_feed_files, class_name: 'Spree::DataFeedFile', dependent: :destroy, inverse_of: :market
 
     #
     # Preferences

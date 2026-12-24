@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 describe Spree::PriceRules::ChannelRule, type: :model do
-  let(:price_list) { create(:price_list) }
-  let(:rule) { create(:channel_price_rule, price_list: price_list) }
+  use_record_fixtures
+
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
+  let(:rule) { Spree::PriceRules::ChannelRule.create!(price_list: price_list) }
   # Channels are store-scoped via `parse_on_set: normalize_id_preference(scope: …)`,
   # so all channels referenced here live in the same store as the rule.
-  let(:channel) { create(:channel, store: price_list.store) }
-  let(:variant) { create(:variant) }
+  let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: price_list.store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   describe '#applicable?' do
     context 'when channel_ids preference is empty' do
@@ -35,7 +37,7 @@ describe Spree::PriceRules::ChannelRule, type: :model do
       end
 
       it 'returns false when context channel does not match' do
-        other_channel = create(:channel, store: price_list.store)
+        other_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: price_list.store)
         context = Spree::Pricing::Context.new(variant: variant, currency: 'USD', channel: other_channel)
         expect(rule.applicable?(context)).to be false
       end
@@ -53,8 +55,8 @@ describe Spree::PriceRules::ChannelRule, type: :model do
 
   describe '#preferred_channel_ids=' do
     it 'rejects a channel that belongs to another store' do
-      other_store = create(:store)
-      cross_store_channel = create(:channel, store: other_store)
+      other_store = spree_stores(:other)
+      cross_store_channel = Spree::Channel.create!(name: 'Channel 3', code: 'channel-3', store: other_store)
       expect {
         rule.preferred_channel_ids = [cross_store_channel.prefixed_id]
       }.to raise_error(ActiveRecord::RecordNotFound)
@@ -62,7 +64,7 @@ describe Spree::PriceRules::ChannelRule, type: :model do
   end
 
   describe '#channels' do
-    let(:other_channel) { create(:channel, store: price_list.store) }
+    let(:other_channel) { Spree::Channel.create!(name: 'Channel 4', code: 'channel-4', store: price_list.store) }
 
     it 'returns the channels matching the preferred IDs' do
       rule.preferred_channel_ids = [channel.id, other_channel.id]

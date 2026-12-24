@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 describe Spree::PromotionHandler::Coupon, type: :model do
+  use_record_fixtures
+
   describe 'for a gift card' do
     describe 'apply' do
       let(:store) { Spree::Store.default }
-      let(:order) { create(:order_with_line_items, store: store) }
-      let(:gift_card) { create(:gift_card, store: store, amount: 10) }
+      let(:order) { spree_orders(:draft) }
+      let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 10) }
 
       before do
         order.update_column(:total, 30)
@@ -23,7 +25,7 @@ describe Spree::PromotionHandler::Coupon, type: :model do
       end
 
       context 'when the gift card is held by another open order' do
-        let(:old_order) { create(:order_with_totals, store: store, line_items_price: 30) }
+        let(:old_order) { spree_orders(:other_draft) }
 
         before do
           old_order.update_column(:total, 30)
@@ -48,7 +50,7 @@ describe Spree::PromotionHandler::Coupon, type: :model do
       end
 
       context 'when gift card is expired' do
-        let(:gift_card) { create(:gift_card, :expired) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: 10, expires_at: 1.day.ago) }
 
         it 'returns error code' do
           order.coupon_code = gift_card.code
@@ -62,7 +64,7 @@ describe Spree::PromotionHandler::Coupon, type: :model do
       end
 
       context 'when gift card is already redeemed' do
-        let(:gift_card) { create(:gift_card, :redeemed) }
+        let(:gift_card) { Spree::GiftCard.create!(status: :redeemed, redeemed_at: Time.current, amount: 10, amount_used: 10) }
 
         it 'returns error code' do
           order.coupon_code = gift_card.code
@@ -80,8 +82,8 @@ describe Spree::PromotionHandler::Coupon, type: :model do
   describe '#remove' do
     context 'when gift card is applied' do
       let(:store) { Spree::Store.default }
-      let(:order) { create(:order_with_line_items, store: store) }
-      let(:gift_card) { create(:gift_card, store: store, amount: 10) }
+      let(:order) { spree_orders(:draft) }
+      let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 10) }
 
       subject { Spree::PromotionHandler::Coupon.new(order) }
 
@@ -99,8 +101,8 @@ describe Spree::PromotionHandler::Coupon, type: :model do
 
   describe '#recalculate_gift_card' do
     let(:store) { Spree::Store.default }
-    let(:order) { create(:order_with_line_items, store: store) }
-    let(:gift_card) { create(:gift_card, store: store, amount: 50) }
+    let(:order) { spree_orders(:draft) }
+    let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50) }
     let(:order_total) { order.total }
 
     before do
@@ -149,7 +151,7 @@ describe Spree::PromotionHandler::Coupon, type: :model do
     end
 
     context 'when gift card has less remaining than order total' do
-      let(:gift_card) { create(:gift_card, store: store, amount: 5) }
+      let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 5) }
 
       it 'keeps payment capped at gift card amount after recalculation' do
         order.recalculate_gift_card
@@ -162,8 +164,8 @@ describe Spree::PromotionHandler::Coupon, type: :model do
 
   describe 'enable_gift_cards option' do
     let(:store) { Spree::Store.default }
-    let(:order) { create(:order_with_line_items, store: store) }
-    let(:gift_card) { create(:gift_card, store: store, amount: 10) }
+    let(:order) { spree_orders(:draft) }
+    let(:gift_card) { Spree::GiftCard.create!(store: store, amount: 10) }
 
     before do
       order.update_column(:total, 30)

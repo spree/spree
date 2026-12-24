@@ -7,8 +7,13 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let!(:data_feed) { create(:google_data_feed, store: store, name: 'Google Shopping', slug: 'google-shopping') }
-  let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'Google Shopping', active: true, store: store, slug: 'google-shopping') }
+  let!(:feed_file) do
+    Spree::DataFeedFile.create!(
+      data_feed: data_feed, market: store.default_market, locale: store.default_market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
 
   before { stub_store_preferences(store, storefront_url: 'https://shop.example.com') }
 
@@ -19,7 +24,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Returns the store's product feeds: its catalog as files a shopping service reads. Expand `files` for the
-        address, state and item count of each file. A `google` feed has one file per market and language.
+        address, state and item count of each file. A `google` feed has one file per market and language. An
+        `openai` feed, which ChatGPT reads, has one file, for the market in `market_id`.
       DESC
       admin_scope :read, :settings
       admin_sdk_example 'data-feeds/list'
@@ -101,7 +107,10 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('DataFeedType'))
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data']).to include(a_hash_including('type' => 'google', 'label' => 'Google Merchant Center'))
+          expect(JSON.parse(response.body)['data']).to include(
+            a_hash_including('type' => 'google', 'label' => 'Google Merchant Center', 'single_market' => false),
+            a_hash_including('type' => 'openai', 'label' => 'ChatGPT', 'single_market' => true)
+          )
         end
       end
     end
@@ -153,7 +162,8 @@ RSpec.describe 'Admin Data Feeds API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Setting `active` to false deletes the feed's files; setting it back to true generates them again.
-        Changing `slug` changes the address the shopping service must be given. The type cannot be changed.
+        Changing `slug`, or the `market_id` of an `openai` feed, changes the address the shopping service must be
+        given. The type cannot be changed.
       DESC
       admin_scope :write, :settings
       admin_sdk_example 'data-feeds/update'

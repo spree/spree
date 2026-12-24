@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Carts::Merge do
-  let(:store) { @default_store }
-  let(:variant) { create(:variant) }
+  use_record_fixtures
 
-  let(:cart) { create(:cart, store: store) }
-  let(:other_cart) { create(:cart, store: store) }
+  let(:store) { @default_store }
+  let(:variant) { spree_variants(:large_mug) }
+
+  let(:cart) { spree_carts(:empty) }
+  let(:other_cart) { spree_carts(:other_empty) }
 
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
@@ -24,8 +26,18 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'folds a line in only when it holds the same customer input, and moves the others with theirs' do
-      engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
-      product_type = create(:product_type, store: store, custom_field_definitions: [{ id: engraving.prefixed_id }])
+      engraving = create_custom_field_definition(
+        resource_type: 'Spree::LineItem',
+        key: 'engraving',
+        label: 'Engraving',
+        storefront_writable: true,
+        store: store
+      )
+      product_type = Spree::ProductType.create!(
+        name: 'Baseball Cap 1',
+        store: store,
+        custom_field_definitions: [{ id: engraving.prefixed_id }]
+      )
       variant.product.update!(product_type: product_type)
       cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency).set_custom_field(engraving, 'Anna')
       other_cart.line_items.create!(variant: variant, quantity: 2, currency: other_cart.currency).set_custom_field(engraving, 'Anna')
@@ -39,9 +51,27 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it "carries the drained cart's checkout answers, and the newer answer to the same field wins" do
-      delivery_date = create(:custom_field_definition, :for_order, store: store, key: 'delivery_date', storefront_writable: true)
-      gift_message = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
-      delivery_slot = create(:custom_field_definition, :for_order, store: store, key: 'delivery_slot', storefront_writable: true)
+      delivery_date = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'delivery_date',
+        storefront_writable: true
+      )
+      gift_message = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'gift_message',
+        storefront_writable: true
+      )
+      delivery_slot = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'delivery_slot',
+        storefront_writable: true
+      )
       cart.set_custom_field(delivery_date, 'Friday').update_columns(updated_at: 2.weeks.ago)
       cart.set_custom_field(delivery_slot, 'Morning')
       other_cart.set_custom_field(delivery_date, 'Monday')
@@ -56,10 +86,16 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'keeps when a carried answer was given, so a later merge still keeps the newer one' do
-      delivery_date = create(:custom_field_definition, :for_order, store: store, key: 'delivery_date', storefront_writable: true)
+      delivery_date = create_custom_field_definition(
+        resource_type: 'Spree::Order',
+        label: 'Order Notes',
+        store: store,
+        key: 'delivery_date',
+        storefront_writable: true
+      )
       other_cart.set_custom_field(delivery_date, 'Friday').update_columns(updated_at: 2.weeks.ago)
       other_cart.line_items.create!(variant: variant, quantity: 1, currency: other_cart.currency)
-      third_cart = create(:cart, store: store)
+      third_cart = spree_carts(:empty)
       third_cart.set_custom_field(delivery_date, 'Monday').update_columns(updated_at: 1.week.ago)
       third_cart.line_items.create!(variant: variant, quantity: 1, currency: third_cart.currency)
 
@@ -70,7 +106,7 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'moves a non-matching item across' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
       cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency)
       other_cart.line_items.create!(variant: other_variant, quantity: 1, currency: other_cart.currency)
 
@@ -80,7 +116,7 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'keeps gift cards for different recipients on their own lines' do
-      gift_card_variant = create(:gift_card_product, store: store).default_variant
+      gift_card_variant = spree_products(:shirt).tap { |product| product.update!(gift_card: true) }.default_variant
       cart.line_items.create!(variant: gift_card_variant, quantity: 1, currency: cart.currency).
         assign_gift_card_recipient(email: 'bob@example.com')
       other_cart.line_items.create!(variant: gift_card_variant, quantity: 1, currency: other_cart.currency).
@@ -118,7 +154,15 @@ RSpec.describe Spree::Carts::Merge do
 
     %i[cart other_cart].each do |paid|
       it "refuses the merge when the #{paid} has a settled payment session" do
-        create(:bogus_payment_session, cart: send(paid), amount: 10).update_column(:status, 'completed')
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_1',
+          external_data: { 'client_secret' => 'bogus_secret_1' },
+          status: 'pending',
+          currency: 'USD',
+          cart: send(paid),
+          amount: 10
+        ).update_column(:status, 'completed')
 
         result = described_class.call(cart: cart, other_cart: other_cart)
 
@@ -133,7 +177,17 @@ RSpec.describe Spree::Carts::Merge do
     # source cart after it (settle_payment! runs under the cart's lock) must
     # still stop the merge, or the merge destroys the cart and the payment.
     context 'when the source cart settles after the first check' do
-      let!(:payment_session) { create(:bogus_payment_session, cart: other_cart, amount: 10) }
+      let!(:payment_session) do
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_2',
+          external_data: { 'client_secret' => 'bogus_secret_2' },
+          status: 'pending',
+          currency: 'USD',
+          cart: other_cart,
+          amount: 10
+        )
+      end
       let(:settled_payment) { Spree::Payment.find_by(response_code: payment_session.external_id) }
 
       before do
@@ -148,8 +202,14 @@ RSpec.describe Spree::Carts::Merge do
             # Line items created directly leave the total at zero, and a
             # payment may not exceed what the cart owes.
             other_cart.update_column(:total, 10)
-            create(:payment, cart: other_cart, order: nil, payment_method: payment_session.payment_method,
-                             response_code: payment_session.external_id, amount: 10, status: 'pending')
+            create_payment(
+              cart: other_cart,
+              order: nil,
+              payment_method: payment_session.payment_method,
+              response_code: payment_session.external_id,
+              amount: 10,
+              status: 'pending'
+            )
           end
           false
         end
@@ -180,7 +240,15 @@ RSpec.describe Spree::Carts::Merge do
 
     %w[pending processing completed failed].each do |status|
       it "refuses the merge and keeps the source cart while its session is #{status}" do
-        payment_session = create(:bogus_payment_session, cart: other_cart, amount: 10)
+        payment_session = Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_3',
+          external_data: { 'client_secret' => 'bogus_secret_3' },
+          status: 'pending',
+          currency: 'USD',
+          cart: other_cart,
+          amount: 10
+        )
         payment_session.update_column(:status, status)
 
         result = described_class.call(cart: cart, other_cart: other_cart)
@@ -196,7 +264,15 @@ RSpec.describe Spree::Carts::Merge do
 
     %w[canceled expired].each do |status|
       it "merges when the source cart's only session is #{status}" do
-        create(:bogus_payment_session, cart: other_cart, amount: 10).update_column(:status, status)
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_4',
+          external_data: { 'client_secret' => 'bogus_secret_4' },
+          status: 'pending',
+          currency: 'USD',
+          cart: other_cart,
+          amount: 10
+        ).update_column(:status, status)
 
         result = described_class.call(cart: cart, other_cart: other_cart)
 
@@ -207,7 +283,15 @@ RSpec.describe Spree::Carts::Merge do
     end
 
     it 'merges when the surviving cart has a pending session' do
-      create(:bogus_payment_session, cart: cart, amount: 10)
+      Spree::PaymentSessions::Bogus.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        external_id: 'bogus_5',
+        external_data: { 'client_secret' => 'bogus_secret_5' },
+        status: 'pending',
+        currency: 'USD',
+        cart: cart,
+        amount: 10
+      )
 
       result = described_class.call(cart: cart, other_cart: other_cart)
 
@@ -220,10 +304,18 @@ RSpec.describe Spree::Carts::Merge do
   # pending — the gateway has captured, its webhook has not landed. The
   # recheck under the lock must refuse, so the webhook can still settle.
   describe 'a source cart whose session is still pending at the locked check' do
-    let(:other_cart) { create(:cart_ready_for_delivery, store: store) }
-    let(:payment_method) { create(:bogus_payment_method, store: store) }
+    let(:other_cart) { spree_carts(:ready_for_delivery) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
     let!(:payment_session) do
-      create(:bogus_payment_session, cart: other_cart, payment_method: payment_method, amount: other_cart.total)
+      Spree::PaymentSessions::Bogus.create!(
+        external_id: 'bogus_6',
+        external_data: { 'client_secret' => 'bogus_secret_6' },
+        status: 'pending',
+        currency: 'USD',
+        cart: other_cart,
+        payment_method: payment_method,
+        amount: other_cart.total
+      )
     end
 
     before do
@@ -282,7 +374,7 @@ RSpec.describe Spree::Carts::Merge do
     # Extensions keep records against the guest cart's lines; the map tells
     # them where each line went while the folded-in lines still exist.
     describe 'after_items_moved' do
-      let(:other_variant) { create(:variant) }
+      let(:other_variant) { spree_variants(:large_hoodie) }
       let!(:existing) { cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency) }
       let!(:absorbed) { other_cart.line_items.create!(variant: variant, quantity: 2, currency: other_cart.currency) }
       let!(:moved) { other_cart.line_items.create!(variant: other_variant, quantity: 1, currency: other_cart.currency) }

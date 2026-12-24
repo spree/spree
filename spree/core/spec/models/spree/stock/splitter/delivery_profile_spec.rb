@@ -4,34 +4,36 @@ module Spree
   module Stock
     module Splitter
       describe DeliveryProfile, type: :model do
+        use_record_fixtures
+
         subject(:result) { described_class.new(packer).split([package]) }
 
         let(:store) { @default_store }
-        let(:packer) { build(:stock_packer) }
+        let(:packer) { Packer.new(Spree::StockLocation.new(name: 'Warehouse'), []) }
         let(:package) { Package.new(packer.stock_location) }
 
-        let(:standard) { create(:delivery_profile, store: store) }
-        let(:oversized) { create(:delivery_profile, store: store) }
+        let(:standard) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store) }
+        let(:oversized) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 2', store: store) }
 
         it 'keeps one package per profile' do
-          product = create(:product, store: store, delivery_profile: standard)
-          a = create(:variant, product: product)
-          b = create(:variant, product: product, delivery_profile: oversized)
+          product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
+          a = create_variant(sku: 'SKU-1', product: product)
+          b = create_variant(sku: 'SKU-2', product: product, delivery_profile: oversized)
 
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: a))
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: b))
+          package.add(Spree::FulfillmentItem.new(variant: a, quantity: 1))
+          package.add(Spree::FulfillmentItem.new(variant: b, quantity: 1))
 
           expect(result.size).to eq(2)
           expect(result.map(&:delivery_profile)).to contain_exactly(standard, oversized)
         end
 
         it 'keeps variants sharing a profile in one package' do
-          product = create(:product, store: store, delivery_profile: standard)
-          a = create(:variant, product: product)
-          b = create(:variant, product: product)
+          product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
+          a = create_variant(sku: 'SKU-3', product: product)
+          b = create_variant(sku: 'SKU-4', product: product)
 
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: a))
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: b))
+          package.add(Spree::FulfillmentItem.new(variant: a, quantity: 1))
+          package.add(Spree::FulfillmentItem.new(variant: b, quantity: 1))
 
           expect(result.size).to eq(1)
         end
@@ -40,15 +42,15 @@ module Spree
         # on a shared product was packed and priced with the first seller's
         # shipping configuration.
         it 'does not give one seller another seller\'s shipping configuration' do
-          seller = create(:seller, :approved, store: store)
-          other_seller = create(:seller, :approved, store: store)
-          product = create(:product, store: store, delivery_profile: standard)
+          seller = spree_sellers(:northwind)
+          other_seller = spree_sellers(:lakeside)
+          product = spree_products(:shirt).tap { |product| product.update!(delivery_profile: standard) }
 
-          mine = create(:variant, product: product, seller: seller, delivery_profile: standard)
-          theirs = create(:variant, product: product, seller: other_seller, delivery_profile: oversized)
+          mine = create_variant(sku: 'SKU-5', product: product, seller: seller, delivery_profile: standard)
+          theirs = create_variant(sku: 'SKU-6', product: product, seller: other_seller, delivery_profile: oversized)
 
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: mine))
-          package.add_multiple(build_list(:fulfillment_item, 1, :without_assoc, variant: theirs))
+          package.add(Spree::FulfillmentItem.new(variant: mine, quantity: 1))
+          package.add(Spree::FulfillmentItem.new(variant: theirs, quantity: 1))
 
           expect(result.size).to eq(2)
           expect(result.map(&:delivery_profile)).to contain_exactly(standard, oversized)

@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::SanitizableRichText do
-  let(:store) { Spree::Store.default || create(:store) }
-  let(:product) { create(:product, store: store) }
+  use_record_fixtures
+
+  let(:store) { Spree::Store.default || spree_stores(:other) }
+  let(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
 
   it 'sanitizes the description on save' do
     product.update!(description: '<p>safe</p><script>alert(1)</script>')
@@ -35,7 +37,12 @@ describe Spree::SanitizableRichText do
     end
 
     it 'reads an empty string rather than nil when unset' do
-      expect(create(:product, store: store, description: nil).description_html).to eq('')
+      expect(create_product(
+        name: 'Product 2',
+        sku: 'PRODUCT-2',
+        store: store,
+        description: nil
+      ).description_html).to eq('')
     end
 
     # There is one way to write rich text: the plain attribute. A second setter

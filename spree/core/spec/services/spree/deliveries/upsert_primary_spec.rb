@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Deliveries::UpsertPrimary do
+  use_record_fixtures
+
   subject(:service) { described_class.new }
 
   let(:store) { @default_store }
-  let(:fulfillment) { create(:order_ready_to_ship, store: store).fulfillments.first }
+  let(:fulfillment) { spree_orders(:ready_to_ship).fulfillments.first }
 
   it 'creates the primary consignment when there is none' do
     fulfillment.deliveries.destroy_all

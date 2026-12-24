@@ -1,13 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:shipping_method) { create(:delivery_method, name: 'Standard', storefront_visible: true) }
-  let!(:pickup_method) { create(:pickup_delivery_method, name: 'Store pickup', storefront_visible: true) }
-  let!(:hidden_method) { create(:delivery_method, name: 'Internal', storefront_visible: false) }
+  let!(:shipping_method) { create_delivery_method(name: 'Standard', storefront_visible: true) }
+  let!(:pickup_method) do
+    create_delivery_method(
+      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+      name: 'Store pickup',
+      storefront_visible: true
+    )
+  end
+  let!(:hidden_method) { create_delivery_method(name: 'Internal', storefront_visible: false) }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
 
@@ -28,8 +37,8 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
   end
 
   describe 'GET #pickup_locations' do
-    let!(:pickup_location) { create(:stock_location, name: 'Downtown', pickup_enabled: true) }
-    let!(:warehouse) { create(:stock_location, name: 'Warehouse', pickup_enabled: false, backorderable_default: false) }
+    let!(:pickup_location) { create_stock_location(name: 'Downtown', pickup_enabled: true) }
+    let!(:warehouse) { spree_stock_locations(:warehouse).tap { |location| location.update!(pickup_enabled: false) } }
 
     it 'lists pickup-enabled stock locations' do
       get :pickup_locations, params: { id: pickup_method.prefixed_id }, as: :json
@@ -41,7 +50,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'when the method has configured pickup locations' do
-      let!(:uptown) { create(:stock_location, name: 'Uptown', pickup_enabled: true) }
+      let!(:uptown) { create_stock_location(name: 'Uptown', pickup_enabled: true) }
 
       it 'lists only the configured locations' do
         pickup_method.pickup_locations << pickup_location
@@ -53,7 +62,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'with a cart the caller cannot access' do
-      let(:foreign_cart) { create(:cart_with_line_items, store: store, customer: create(:user)) }
+      let(:foreign_cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: spree_customers(:jane)) } }
 
       it 'refuses instead of leaking coverage results' do
         get :pickup_locations, params: { id: pickup_method.prefixed_id, cart_id: foreign_cart.prefixed_id }, as: :json
@@ -80,7 +89,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'when the location pickup_stock_policy is any' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: nil) } }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -95,7 +104,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'with a cart' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: nil) } }
       let(:variant) { cart.line_items.first.variant }
       before do
         request.headers['x-spree-token'] = cart.token
@@ -120,9 +129,10 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
       it 'ignores items the counter will never hand over (mixed cart with a tracked digital item)' do
         pickup_location.stock_level_or_create(variant).set_count_on_hand(10)
 
-        digital_product = create(:digital_product, store: store)
-        digital_product.default_variant.update!(track_inventory: true)
-        create(:line_item, cart: cart, order: nil, variant: digital_product.default_variant)
+        digital_product = spree_products(:cap).tap do |product|
+          product.update!(delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store, name: 'Digital'))
+        end
+        Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, order: nil, variant: digital_product.default_variant)
 
         get :pickup_locations, params: { id: pickup_method.prefixed_id, cart_id: cart.prefixed_id }, as: :json
 

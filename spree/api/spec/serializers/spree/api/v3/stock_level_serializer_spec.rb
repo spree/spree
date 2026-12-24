@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::StockLevelSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:stock_level) { create(:stock_level) }
+  let(:stock_level) { spree_stock_levels(:lamp) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(stock_level, params: base_params).to_h }

@@ -1,18 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:product) { create(:product, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:product) { spree_products(:shirt) }
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
   let(:other_store_link) do
-    other_item = create(:order_with_line_items, store: create(:store)).line_items.first
-    create(:digital_link, digital_asset: create(:digital_asset, variant: other_item.variant), line_item: other_item)
+    other_order = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other))
+    other_variant = spree_variants(:elsewhere).tap { |variant| variant.update!(track_inventory: false) }
+    other_item = Spree::LineItem.create!(order: other_order, variant: other_variant, quantity: 1, price: 10)
+    Spree::DigitalLink.create!(
+      digital_asset: Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: other_item.variant),
+      line_item: other_item
+    )
   end
 
   before { request.headers.merge!(headers) }
@@ -82,7 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
   # per-action mapping is needed — but the deny path is worth pinning.
   describe 'scope enforcement' do
     it 'denies show to a key without an orders scope' do
-      products_key = create(:api_key, :secret, store: store, scopes: ['read_products'])
+      products_key = create_api_key(name: 'API key 1', store: store, scopes: ['read_products'])
       request.headers['x-spree-api-key'] = products_key.plaintext_token
 
       get :show, params: { id: digital_link.prefixed_id }
@@ -91,7 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'allows show with a read-only key' do
-      read_key = create(:api_key, :secret, store: store, scopes: ['read_orders'])
+      read_key = create_api_key(name: 'API key 2', store: store, scopes: ['read_orders'])
       request.headers['x-spree-api-key'] = read_key.plaintext_token
 
       get :show, params: { id: digital_link.prefixed_id }
@@ -100,7 +112,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'denies reset to a read-only key' do
-      read_key = create(:api_key, :secret, store: store, scopes: ['read_orders'])
+      read_key = create_api_key(name: 'API key 3', store: store, scopes: ['read_orders'])
       request.headers['x-spree-api-key'] = read_key.plaintext_token
 
       patch :reset, params: { id: digital_link.prefixed_id }
@@ -109,7 +121,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'allows reset with a write key' do
-      write_key = create(:api_key, :secret, store: store, scopes: ['write_orders', 'read_orders'])
+      write_key = create_api_key(name: 'API key 4', store: store, scopes: %w[write_orders read_orders])
       request.headers['x-spree-api-key'] = write_key.plaintext_token
 
       patch :reset, params: { id: digital_link.prefixed_id }

@@ -2,11 +2,13 @@ require 'spec_helper'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:fulfillment) { order.fulfillments.first }
   let(:signed_file) do
     ActiveStorage::Blob.create_and_upload!(
@@ -19,6 +21,16 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     request.headers.merge!(headers)
     Spree::TestingSupport::LabelProvider.reset!
     allow(SsrfFilter).to receive(:get).and_raise(SocketError.new('offline'))
+  end
+
+  def label_with_delivery(source:)
+    Spree::ShippingLabel.create!(
+      owner: fulfillment, store: store, source: source, status: 'purchased', carrier: 'ups',
+      external_id: ('shp_1' if source == 'purchased'), cost: 7.25, currency: 'USD'
+    ).tap do |label|
+      Spree::Delivery.create!(owner: fulfillment, store: store, shipping_label: label, tracking_number: '1Z879E930346834440')
+      fulfillment.deliveries.reset
+    end
   end
 
   describe 'POST #create' do
@@ -87,7 +99,9 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
 
   describe 'GET #download' do
     it 'streams the stored file rather than redirecting to storage' do
-      label = create(:shipping_label, :with_file, owner: fulfillment)
+      label = Spree::ShippingLabel.create!(
+        owner: fulfillment, store: store, source: 'purchased', status: 'purchased', file: signed_file
+      )
 
       get :download, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -99,7 +113,19 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     end
 
     it 'proxies the carrier copy while the fetch is pending' do
-      label = create(:shipping_label, owner: fulfillment, metadata: { 'file_url' => 'https://carrier.example/l.pdf' })
+      label = Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034681',
+        external_id: 'shp_1',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        metadata: { 'file_url' => 'https://carrier.example/l.pdf' }
+      )
 
       get :download, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -115,7 +141,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     end
 
     it 'refunds a purchased label and drops its unshipped consignment' do
-      label = create(:shipping_label, :with_delivery, owner: fulfillment)
+      label = label_with_delivery(source: 'purchased')
 
       patch :refund, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -127,7 +153,18 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     end
 
     it 'refuses an uploaded label' do
-      label = create(:shipping_label, :uploaded, owner: fulfillment)
+      label = Spree::ShippingLabel.create!(
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034682',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        source: 'uploaded',
+        external_id: nil,
+        owner: fulfillment
+      )
 
       patch :refund, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -139,7 +176,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
 
   describe 'DELETE #destroy' do
     it 'deletes an uploaded label and its consignment' do
-      label = create(:shipping_label, :uploaded, :with_delivery, owner: fulfillment)
+      label = label_with_delivery(source: 'uploaded')
 
       delete :destroy, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -150,7 +187,18 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     end
 
     it 'refuses to delete a purchased label' do
-      label = create(:shipping_label, owner: fulfillment)
+      label = Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034683',
+        external_id: 'shp_3',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
 
       delete :destroy, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.prefixed_id
@@ -162,7 +210,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
     # A journey that happened is a fact, so the consignment survives — but the
     # wrong PDF still has to be removable, or a merchant is stuck with it.
     it 'keeps the consignment once the parcel has shipped, and still deletes the label' do
-      label = create(:shipping_label, :uploaded, :with_delivery, owner: fulfillment)
+      label = label_with_delivery(source: 'uploaded')
       fulfillment.update!(status: 'fulfilled', fulfilled_at: Time.current)
 
       delete :destroy, params: {
@@ -176,7 +224,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
   end
 
   describe 'return labels' do
-    let(:return_record) { create(:return, order: create(:shipped_order, store: store)) }
+    let(:return_record) do
+      Spree::Return.create!(
+        order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse),
+        return_line_items_attributes: [{
+          fulfillment_item: spree_fulfillment_items(:shipped), line_item: spree_line_items(:shipped), quantity: 1
+        }]
+      )
+    end
 
     it 'records an uploaded label on the return' do
       post :create, params: {
@@ -192,7 +247,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controlle
   end
 
   it 'answers 404 for a fulfillment on another store order' do
-    other = create(:order_ready_to_ship, store: create(:store))
+    other = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other), status: 'placed', completed_at: Time.current)
+    other.fulfillments.create!(stock_location: spree_stock_locations(:warehouse))
 
     get :index, params: { order_id: other.prefixed_id, fulfillment_id: other.fulfillments.first.prefixed_id }, as: :json
 

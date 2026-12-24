@@ -32,16 +32,15 @@ require 'webmock/rspec'
 
 Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
 
-require 'spree/testing_support/factories'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
 require 'spree/testing_support/rspec_retry_config'
 
 # The Store API controller specs here exercise the provider through a real
-# request, so they need the API's shared contexts and factories.
+# request, so they need the API's shared contexts.
 require 'spree/api/testing_support/v3/base'
-require 'spree/api/testing_support/factories'
 
 def json_response
   case body = JSON.parse(response.body)
@@ -60,7 +59,6 @@ RSpec.configure do |config|
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
 
-  config.include FactoryBot::Syntax::Methods
   config.include Spree::TestingSupport::Preferences
 
   config.before(:suite) do

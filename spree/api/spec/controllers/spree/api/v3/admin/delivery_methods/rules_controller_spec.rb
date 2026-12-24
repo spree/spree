@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DeliveryMethods::RulesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:delivery_method) { create(:delivery_method, name: 'Standard') }
+  let!(:delivery_method) { create_delivery_method(name: 'Standard') }
 
   before { request.headers.merge!(headers) }
 
@@ -56,7 +58,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethods::RulesController, type: :c
     end
 
     it 'creates an excluded-products rule from prefixed product ids' do
-      product = create(:product)
+      product = spree_products(:shirt)
 
       post :create, params: {
         delivery_method_id: delivery_method.prefixed_id,
@@ -73,7 +75,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethods::RulesController, type: :c
     # Unreachable ids are dropped rather than failing the save — they cannot
     # become an exclusion either way.
     it 'drops products belonging to another store' do
-      other_store_product = create(:product, store: create(:store))
+      other_store_product = spree_products(:elsewhere)
 
       post :create, params: {
         delivery_method_id: delivery_method.prefixed_id,
@@ -104,8 +106,8 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethods::RulesController, type: :c
     end
 
     it 'replaces the excluded products' do
-      kept = create(:product)
-      dropped = create(:product)
+      kept = spree_products(:shirt)
+      dropped = spree_products(:cap)
       excluded_rule = Spree::DeliveryMethodRules::ExcludedProductsRule.create!(
         delivery_method: delivery_method, products: [dropped]
       )

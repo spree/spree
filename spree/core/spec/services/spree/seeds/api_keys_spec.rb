@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Seeds::ApiKeys do
+  use_record_fixtures
+
   subject { described_class.call }
 
   before do
@@ -23,7 +25,7 @@ RSpec.describe Spree::Seeds::ApiKeys do
   end
 
   it 'seeds every store, not only the default' do
-    second_store = create(:store)
+    second_store = spree_stores(:other)
 
     subject
 

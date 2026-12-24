@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::RansackableAttributes do
+  use_record_fixtures :catalog
+
   describe 'for the back office' do
     it 'allows every allowlisted association and attribute' do
       expect(Spree::Order.ransackable_associations).to include('customer', 'promotions')
@@ -46,8 +48,20 @@ RSpec.describe Spree::RansackableAttributes do
     let(:store) { @default_store }
 
     it 'matches any declared attribute, partially and case-insensitively' do
-      supplier = create(:supplier, store: store, name: 'Acme Supplies', contact_name: 'Jane Roe', email: 'orders@acme.test')
-      other = create(:supplier, store: store, name: 'Globex', contact_name: 'John Doe', email: 'hello@globex.test')
+      supplier = Spree::Supplier.create!(
+        phone: '555-0100',
+        store: store,
+        name: 'Acme Supplies',
+        contact_name: 'Jane Roe',
+        email: 'orders@acme.test'
+      )
+      other = Spree::Supplier.create!(
+        phone: '555-0100',
+        store: store,
+        name: 'Globex',
+        contact_name: 'John Doe',
+        email: 'hello@globex.test'
+      )
 
       expect(Spree::Supplier.search('acme')).to contain_exactly(supplier)
       expect(Spree::Supplier.search('JANE')).to contain_exactly(supplier)
@@ -55,8 +69,20 @@ RSpec.describe Spree::RansackableAttributes do
     end
 
     it 'passes boolean-looking text through Ransack as the text typed' do
-      matching = create(:supplier, store: store, name: 'True North Trading')
-      other = create(:supplier, store: store, name: 'Globex')
+      matching = Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier3@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'True North Trading'
+      )
+      other = Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier4@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'Globex'
+      )
 
       expect(Spree::Supplier.ransack(search: 'true').result).to contain_exactly(matching)
       expect(Spree::Supplier.ransack(search: 'false').result).not_to include(matching, other)
@@ -68,7 +94,7 @@ RSpec.describe Spree::RansackableAttributes do
     end
 
     it 'reaches through associations' do
-      variant = create(:variant, sku: 'SEARCH-SKU-1')
+      variant = spree_variants(:large_mug).tap { |variant| variant.update!(sku: 'SEARCH-SKU-1') }
 
       expect(Spree::StockLevel.search('search-sku')).to include(*variant.stock_levels)
     end
@@ -85,8 +111,8 @@ RSpec.describe Spree::RansackableAttributes do
     let(:store) { @default_store }
 
     it 'hands a search for a word Ransack reads as true or false to the scope as text' do
-      truthy = create(:variant, sku: 'TRUE-100')
-      falsy = create(:variant, sku: 'FALSE-100')
+      truthy = spree_variants(:large_mug).tap { |variant| variant.update!(sku: 'TRUE-100') }
+      falsy = spree_variants(:large_hoodie).tap { |variant| variant.update!(sku: 'FALSE-100') }
 
       expect(Spree::Variant.ransack(search: 'true').result).to contain_exactly(truthy)
       expect(Spree::Variant.ransack(search: 'false').result).to contain_exactly(falsy)
@@ -96,8 +122,20 @@ RSpec.describe Spree::RansackableAttributes do
     end
 
     it 'does the same for a search declared with search_by' do
-      supplier = create(:supplier, store: store, name: 'True Value')
-      create(:supplier, store: store, name: 'Globex')
+      supplier = Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier5@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'True Value'
+      )
+      Spree::Supplier.create!(
+        contact_name: 'Dana Okafor',
+        email: 'supplier6@example.com',
+        phone: '555-0100',
+        store: store,
+        name: 'Globex'
+      )
 
       expect(Spree::Supplier.ransack(search: 'true').result).to contain_exactly(supplier)
       expect(Spree::Supplier.ransack(search: 't').result).to contain_exactly(supplier)

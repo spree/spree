@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, store: store) }
-  let(:member) { create(:admin_user) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:member) { spree_admin_users(:admin) }
 
   before do
     request.headers.merge!(headers)
@@ -25,7 +27,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     # A seller belonging to another marketplace is not this operator's to read,
     # and reads as missing rather than as denied.
     it 'refuses a seller from another store' do
-      other = create(:seller, store: create(:store))
+      other = Spree::Seller.create!(name: 'Seller 1', store: spree_stores(:other))
 
       get :index, params: { seller_id: other.prefixed_id }, as: :json
 
@@ -42,8 +44,8 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     end
 
     it 'refuses a member of another seller' do
-      stranger = create(:admin_user)
-      create(:seller, store: store).add_user(stranger)
+      stranger = spree_admin_users(:other_admin)
+      spree_sellers(:other_newcomer).add_user(stranger)
 
       delete :destroy, params: { seller_id: seller.prefixed_id, id: stranger.prefixed_id }, as: :json
 

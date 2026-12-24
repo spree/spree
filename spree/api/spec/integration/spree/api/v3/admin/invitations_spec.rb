@@ -8,7 +8,7 @@ RSpec.describe 'Admin Invitations API', type: :request, swagger_doc: 'api-refere
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:admin_role) { Spree::Role.default_admin_role }
   let!(:invitation) do
-    create(:invitation, resource: store, role: admin_role, inviter: admin_user)
+    Spree::Invitation.create!(email: 'invitee1@example.com', resource: store, role: admin_role, inviter: admin_user)
   end
 
   path '/api/v3/admin/invitations' do
@@ -189,7 +189,7 @@ RSpec.describe 'Admin Invitations API', type: :request, swagger_doc: 'api-refere
     parameter name: :id, in: :path, type: :string, description: 'Invitation ID from the emailed link'
 
     let(:staff_invitation) do
-      create(:invitation, resource: store, role: admin_role, inviter: admin_user, email: 'newcomer@acme.test')
+      Spree::Invitation.create!(resource: store, role: admin_role, inviter: admin_user, email: 'newcomer@acme.test')
     end
 
     post 'Accept an invitation' do

@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryProfilesController, type: :control
   include_context 'API v3 Admin authenticated'
 
   let!(:default_profile) { store.default_delivery_profile }
-  let!(:custom_profile) { create(:delivery_profile, store: store, name: 'Oversized') }
+  let!(:custom_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Oversized') }
 
   before { request.headers.merge!(headers) }
 

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::OrderCancellationReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:reason) { create(:order_cancellation_reason, name: 'Out of stock') }
+  let!(:reason) { Spree::OrderCancellationReason.create!(name: 'Out of stock') }
 
   before { request.headers.merge!(headers) }
 
@@ -31,14 +33,14 @@ RSpec.describe Spree::Api::V3::Admin::OrderCancellationReasonsController, type: 
   end
 
   it 'refuses to delete a reason in use' do
-    create(:order, cancel_reason: reason)
+    Spree::Order.create!(email: 'buyer@example.com', store: store, cancel_reason: reason)
 
     expect { delete :destroy, params: { id: reason.prefixed_id }, as: :json }.
       not_to change(Spree::OrderCancellationReason, :count)
   end
 
   it 'does not expose another store\'s reasons' do
-    other = create(:order_cancellation_reason, store: create(:store), name: 'Elsewhere')
+    other = Spree::OrderCancellationReason.create!(store: spree_stores(:other), name: 'Elsewhere')
 
     get :index, as: :json
 

@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   describe Categories::AddProducts do
+    use_record_fixtures :catalog
+
     let(:service) { described_class }
-    let(:categories) { create_list(:category, 2) }
-    let(:products) { create_list(:product, 3) }
+    let(:categories) { Array.new(2) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}") } }
+    let(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
 
     def events_named(name)
       published = []

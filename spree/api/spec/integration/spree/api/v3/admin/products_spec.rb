@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/products' do
@@ -32,6 +34,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       filter_parameters_for
 
       response '200', 'products found' do
+        before { Spree::Product.where.not(id: product.id).delete_all }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         schema SwaggerSchemaHelpers.paginated('Product')
@@ -245,6 +249,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '201', 'product cloned' do
+        before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { product.prefixed_id }
 
@@ -304,7 +310,17 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'cross-store products silently dropped' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:other_store_product) { create(:product, store: create(:store)) }
+        let(:other_store_product) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: create_store(
+              name: "Other Store #{SecureRandom.hex(3)}",
+              code: "other-#{SecureRandom.hex(3)}",
+              url: "other#{SecureRandom.hex(3)}.example.com"
+            )
+          )
+        end
         let(:body) { { ids: [other_store_product.prefixed_id], status: 'archived' } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -338,7 +354,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products added to categories' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:category) { create(:category) }
+        let(:category) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}") }
         let(:body) { { ids: [product.prefixed_id], category_ids: [category.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -369,7 +385,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products removed from categories' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:category) { create(:category) }
+        let(:category) { Spree::Category.create!(name: "Category #{SecureRandom.hex(3)}") }
         let(:body) { { ids: [product.prefixed_id], category_ids: [category.prefixed_id] } }
 
         before { product.categories << category }
@@ -405,7 +421,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products added to collections' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:collection) { create(:collection, store: store) }
+        let(:collection) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { ids: [product.prefixed_id], collection_ids: [collection.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -436,7 +452,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products removed from collections' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:collection) { create(:collection, store: store) }
+        let(:collection) { Spree::Collection.create!(name: "Collection #{SecureRandom.hex(3)}", store: store) }
         let(:body) { { ids: [product.prefixed_id], collection_ids: [collection.prefixed_id] } }
 
         before { Spree::Collections::AddProducts.call(collections: [collection], products: [product]) }
@@ -473,7 +489,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products published on channels' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:channel) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+        let(:channel) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
         let(:body) { { ids: [product.prefixed_id], channel_ids: [channel.prefixed_id] } }
 
         schema '$ref' => '#/components/schemas/BulkProductResult'
@@ -504,7 +520,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'products unpublished from channels' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:channel) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+        let(:channel) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
         let(:body) { { ids: [product.prefixed_id], channel_ids: [channel.prefixed_id] } }
 
         before { channel.add_products([product.id]) }
@@ -625,7 +641,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       DESC
 
       response '200', 'product approved' do
-        let(:submitted) { create(:product, store: store, status: 'proposed') }
+        let(:submitted) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'proposed'
+          )
+        end
         let(:id) { submitted.prefixed_id }
 
         schema '$ref' => '#/components/schemas/Product'
@@ -667,7 +690,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'product rejected' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:submitted) { create(:product, store: store, status: 'proposed') }
+        let(:submitted) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'proposed'
+          )
+        end
         let(:id) { submitted.prefixed_id }
         let(:body) { { reason: 'Photos are too dark' } }
 
@@ -699,7 +729,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'product active' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'draft').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'draft'
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/Product'
 
@@ -710,7 +747,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'proposed').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'proposed'
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -739,7 +783,13 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'product archived' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'active').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/Product'
 
@@ -750,7 +800,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'proposed').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'proposed'
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -779,7 +836,13 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '200', 'product draft' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'active').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/Product'
 
@@ -790,7 +853,14 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '422', 'the product is awaiting review' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:product, store: store, status: 'proposed').prefixed_id }
+        let(:id) do
+          create_product(
+            name: "Product #{SecureRandom.hex(3)}",
+            sku: "PRODUCT-#{SecureRandom.hex(3)}",
+            store: store,
+            status: 'proposed'
+          ).prefixed_id
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -834,7 +904,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
       response '201', 'product published' do
         let(:product_id) { product.prefixed_id }
-        let(:wholesale) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+        let(:wholesale) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
         let(:body) { { channel_id: wholesale.prefixed_id, published_at: '2030-01-01T09:00:00Z' } }
 
         run_test! do |response|

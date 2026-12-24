@@ -2,9 +2,21 @@ require 'spec_helper'
 require 'active_job/continuation/test_helper'
 
 RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order_ready_to_ship, store: store) }
-  let!(:unused_session) { create(:bogus_payment_session, order: order) }
+  let(:order) { spree_orders(:ready_to_ship) }
+  let!(:unused_session) { create_session('bogus_unused') }
+
+  def create_session(external_id)
+    Spree::PaymentSessions::Bogus.create!(
+      order: order,
+      payment_method: spree_payment_methods(:credit_card),
+      external_id: external_id,
+      amount: order.total,
+      currency: order.currency
+    )
+  end
 
   it 'cancels the sessions left pending with nothing paid through them' do
     described_class.perform_now(order.id)
@@ -29,7 +41,7 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
   end
 
   it 'reports a refusal and carries on with the other sessions' do
-    other_session = create(:bogus_payment_session, order: order, payment_method: unused_session.payment_method)
+    other_session = create_session('bogus_other')
     allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:cancel).and_wrap_original do |method, *arguments|
       raise Spree::Core::GatewayError, 'already paid' if method.receiver.id == unused_session.id
 
@@ -50,9 +62,29 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
   end
 
   context 'for a cart whose currency changed' do
-    let(:cart) { create(:cart_with_line_items, store: store) }
-    let!(:old_currency_session) { create(:bogus_payment_session, order: cart, amount: cart.total) }
-    let!(:current_session) { create(:bogus_payment_session, order: cart, amount: cart.total) }
+    let(:cart) { spree_carts(:filled) }
+    let!(:old_currency_session) do
+      Spree::PaymentSessions::Bogus.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        external_id: 'bogus_1',
+        external_data: { 'client_secret' => 'bogus_secret_1' },
+        status: 'pending',
+        currency: 'USD',
+        order: cart,
+        amount: cart.total
+      )
+    end
+    let!(:current_session) do
+      Spree::PaymentSessions::Bogus.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        external_id: 'bogus_2',
+        external_data: { 'client_secret' => 'bogus_secret_2' },
+        status: 'pending',
+        currency: 'USD',
+        order: cart,
+        amount: cart.total
+      )
+    end
 
     before do
       old_currency_session.update_columns(currency: 'JPY')
@@ -86,7 +118,7 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
     end
 
     it 'asks again about a session the provider could not be reached about' do
-      other_session = create(:bogus_payment_session, order: order, payment_method: unused_session.payment_method)
+      other_session = create_session('bogus_other')
       second_session = [unused_session, other_session].max_by(&:id)
       attempts = 0
       allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:cancel).and_wrap_original do |method, *arguments|
@@ -134,7 +166,7 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
     end
 
     it 'does not ask the provider again about a session it already refused' do
-      other_session = create(:bogus_payment_session, order: order, payment_method: unused_session.payment_method)
+      other_session = create_session('bogus_other')
       first_session, second_session = [unused_session, other_session].sort_by(&:id)
       refusals = 0
       allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:cancel).and_wrap_original do |method, *arguments|

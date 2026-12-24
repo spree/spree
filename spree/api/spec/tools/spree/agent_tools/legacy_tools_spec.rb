@@ -5,8 +5,10 @@ require 'spec_helper'
 # rather than a sample of it, and run every name that is no longer listed end
 # to end. See docs/plans/6.0-agent-tools-from-openapi.md.
 RSpec.describe Spree::AgentTools::LegacyTools do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
   let(:catalog) { Spree::AgentTools::OperationCatalog }
 
@@ -69,7 +71,7 @@ RSpec.describe Spree::AgentTools::LegacyTools do
   # Each name no longer listed, called the way a 6.0.0 client called it.
   describe 'a name no longer listed' do
     it 'creates a fulfillment from fulfillments_create' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
       location = order.fulfillments.first.stock_location
 
       result = old_tool('fulfillments_create').call(order: order.prefixed_id, stock_location: location.prefixed_id,
@@ -81,8 +83,8 @@ RSpec.describe Spree::AgentTools::LegacyTools do
     end
 
     it 'refunds a payment from refunds_create' do
-      order = create(:order_ready_to_ship, store: store)
-      reason = create(:refund_reason)
+      order = spree_orders(:ready_to_ship)
+      reason = Spree::RefundReason.create!(name: 'Refund for return 1')
 
       result = old_tool('refunds_create').call(order: order.prefixed_id, payment: order.payments.first.prefixed_id,
                                                amount: '5.00', reason: reason.prefixed_id)
@@ -92,8 +94,8 @@ RSpec.describe Spree::AgentTools::LegacyTools do
     end
 
     it 'waives a requirement from seller_requirement_submissions_waive' do
-      seller = create(:seller, store: store)
-      requirement = create(:attestation_requirement, store: store)
+      seller = spree_sellers(:newcomer)
+      requirement = Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 1', store: store)
 
       result = old_tool('seller_requirement_submissions_waive').call(seller: seller.prefixed_id,
                                                                      requirement: requirement.prefixed_id)
@@ -103,7 +105,7 @@ RSpec.describe Spree::AgentTools::LegacyTools do
     end
 
     it 'creates a variant from variants_create' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       sku = "SKU-#{SecureRandom.hex(3)}"
 
       result = old_tool('variants_create').call(product: product.prefixed_id, attributes: { 'sku' => sku })
@@ -115,7 +117,7 @@ RSpec.describe Spree::AgentTools::LegacyTools do
     # Named by the variant alone, as 6.0.0 took it: the product it lives
     # under is read off the variant.
     it 'updates a variant from variants_update' do
-      variant = create(:variant, product: create(:product, store: store))
+      variant = create_variant(sku: 'SKU-1', product: spree_products(:shirt))
       sku = "SKU-#{SecureRandom.hex(3)}"
 
       result = old_tool('variants_update').call(variant: variant.prefixed_id, attributes: { 'sku' => sku })

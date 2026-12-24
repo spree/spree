@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 describe Spree::Order do
+  use_record_fixtures
+
   context 'when a discount zeroes the item total, but shipping raises the total above zero' do
-    let!(:persisted_order) { create(:order) }
-    let!(:line_item) { create(:line_item) }
+    let!(:persisted_order) { spree_orders(:empty) }
+    let!(:line_item) { spree_line_items(:unpacked) }
     let!(:shipping_method) do
-      sm = create(:delivery_method)
+      sm = spree_delivery_methods(:ups)
       sm.calculator.preferred_amount = 10
       sm.save
       sm
@@ -13,10 +15,16 @@ describe Spree::Order do
 
     before do
       persisted_order.line_items << line_item
-      persisted_order.update!(ship_address: create(:address))
+      persisted_order.update!(ship_address: spree_addresses(:home))
       persisted_order.rebuild_fulfillments!
       persisted_order.set_fulfillments_cost
-      create(:discount, order: persisted_order, line_item: line_item, amount: -line_item.amount, label: 'Promotion', kind: 'manual')
+      Spree::Discount.create!(
+        order: persisted_order,
+        line_item: line_item,
+        amount: -line_item.amount,
+        label: 'Promotion',
+        kind: 'manual'
+      )
       persisted_order.recalculate_totals!
     end
 
@@ -26,30 +34,31 @@ describe Spree::Order do
   end
 
   context 'when an order has a taxed shipment and applies a free shipping promotion' do
-    let!(:order) { create(:order) }
-    let!(:line_item) { create(:line_item) }
+    let!(:order) { spree_orders(:empty) }
+    let!(:line_item) { spree_line_items(:unpacked) }
 
-    let!(:country) { create(:country) }
-    let(:address) { create(:address, country: country) }
+    let!(:country) { Spree::Country.by_iso('FR') }
+    let(:address) do
+      spree_addresses(:home).tap do |address|
+        address.update!(city: 'Paris', country_code: country.iso, state_code: nil, postal_code: '75001')
+      end
+    end
 
-    let!(:tax_category) { create(:tax_category) }
+    let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
     let!(:tax_rate) {
-      create(:tax_rate,
-        amount: 0.2,
-        tax_category: tax_category,
-        country_code: country&.iso
-      )
+      Spree::TaxRate.create!(name: 'Tax Rate 1', amount: 0.2, tax_category: tax_category, country_code: country&.iso)
     }
     let!(:shipping_method) do
-      sm = create(:delivery_method, tax_category: tax_category)
+      sm = create_delivery_method(name: 'UPS Ground 2', tax_category: tax_category)
       sm.calculator.preferred_amount = 10
       sm.save
       sm
     end
 
-    let!(:free_shipping_promotion) {
-      create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code)
-    }
+    let!(:free_shipping_promotion) do
+      Spree::Promotion.create!(name: 'Free shipping', code: 'freeship', kind: :coupon_code, starts_at: 1.hour.ago).
+        tap { |promotion| Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion) }
+    end
 
     before do
       order.line_items << line_item

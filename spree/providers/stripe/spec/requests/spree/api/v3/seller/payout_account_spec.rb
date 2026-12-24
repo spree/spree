@@ -10,10 +10,17 @@ require 'spree/api/testing_support/v3/base'
 # is what let a payload Stripe rejects pass every test it had.
 RSpec.describe 'Seller payout account', type: :request do
   let(:store) { @default_store }
-  let!(:gateway) { create(:stripe_gateway, store: store) }
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
+  let!(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:headers) do
     token = Spree::Api::V3::TestingSupport.generate_jwt(

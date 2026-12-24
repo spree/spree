@@ -3,12 +3,22 @@ require 'spec_helper'
 module Spree
   module PromotionHandler
     describe Cart, type: :model do
+      use_record_fixtures
+
       subject { Cart.new(order, line_item) }
 
-      let(:line_item) { create(:line_item) }
+      let(:line_item) { spree_line_items(:unpacked) }
       let(:order) { line_item.order }
 
-      let(:promotion) { create(:promotion, name: 'At line items', store: order.store, kind: :automatic) }
+      let(:promotion) do
+        Spree::Promotion.create!(
+          code: 'CODE-1',
+          starts_at: 1.hour.ago,
+          name: 'At line items',
+          store: order.store,
+          kind: :automatic
+        )
+      end
       let(:calculator) { Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10) }
 
       shared_context 'creates the adjustment' do
@@ -23,7 +33,15 @@ module Spree
         subject { Cart.new(order, line_item, excluded_promotion_ids: [promotion.id]) }
 
         let!(:action) { Promotion::Actions::CreateItemAdjustments.create(promotion: promotion, calculator: calculator) }
-        let(:other_promotion) { create(:promotion, name: 'Other', store: order.store, kind: :automatic) }
+        let(:other_promotion) do
+          Spree::Promotion.create!(
+            code: 'CODE-2',
+            starts_at: 1.hour.ago,
+            name: 'Other',
+            store: order.store,
+            kind: :automatic
+          )
+        end
 
         before { Promotion::Actions::CreateItemAdjustments.create(promotion: other_promotion, calculator: calculator) }
 
@@ -88,7 +106,13 @@ module Spree
       end
 
       context 'activates promotions associated with the order' do
-        let(:promo) { create :promotion_with_item_adjustment, adjustment_rate: 5, code: 'promo' }
+        let(:promo) do
+          Spree::Promotion.create!(name: 'Promo', code: 'promo', starts_at: 1.hour.ago).tap do |promo|
+            Promotion::Actions::CreateItemAdjustments.create!(
+              promotion: promo, calculator: Calculator::FlatRate.new(preferred_amount: 5)
+            )
+          end
+        end
         let(:adjustable) { line_item }
 
         before do

@@ -4,12 +4,14 @@ require 'spec_helper'
 # `Seller::ResourceController` roots everything in the seller. Every later
 # collection (orders, returns) inherits exactly this behaviour.
 RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -17,10 +19,10 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     )
   end
 
-  let!(:mine) { create(:product, name: 'My Lamp', seller: seller, store: store) }
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:product, name: 'Their Lamp', seller: other_seller, store: store) }
-  let!(:first_party) { create(:product, name: 'Marketplace Lamp', store: store) }
+  let!(:mine) { spree_products(:shirt).tap { |product| product.update!(name: 'My Lamp', seller: seller) } }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) { spree_products(:cap).tap { |product| product.update!(name: 'Their Lamp', seller: other_seller) } }
+  let!(:first_party) { spree_products(:belt).tap { |product| product.update!(name: 'Marketplace Lamp') } }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -45,11 +47,16 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   end
 
   describe 'stock total' do
-    let(:location) { Spree::StockLocation.find_by(store: store) || create(:stock_location, store: store) }
+    let(:location) do
+      Spree::StockLocation.find_by(store: store) || create_stock_location(name: 'Location 1', store: store)
+    end
 
     def stocked_product(name, *counts)
-      create(:product, store: store, seller: seller, name: name).tap do |stocked|
-        create(:variant, product: stocked) while stocked.reload.variants.size < counts.size
+      create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, seller: seller, name: name).tap do |stocked|
+        create_variant(
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          product: stocked
+        ) while stocked.reload.variants.size < counts.size
         stocked.variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 0) }
         stocked.variants.zip(counts).each do |variant, count|
           location.stock_level_or_create(variant).update!(count_on_hand: count)
@@ -124,7 +131,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # drops base prices for currencies absent from the payload — so guessing
     # here would not merely add a stray price, it would remove the right one.
     it "prices in the store's currency when the payload names none" do
-      # Deliberately not the store factory's USD: a spec asserting USD here
+      # Deliberately not the store's own USD: a spec asserting USD here
       # would pass just as well against a hardcoded fallback.
       allow(Spree::Current).to receive(:currency).and_return('GBP')
 
@@ -152,8 +159,8 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # fires on create only, so a seller who picks a type gets its profile and
     # nothing later moves it.
     it "takes the type's delivery profile when the seller picks a type" do
-      profile = create(:delivery_profile, store: store, name: 'Oversized')
-      product_type = create(:product_type, store: store, delivery_profile: profile)
+      profile = Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Oversized')
+      product_type = Spree::ProductType.create!(name: 'Baseball Cap 1', store: store, delivery_profile: profile)
 
       post :create,
            params: { name: 'Typed Lamp', product_type_id: product_type.prefixed_id },
@@ -167,7 +174,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
 
     # The seller's own pick wins over the type's template.
     it 'ships under the profile the seller named' do
-      chosen = create(:delivery_profile, store: store, name: 'Pallet')
+      chosen = Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Pallet')
 
       post :create,
            params: { name: 'Heavy Lamp', delivery_profile_id: chosen.prefixed_id },
@@ -193,9 +200,9 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   # two halves of that: status is not an attribute they can send, and the
   # actions that do move it never reach `active`.
   describe 'status' do
-    # The factory ships products `active`, so a draft is stated explicitly
+    # The fixtures ship products `active`, so a draft is stated explicitly
     # wherever the case needs one.
-    let!(:unlisted) { create(:product, name: 'Unlisted', seller: seller, store: store, status: 'draft') }
+    let!(:unlisted) { spree_products(:scarf).tap { |product| product.update!(name: 'Unlisted', seller: seller, status: 'draft') } }
 
     it 'is not writable through update' do
       patch :update, params: { id: unlisted.prefixed_id, status: 'active' }, as: :json
@@ -226,7 +233,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it "cannot submit another seller's product" do
-      other_draft = create(:product, seller: other_seller, store: store, status: 'draft')
+      other_draft = spree_products(:gloves).tap { |product| product.update!(seller: other_seller, status: 'draft') }
 
       patch :submit, params: { id: other_draft.prefixed_id }, as: :json
 
@@ -306,7 +313,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   end
 
   describe 'writing variants, media and memberships' do
-    let(:category) { create(:category, store: store) }
+    let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
 
     it 'saves a variant the payload carries' do
       patch :update,
@@ -324,8 +331,8 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # writer creates whatever a payload names; a seller's payload may only
     # name what already exists in this store.
     describe 'variant options' do
-      let!(:size) { create(:option_type, store: store, name: 'size', label: 'Size') }
-      let!(:small) { create(:option_value, option_type: size, name: 'small', label: 'Small') }
+      let!(:size) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
+      let!(:small) { Spree::OptionValue.create!(option_type: size, name: 'small', label: 'Small') }
 
       def write_options(options)
         patch :update, params: { id: mine.prefixed_id, variants: [{ sku: 'LAMP-OPT', options: options }] }, as: :json
@@ -359,7 +366,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
       end
 
       it "refuses another store's option type" do
-        create(:option_type, store: create(:store), name: 'material')
+        Spree::OptionType.create!(label: 'Option Type 2', store: spree_stores(:other), name: 'material')
 
         write_options([{ name: 'material', value: 'plastic' }])
 
@@ -451,8 +458,8 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # which on a marketplace spans every seller — so the ids are narrowed to
     # this seller's before the payload gets there.
     it "cannot write stock into another seller's warehouse" do
-      rival = create(:seller, :approved, store: store)
-      rival_location = create(:stock_location, store: store, seller: rival)
+      rival = spree_sellers(:lakeside)
+      rival_location = create_stock_location(name: 'Location 2', store: store, seller: rival)
 
       patch :update,
             params: {
@@ -469,7 +476,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it 'writes stock into its own warehouse' do
-      own_location = create(:stock_location, store: store, seller: seller)
+      own_location = create_stock_location(name: 'Location 3', store: store, seller: seller)
 
       patch :update,
             params: {
@@ -522,7 +529,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # The type is the seller's to pick: it is what hands their product its
     # option types (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
     it "lists the product against one of the marketplace's types" do
-      product_type = create(:product_type_with_option_types, store: store)
+      product_type = Spree::ProductType.create!(store: store, name: 'Mugs', option_types: [spree_option_types(:capacity)])
 
       patch :update, params: { id: mine.prefixed_id, product_type_id: product_type.prefixed_id }, as: :json
 
@@ -533,7 +540,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it 'detaches the type when sent null' do
-      mine.update!(product_type: create(:product_type, store: store))
+      mine.update!(product_type: Spree::ProductType.create!(name: 'Baseball Cap 2', store: store))
 
       patch :update, params: { id: mine.prefixed_id, product_type_id: nil }, as: :json
 
@@ -544,7 +551,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # 404, not 422: a type from another store cannot exist for this seller,
     # and letting the model see it would seed that store's option types.
     it "404s on another store's product type" do
-      elsewhere = create(:product_type, store: create(:store))
+      elsewhere = Spree::ProductType.create!(name: 'Baseball Cap 3', store: spree_stores(:other))
 
       patch :update, params: { id: mine.prefixed_id, product_type_id: elsewhere.prefixed_id }, as: :json
 
@@ -555,7 +562,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # The profile decides how the goods can be shipped, so a seller picks it
     # rather than every listing landing on the store default.
     it "ships the product under one of the marketplace's delivery profiles" do
-      profile = create(:delivery_profile, store: store, name: 'Oversized')
+      profile = Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Oversized')
 
       patch :update, params: { id: mine.prefixed_id, delivery_profile_id: profile.prefixed_id }, as: :json
 
@@ -565,7 +572,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it "404s on another store's delivery profile" do
-      elsewhere = create(:delivery_profile, store: create(:store))
+      elsewhere = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 4', store: spree_stores(:other))
 
       patch :update, params: { id: mine.prefixed_id, delivery_profile_id: elsewhere.prefixed_id }, as: :json
 
@@ -577,7 +584,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     # refused, the same way tax and delivery already are on this endpoint.
     # Asserted on the column, since the reader falls back to the store default.
     it 'ignores a tax category on a variant' do
-      tax_category = create(:tax_category, store: store)
+      tax_category = Spree::TaxCategory.create!(name: 'Tax Category 1', store: store)
 
       patch :update,
             params: {
@@ -600,7 +607,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
 
     it 'sets where their product may be sold' do
-      market = create(:market, store: store)
+      market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
 
       patch :update, params: { id: mine.prefixed_id, market_availability: 'only', market_ids: [market.prefixed_id] }, as: :json
 
@@ -640,7 +647,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
 
     # Marketplace configuration stays with the operator.
     it 'ignores tax and delivery configuration' do
-      other_tax = create(:tax_category)
+      other_tax = Spree::TaxCategory.create!(name: 'Tax Category 2')
 
       patch :update, params: { id: mine.prefixed_id, tax_category_id: other_tax.prefixed_id }, as: :json
 
@@ -712,9 +719,9 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   # A member whose role lacks the products key is refused by the gate before
   # the scope is even consulted.
   context 'without write_products' do
-    let(:narrow_role) { create(:role, name: 'Viewer', resource: seller, permissions: %w[read_products]) }
+    let(:narrow_role) { Spree::Role.create!(name: 'Viewer', resource: seller, permissions: %w[read_products]) }
     let(:seller_user) do
-      create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, narrow_role) }
+      Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user, narrow_role) }
     end
 
     it 'can read' do
@@ -736,8 +743,8 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
   end
 
   describe 'bulk actions' do
-    let!(:unlisted) { create(:product, name: 'Unlisted', seller: seller, store: store, status: 'draft') }
-    let!(:theirs_draft) { create(:product, seller: other_seller, store: store, status: 'draft') }
+    let!(:unlisted) { spree_products(:scarf).tap { |product| product.update!(name: 'Unlisted', seller: seller, status: 'draft') } }
+    let!(:theirs_draft) { spree_products(:gloves).tap { |product| product.update!(seller: other_seller, status: 'draft') } }
 
     describe 'POST #bulk_submit' do
       it 'submits the selection for review' do
@@ -813,7 +820,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
       # leaves the products before it committed. Reporting the whole batch as
       # failed would be the one description of that outcome that is false.
       it 'keeps counting after a product raises' do
-        second = create(:product, seller: seller, store: store, status: 'draft')
+        second = spree_products(:boots).tap { |product| product.update!(seller: seller, status: 'draft') }
         allow(Spree.product_propose_workflow).to receive(:call).and_call_original
         allow(Spree.product_propose_workflow).to receive(:call).
           with(hash_including(product: second)).and_raise(StandardError, 'boom')

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -13,7 +15,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
   end
 
   describe 'POST #create' do
-    let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcard123') }
+    let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'giftcard123') }
 
     it 'applies the gift card successfully' do
       post :create, params: { cart_id: order.prefixed_id, code: 'giftcard123' }
@@ -54,7 +56,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
     end
 
     context 'when the card is already held by the customer\'s other cart' do
-      let!(:other_cart) { create(:cart_with_line_items, store: store, customer: user, line_items_price: 50) }
+      let!(:other_cart) do
+        spree_carts(:other_filled).tap do |cart|
+          cart.update!(customer: user)
+          cart.line_items.first.update!(price: 50)
+        end
+      end
 
       before do
         other_cart.update_column(:total, 50)
@@ -71,7 +78,12 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
     end
 
     context 'when the other cart is being completed' do
-      let!(:other_cart) { create(:cart_with_line_items, store: store, customer: user, line_items_price: 50) }
+      let!(:other_cart) do
+        spree_carts(:other_filled).tap do |cart|
+          cart.update!(customer: user)
+          cart.line_items.first.update!(price: 50)
+        end
+      end
 
       before do
         other_cart.update_column(:total, 50)
@@ -91,10 +103,10 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
     end
 
     context 'on a cart that is otherwise ready to be placed' do
-      let!(:order) { create(:cart_ready_for_delivery, store: store, customer: user) }
+      let!(:order) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: user) } }
 
       context 'when the card covers the whole basket' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: order.total, code: 'giftcard123') }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: order.total, code: 'giftcard123') }
 
         it 'leaves the customer on the payment step with nothing outstanding' do
           post :create, params: { cart_id: order.prefixed_id, code: 'giftcard123' }
@@ -107,7 +119,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
       end
 
       context 'when a balance remains' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: order.total - 1, code: 'giftcard123') }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: order.total - 1, code: 'giftcard123') }
 
         it 'keeps asking for the rest of the money' do
           post :create, params: { cart_id: order.prefixed_id, code: 'giftcard123' }
@@ -120,7 +132,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
     end
 
     context 'with guest spree token' do
-      let(:guest_order) { create(:cart_with_line_items, store: store, customer: nil) }
+      let(:guest_order) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil) } }
 
       before do
         request.headers['Authorization'] = nil
@@ -136,7 +148,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::GiftCardsController, type: :control
   end
 
   describe 'DELETE #destroy' do
-    let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcard123') }
+    let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'giftcard123') }
 
     context 'with an applied gift card' do
       before do

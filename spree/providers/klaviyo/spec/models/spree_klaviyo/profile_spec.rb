@@ -1,8 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe SpreeKlaviyo::Profile do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer_with_addresses, email: 'ada@example.com', first_name: 'Ada', last_name: 'Lovelace') }
+  let(:customer) do
+    spree_customers(:sam).tap do |customer|
+      address = Spree::Address.create!(
+        owner: customer,
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        address1: '1 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        country_code: 'US',
+        state_code: 'NY',
+        phone: '555-555-0199'
+      )
+      customer.update!(email: 'ada@example.com', first_name: 'Ada', last_name: 'Lovelace', bill_address: address)
+    end
+  end
 
   def attributes(profile)
     profile.to_body.dig(:data, :attributes)
@@ -32,14 +49,14 @@ RSpec.describe SpreeKlaviyo::Profile do
     end
 
     it 'leaves the location out without a bill address' do
-      customer = create(:customer)
+      customer = spree_customers(:jane)
 
       expect(attributes(described_class.from_customer(customer))).not_to have_key(:location)
     end
   end
 
   describe '.from_order' do
-    let(:order) { create(:completed_order_with_totals, store: store, customer: customer, email: customer.email) }
+    let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: customer, email: customer.email) } }
 
     it "carries the customer's external id" do
       expect(attributes(described_class.from_order(order))).to include(
@@ -63,7 +80,7 @@ RSpec.describe SpreeKlaviyo::Profile do
     end
 
     it 'identifies a guest by email alone' do
-      guest_order = create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com')
+      guest_order = spree_orders(:other_placed).tap { |order| order.update!(customer: nil, email: 'guest@example.com') }
 
       body = attributes(described_class.from_order(guest_order))
 

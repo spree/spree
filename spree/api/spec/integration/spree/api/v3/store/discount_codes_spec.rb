@@ -3,10 +3,27 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
   let(:cart_id) { order.prefixed_id }
+
+  # Ten off every item, or +amount+ off; with +minimum+, only for a cart of that much.
+  def create_promotion(amount: 10, minimum: nil, **attributes)
+    Spree::Promotion.create!(store: store, name: 'Promo', starts_at: 1.hour.ago, **attributes).tap do |promotion|
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: amount)
+      )
+      next unless minimum
+
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+        preferred_amount_min: minimum, preferred_amount_max: minimum + 100
+      )
+    end
+  end
 
   path '/api/v3/store/carts/{cart_id}/discount_codes' do
     post 'Apply discount code' do
@@ -33,8 +50,8 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       request_body_for
 
       response '201', 'discount code applied (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
-        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'SAVE10') }
+        let!(:order) { spree_carts(:filled) }
+        let!(:promotion) { create_promotion(code: 'SAVE10') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:body) { { code: 'SAVE10' } }
@@ -47,7 +64,7 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       end
 
       response '201', 'discount code applied' do
-        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'SAVE10') }
+        let!(:promotion) { create_promotion(code: 'SAVE10') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { code: 'SAVE10' } }
@@ -75,11 +92,7 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       end
 
       response '201', 'real code kept pending with eligibility warning' do
-        let!(:promotion) do
-          create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-                 code: 'BIG50', kind: :coupon_code, store: store,
-                 item_total_threshold_amount: 1_000_000, adjustment_rate: 50)
-        end
+        let!(:promotion) { create_promotion(code: 'BIG50', kind: :coupon_code, minimum: 1_000_000, amount: 50) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { code: 'BIG50' } }
@@ -117,8 +130,8 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
                 description: 'Order token for guest access'
 
       response '200', 'discount code removed (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
-        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'REMOVE10') }
+        let!(:order) { spree_carts(:filled) }
+        let!(:promotion) { create_promotion(code: 'REMOVE10') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) do
@@ -135,7 +148,7 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       end
 
       response '200', 'discount code removed' do
-        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'REMOVE10') }
+        let!(:promotion) { create_promotion(code: 'REMOVE10') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) do

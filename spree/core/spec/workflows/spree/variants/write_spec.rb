@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::Variants write workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
-  let!(:stock_location) { create(:stock_location, store: store) }
+  let(:product) { spree_products(:shirt) }
+  let!(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
 
   describe Spree::Variants::Create do
     it 'creates a variant on the product' do
@@ -46,7 +48,7 @@ RSpec.describe 'Spree::Variants write workflows' do
   end
 
   describe Spree::Variants::Update do
-    let(:variant) { create(:variant, product: product) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: product) }
 
     it 'updates plain attributes' do
       result = described_class.call(variant: variant, attributes: { sku: 'CHANGED' })
@@ -69,7 +71,7 @@ RSpec.describe 'Spree::Variants write workflows' do
     # Stock upserts: a warehouse missing from the payload keeps its stock,
     # because a partial payload must not silently destroy a shelf count.
     it 'leaves a stock level the payload does not mention' do
-      other = create(:stock_location, store: store)
+      other = create_stock_location(name: 'Location 2', store: store)
       variant.set_stock(5, nil, stock_location)
       variant.set_stock(3, nil, other)
 
@@ -84,12 +86,11 @@ RSpec.describe 'Spree::Variants write workflows' do
 
     # Spree::StockLocation lookup is global, so an id from another store must
     # not put this variant's stock in that store's warehouse.
-    # The variant factory propagates into every existing stock location
-    # regardless of store, so the foreign one is created after the variant to
-    # keep this about what the workflow does rather than what the factory did.
+    # The foreign location is created after the variant, to keep this about
+    # what the workflow does rather than what creating the variant did.
     it 'ignores a stock location belonging to another store' do
       variant
-      foreign = create(:stock_location, store: create(:store))
+      foreign = create_stock_location(name: 'Location 3', store: spree_stores(:other))
       levels_before = variant.reload.stock_levels.pluck(:stock_location_id).sort
 
       described_class.call(

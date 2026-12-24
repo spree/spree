@@ -11,6 +11,12 @@ export type DataFeedCreateParams = {
    */
   slug?: string
   /**
+   * The market an `openai` feed covers. A new feed without one takes the market that sells to the
+   * United States, or else the default market. Changing it changes the feed's address. A `google`
+   * feed covers every market and takes none.
+   */
+  market_id?: string
+  /**
    * A new feed is active unless this is false. Turning a feed off deletes its files; turning it on
    * generates them again.
    */

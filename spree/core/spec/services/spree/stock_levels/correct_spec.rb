@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::StockLevels::Correct do
-  subject(:stock_level) { create(:stock_level, adjust_count_on_hand: false) }
+  use_record_fixtures :catalog
+
+  subject(:stock_level) { spree_stock_levels(:shirt) }
 
   before { stock_level.update_column(:count_on_hand, 10) }
 

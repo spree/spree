@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ImportEmailSubscriber do
+  use_record_fixtures
+
   describe '.subscription_patterns' do
     it 'subscribes to import.completed' do
       expect(described_class.subscription_patterns).to include('import.completed')
@@ -17,9 +19,9 @@ RSpec.describe Spree::ImportEmailSubscriber do
 
   describe '#send_import_done_email' do
     let(:store) { @default_store }
-    let(:user) { create(:admin_user) }
+    let(:user) { spree_admin_users(:admin) }
     let(:subscriber) { described_class.new }
-    let(:import) { create(:product_import, store: store, user: user) }
+    let(:import) { Spree::Imports::Products.create!(store: store, user: user, attachment: attachable_fixture('files/products_import.csv')) }
 
     def event_for(id)
       Spree::Event.new(name: 'import.completed', payload: { 'id' => id })
@@ -48,7 +50,14 @@ RSpec.describe Spree::ImportEmailSubscriber do
   end
 
   describe 'through the registered subscribers', events: true do
-    let(:import) { create(:product_import, store: @default_store, user: create(:admin_user), status: 'processing') }
+    let(:import) do
+      Spree::Imports::Products.create!(
+        store: @default_store,
+        user: spree_admin_users(:admin),
+        status: 'processing',
+        attachment: attachable_fixture('files/products_import.csv')
+      )
+    end
 
     it 'emails the owner when the import completes' do
       perform_enqueued_jobs do

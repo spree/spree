@@ -9,9 +9,9 @@ RSpec.describe Spree::Api::V3::Store::Account::CompaniesController, type: :contr
 
   describe 'GET #index' do
     it 'lists my memberships with each node and its ancestor path' do
-      root = create(:company, store: store, name: 'Acme')
-      division = create(:company, store: store, kind: 'division', parent: root, name: 'EMEA')
-      membership = create(:company_membership, company: division, customer: user)
+      root = Spree::Company.create!(store: store, name: 'Acme')
+      division = Spree::Company.create!(store: store, kind: 'division', parent: root, name: 'EMEA')
+      membership = Spree::CompanyMembership.create!(company: division, customer: user)
 
       get :index, as: :json
 

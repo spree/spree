@@ -2,13 +2,15 @@ require 'spec_helper'
 
 module Spree
   describe Variants::RemoveLineItems do
+    use_record_fixtures
+
     subject { described_class }
 
     describe '#call' do
-      let(:variant) { create(:variant) }
+      let(:variant) { spree_variants(:large_mug) }
 
       context 'when all order states allows to remove line items' do
-        let!(:orders) { create_list(:order_with_line_items, 3) }
+        let!(:orders) { spree_orders(:draft, :other_draft, :unpacked) }
 
         before do
           orders.each { |order| order.line_items.take.update(variant: variant) }
@@ -24,7 +26,7 @@ module Spree
       end
 
       context 'when none of order states allow to remove line items' do
-        let!(:orders) { create_list(:order_with_line_items, 3, state: 'complete') }
+        let!(:orders) { spree_orders(:placed, :other_placed, :third_placed) }
 
         before do
           orders.each { |order| order.line_items.take.update(variant: variant) }
@@ -36,8 +38,11 @@ module Spree
       end
 
       context 'when some of order states allow to remove line items' do
-        let!(:pending_orders) { create_list(:order_with_line_items, 3, state: 'address') }
-        let!(:cancelled_orders) { create_list(:order_with_line_items, 3, state: 'canceled') }
+        let!(:pending_orders) { spree_orders(:draft, :other_draft, :unpacked) }
+        let!(:cancelled_orders) do
+          spree_orders(:placed, :other_placed, :third_placed).
+            each { |order| order.update_columns(status: 'canceled', canceled_at: Time.current) }
+        end
 
         before do
           pending_orders.each { |order| order.line_items.take.update(variant: variant) }

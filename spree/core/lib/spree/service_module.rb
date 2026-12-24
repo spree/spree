@@ -71,6 +71,7 @@ module Spree
       private
 
       def run(callable)
+        enforce_data_format
         return unless @_passed_input.success?
 
         if callable.instance_of? Symbol

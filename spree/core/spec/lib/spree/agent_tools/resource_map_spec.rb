@@ -3,8 +3,10 @@ require 'spec_helper'
 # Core owns the map's structure; `spree_api` fills it. These register one entry
 # by hand to check the gate the tools share, without the API engine.
 RSpec.describe Spree::AgentTools::ResourceMap do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
 
   def context_holding(*keys)
     Spree::AgentTools::Context.new(store: store, user: admin, granted_scopes: keys)

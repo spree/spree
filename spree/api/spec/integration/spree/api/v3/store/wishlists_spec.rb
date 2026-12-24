@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:wishlist) { create(:wishlist, customer: user, store: store, name: 'My Wishlist') }
-  let!(:product) { create(:product) }
+  let!(:wishlist) { Spree::Wishlist.create!(customer: user, store: store, name: 'My Wishlist') }
+  let!(:product) { spree_products(:shirt) }
   let!(:variant) { product.default_variant }
-  let!(:wishlist_item) { create(:wishlist_item, wishlist: wishlist, variant: variant) }
+  let!(:wishlist_item) { Spree::WishlistItem.create!(wishlist: wishlist, variant: variant) }
 
   path '/api/v3/store/wishlists' do
     get 'List wishlists' do
@@ -193,7 +195,7 @@ RSpec.describe 'Wishlists API', type: :request, swagger_doc: 'api-reference/stor
       request_body_for
 
       response '201', 'item added' do
-        let(:new_product) { create(:product) }
+        let(:new_product) { create_product(name: 'Linen Shirt', sku: 'LINEN-SHIRT', channels: [store.default_channel]) }
         let(:new_variant) { new_product.default_variant }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }

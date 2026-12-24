@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Addresses::Create do
+  use_record_fixtures :catalog
+
   subject { described_class }
 
-  let(:customer) { create(:customer) }
+  let(:customer) { spree_customers(:jane) }
   let(:address_params) do
     {
       firstname: 'John',
@@ -110,7 +112,7 @@ RSpec.describe Spree::Addresses::Create do
     end
 
     context 'when another customer has the same address' do
-      let(:other_customer) { create(:customer) }
+      let(:other_customer) { spree_customers(:sam) }
 
       before { subject.call(address_params: address_params.dup, owner: other_customer) }
 

@@ -1,23 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
 
   describe 'seller' do
-    let!(:seller) { create(:seller, store: store, name: 'Sparks Audio') }
-    let!(:seller_product) { create(:product, store: store, seller: seller, name: 'Seller Item') }
-    let!(:own_product) { create(:product, store: store, name: 'First Party Item') }
+    let!(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio') }
+    let!(:seller_product) { spree_products(:cap).tap { |product| product.update!(seller: seller, name: 'Seller Item') } }
+    let!(:own_product) { spree_products(:belt).tap { |product| product.update!(name: 'First Party Item') } }
 
     before { request.headers.merge!(headers) }
 
     # The name rides along so a products list can show who sells a row without
     # a request per seller.
     it 'serializes the seller, and nothing for a first-party product' do
-      get :index, as: :json
+      get :index, params: { q: { id_in: [seller_product.prefixed_id, own_product.prefixed_id] } }, as: :json
 
       rows = json_response['data'].index_by { |row| row['name'] }
       expect(rows['Seller Item']['seller_id']).to eq(seller.prefixed_id)
@@ -34,7 +36,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     # "Sold by us" is a question a marketplace operator asks constantly.
     it 'filters to the products nobody sells but the marketplace' do
-      get :index, params: { q: { seller_id_null: true } }, as: :json
+      get :index, params: { q: { seller_id_null: true }, limit: 100 }, as: :json
 
       expect(json_response['data'].pluck('name')).to include('First Party Item')
       expect(json_response['data'].pluck('name')).not_to include('Seller Item')
@@ -42,13 +44,19 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'stock total' do
-    let(:location) { Spree::StockLocation.find_by(store: store) || create(:stock_location, store: store) }
+    let(:location) { spree_stock_locations(:warehouse) }
+
+    # Clears the list for the products whose stock is summed.
+    before { store.products.delete_all }
 
     before { request.headers.merge!(headers) }
 
     def stocked_product(name, *counts)
-      create(:product, store: store, name: name).tap do |stocked|
-        create(:variant, product: stocked) while stocked.reload.variants.size < counts.size
+      create_product(sku: "PRODUCT-#{SecureRandom.hex(3)}", store: store, name: name).tap do |stocked|
+        create_variant(
+          sku: "SKU-#{SecureRandom.hex(3)}",
+          product: stocked
+        ) while stocked.reload.variants.size < counts.size
         stocked.variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 0) }
         stocked.variants.zip(counts).each do |variant, count|
           location.stock_level_or_create(variant).update!(count_on_hand: count)
@@ -91,6 +99,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     before { request.headers.merge!(headers) }
 
     it 'returns products list' do
+      store.products.where.not(id: product).delete_all
       subject
 
       expect(response).to have_http_status(:ok)
@@ -100,31 +109,28 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(json_response['data'].first['name']).to eq(product.name)
     end
 
-    it 'includes admin-only fields' do
+    it 'includes admin-only fields and pagination metadata', :aggregate_failures do
       subject
 
       data = json_response['data'].first
       expect(data).to have_key('status')
-    end
-
-    it 'returns pagination metadata' do
-      subject
-
       expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
     end
 
     context 'with custom field filtering and sorting' do
-      let!(:material) do
-        create(:custom_field_definition, :short_text_field, :searchable,
-               namespace: 'custom', key: 'material')
-      end
+      let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
       let!(:weight) do
-        create(:custom_field_definition, :number_field, :sortable,
-               namespace: 'custom', key: 'weight')
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          label: 'Priority',
+          sortable: true,
+          key: 'weight'
+        )
       end
-      let!(:other_product) { create(:product, name: 'Unique Widget') }
+      let!(:other_product) { spree_products(:cap).tap { |product| product.update!(name: 'Unique Widget') } }
 
       before do
+        store.products.where.not(id: [product, other_product]).delete_all
         product.set_custom_field(material, 'wool')
         product.set_custom_field(weight, '10')
         other_product.set_custom_field(material, 'cotton')
@@ -177,7 +183,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with ransack filtering' do
-      let!(:other_product) { create(:product, name: 'Unique Widget') }
+      let!(:other_product) { spree_products(:cap).tap { |product| product.update!(name: 'Unique Widget') } }
 
       it 'filters by name' do
         get :index, params: { q: { name_cont: 'Unique' } }, as: :json
@@ -196,7 +202,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'filters to gift card products' do
-        gift_card_product = create(:gift_card_product, store: store)
+        gift_card_product = spree_products(:scarf).tap { |product| product.update_columns(gift_card: true) }
 
         get :index, params: { q: { gift_card_eq: true } }, as: :json
 
@@ -205,9 +211,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       context 'filtering by channel via channels_id_in' do
-        let(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
-        let!(:pos_product) { create(:product, store: store) }
-        let!(:default_channel_product) { create(:product, store: store) }
+        let(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
+        let!(:pos_product) { spree_products(:belt) }
+        let!(:default_channel_product) { spree_products(:scarf) }
 
         before do
           # Override the auto-publish on the default channel so each product is
@@ -219,7 +225,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         end
 
         it 'returns only products published on the requested channel' do
-          get :index, params: { q: { channels_id_in: [pos_channel.id] } }, as: :json
+          get :index, params: { q: { channels_id_in: [pos_channel.id] }, limit: 100 }, as: :json
 
           expect(response).to have_http_status(:ok)
           ids = json_response['data'].map { |p| p['id'] }
@@ -234,8 +240,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     # search-provider flow, so prefixed-ID decoding has to live inside
     # `#collection`. Without it `q[id_in][]=prod_…` returns zero rows.
     context 'with q[id_in] using prefixed IDs' do
-      let!(:other_product) { create(:product) }
-      let!(:third_product) { create(:product) }
+      let!(:other_product) { spree_products(:cap) }
+      let!(:third_product) { spree_products(:belt) }
 
       it 'decodes prefixed IDs and returns matching rows' do
         get :index,
@@ -265,7 +271,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
       it 'decodes prefixed IDs for q[id_not_in]' do
         get :index,
-            params: { q: { id_not_in: [product.prefixed_id, third_product.prefixed_id] } },
+            params: { q: { id_not_in: [product.prefixed_id, third_product.prefixed_id] }, limit: 100 },
             as: :json
 
         expect(response).to have_http_status(:ok)
@@ -276,8 +282,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with q[search] (full-text search)' do
-      let!(:matching_product) { create(:product, name: 'Espresso Machine') }
-      let!(:non_matching_product) { create(:product, name: 'Garden Hose') }
+      let!(:matching_product) { spree_products(:cap).tap { |product| product.update!(name: 'Espresso Machine') } }
+      let!(:non_matching_product) { spree_products(:belt).tap { |product| product.update!(name: 'Garden Hose') } }
 
       it 'matches by product name' do
         get :index, params: { q: { search: 'Espresso' } }, as: :json
@@ -308,7 +314,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with sorting' do
-      let!(:second_product) { create(:product, name: 'Alpha Product') }
+      let!(:second_product) { spree_products(:cap).tap { |product| product.update!(name: 'Alpha Product') } }
 
       it 'sorts by name ascending' do
         get :index, params: { sort: 'name' }, as: :json
@@ -325,10 +331,10 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       context 'by name in a non-default locale' do
-        let!(:translated_product) { create(:product, name: 'Zulu Product') }
+        let!(:translated_product) { spree_products(:belt).tap { |product| product.update!(name: 'Zulu Product') } }
 
         before do
-          create(:product_translation, translated_model: translated_product, locale: 'de', name: 'Aal')
+          Spree::Product::Translation.create!(translated_model: translated_product, locale: 'de', name: 'Aal')
           allow(controller).to receive(:current_locale).and_return('de')
         end
 
@@ -343,16 +349,18 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
       context 'by price' do
         let!(:cheap_product) do
-          create(:product, name: 'Cheap').tap do |p|
+          spree_products(:belt).tap { |product| product.update!(name: 'Cheap') }.tap do |p|
             p.default_variant.prices.first.update!(amount: 10.0)
           end
         end
 
         let!(:expensive_product) do
-          create(:product, name: 'Expensive').tap do |p|
+          spree_products(:scarf).tap { |product| product.update!(name: 'Expensive') }.tap do |p|
             p.default_variant.prices.first.update!(amount: 100.0)
           end
         end
+
+        before { Spree::Product.where.not(id: [product.id, cheap_product.id, expensive_product.id]).delete_all }
 
         it 'sorts by price ascending' do
           get :index, params: { sort: 'price' }, as: :json
@@ -419,7 +427,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'says whether the product has sold only when asked' do
-        create(:line_item, product: product)
+        Spree::LineItem.create!(order: spree_orders(:empty), variant: product.default_variant, quantity: 1, price: 10)
 
         get :show, params: { id: product.prefixed_id }, as: :json
         expect(json_response).not_to have_key('sold')
@@ -440,9 +448,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   describe 'POST #create' do
     before { request.headers.merge!(headers) }
 
-    let(:tax_category) { create(:tax_category) }
-    let(:category1) { create(:category) }
-    let(:category2) { create(:category) }
+    let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
+    let(:category1) { Spree::Category.create!(name: 'Category 1') }
+    let(:category2) { Spree::Category.create!(name: 'Category 2') }
 
     it 'creates a minimal product' do
       expect {
@@ -575,8 +583,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with variants built from options' do
-      let!(:size) { create(:option_type, :size, store: store) }
-      let!(:color) { create(:option_type, :color, store: store) }
+      let!(:size) { Spree::OptionType.create!(name: 'size', label: 'Size', store: store) }
+      let!(:color) { Spree::OptionType.create!(name: 'color', label: 'Color', kind: 'color_swatch', store: store) }
 
       it 'links the option type of a single variant' do
         post :create, params: { name: 'One Size Tee', variants: [{ options: [{ name: 'size', value: 'M' }] }] }, as: :json
@@ -618,18 +626,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with inline custom fields' do
       let!(:material_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Product',
-               namespace: 'product',
-               key: 'material',
-               field_type: 'Spree::CustomFields::ShortText')
+        create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'material')
       end
       let!(:waterproof_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Product',
-               namespace: 'product',
-               key: 'waterproof',
-               field_type: 'Spree::CustomFields::Boolean')
+        create_custom_field_definition(
+          label: 'Custom Field',
+          namespace: 'product',
+          key: 'waterproof',
+          field_type: 'Spree::CustomFields::Boolean'
+        )
       end
 
       it 'persists custom_fields inline on create' do
@@ -691,9 +696,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'persists a Hash value for a JSON-typed custom field' do
-        json_definition = create(
-          :custom_field_definition,
-          resource_type: 'Spree::Product',
+        json_definition = create_custom_field_definition(
+          label: 'Custom Field',
           namespace: 'product',
           key: 'spec',
           field_type: 'Spree::CustomFields::Json'
@@ -732,7 +736,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
           filename: 'two.jpg',
           content_type: 'image/jpeg'
         )
-        location = create(:stock_location)
+        location = create_stock_location(name: 'Location 2')
 
         expect {
           post :create, params: {
@@ -927,9 +931,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
   describe 'PATCH #update' do
     before { request.headers.merge!(headers) }
-    let(:category1) { create(:category) }
-    let(:category2) { create(:category) }
-    let(:tax_category) { create(:tax_category) }
+    let(:category1) { Spree::Category.create!(name: 'Category 3') }
+    let(:category2) { Spree::Category.create!(name: 'Category 4') }
+    let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 2') }
 
     it 'updates basic product attributes' do
       patch :update, params: { id: product.prefixed_id, name: 'Updated Name' }, as: :json
@@ -949,7 +953,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it "refuses to make a seller's product a gift card" do
-      seller_product = create(:product, store: store, seller: create(:seller, store: store))
+      seller_product = spree_products(:cap).tap { |product| product.update!(seller: spree_sellers(:newcomer)) }
 
       patch :update, params: { id: seller_product.prefixed_id, gift_card: true }, as: :json
 
@@ -1013,7 +1017,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     describe 'market availability' do
-      let(:europe) { create(:market, store: store) }
+      let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
       it 'reads back what it writes' do
         patch :update, params: { id: product.prefixed_id, market_availability: 'all_except', market_ids: [europe.prefixed_id] }, as: :json
@@ -1039,7 +1043,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it "does not attach another store's market" do
-        foreign = create(:market, store: create(:store))
+        foreign = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: spree_stores(:other))
 
         patch :update, params: { id: product.prefixed_id, market_availability: 'only', market_ids: [foreign.prefixed_id] }, as: :json
 
@@ -1049,7 +1053,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'assigns a product type by prefixed id and returns it' do
-      product_type = create(:product_type, store: store)
+      product_type = Spree::ProductType.create!(name: 'Baseball Cap 1', store: store)
 
       patch :update, params: { id: product.prefixed_id, product_type_id: product_type.prefixed_id }, as: :json
 
@@ -1059,7 +1063,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'refuses a tax category from another store on a nested variant' do
-      foreign = create(:tax_category, store: create(:store))
+      foreign = Spree::TaxCategory.create!(name: 'Tax Category 3', store: spree_stores(:other))
       variant = product.default_variant
 
       patch :update, params: {
@@ -1072,10 +1076,10 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'resolves the tax categories of several nested variants' do
-      first_variant = create(:variant, product: product)
-      second_variant = create(:variant, product: product)
-      reduced = create(:tax_category, store: store)
-      zero = create(:tax_category, store: store)
+      first_variant = create_variant(sku: 'SKU-2', product: product)
+      second_variant = create_variant(sku: 'SKU-3', product: product)
+      reduced = Spree::TaxCategory.create!(name: 'Tax Category 4', store: store)
+      zero = Spree::TaxCategory.create!(name: 'Tax Category 5', store: store)
 
       patch :update, params: {
         id: product.prefixed_id,
@@ -1091,7 +1095,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'refuses a product type from another store' do
-      product_type = create(:product_type, store: create(:store))
+      product_type = Spree::ProductType.create!(name: 'Baseball Cap 2', store: spree_stores(:other))
 
       patch :update, params: { id: product.prefixed_id, product_type_id: product_type.prefixed_id }, as: :json
 
@@ -1100,7 +1104,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'clears the product type with null' do
-      product.update!(product_type: create(:product_type, store: store))
+      product.update!(product_type: Spree::ProductType.create!(name: 'Baseball Cap 3', store: store))
 
       patch :update, params: { id: product.prefixed_id, product_type_id: nil }, as: :json
 
@@ -1110,7 +1114,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with full payload: name, description, status, categories, tags, SEO, variants with multi-currency prices' do
       let!(:product_to_update) do
-        create(:product_with_option_types).tap do |p|
+        spree_products(:shirt).tap do |p|
+          p.option_types << Spree::OptionType.create!(name: 'fit', label: 'Fit')
           p.default_variant.update!(sku: 'OLD-SKU')
         end
       end
@@ -1196,7 +1201,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'carries the carton packing chain inline with the variant' do
-        carton = create(:package_type, store: store, kind: 'carton')
+        carton = Spree::PackageType.create!(name: 'Package type 1', store: store, kind: 'carton')
 
         patch :update, params: {
           id: product_to_update.prefixed_id,
@@ -1225,7 +1230,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with collection_ids' do
-      let!(:manual_collection) { create(:collection, store: store) }
+      let!(:manual_collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
 
       it 'assigns manual collections via prefixed IDs' do
         patch :update, params: {
@@ -1238,8 +1243,13 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'hand-picks the product into a collection with rules' do
-        ruled = create(:automatic_collection, store: store)
-        create(:tag_collection_rule, collection: ruled, value: 'nothing-matches')
+        ruled = Spree::Collection.create!(
+          name: 'Automatic Collection 1',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: store
+        )
+        Spree::CollectionRules::Tag.create!(collection: ruled, value: 'nothing-matches')
 
         patch :update, params: {
           id: product.prefixed_id,
@@ -1252,7 +1262,12 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'keeps rule-matched memberships it does not name' do
-        ruled = create(:automatic_collection, store: store)
+        ruled = Spree::Collection.create!(
+          name: 'Automatic Collection 2',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: store
+        )
         Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
 
         patch :update, params: { id: product.prefixed_id, collection_ids: [manual_collection.prefixed_id] }, as: :json
@@ -1262,7 +1277,12 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'reads back only the hand-picked collections' do
-        ruled = create(:automatic_collection, store: store)
+        ruled = Spree::Collection.create!(
+          name: 'Automatic Collection 3',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: store
+        )
         Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
         Spree::ProductCollection.create!(collection: manual_collection, product: product, position: 1, source: 'manual')
 
@@ -1272,7 +1292,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it "ignores a collection that belongs to another store" do
-        foreign = create(:collection, store: create(:store))
+        foreign = Spree::Collection.create!(name: 'Collection 2', store: spree_stores(:other))
 
         patch :update, params: {
           id: product.prefixed_id,
@@ -1318,7 +1338,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'ignores a category that belongs to another store' do
-        foreign_category = create(:category, store: create(:store))
+        foreign_category = Spree::Category.create!(name: 'Category 5', store: spree_stores(:other))
 
         patch :update, params: {
           id: product.prefixed_id,
@@ -1331,7 +1351,11 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'patches an inline digital asset by id without duplicating it' do
-        asset = create(:digital_asset, variant: product.default_variant, authorized_clicks: 2)
+        asset = Spree::DigitalAsset.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          variant: product.default_variant,
+          authorized_clicks: 2
+        )
 
         expect {
           patch :update, params: {
@@ -1355,8 +1379,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with product_publications' do
-      let!(:pos_channel)       { create(:channel, store: store, code: 'pos', name: 'POS') }
-      let!(:wholesale_channel) { create(:channel, store: store, code: 'wholesale', name: 'Wholesale') }
+      let!(:pos_channel)       { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
+      let!(:wholesale_channel) { Spree::Channel.create!(store: store, code: 'wholesale', name: 'Wholesale') }
       let(:default_channel)    { store.default_channel }
       let!(:existing_publication) do
         product.product_publications.find_by(channel: default_channel) ||
@@ -1430,7 +1454,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'returns not found for a channel that belongs to another store and changes nothing' do
-        foreign_channel = create(:channel, store: create(:store), code: 'foreign')
+        foreign_channel = Spree::Channel.create!(name: 'Channel 4', store: spree_stores(:other), code: 'foreign')
 
         patch :update, params: {
           id: product.prefixed_id,
@@ -1463,7 +1487,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'when a one-variant product is given an option' do
-      let!(:size) { create(:option_type, :size, store: store) }
+      let!(:size) { Spree::OptionType.create!(name: 'size', label: 'Size', store: store) }
 
       it 'links the product to the option type' do
         patch :update, params: {
@@ -1488,11 +1512,10 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     context 'with nested stock_levels updates' do
-      let!(:stock_location) { Spree::StockLocation.first || create(:stock_location) }
-      let!(:variant_to_update) { create(:variant, product: product) }
+      let!(:stock_location) { spree_stock_locations(:shop) }
+      let!(:variant_to_update) { create_variant(sku: 'SKU-4', product: product) }
       let!(:stock_level) do
-        variant_to_update.stock_levels.find_by(stock_location: stock_location) ||
-          create(:stock_level, variant: variant_to_update, stock_location: stock_location, count_on_hand: 5, backorderable: false)
+        Spree::StockLevel.create!(variant: variant_to_update, stock_location: stock_location, count_on_hand: 5, backorderable: false)
       end
 
       it 'updates count_on_hand and backorderable per location' do
@@ -1521,25 +1544,16 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     context 'with inline custom fields' do
       let!(:material_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Product',
-               namespace: 'product',
-               key: 'material',
-               field_type: 'Spree::CustomFields::ShortText')
+        create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'material')
       end
-      let!(:fit_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Product',
-               namespace: 'product',
-               key: 'fit',
-               field_type: 'Spree::CustomFields::ShortText')
-      end
+      let!(:fit_definition) { create_custom_field_definition(label: 'Custom Field', namespace: 'product', key: 'fit') }
       let!(:waterproof_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Product',
-               namespace: 'product',
-               key: 'waterproof',
-               field_type: 'Spree::CustomFields::Boolean')
+        create_custom_field_definition(
+          label: 'Custom Field',
+          namespace: 'product',
+          key: 'waterproof',
+          field_type: 'Spree::CustomFields::Boolean'
+        )
       end
 
       it 'creates new custom field values on PATCH' do
@@ -1704,7 +1718,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'assigns variant_ids when patching an existing media item' do
-        variant = create(:variant, product: product)
+        variant = create_variant(sku: 'SKU-5', product: product)
         existing = product.media.build(alt: 'Variant linked', position: 1, type: 'Spree::Media')
         existing.attachment.attach(blob)
         existing.save!
@@ -1754,8 +1768,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'announces the product leaving every price list it was on', events: true do
-      create(:variant, product: product)
-      price_lists = create_list(:price_list, 2, store: store)
+      create_variant(sku: 'SKU-6', product: product)
+      price_lists = Array.new(2) { Spree::PriceList.create!(name: "Price List #{SecureRandom.hex(3)}", store: store) }
       price_lists.each { |price_list| price_list.add_products([product.id]) }
       published = []
       handler = ->(event) { published << event.payload }
@@ -1777,7 +1791,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   # Closing a review a seller opened
   # (docs/plans/6.0-seller-product-submission.md).
   describe 'reviewing a submitted product' do
-    let(:submitted) { create(:product, store: store, status: 'proposed') }
+    let(:submitted) { spree_products(:cap).tap { |product| product.update!(status: 'proposed') } }
 
     before { request.headers.merge!(headers) }
 
@@ -1797,7 +1811,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'refuses to approve a product nobody submitted' do
-      draft = create(:product, store: store, status: 'draft')
+      draft = spree_products(:belt).tap { |product| product.update!(status: 'draft') }
 
       patch :approve, params: { id: draft.prefixed_id }, as: :json
 
@@ -1811,7 +1825,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     before { request.headers.merge!(headers) }
 
     it 'activates a draft and publishes the event' do
-      draft = create(:product, store: store, status: 'draft')
+      draft = spree_products(:cap).tap { |product| product.update!(status: 'draft') }
       expect_any_instance_of(Spree::Product).to receive(:publish_event).with('product.activated')
 
       patch :activate, params: { id: draft.prefixed_id }, as: :json
@@ -1822,7 +1836,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     # A retried request must not tell every webhook subscriber twice.
     it 'answers a product already in that status without publishing again' do
-      active = create(:product, store: store, status: 'active')
+      active = spree_products(:cap).tap { |product| product.update!(status: 'active') }
       expect_any_instance_of(Spree::Product).not_to receive(:publish_event)
 
       patch :activate, params: { id: active.prefixed_id }, as: :json
@@ -1831,7 +1845,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'refuses a product awaiting review' do
-      submitted = create(:product, store: store, status: 'proposed')
+      submitted = spree_products(:cap).tap { |product| product.update!(status: 'proposed') }
 
       patch :archive, params: { id: submitted.prefixed_id }, as: :json
 
@@ -1845,7 +1859,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   # dropped rather than written, so a product cannot be pushed into or out of
   # review by editing a field.
   describe 'assigning a review status directly' do
-    let!(:draft_product) { create(:product, store: store, status: 'draft') }
+    let!(:draft_product) { spree_products(:cap).tap { |product| product.update!(status: 'draft') } }
 
     before { request.headers.merge!(headers) }
 
@@ -1876,6 +1890,10 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     before { request.headers.merge!(headers) }
 
+    # The copy of a variant fails validation when its stock location also adds a
+    # level for every new variant by itself.
+    before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
+
     it 'clones the product' do
       expect { subject }.to change(Spree::Product, :count).by(1)
 
@@ -1885,9 +1903,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_status_update' do
-    let!(:second_product) { create(:product, status: 'draft') }
-    let(:other_store) { create(:store) }
-    let!(:other_store_product) { create(:product, store: other_store, status: 'active') }
+    let!(:second_product) { spree_products(:cap).tap { |product| product.update!(status: 'draft') } }
+    let(:other_store) { spree_stores(:other) }
+    let!(:other_store_product) { spree_products(:elsewhere).tap { |product| product.update!(status: 'active') } }
 
     before { request.headers.merge!(headers) }
 
@@ -1904,7 +1922,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'regenerates the product feeds' do
-      data_feed = create(:google_data_feed, store: store)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
 
       expect { post :bulk_status_update, params: { ids: [product.prefixed_id], status: 'archived' }, as: :json }.
         to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
@@ -2033,9 +2051,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_add_to_collections' do
-    let!(:collection) { create(:collection, store: store) }
-    let!(:other_collection) { create(:collection, store: store) }
-    let!(:second_product) { create(:product) }
+    let!(:collection) { Spree::Collection.create!(name: 'Collection 3', store: store) }
+    let!(:other_collection) { Spree::Collection.create!(name: 'Collection 4', store: store) }
+    let!(:second_product) { spree_products(:cap) }
 
     before { request.headers.merge!(headers) }
 
@@ -2052,7 +2070,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently ignores collections from other stores' do
-      foreign_collection = create(:collection, store: create(:store))
+      foreign_collection = Spree::Collection.create!(name: 'Collection 5', store: spree_stores(:other))
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id],
@@ -2066,8 +2084,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'hand-picks products into a collection with rules' do
-      ruled = create(:automatic_collection, store: store)
-      create(:tag_collection_rule, collection: ruled, value: 'nothing-matches')
+      ruled = Spree::Collection.create!(name: 'Automatic Collection 4', automatic: true, rules_match_policy: 'all', store: store)
+      Spree::CollectionRules::Tag.create!(collection: ruled, value: 'nothing-matches')
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id],
@@ -2080,7 +2098,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store_product = create(:product, store: create(:store))
+      other_store_product = spree_products(:other_elsewhere)
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],
@@ -2099,8 +2117,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_remove_from_collections' do
-    let!(:collection) { create(:collection, store: store) }
-    let!(:second_product) { create(:product) }
+    let!(:collection) { Spree::Collection.create!(name: 'Collection 6', store: store) }
+    let!(:second_product) { spree_products(:cap) }
 
     before do
       request.headers.merge!(headers)
@@ -2121,9 +2139,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_add_to_categories' do
-    let(:category) { create(:category) }
-    let(:other_category) { create(:category) }
-    let!(:second_product) { create(:product) }
+    let(:category) { Spree::Category.create!(name: 'Category 6') }
+    let(:other_category) { Spree::Category.create!(name: 'Category 7') }
+    let!(:second_product) { spree_products(:cap) }
 
     before { request.headers.merge!(headers) }
 
@@ -2142,7 +2160,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     it 'attaches to a taxonomy-less, store-owned category' do
       # Regression: categories were scoped via the through-taxonomy association,
       # which misses store-owned categories that have no taxonomy.
-      store_category = create(:category, name: 'Store Owned', store: store)
+      store_category = Spree::Category.create!(name: 'Store Owned', store: store)
 
       post :bulk_add_to_categories, params: {
         ids: [product.prefixed_id],
@@ -2155,7 +2173,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently ignores categories from other stores' do
-      foreign_category = create(:category, store: create(:store))
+      foreign_category = Spree::Category.create!(name: 'Category 9', store: spree_stores(:other))
 
       post :bulk_add_to_categories, params: {
         ids: [product.prefixed_id],
@@ -2169,8 +2187,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store = create(:store)
-      other_store_product = create(:product, store: other_store)
+      other_store_product = spree_products(:elsewhere)
 
       post :bulk_add_to_categories, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],
@@ -2257,9 +2274,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_remove_from_categories' do
-    let(:category) { create(:category) }
-    let(:other_category) { create(:category) }
-    let!(:second_product) { create(:product) }
+    let(:category) { Spree::Category.create!(name: 'Category 10') }
+    let(:other_category) { Spree::Category.create!(name: 'Category 11') }
+    let!(:second_product) { spree_products(:cap) }
 
     before do
       request.headers.merge!(headers)
@@ -2281,7 +2298,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'is a no-op for products not in the category' do
-      stray = create(:product)
+      stray = spree_products(:belt)
 
       post :bulk_remove_from_categories, params: {
         ids: [stray.prefixed_id], category_ids: [category.prefixed_id]
@@ -2324,8 +2341,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     # Legacy spec: after products are detached, surviving classifications
     # collapse their `position` values to a contiguous sequence (1, 2, …).
     it 'reassigns the positions of surviving products on the category list' do
-      survivor = create(:product)
-      latecomer = create(:product)
+      survivor = spree_products(:belt)
+      latecomer = spree_products(:scarf)
       survivor.categories << category
       latecomer.categories << category
 
@@ -2345,9 +2362,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_add_to_channels' do
-    let!(:channel_a) { create(:channel, store: store, name: 'Channel A', code: 'channel-a') }
-    let!(:channel_b) { create(:channel, store: store, name: 'Channel B', code: 'channel-b') }
-    let!(:second_product) { create(:product) }
+    let!(:channel_a) { Spree::Channel.create!(store: store, name: 'Channel A', code: 'channel-a') }
+    let!(:channel_b) { Spree::Channel.create!(store: store, name: 'Channel B', code: 'channel-b') }
+    let!(:second_product) { spree_products(:cap) }
 
     before { request.headers.merge!(headers) }
 
@@ -2364,7 +2381,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently ignores channels from other stores' do
-      foreign_channel = create(:channel, store: create(:store), code: 'foreign')
+      foreign_channel = Spree::Channel.create!(name: 'Channel 7', store: spree_stores(:other), code: 'foreign')
 
       post :bulk_add_to_channels, params: {
         ids: [product.prefixed_id],
@@ -2378,8 +2395,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store = create(:store)
-      other_store_product = create(:product, store: other_store)
+      other_store_product = spree_products(:elsewhere)
 
       post :bulk_add_to_channels, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],
@@ -2394,9 +2410,9 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_remove_from_channels' do
-    let!(:channel_a) { create(:channel, store: store, name: 'Channel A', code: 'channel-a') }
-    let!(:channel_b) { create(:channel, store: store, name: 'Channel B', code: 'channel-b') }
-    let!(:second_product) { create(:product) }
+    let!(:channel_a) { Spree::Channel.create!(store: store, name: 'Channel A', code: 'channel-a') }
+    let!(:channel_b) { Spree::Channel.create!(store: store, name: 'Channel B', code: 'channel-b') }
+    let!(:second_product) { spree_products(:cap) }
 
     before do
       request.headers.merge!(headers)
@@ -2417,7 +2433,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently ignores channels from other stores' do
-      foreign_channel = create(:channel, store: create(:store), code: 'foreign')
+      foreign_channel = Spree::Channel.create!(name: 'Channel 10', store: spree_stores(:other), code: 'foreign')
       foreign_channel.add_products([product.id])
 
       post :bulk_remove_from_channels, params: {
@@ -2433,7 +2449,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_add_tags' do
-    let!(:second_product) { create(:product) }
+    let!(:second_product) { spree_products(:cap) }
 
     before { request.headers.merge!(headers) }
 
@@ -2441,17 +2457,26 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     # bulk_auto_match_collections, which enqueues one job per live (non-deleted,
     # non-archived) product, and only when the store has automatic collections.
     describe 'auto matching collections' do
-      let!(:active_a) { create(:product, status: :active) }
-      let!(:active_b) { create(:product, status: :active) }
-      let!(:archived) { create(:product, status: :archived) }
-      let!(:soft_deleted) { create(:product, status: :draft, deleted_at: Time.current) }
+      let!(:active_a) { spree_products(:belt).tap { |product| product.update!(status: :active) } }
+      let!(:active_b) { spree_products(:scarf).tap { |product| product.update!(status: :active) } }
+      let!(:archived) { spree_products(:gloves).tap { |product| product.update!(status: :archived) } }
+      let!(:soft_deleted) do
+        create_product(name: 'Product 3', sku: 'PRODUCT-3', status: :draft, deleted_at: Time.current)
+      end
 
       let(:bulk_ids) { [active_a, active_b, archived, soft_deleted].map(&:prefixed_id) }
 
       context 'on a store with automatic collections' do
-        let!(:auto_collection) { create(:automatic_collection, store: store) }
+        let!(:auto_collection) do
+          Spree::Collection.create!(
+            name: 'Automatic Collection 5',
+            automatic: true,
+            rules_match_policy: 'all',
+            store: store
+          )
+        end
 
-        before { create(:tag_collection_rule, collection: auto_collection, value: 'summer') }
+        before { Spree::CollectionRules::Tag.create!(collection: auto_collection, value: 'summer') }
 
         it 'auto matches collections in bulk only for live active products' do
           expect do
@@ -2511,8 +2536,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store = create(:store)
-      other_store_product = create(:product, store: other_store)
+      other_store_product = spree_products(:elsewhere)
 
       post :bulk_add_tags, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],
@@ -2554,7 +2578,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'POST #bulk_remove_tags' do
-    let!(:second_product) { create(:product) }
+    let!(:second_product) { spree_products(:cap) }
 
     before do
       request.headers.merge!(headers)
@@ -2578,7 +2602,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'is a no-op for products without the tag' do
-      stray = create(:product)
+      stray = spree_products(:belt)
 
       post :bulk_remove_tags, params: {
         ids: [stray.prefixed_id], tags: ['summer']
@@ -2610,7 +2634,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
   end
 
   describe 'DELETE #bulk_destroy' do
-    let!(:second_product) { create(:product) }
+    let!(:second_product) { spree_products(:cap) }
 
     before { request.headers.merge!(headers) }
 
@@ -2626,8 +2650,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store = create(:store)
-      other_store_product = create(:product, store: other_store)
+      other_store_product = spree_products(:elsewhere)
 
       delete :bulk_destroy, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id]
@@ -2655,8 +2678,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'returns 0 when the only IDs reference unreachable products' do
-      other_store = create(:store)
-      other_store_product = create(:product, store: other_store)
+      other_store_product = spree_products(:elsewhere)
 
       delete :bulk_destroy, params: {
         ids: [other_store_product.prefixed_id]
@@ -2711,7 +2733,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'rejects an update' do
-      product = create(:product, name: 'Original')
+      product = spree_products(:cap).tap { |product| product.update!(name: 'Original') }
       Spree.hooks.register('products.update.validate') { |flow| flow.reject!('locked for editing') }
 
       patch :update, params: { id: product.prefixed_id, name: 'Renamed' }, as: :json
@@ -2721,7 +2743,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'refuses a destroy' do
-      product = create(:product)
+      product = spree_products(:cap)
       Spree.hooks.register('products.destroy.validate') { |flow| flow.reject!('still under contract') }
 
       delete :destroy, params: { id: product.prefixed_id }, as: :json

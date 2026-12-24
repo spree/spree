@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
-  let(:other_seller) { create(:seller, :approved, store: store) }
+  let(:other_seller) { spree_sellers(:northwind) }
 
   before do
     request.headers['Authorization'] = "Bearer #{seller_jwt_token}"
@@ -13,9 +15,9 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
   end
 
   describe 'GET #index' do
-    let!(:mine) { create(:product_import, store: store, seller: seller, user: seller_user) }
-    let!(:theirs) { create(:product_import, store: store, seller: other_seller, user: seller_user) }
-    let!(:operators) { create(:product_import, store: store, user: seller_user) }
+    let!(:mine) { Spree::Imports::Products.create!(store: store, seller: seller, user: seller_user) }
+    let!(:theirs) { Spree::Imports::Products.create!(store: store, seller: other_seller, user: seller_user) }
+    let!(:operators) { Spree::Imports::Products.create!(store: store, user: seller_user) }
 
     it "lists only this seller's imports" do
       get :index, as: :json
@@ -26,7 +28,7 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
   end
 
   describe 'GET #show' do
-    let!(:theirs) { create(:product_import, store: store, seller: other_seller, user: seller_user) }
+    let!(:theirs) { Spree::Imports::Products.create!(store: store, seller: other_seller, user: seller_user) }
 
     # 404 rather than 403: the caller cannot tell whether the id exists.
     it "404s on another seller's import" do
@@ -65,7 +67,7 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
 
     # A seller's import writes no custom fields, so their template offers none.
     it 'offers no custom field columns' do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal', key: 'margin')
+      create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'internal', key: 'margin')
 
       get :template, params: { type: 'products' }, as: :json
 

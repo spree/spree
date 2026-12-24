@@ -6,8 +6,8 @@ RSpec.describe 'Admin Company Invitations API', type: :request, swagger_doc: 'ap
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
-  let!(:invitation) { create(:company_invitation, company: company, email: 'buyer@example.com') }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:invitation) { Spree::CompanyInvitation.create!(company: company, email: 'buyer@example.com') }
 
   path '/api/v3/admin/companies/{company_id}/invitations' do
     let(:company_id) { company.prefixed_id }

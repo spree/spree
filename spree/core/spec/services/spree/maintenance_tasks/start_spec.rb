@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTasks::Start do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   before do
@@ -28,7 +30,7 @@ RSpec.describe Spree::MaintenanceTasks::Start do
   end
 
   it 'records who fired it and from where' do
-    admin = create(:admin_user)
+    admin = spree_admin_users(:admin)
 
     run = start(admin_user: admin, initiated_via: 'dashboard').value
 

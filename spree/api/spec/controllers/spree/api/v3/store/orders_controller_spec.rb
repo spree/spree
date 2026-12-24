@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -9,8 +11,27 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
     request.headers['X-Spree-Api-Key'] = api_key.token
   end
 
+  # A guest checkout that split: each order holds one seller's item, in a
+  # parcel from their own warehouse by their own delivery method.
+  def create_split_checkout(cart, orders)
+    group = Spree::OrderGroup.create!(store: store, cart: cart, token: cart.token, currency: 'USD', email: 'guest@example.com')
+    orders.each do |order|
+      seller = Spree::Seller.create!(store: store, name: "Seller of #{order.number}", status: 'approved', terms_accepted_at: Time.current)
+      order.update!(order_group: group, seller: seller, customer: nil, status: 'placed', completed_at: Time.current)
+      order.line_items.each { |line_item| line_item.update_columns(seller_id: seller.id) }
+      fulfillment = order.fulfillments.first
+      fulfillment.update!(stock_location: Spree::StockLocation.create!(store: store, name: "#{seller.name} warehouse", country_code: 'US'))
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(
+        create_delivery_method(name: "#{seller.name} delivery"),
+        true
+      )
+    end
+    group.tap { group.orders.reload }
+  end
+
   describe 'GET #show' do
-    let(:order) { create(:completed_order_with_totals, customer: user, store: store) }
+    let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
     context 'authenticated user' do
       before do
@@ -33,9 +54,9 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
     end
 
     context 'with the cart handle after completion' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
       let!(:completed_order) do
-        create(:completed_order_with_totals, customer: nil, store: store, cart_id: cart.id, token: cart.token)
+        spree_orders(:other_placed).tap { |order| order.update!(customer: nil, cart: cart, token: cart.token) }
       end
 
       before { cart.update_columns(completed_at: Time.current) }
@@ -66,9 +87,9 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
     # carries it any more. The confirmation page asks with the handle it has
     # and has to be given the whole purchase.
     context 'with the cart handle after a checkout that split across sellers' do
-      let(:cart) { create(:cart_with_line_items, store: store) }
+      let(:cart) { spree_carts(:filled) }
       let!(:group) do
-        create(:order_group, :with_parcels, store: store, customer: nil, cart: cart, token: cart.token)
+        create_split_checkout(cart, spree_orders(:draft, :other_draft))
       end
 
       before do
@@ -76,30 +97,21 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
         request.headers['x-spree-token'] = cart.token
       end
 
-      it 'resolves the cart handle to the group' do
+      it 'answers the cart handle with the whole purchase', :aggregate_failures do
         get :show, params: { id: cart.prefixed_id }
 
         expect(response).to have_http_status(:ok)
         expect(json_response['id']).to eq(group.prefixed_id)
         expect(json_response['number']).to eq(group.number)
-      end
-
-      it 'answers with every seller’s items rather than one order’s' do
-        get :show, params: { id: cart.prefixed_id }
 
         expect(json_response['orders'].size).to eq(2)
         expect(json_response['orders'].sum { |order| order['items'].size }).to eq(2)
-      end
-
-      it 'sums the delivery the children were quoted' do
-        get :show, params: { id: cart.prefixed_id }
-
         expect(BigDecimal(json_response['delivery_total'])).
           to eq(group.orders.sum(&:delivery_total))
       end
 
       it 'carries the payment the group was charged, which no child holds' do
-        payment = create(:payment, order: nil, order_group: group, amount: group.total)
+        payment = create_payment(response_code: 'BGS-1', order: nil, order_group: group, amount: group.total)
 
         get :show, params: { id: cart.prefixed_id }
 
@@ -125,10 +137,9 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
       end
 
       it 'runs no more queries for a checkout that reached more sellers' do
-        larger_cart = create(:cart_with_line_items, store: store)
+        larger_cart = spree_carts(:other_filled)
         larger_cart.update_columns(completed_at: Time.current)
-        create(:order_group, :with_parcels, store: store, customer: nil, cart: larger_cart,
-                                            token: larger_cart.token, sellers_count: 3)
+        create_split_checkout(larger_cart, spree_orders(:placed, :other_placed, :third_placed))
 
         count_queries = lambda do |handle, token|
           request.headers['x-spree-token'] = token
@@ -138,13 +149,16 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
           queries
         end
 
+        # The store under test is one object: the first request looks up its markets for good.
+        count_queries.call(cart.prefixed_id, cart.token)
+
         expect(count_queries.call(larger_cart.prefixed_id, larger_cart.token)).
           to eq(count_queries.call(cart.prefixed_id, cart.token))
       end
     end
 
     context 'with spree token' do
-      let(:guest_order) { create(:completed_order_with_totals, customer: nil, store: store) }
+      let(:guest_order) { spree_orders(:other_placed).tap { |order| order.update!(customer: nil) } }
 
       it 'returns the order for guest with valid token' do
         request.headers['x-spree-token'] = guest_order.token
@@ -180,14 +194,14 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
       end
 
       it 'returns not found for other users order' do
-        other_order = create(:completed_order_with_totals, store: store)
+        other_order = spree_orders(:other_placed)
         get :show, params: { id: other_order.to_param }
 
         expect(response).to have_http_status(:not_found)
       end
 
       it 'returns not found for incomplete orders' do
-        incomplete_order = create(:order_with_line_items, customer: user, store: store)
+        incomplete_order = spree_orders(:draft).tap { |order| order.update!(customer: user) }
         get :show, params: { id: incomplete_order.to_param }
 
         expect(response).to have_http_status(:not_found)

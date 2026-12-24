@@ -2,12 +2,34 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::ReturnMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:order) { create(:shipped_order, store: store, email: 'test@example.com', customer: nil) }
-  let(:return_record) { create(:received_return, order: order, store: store) }
+  let(:order) { spree_orders(:shipped).tap { |order| order.update!(email: 'test@example.com', customer: nil) } }
+  let(:return_record) { received_return(order) }
+
+  def received_return(order)
+    Spree::Return.create!(
+      order: order,
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'received',
+      approved_at: 1.day.ago,
+      received_at: Time.current,
+      return_line_items: order.fulfillment_items.map do |fulfillment_item|
+        Spree::ReturnLineItem.new(
+          fulfillment_item: fulfillment_item,
+          line_item: fulfillment_item.line_item,
+          variant: fulfillment_item.variant,
+          quantity: 1,
+          received_quantity: 1
+        )
+      end
+    )
+  end
 
   subject(:message) { described_class.refunded_email(return_record) }
 
@@ -48,8 +70,8 @@ describe Spree::ReturnMailer, type: :mailer do
   end
 
   it 'omits a returned line the warehouse counted as none' do
-    order = create(:shipped_order, store: store, email: 'test@example.com', customer: nil, line_items_count: 2)
-    return_record = create(:received_return, order: order, store: store, line_items_count: 2)
+    order = spree_orders(:shipped_pair).tap { |order| order.update!(email: 'test@example.com', customer: nil) }
+    return_record = received_return(order)
     kept, dropped = return_record.return_line_items.to_a
     kept.line_item.product.update!(name: 'Kept Item')
     dropped.line_item.product.update!(name: 'Dropped Item')

@@ -3,17 +3,31 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Payouts API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
   end
 
-  let!(:payout) { create(:seller_payout, seller: seller, amount: 120) }
+  let!(:payout) do
+    Spree::SellerPayout.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: 120
+    )
+  end
 
   before do
-    create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 120,
-                                         order: create(:completed_order_with_totals, store: store, seller: seller))
+    create_seller_transfer(
+      status: 'completed',
+      seller: seller,
+      payout: payout,
+      amount: 120,
+      order: spree_orders(:placed).tap { |order| order.update!(seller: seller) }
+    )
   end
 
   path '/api/v3/seller/payouts' do

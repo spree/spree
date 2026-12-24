@@ -3,6 +3,8 @@ require 'spec_helper'
 module Spree
   module Calculator::Shipping
     describe PriceSack do
+      use_record_fixtures
+
       subject(:calculator) do
         calculator = PriceSack.new
         calculator.preferred_minimal_amount = 5
@@ -11,17 +13,31 @@ module Spree
         calculator
       end
 
-      let(:line_item) { build(:line_item, variant: variant, price: variant.amount_in(variant.cost_currency)) }
-      let(:variant) { create(:variant, price: 2) }
+      let(:line_item) do
+        Spree::LineItem.new(
+          order: spree_orders(:empty),
+          quantity: 1,
+          variant: variant,
+          price: variant.amount_in(variant.cost_currency)
+        )
+      end
+      let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 2 }]) } }
 
       let(:normal_package) do
-        iu = build(:fulfillment_item, quantity: 2, variant: variant, line_item: line_item)
-        build(:stock_package, contents: [::Spree::Stock::ContentItem.new(iu)])
+        iu = Spree::FulfillmentItem.new(
+          order: spree_orders(:other_empty),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          status: 'on_hand',
+          quantity: 2,
+          variant: variant,
+          line_item: line_item
+        )
+        ::Spree::Stock::Package.new(spree_stock_locations(:warehouse), [::Spree::Stock::ContentItem.new(iu)])
       end
 
       let(:discount_package) do
-        iu = build(:fulfillment_item, quantity: 4, variant: variant, line_item: line_item)
-        build(:stock_package, contents: [::Spree::Stock::ContentItem.new(iu)])
+        iu = Spree::FulfillmentItem.new(status: 'on_hand', quantity: 4, variant: variant, line_item: line_item)
+        ::Spree::Stock::Package.new(spree_stock_locations(:warehouse), [::Spree::Stock::ContentItem.new(iu)])
       end
 
       it 'computes the correct amount' do

@@ -2,7 +2,7 @@ require 'spec_helper'
 
 describe Spree::CompanyEmailSubscriber do
   let(:store) { @default_store }
-  let(:company) { create(:company, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   def handle(invitation)
     event = instance_double(Spree::Event, payload: { 'id' => invitation.prefixed_id })
@@ -10,7 +10,7 @@ describe Spree::CompanyEmailSubscriber do
   end
 
   it 'mails the invite when an invitation is created' do
-    invitation = create(:company_invitation, company: company)
+    invitation = Spree::CompanyInvitation.create!(email: 'colleague1@example.com', company: company)
 
     expect {
       handle(invitation)
@@ -20,14 +20,14 @@ describe Spree::CompanyEmailSubscriber do
   end
 
   it 'stays silent for an invitation that is no longer pending' do
-    invitation = create(:company_invitation, company: company)
+    invitation = Spree::CompanyInvitation.create!(email: 'colleague2@example.com', company: company)
     invitation.revoke!
 
     expect { handle(invitation) }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
   end
 
   it 'stays silent when the store has consumer transactional emails off' do
-    invitation = create(:company_invitation, company: company)
+    invitation = Spree::CompanyInvitation.create!(email: 'colleague3@example.com', company: company)
     store.update!(preferences: store.preferences.merge(send_consumer_transactional_emails: false))
 
     expect { handle(invitation) }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
@@ -35,7 +35,7 @@ describe Spree::CompanyEmailSubscriber do
 
   it 'mails the invite through the registered subscribers', events: true do
     perform_enqueued_jobs do
-      expect { create(:company_invitation, company: company, email: 'buyer@example.com') }.
+      expect { Spree::CompanyInvitation.create!(company: company, email: 'buyer@example.com') }.
         to change { ActionMailer::Base.deliveries.count }.by(1)
     end
 

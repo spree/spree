@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Fulfillment, type: :model do
-  let(:shipment) { create(:fulfillment) }
+  use_record_fixtures
+
+  let(:shipment) { spree_fulfillments(:empty_parcel) }
 
   # The legacy shipment.* name is dual-emitted for one release, and the
   # email subscribers still listen for it.

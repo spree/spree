@@ -1,19 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderRouting::Rules::MinimizeSplits, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
-  let(:variant_a) { create(:variant) }
-  let(:variant_b) { create(:variant) }
+  let(:variant_a) { spree_variants(:large_mug) }
+  let(:variant_b) { spree_variants(:large_hoodie) }
   let(:order) do
-    build(:order, store: store).tap do |o|
-      o.line_items << build(:line_item, variant: variant_a, quantity: 1, order: o)
-      o.line_items << build(:line_item, variant: variant_b, quantity: 1, order: o)
+    Spree::Order.new(customer: spree_customers(:jane), store: store).tap do |o|
+      o.line_items << Spree::LineItem.new(price: 10, variant: variant_a, quantity: 1, order: o)
+      o.line_items << Spree::LineItem.new(price: 10, variant: variant_b, quantity: 1, order: o)
     end
   end
 
-  let(:full_coverage) { create(:stock_location) }
-  let(:half_coverage) { create(:stock_location) }
+  let(:full_coverage) { create_stock_location(name: 'Location 1') }
+  let(:half_coverage) { create_stock_location(name: 'Location 2') }
 
   before do
     full_coverage.stock_level_or_create(variant_a).update!(count_on_hand: 10)

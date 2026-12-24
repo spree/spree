@@ -1,10 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Promotion, type: :model do
+  use_record_fixtures
+
   describe 'destroying a promotion that an open cart is using' do
     let(:store) { @default_store }
-    let(:promotion) { create(:promotion_with_order_adjustment, code: 'save10', weighted_order_adjustment_amount: 10, store: store) }
-    let(:cart) { create(:cart_with_line_items, line_items_count: 1, store: store) }
+    let(:promotion) do
+      Spree::Promotion.create!(name: 'Promo', code: 'save10', starts_at: 1.hour.ago, store: store).tap do |promotion|
+        Spree::Promotion::Actions::CreateAdjustment.create!(
+          promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+        )
+      end
+    end
+    let(:cart) { spree_carts(:filled) }
 
     before do
       cart.coupon_code = promotion.code
@@ -36,7 +44,7 @@ describe Spree::Promotion, type: :model do
     end
 
     it 'is still blocked, and leaves the cart alone, when a placed order uses the promotion' do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
       Spree::OrderPromotion.create!(order: order, promotion: promotion)
 
       expect(promotion.destroy).to be_falsey
@@ -47,9 +55,9 @@ describe Spree::Promotion, type: :model do
 
   describe 'destroying an automatic promotion that added a gift to an open cart' do
     let(:store) { @default_store }
-    let(:gift) { create(:variant) }
-    let(:promotion) { create(:promotion, kind: :automatic, code: nil, store: store) }
-    let(:cart) { create(:cart_with_line_items, line_items_count: 1, store: store) }
+    let(:gift) { spree_variants(:large_mug) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store) }
+    let(:cart) { spree_carts(:filled) }
 
     before do
       action = Spree::Promotion::Actions::CreateLineItems.create!(promotion: promotion)

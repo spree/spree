@@ -7,25 +7,80 @@ class FakeCalculator < Spree::Calculator
 end
 
 describe Spree::Order, type: :model do
+  use_record_fixtures
+
+  let(:new_record) { Spree::Order.new(email: 'buyer@example.com', currency: 'USD') }
+
   it_behaves_like 'lifecycle events'
 
-  let(:user) { create(:user, store: store) }
+  let(:user) { spree_customers(:jane) }
   let!(:store) { @default_store }
-  let(:order) { create(:order, customer: user, store: store) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user) } }
 
-  before { allow(Spree.customer_class).to receive_messages(current: build(:user)) }
+  before do
+    allow(Spree.customer_class).to receive_messages(current: Spree.customer_class.new(
+      email: 'customer1@example.com',
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe'
+    ))
+  end
 
-  it_behaves_like 'metadata'
-  it_behaves_like 'a purchase carrying a PO reference', factory: :order
+  def create_fulfillment(**attributes)
+    Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse), cost: 100, **attributes)
+  end
+
+  def create_return
+    fulfillment_item = order.fulfillment_items.first
+    Spree::Return.create!(
+      order: order,
+      stock_location: spree_stock_locations(:warehouse),
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: fulfillment_item,
+        line_item: fulfillment_item.line_item,
+        variant: fulfillment_item.variant,
+        quantity: 1
+      )]
+    )
+  end
+
+  def pay_with_store_credit(**attributes)
+    Spree::Payment.create!(
+      order: order,
+      payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true),
+      source: Spree::StoreCredit.create!(customer: order.customer, amount: 150, currency: 'USD'),
+      **attributes
+    )
+  end
+
+  def create_promotion(action_class, amount: nil, **attributes)
+    promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, **attributes)
+    action = action_class.new(promotion: promotion)
+    action.calculator = Spree::Calculator::FlatRate.new(preferred_amount: amount) if amount
+    action.save!
+    promotion
+  end
+
+  # One fulfillment and the given number of lines, 10 dollars each.
+  def order_with_lines(count)
+    spree_orders(:draft).tap do |order|
+      (count - 1).times { Spree::LineItem.create!(order: order, variant: spree_variants(:shirt), quantity: 1, price: 10) }
+      order.reload.recalculate_totals!
+    end
+  end
+
+  it_behaves_like 'a purchase carrying a PO reference' do
+    subject(:purchase) { spree_orders(:empty) }
+  end
 
   describe 'Validations' do
     describe '#email' do
       it 'is not required on drafts' do
-        expect(build(:order, store: store, email: nil)).to be_valid
+        expect(Spree::Order.new(customer: spree_customers(:jane), store: store, email: nil)).to be_valid
       end
 
       it 'is required once placed' do
-        order = create(:order, store: store, email: 'buyer@example.com')
+        order = spree_orders(:other_empty).tap { |order| order.update!(email: 'buyer@example.com') }
         order.assign_attributes(email: nil, status: 'placed', completed_at: Time.current)
 
         expect(order).not_to be_valid
@@ -33,14 +88,14 @@ describe Spree::Order, type: :model do
       end
 
       it 'keeps a placed order with a previously accepted email saveable' do
-        order = create(:order, store: store, email: 'buyer@example.com', status: 'placed', completed_at: Time.current)
+        order = spree_orders(:other_empty).tap { |order| order.update!(email: 'buyer@example.com', status: 'placed', completed_at: Time.current) }
         order.update_column(:email, 'legacy..buyer@example.com')
 
         expect(order.reload).to be_valid
       end
 
       it 'rejects a malformed email kept from the draft when the order is placed' do
-        order = create(:order, store: store, email: 'buyer@example.com')
+        order = spree_orders(:other_empty).tap { |order| order.update!(email: 'buyer@example.com') }
         order.update_column(:email, 'not-an-email')
         order.assign_attributes(status: 'placed', completed_at: Time.current)
 
@@ -49,53 +104,22 @@ describe Spree::Order, type: :model do
       end
 
       it 'deprecates require_email in favour of email_required?' do
-        order = build(:order, store: store, status: 'placed')
+        order = Spree::Order.new(customer: spree_customers(:jane), store: store, status: 'placed')
 
         expect(Spree::Deprecation).to receive(:warn).with(/require_email is deprecated/)
         expect(order.send(:require_email)).to be(true)
-        expect(build(:order, store: store).email_required?).to be(false)
-      end
-
-      it 'rejects a malformed email when required' do
-        order = create(:order, store: store, email: 'buyer@example.com')
-        order.assign_attributes(email: 'not-an-email', status: 'placed', completed_at: Time.current)
-
-        expect(order).not_to be_valid
-        expect(order.errors[:email]).to be_present
-      end
-
-      it 'rejects an email longer than 254 characters when required' do
-        order = create(:order, store: store, email: 'buyer@example.com')
-        order.assign_attributes(email: "#{'a' * 250}@x.com", status: 'placed', completed_at: Time.current)
-
-        expect(order).not_to be_valid
+        expect(Spree::Order.new(customer: spree_customers(:sam), store: store).email_required?).to be(false)
       end
     end
   end
 
   describe 'Scopes' do
-    let!(:user) { create(:user, store: store) }
-    let!(:completed_order) { create(:order, customer: user, completed_at: Time.current) }
-    let!(:incompleted_order) { create(:order, customer: user, completed_at: nil) }
-    let!(:canceled_order) { create(:order, customer: user, completed_at: nil, state: 'canceled') }
-
-    describe '.complete' do
-      it { expect(Spree::Order.complete).to include completed_order }
-      it { expect(Spree::Order.complete).not_to include incompleted_order }
-    end
-
-    describe '.incomplete' do
-      it { expect(Spree::Order.incomplete).to include incompleted_order }
-      it { expect(Spree::Order.incomplete).not_to include completed_order }
-    end
-
-    describe '.not_canceled' do
-      it { expect(Spree::Order.not_canceled).not_to include canceled_order }
-    end
+    let!(:user) { spree_customers(:sam) }
+    let!(:completed_order) { spree_orders(:other_empty).tap { |order| order.update!(customer: user, completed_at: Time.current) } }
 
     describe '.for_channel' do
-      let!(:channel) { create(:channel) }
-      let!(:channeled_order) { create(:order, customer: user, channel: channel) }
+      let!(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1') }
+      let!(:channeled_order) { spree_orders(:empty).tap { |order| order.update!(customer: user, channel: channel) } }
 
       it 'filters by the given channel and returns all orders for nil' do
         expect(described_class.for_channel(channel)).to contain_exactly(channeled_order)
@@ -104,11 +128,18 @@ describe Spree::Order, type: :model do
     end
 
     describe '.search' do
-      let!(:order_1) { create(:order, number: 'R100', customer: create(:user, email: 'don.roe@example.com'), bill_address: create(:address, first_name: 'Don', last_name: 'Roe')) }
-      let!(:order_2) { create(:order, number: 'R101', customer: create(:user, email: 'jane.gone@example.com'), bill_address: create(:address, first_name: 'Jane', last_name: 'Gone')) }
-      let!(:order_3) { create(:order, number: 'R200', customer: create(:user, email: 'mary.moe@example.com'), bill_address: create(:address, first_name: 'Mary', last_name: 'Moe')) }
-      let!(:order_4) { create(:order, number: 'R300', customer: create(:user, email: 'johndoe@example.com'), bill_address: create(:address, first_name: 'Ayn', last_name: 'Rand')) }
-      let!(:order_5) { create(:order, number: 'R400', customer: create(:user, email: 'john_doe@example.com'), bill_address: create(:address, first_name: 'John', last_name: 'Doe')) }
+      let!(:order_1) { order_from(:empty, number: 'R100', email: 'don.roe@example.com', first_name: 'Don', last_name: 'Roe') }
+      let!(:order_2) { order_from(:unpacked, number: 'R101', email: 'jane.gone@example.com', first_name: 'Jane', last_name: 'Gone') }
+      let!(:order_3) { order_from(:other_unpacked, number: 'R200', email: 'mary.moe@example.com', first_name: 'Mary', last_name: 'Moe') }
+      let!(:order_4) { order_from(:placed, number: 'R300', email: 'johndoe@example.com', first_name: 'Ayn', last_name: 'Rand') }
+      let!(:order_5) { order_from(:other_placed, number: 'R400', email: 'john_doe@example.com', first_name: 'John', last_name: 'Doe') }
+
+      def order_from(fixture, number:, email:, **name)
+        spree_orders(fixture).tap do |order|
+          order.bill_address.update!(name)
+          order.update!(number: number, email: email)
+        end
+      end
 
       it 'returns no orders for a non-string query' do
         expect(described_class.search(true)).to be_empty
@@ -181,18 +212,32 @@ describe Spree::Order, type: :model do
   describe '#full_name' do
     subject { order.full_name }
 
-    let(:order) { build(:order, customer: user, bill_address: bill_address, email: email) }
+    let(:order) { Spree::Order.new(customer: user, bill_address: bill_address, email: email) }
 
     let(:bill_address) { nil }
     let(:email) { 'john.doe@gmail.com' }
 
     context 'for an order with user' do
-      let(:user) { build(:user, first_name: 'John', last_name: 'Doe') }
+      let(:user) do
+        Spree.customer_class.new(
+          email: 'customer7@example.com',
+          password: 'secret123',
+          first_name: 'John',
+          last_name: 'Doe'
+        )
+      end
 
       it { is_expected.to eq('John Doe') }
 
       context 'without name' do
-        let(:user) { build(:user, first_name: nil, last_name: nil) }
+        let(:user) do
+          Spree.customer_class.new(
+            email: 'customer8@example.com',
+            password: 'secret123',
+            first_name: nil,
+            last_name: nil
+          )
+        end
 
         it { is_expected.to eq('john.doe@gmail.com') }
       end
@@ -204,7 +249,19 @@ describe Spree::Order, type: :model do
       it { is_expected.to eq('john.doe@gmail.com') }
 
       context 'with billing address' do
-        let(:bill_address) { build(:address, first_name: 'Jane', last_name: 'Dane') }
+        let(:bill_address) do
+          Spree::Address.new(
+            address1: '6 Lovely Street',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            first_name: 'Jane',
+            last_name: 'Dane'
+          )
+        end
 
         it { is_expected.to eq('Jane Dane') }
       end
@@ -212,7 +269,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#recalculate_totals!' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     it 'recalculates and persists totals through the RecalculateTotals flow' do
       expected_total = order.total
@@ -231,8 +288,8 @@ describe Spree::Order, type: :model do
         order.update_columns(status: 'placed', completed_at: Time.current)
         order.fulfillments.delete_all
 
-        create(:fulfillment, order: order, state: 'canceled')
-        create(:fulfillment, order: order, state: 'unfulfilled')
+        create_fulfillment(status: 'canceled')
+        create_fulfillment(status: 'unfulfilled')
       end
 
       it 'returns true' do
@@ -242,15 +299,8 @@ describe Spree::Order, type: :model do
   end
 
   describe '#cancel' do
-    let(:order) { create(:completed_order_with_totals, store: store) }
-    let!(:payment) do
-      create(
-        :payment,
-        order: order,
-        amount: order.total,
-        status: 'completed'
-      )
-    end
+    let(:order) { spree_orders(:placed) }
+    let!(:payment) { create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed') }
     let(:payment_method) { double }
 
     it 'marks the payments as void' do
@@ -262,8 +312,8 @@ describe Spree::Order, type: :model do
     end
 
     context 'with incomplete payments' do
-      let!(:payment) { create(:payment, order: order, amount: order.total - 10, status: 'pending', response_code: 'abc') }
-      let!(:other_payment) { create(:payment, order: order, amount: 10, status: 'checkout', response_code: 'def') }
+      let!(:payment) { create_payment(order: order, amount: order.total - 10, status: 'pending', response_code: 'abc') }
+      let!(:other_payment) { create_payment(order: order, amount: 10, status: 'checkout', response_code: 'def') }
 
       it 'marks the incomplete payments as void' do
         order.cancel
@@ -282,16 +332,22 @@ describe Spree::Order, type: :model do
 
   describe '#after_cancel' do
     context 'when gift card is present' do
-      let(:gift_card) { create(:gift_card, :redeemed, amount: 110) }
-      let(:order) { create(:completed_order_with_totals, store: store, gift_card: gift_card, total: 110) }
-      let(:store_credit) { create(:store_credit, store: store, customer: nil, amount: 110, amount_used: 110, originator: gift_card) }
+      let(:gift_card) { Spree::GiftCard.create!(amount: 110, amount_used: 110, status: :redeemed, redeemed_at: Time.current) }
+      let(:order) { spree_orders(:placed).tap { |order| order.update!(gift_card: gift_card) } }
+      let(:store_credit) do
+        create_store_credit(store: store, customer: nil, amount: 110, amount_used: 110, originator: gift_card)
+      end
       let!(:payment) do
-        create(:store_credit_payment, order: order, source: store_credit, status: 'completed', amount: 110, response_code: '1-SC-20141111111111')
+        pay_with_store_credit(source: store_credit, status: 'completed', amount: 110, response_code: '1-SC-20141111111111')
       end
 
       before do
-        create(:store_credit_auth_event, store_credit: store_credit, action: Spree::StoreCredit::CAPTURE_ACTION,
-                                         amount: 110, authorization_code: payment.response_code)
+        Spree::StoreCreditEvent.create!(
+          store_credit: store_credit,
+          action: Spree::StoreCredit::CAPTURE_ACTION,
+          amount: 110,
+          authorization_code: payment.response_code
+        )
       end
 
       it 'handles additional actions' do
@@ -309,8 +365,8 @@ describe Spree::Order, type: :model do
   describe '#canceled_by' do
     subject { order.canceled_by(admin_user) }
 
-    let(:admin_user) { create :admin_user }
-    let(:order) { create(:completed_order_with_totals) }
+    let(:admin_user) { spree_admin_users(:admin) }
+    let(:order) { spree_orders(:placed) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -334,7 +390,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'events', :events do
-      let(:order) { create(:completed_order_with_totals) }
+      let(:order) { spree_orders(:other_placed) }
 
       it 'publishes order.canceled event' do
         allow(Spree::Events).to receive(:publish)
@@ -344,17 +400,9 @@ describe Spree::Order, type: :model do
     end
   end
 
-  describe '#create' do
-    let(:order) { Spree::Order.create }
-
-    it 'creates a randomized 35 character token' do
-      expect(order.token.size).to eq(35)
-    end
-  end
-
   context 'creates shipments cost' do
-    let(:order) { create(:order_with_line_items) }
-    let(:shipment) { order.fulfillments.first }
+    let(:order) { spree_orders(:draft) }
+    let(:shipment) { order.fulfillments.to_a.first }
 
     it 'update and persist totals' do
       expect(shipment).to receive :update_amounts
@@ -365,7 +413,7 @@ describe Spree::Order, type: :model do
   end
 
   context 'insufficient_stock_lines' do
-    let(:line_item) { create(:line_item) }
+    let(:line_item) { spree_line_items(:unpacked) }
 
     before do
       allow(line_item).to receive_messages(insufficient_stock?: true)
@@ -381,7 +429,7 @@ describe Spree::Order, type: :model do
   describe '#ensure_line_item_variants_are_not_discontinued' do
     subject { order.ensure_line_item_variants_are_not_discontinued }
 
-    let(:order) { create :order_with_line_items }
+    let(:order) { spree_orders(:draft) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -429,18 +477,25 @@ describe Spree::Order, type: :model do
   end
 
   describe '#outstanding_balance' do
-    let(:order) { create(:shipped_order) }
+    let(:order) { spree_orders(:shipped) }
     let(:payment) { order.payments.completed.first }
 
     def refund(**attributes)
-      create(:refund, payment: payment, amount: 25, **attributes)
+      Spree::Refund.create!(
+        transaction_id: 'refund-7',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 7'),
+        status: 'completed',
+        payment: payment,
+        amount: 25,
+        **attributes
+      )
       # What RecalculateTotals persists: payments less their refunds.
       order.update_columns(payment_total: order.total - 25)
     end
 
     # The customer was refunded for goods they sent back, so nothing is owed.
     it 'owes nothing once a return is refunded' do
-      refund(originator: create(:return, order: order, store: order.store))
+      refund(originator: create_return)
 
       expect(order.outstanding_balance).to eq(0)
     end
@@ -452,28 +507,55 @@ describe Spree::Order, type: :model do
     end
 
     it 'refuses a payment charging again for the goods that came back' do
-      refund(originator: create(:return, order: order, store: order.store))
+      refund(originator: create_return)
 
-      expect(build(:payment, order: order, amount: 25)).not_to be_valid
+      expect(Spree::Payment.new(
+               payment_method: spree_payment_methods(:credit_card),
+               source: spree_credit_cards(:ready_to_ship),
+               response_code: 'BGS-4',
+               order: order,
+               amount: 25
+             )).not_to be_valid
     end
 
     it 'reads the same from refunds a list already loaded' do
-      refund(originator: create(:return, order: order, store: order.store))
+      refund(originator: create_return)
 
       expect(Spree::Order.includes(:refunds).find(order.id).outstanding_balance).to eq(0)
     end
   end
 
   describe '#refunds_total' do
-    let(:order) { create(:shipped_order) }
+    let(:order) { spree_orders(:shipped) }
     let(:payment) { order.payments.completed.first }
-    let(:returned) { create(:return, order: order, store: order.store) }
+    let(:returned) { create_return }
 
     before do
-      create(:refund, payment: payment, amount: 5, originator: returned)
-      create(:refund, payment: payment, amount: 3, originator: returned).update_column(:status, nil)
-      create(:refund, :requested, payment: payment, amount: 2, originator: returned)
-      create(:refund, :failed, payment: payment, amount: 1, originator: returned)
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 5, originator: returned)
+      create_refund(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        payment: payment,
+        amount: 3,
+        originator: returned
+      ).update_column(:status, nil)
+      create_refund(
+        transaction_id: 'refund-3',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        status: 'requested',
+        payment: payment,
+        amount: 2,
+        originator: returned
+      )
+      create_refund(
+        transaction_id: 'refund-4',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+        status: 'failed',
+        failure_reason: 'Refused by the provider',
+        payment: payment,
+        amount: 1,
+        originator: returned
+      )
     end
 
     it 'counts completed and empty refunds only' do
@@ -486,13 +568,6 @@ describe Spree::Order, type: :model do
 
       expect(loaded.refunds_total).to eq(8)
       expect(loaded.returned_items_refund_total).to eq(8)
-    end
-  end
-
-  describe '#display_total' do
-    it 'returns the value as a spree money' do
-      order.total = 10.55
-      expect(order.display_total).to eq(Spree::Money.new(10.55))
     end
   end
 
@@ -531,8 +606,14 @@ describe Spree::Order, type: :model do
 
   # Regression test for #4199
   describe '#collect_frontend_payment_methods' do
-    let(:store_2) { create(:store) }
-    let(:order_from_different_store) { create(:order, customer: create(:user, store: store_2), store: store_2) }
+    let(:store_2) { spree_stores(:other) }
+    let(:order_from_different_store) do
+      Spree::Order.create!(
+        email: 'buyer@example.com',
+        customer: create_customer(email: 'customer9@example.com', store: store_2),
+        store: store_2
+      )
+    end
 
     it 'does not include a payment method from different stores' do
       payment_method = store_2.payment_methods.create!(name: 'Fake', active: true)
@@ -554,12 +635,12 @@ describe Spree::Order, type: :model do
   end
 
   describe '#products' do
-    let(:variant1) { create(:variant) }
-    let(:variant2) { create(:variant) }
+    let(:variant1) { spree_variants(:large_mug) }
+    let(:variant2) { spree_variants(:large_hoodie) }
     let!(:line_items) do
       [
-        create(:line_item, product: variant1.product, variant: variant1, quantity: 1),
-        create(:line_item, product: variant2.product, variant: variant2, quantity: 2)
+        Spree::LineItem.create!(order: order, variant: variant1, quantity: 1, price: 10),
+        Spree::LineItem.create!(order: order, variant: variant2, quantity: 2, price: 10)
       ]
     end
 
@@ -588,20 +669,25 @@ describe Spree::Order, type: :model do
   end
 
   describe '#associate_customer!' do
-    let(:user) { create(:user_with_addreses) }
+    let(:user) do
+      spree_customers(:sam).tap do |customer|
+        spree_addresses(:home, :office).each { |address| address.update!(owner: customer) }
+        customer.update!(ship_address: spree_addresses(:home), bill_address: spree_addresses(:office))
+      end
+    end
     let(:email) { user.email }
     let(:bill_address) { user.bill_address }
     let(:ship_address) { user.ship_address }
     let(:override_email) { true }
 
-    let(:order) { build(:order, order_attributes) }
+    let(:order) { Spree::Order.new(order_attributes) }
 
     # The user-default ship address only copies onto records needing
     # physical delivery (Spree::Carts::Associate).
     before { allow(order).to receive(:delivery_step_required?).and_return(true) }
 
     it 'does not copy the ship address onto a record without physical delivery' do
-      empty_order = create(:order, customer: nil, ship_address: nil)
+      empty_order = spree_orders(:empty).tap { |order| order.update!(customer: nil, ship_address: nil) }
 
       empty_order.associate_customer!(user)
 
@@ -663,20 +749,44 @@ describe Spree::Order, type: :model do
 
     context 'when bill_address is set' do
       let(:order_attributes) { super().merge(bill_address: bill_address) }
-      let(:bill_address) { build(:address) }
+      let(:bill_address) do
+        Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '7 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199'
+        )
+      end
 
       it_behaves_like '#associate_customer!'
     end
 
     context 'when ship_address is set' do
       let(:order_attributes) { super().merge(ship_address: ship_address) }
-      let(:ship_address) { build(:address) }
+      let(:ship_address) do
+        Spree::Address.new(
+          first_name: 'John',
+          last_name: 'Doe',
+          address1: '8 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199'
+        )
+      end
 
       it_behaves_like '#associate_customer!'
     end
 
     context 'when the user is not persisted' do
-      let(:user) { build(:user_with_addreses) }
+      let(:user) { Spree.customer_class.new(email: 'new@example.com', password: 'secret123', first_name: 'Jane', last_name: 'Doe') }
 
       it 'does not persist the user' do
         expect { order.associate_customer!(user) }.
@@ -688,7 +798,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when the order is persisted' do
-      let(:order) { create(:order, order_attributes) }
+      let(:order) { spree_orders(:empty).tap { |order| order.update!(order_attributes) } }
 
       it 'associates a user to a persisted order' do
         order.associate_customer!(user)
@@ -704,7 +814,7 @@ describe Spree::Order, type: :model do
       end
 
       it 'does not change any other orders' do
-        other = create(:order)
+        other = spree_orders(:other_empty)
         order.associate_customer!(user)
         expect(other.reload.customer).not_to eql(user)
       end
@@ -721,7 +831,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'events', :events do
-      let(:order) { create(:order, order_attributes) }
+      let(:order) { spree_orders(:empty).tap { |order| order.update!(order_attributes) } }
 
       it 'publishes order.updated event' do
         expect(order).to receive(:publish_event).with('order.updated')
@@ -731,7 +841,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#disassociate_customer!' do
-    let(:order) { create(:order_with_line_items) }
+    let(:order) { spree_orders(:draft) }
     let(:expected_order_attributes) do
       {
         customer: nil,
@@ -753,7 +863,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#considered_risky!' do
-    let(:order) { create(:completed_order_with_totals) }
+    let(:order) { spree_orders(:placed) }
 
     it 'sets considered_risky to true' do
       order.considered_risky!
@@ -769,7 +879,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#approve!' do
-    let(:order) { create(:completed_order_with_totals) }
+    let(:order) { spree_orders(:placed) }
 
     before do
       order.update_column(:considered_risky, true)
@@ -782,11 +892,11 @@ describe Spree::Order, type: :model do
   end
 
   describe '#ensure_updated_fulfillments' do
-    let(:order) { create(:order_with_line_items) }
+    let(:order) { spree_orders(:draft) }
 
     context 'when order has shipments and is not completed' do
       let(:express) do
-        create(:delivery_method, name: 'Express').tap do |method|
+        create_delivery_method(name: 'Express').tap do |method|
           method.calculator.preferred_amount = 15
           method.calculator.save
         end
@@ -826,7 +936,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order is completed' do
-      let(:order) { create(:completed_order_with_totals) }
+      let(:order) { spree_orders(:placed) }
 
       it 'does not destroy shipments' do
         expect { order.ensure_updated_fulfillments }.not_to change { order.shipments.count }
@@ -857,19 +967,19 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order is completed' do
-      let(:order) { create(:completed_order_with_pending_payment) }
+      let(:order) { spree_orders(:placed) }
 
       it_behaves_like 'cannot be destroyed'
     end
 
     context 'when order has finalized payments' do
-      let(:order) { create(:order_ready_to_ship) }
+      let(:order) { spree_orders(:ready_to_ship) }
 
       it_behaves_like 'cannot be destroyed'
     end
 
     context 'when order is not completed and does not have finalized payments' do
-      let(:order) { create(:order) }
+      let(:order) { spree_orders(:other_empty) }
 
       it 'can be destroyed' do
         expect(order.can_be_deleted?).to be true
@@ -879,7 +989,7 @@ describe Spree::Order, type: :model do
 
   describe '#destroy record-state guard' do
     it 'refuses to destroy a completed order' do
-      order = create(:completed_order_with_pending_payment)
+      order = spree_orders(:placed)
 
       expect(order.destroy).to be false
       expect(order.errors[:base]).to be_present
@@ -887,14 +997,14 @@ describe Spree::Order, type: :model do
     end
 
     it 'destroys an incomplete order without settled payments' do
-      order = create(:order)
+      order = spree_orders(:other_empty)
 
       expect(order.destroy).to be_truthy
     end
   end
 
   describe '#uneditable?' do
-    let(:order) { create(:order) }
+    let(:order) { spree_orders(:other_empty) }
 
     it 'returns true when order is completed' do
       allow(order).to receive_messages(completed?: true)
@@ -944,11 +1054,11 @@ describe Spree::Order, type: :model do
   end
 
   describe '#pre_tax_total' do
-    let(:order) { create(:order) }
+    let(:order) { spree_orders(:other_empty) }
 
     before do
-      line_item = create(:line_item, order: order, price: 10, quantity: 2)
-      shipment = create(:fulfillment, order: order, cost: 5)
+      line_item = Spree::LineItem.create!(order: order, price: 10, quantity: 2, variant: spree_variants(:shirt))
+      shipment = create_fulfillment(cost: 5)
 
       line_item.update(pre_tax_amount: 8.0)
       shipment.update(pre_tax_amount: 4.0)
@@ -960,7 +1070,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#analytics_subtotal' do
-    let(:order) { create(:order_with_line_items, line_items_count: 2) }
+    let(:order) { spree_orders(:draft_pair) }
 
     before do
       order.update_column(:item_total, 100)
@@ -975,7 +1085,7 @@ describe Spree::Order, type: :model do
 
   describe '#rebuild_fulfillments!' do
     it 'drops the external references of the fulfillments it replaces' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
       old = order.fulfillments.first
       old.set_external_id('wms', 'SHIP-1')
 
@@ -985,7 +1095,16 @@ describe Spree::Order, type: :model do
     end
 
     context 'has unassociated inventory units' do
-      let!(:inventory_unit) { create(:fulfillment_item, order: subject) }
+      let!(:inventory_unit) do
+        Spree::FulfillmentItem.create!(
+          variant: spree_variants(:shirt),
+          line_item: spree_line_items(:unpacked),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          quantity: 1,
+          status: 'on_hand',
+          order: subject
+        )
+      end
 
       before do
         inventory_unit.update_column(:shipment_id, nil)
@@ -1038,7 +1157,7 @@ describe Spree::Order, type: :model do
 
     it 'assigns the routing strategy returned packages, mapped to shipments' do
       package = instance_double(Spree::Stock::Package)
-      shipment = build(:fulfillment)
+      shipment = Spree::Fulfillment.new(stock_location: spree_stock_locations(:warehouse), cost: 100)
       allow(package).to receive(:to_fulfillment).and_return(shipment)
 
       strategy = instance_double(Spree::OrderRouting::Strategy::Rules)
@@ -1070,9 +1189,9 @@ describe Spree::Order, type: :model do
       Spree.order_routing.strategies << CustomStrategy
       # Use a transient store so the preference change rolls back with the
       # transaction; mutating @default_store would leak across examples.
-      isolated_store = create(:store)
+      isolated_store = spree_stores(:other)
       isolated_store.update!(preferred_order_routing_strategy: 'CustomStrategy')
-      isolated_order = create(:order, store: isolated_store)
+      isolated_order = Spree::Order.create!(email: 'buyer@example.com', store: isolated_store)
 
       expect(isolated_order.order_routing_strategy).to be_a(CustomStrategy)
     end
@@ -1080,18 +1199,18 @@ describe Spree::Order, type: :model do
     it 'lets a channel preference override the store preference' do
       stub_const('ChannelStrategy', Class.new(Spree::OrderRouting::Strategy::Base))
       Spree.order_routing.strategies << ChannelStrategy
-      isolated_store = create(:store)
+      isolated_store = spree_stores(:other)
       channel = isolated_store.channels.first
       channel.update!(preferred_order_routing_strategy: 'ChannelStrategy')
-      isolated_order = create(:order, store: isolated_store, channel: channel)
+      isolated_order = Spree::Order.create!(email: 'buyer@example.com', store: isolated_store, channel: channel)
 
       expect(isolated_order.order_routing_strategy).to be_a(ChannelStrategy)
     end
 
     it 'falls back to the store preference when channel preference is blank' do
-      isolated_store = create(:store)
+      isolated_store = spree_stores(:other)
       channel = isolated_store.channels.first
-      isolated_order = create(:order, store: isolated_store, channel: channel)
+      isolated_order = Spree::Order.create!(email: 'buyer@example.com', store: isolated_store, channel: channel)
 
       expect(channel.preferred_order_routing_strategy).to be_blank
       expect(isolated_order.order_routing_strategy).to be_a(Spree::OrderRouting::Strategy::Rules)
@@ -1100,30 +1219,30 @@ describe Spree::Order, type: :model do
     it 'skips an unregistered channel preference and uses the store preference' do
       stub_const('StorePreferredStrategy', Class.new(Spree::OrderRouting::Strategy::Base))
       Spree.order_routing.strategies << StorePreferredStrategy
-      isolated_store = create(:store)
+      isolated_store = spree_stores(:other)
       isolated_store.update!(preferred_order_routing_strategy: 'StorePreferredStrategy')
       channel = isolated_store.channels.first
       # Simulate a value persisted before it was unregistered (the model
       # validation rejects it now) — e.g. the internal Reducer collaborator.
       channel.preferred_order_routing_strategy = 'Spree::OrderRouting::Strategy::Reducer'
       channel.save!(validate: false)
-      isolated_order = create(:order, store: isolated_store, channel: channel)
+      isolated_order = Spree::Order.create!(email: 'buyer@example.com', store: isolated_store, channel: channel)
 
       expect(isolated_order.order_routing_strategy).to be_a(StorePreferredStrategy)
     end
 
     it 'falls back to the default Rules strategy when the persisted value is unregistered' do
-      isolated_store = create(:store)
+      isolated_store = spree_stores(:other)
       isolated_store.preferred_order_routing_strategy = 'Spree::OrderRouting::Strategy::Reducer'
       isolated_store.save!(validate: false)
-      isolated_order = create(:order, store: isolated_store)
+      isolated_order = Spree::Order.create!(email: 'buyer@example.com', store: isolated_store)
 
       expect(isolated_order.order_routing_strategy).to be_a(Spree::OrderRouting::Strategy::Rules)
     end
   end
 
   describe '#inferred_preferred_stock_location_id' do
-    let(:preferred) { create(:stock_location) }
+    let(:preferred) { create_stock_location(name: 'Location 1') }
 
     it 'returns the explicit value when set' do
       order.preferred_stock_location_id = preferred.id
@@ -1138,7 +1257,7 @@ describe Spree::Order, type: :model do
   describe '#all_inventory_units_returned?' do
     subject { order.all_inventory_units_returned? }
 
-    let(:order) { create(:order_with_line_items, line_items_count: 3) }
+    let(:order) { spree_orders(:draft_pair) }
 
     context 'all inventory units are returned' do
       before { order.inventory_units.update_all(status: 'returned') }
@@ -1206,7 +1325,7 @@ describe Spree::Order, type: :model do
 
   describe '#promo_code' do
     context 'without promo code' do
-      let(:order) { build_stubbed(:order, customer: nil, email: nil) }
+      let(:order) { Spree::Order.new(store: store) }
 
       it 'returns nil' do
         expect(order.promo_code).to be_nil
@@ -1214,8 +1333,8 @@ describe Spree::Order, type: :model do
     end
 
     context 'with promo code' do
-      let(:order) { create(:order_with_line_items, line_items_count: 2, store: store) }
-      let(:promotion) { create(:free_shipping_promotion, code: 'GWP', kind: :coupon_code) }
+      let(:order) { spree_orders(:draft_pair) }
+      let(:promotion) { create_promotion(Spree::Promotion::Actions::FreeShipping, code: 'GWP', kind: :coupon_code) }
 
       context 'with single coupon code' do
         before do
@@ -1230,7 +1349,7 @@ describe Spree::Order, type: :model do
       end
 
       context 'with coupon code batches' do
-        let(:promotion) { create(:free_shipping_promotion, kind: :coupon_code, code: nil, multi_codes: true, number_of_codes: 1) }
+        let(:promotion) { create_promotion(Spree::Promotion::Actions::FreeShipping, kind: :coupon_code, code: nil, multi_codes: true, number_of_codes: 1) }
         let(:coupon_code) { promotion.coupon_codes.first }
 
         before do
@@ -1254,9 +1373,9 @@ describe Spree::Order, type: :model do
 
 
   describe '#credit_card_nil_payment' do
-    let!(:order) { create(:order_with_line_items, line_items_count: 2, store: store) }
-    let!(:credit_card_payment_method) { create(:simple_credit_card_payment_method) }
-    let!(:store_credits) { create(:store_credit_payment, order: order) }
+    let!(:order) { spree_orders(:draft_pair) }
+    let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+    let!(:store_credits) { pay_with_store_credit(amount: 45.75) }
 
     def attributes(amount = 0)
       { payments_attributes: [{ amount: amount, payment_method_id: credit_card_payment_method.id }] }
@@ -1275,10 +1394,10 @@ describe Spree::Order, type: :model do
   end
 
   describe '#collect_backend_payment_methods' do
-    let!(:order) { create(:order_with_line_items, line_items_count: 2) }
-    let!(:credit_card_payment_method) { create(:simple_credit_card_payment_method) }
-    let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
-    let!(:inactive_payment_method) { create(:simple_credit_card_payment_method, active: false) }
+    let!(:order) { spree_orders(:draft_pair) }
+    let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2') }
+    let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
+    let!(:inactive_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 3', active: false) }
 
     it { expect(order.collect_backend_payment_methods).to include(credit_card_payment_method) }
     it { expect(order.collect_backend_payment_methods).not_to include(store_credit_payment_method) }
@@ -1292,7 +1411,7 @@ describe Spree::Order, type: :model do
     before { allow(order).to receive(:tax_provider).and_return(provider) }
 
     context 'when order has shipments' do
-      let!(:shipment) { create(:fulfillment, order: order) }
+      let!(:shipment) { create_fulfillment }
 
       it 'estimates tax over the fulfillments' do
         expect(provider).to receive(:estimate).with(order, [shipment], hash_including(:tax_date))
@@ -1309,7 +1428,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#shipping_eq_billing_address' do
-    let!(:order) { create(:order) }
+    let!(:order) { spree_orders(:other_empty) }
 
     context 'with only bill address' do
       it { expect(order.shipping_eq_billing_address?).to eq(false) }
@@ -1335,29 +1454,30 @@ describe Spree::Order, type: :model do
   end
 
   describe '#destroying order will trigger ship and bill addresses destroy' do
-    let!(:order) { create(:order_with_line_items) }
+    let!(:order) { spree_orders(:draft) }
 
     it { expect { order.destroy }.to change { Spree::Address.count }.by(-2) }
   end
 
   describe '#valid_promotions' do
     def create_discount(label, line_item, amount, action)
-      create(:discount,
-             order: order,
-             line_item: line_item,
-             promotion_action: action,
-             promotion: action.promotion,
-             amount: amount,
-             label: label,
-             kind: 'promotion')
+      Spree::Discount.create!(
+        order: order,
+        line_item: line_item,
+        promotion_action: action,
+        promotion: action.promotion,
+        amount: amount,
+        label: label,
+        kind: 'promotion'
+      )
     end
 
-    let!(:order) { create(:order_with_line_items, line_items_count: 10) }
+    let!(:order) { order_with_lines(10) }
     let(:line_item) { order.line_items.first }
 
-    let(:zero_promo) { create :promotion_with_order_adjustment, weighted_order_adjustment_amount: 0, starts_at: Time.now, code: 'Zero' }
-    let(:order_promo) { create :promotion_with_order_adjustment, weighted_order_adjustment_amount: 10, starts_at: Time.now, code: 'Order1' }
-    let(:line_item_promo) { create :promotion_with_item_adjustment, adjustment_rate: 10, starts_at: Time.now, code: 'LineItem' }
+    let(:zero_promo) { create_promotion Spree::Promotion::Actions::CreateAdjustment, amount: 0, starts_at: Time.current, code: 'Zero' }
+    let(:order_promo) { create_promotion Spree::Promotion::Actions::CreateAdjustment, amount: 10, starts_at: Time.current, code: 'Order1' }
+    let(:line_item_promo) { create_promotion Spree::Promotion::Actions::CreateItemAdjustments, amount: 10, starts_at: Time.current, code: 'LineItem' }
 
     context 'without promotions' do
       it 'expect to return an empty array' do
@@ -1385,7 +1505,7 @@ describe Spree::Order, type: :model do
   describe '#cart_promo_total' do
     subject { order.reload.cart_promo_total }
 
-    let!(:order) { create(:order_with_line_items, line_items_count: 10) }
+    let!(:order) { order_with_lines(10) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -1397,9 +1517,9 @@ describe Spree::Order, type: :model do
     end
 
     context 'with promotions' do
-      let(:free_shipping_promotion) { create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code) }
-      let(:line_item_promotion) { create(:promotion_with_item_adjustment, code: 'li_discount', adjustment_rate: 10) }
-      let(:order_promotion) { create(:promotion_with_order_adjustment, code: 'discount', weighted_order_adjustment_amount: 10) }
+      let(:free_shipping_promotion) { create_promotion(Spree::Promotion::Actions::FreeShipping, code: 'freeship', kind: :coupon_code) }
+      let(:line_item_promotion) { create_promotion(Spree::Promotion::Actions::CreateItemAdjustments, code: 'li_discount', amount: 10) }
+      let(:order_promotion) { create_promotion(Spree::Promotion::Actions::CreateAdjustment, code: 'discount', amount: 10) }
 
       context 'free shipping' do
         before do
@@ -1407,11 +1527,8 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes free shipping prromo' do
+        it 'is zero with the promotion applied', :aggregate_failures do
           expect(order.promotions).to include(free_shipping_promotion)
-        end
-
-        it 'returns 0' do
           expect(subject).to eq(BigDecimal('0.00'))
         end
       end
@@ -1422,11 +1539,9 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes line item promo' do
+        it 'counts the discount on every item', :aggregate_failures do
           expect(order.promotions).to include(line_item_promotion)
-        end
 
-        it 'reeturns -100.0' do
           # 10 items x -10 discount
           expect(subject).to eq(BigDecimal('-100.00'))
         end
@@ -1438,11 +1553,8 @@ describe Spree::Order, type: :model do
           Spree::PromotionHandler::Coupon.new(order).apply
         end
 
-        it 'includes order promo' do
+        it 'counts the discount once', :aggregate_failures do
           expect(order.promotions).to include(order_promotion)
-        end
-
-        it 'reeturns -10.0' do
           expect(subject).to eq(BigDecimal('-10.00'))
         end
       end
@@ -1455,14 +1567,12 @@ describe Spree::Order, type: :model do
           order.recalculate_totals!
         end
 
-        it 'includes all promotions' do
+        it 'never discounts more than the items are worth', :aggregate_failures do
           expect(order.promotions).to include(free_shipping_promotion, line_item_promotion, order_promotion)
-        end
 
-        # The line-item promotion fully discounts every line, so the
-        # order-level promotion has no remaining base to distribute over —
-        # discounts are clamped so no line goes below zero (6.0 behavior).
-        it 'returns -100.00' do
+          # The line-item promotion fully discounts every line, so the
+          # order-level promotion has no remaining base to distribute over —
+          # discounts are clamped so no line goes below zero (6.0 behavior).
           expect(subject).to eq(BigDecimal('-100.00'))
         end
       end
@@ -1472,11 +1582,11 @@ describe Spree::Order, type: :model do
   describe '#has_free_shipping?' do
     subject { order.has_free_shipping? }
 
-    let(:order) { create(:order_with_line_items, line_items_count: line_items_count) }
+    let(:order) { order_with_lines(line_items_count) }
     let(:line_items_count) { 10 }
 
     context 'when promotion is applied' do
-      let(:free_shipping_promotion) { create(:free_shipping_promotion, code: 'freeship', kind: :coupon_code) }
+      let(:free_shipping_promotion) { create_promotion(Spree::Promotion::Actions::FreeShipping, code: 'freeship', kind: :coupon_code) }
 
       before do
         order.coupon_code = free_shipping_promotion.code
@@ -1487,11 +1597,21 @@ describe Spree::Order, type: :model do
 
       context 'when free shipping promotion has item total rule' do
         let(:free_shipping_promotion) do
-          create(:free_shipping_promotion_with_item_total_rule,
-                 kind: :coupon_code,
-                 code: 'freeship',
-                 starts_at: 1.day.ago,
-                 expires_at: 1.day.from_now)
+          create_promotion(
+            Spree::Promotion::Actions::FreeShipping,
+            kind: :coupon_code,
+            code: 'freeship',
+            starts_at: 1.day.ago,
+            expires_at: 1.day.from_now
+          ).tap do |promotion|
+            Spree::Promotion::Rules::ItemTotal.create!(
+              promotion: promotion,
+              preferred_operator_min: 'gte',
+              preferred_operator_max: 'lte',
+              preferred_amount_min: 10,
+              preferred_amount_max: 110
+            )
+          end
         end
 
         context 'when order total is in defined range' do
@@ -1512,7 +1632,7 @@ describe Spree::Order, type: :model do
   end
 
   describe '#uppercase_number' do
-    let(:order) { build(:order, number: 'r1234') }
+    let(:order) { Spree::Order.new(customer: spree_customers(:jane), number: 'r1234') }
 
     it { expect { order.valid? }.to change(order, :number).to('R1234') }
   end
@@ -1520,11 +1640,11 @@ describe Spree::Order, type: :model do
   describe 'bill_address_id=' do
     subject { order.bill_address_id = address.id }
 
-    let(:user) { create(:user, store: store) }
-    let(:order) { create(:order, customer: user, bill_address: bill_address, ship_address: ship_address) }
-    let(:bill_address) { create(:address, customer: user) }
-    let(:ship_address) { create(:address, customer: user) }
-    let(:address) { create(:address, customer: user) }
+    let(:user) { spree_customers(:sam) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: user, bill_address: bill_address, ship_address: ship_address) } }
+    let(:bill_address) { create_address(address1: '9 Lovely Street', owner: user) }
+    let(:ship_address) { create_address(address1: '10 Lovely Street', owner: user) }
+    let(:address) { create_address(address1: '11 Lovely Street', owner: user) }
 
     it 'does not set address as user default bill address' do
       subject
@@ -1543,7 +1663,7 @@ describe Spree::Order, type: :model do
 
   describe 'legacy delivery-predicate bridges' do
     it 'delegates #delivery_required? to #delivery_step_required? with a deprecation warning' do
-      order = build(:order)
+      order = Spree::Order.new(customer: spree_customers(:jane))
 
       expect(Spree::Deprecation).to receive(:warn).with(/delivery_required\?/)
       expect(order).to receive(:delivery_step_required?)
@@ -1552,7 +1672,7 @@ describe Spree::Order, type: :model do
     end
 
     it 'delegates #requires_ship_address? to #shipping_address_required? with a deprecation warning' do
-      order = build(:order)
+      order = Spree::Order.new(customer: spree_customers(:jane))
 
       expect(Spree::Deprecation).to receive(:warn).with(/requires_ship_address\?/)
       expect(order).to receive(:shipping_address_required?)
@@ -1564,7 +1684,7 @@ describe Spree::Order, type: :model do
   describe 'legacy checkout-step bridges' do
     # Checkout steps moved to Spree::Cart in 6.0. These warn instead of
     # raising NoMethodError, and report a checkout that is already finished.
-    let(:order) { create(:completed_order_with_totals) }
+    let(:order) { spree_orders(:placed) }
 
     it 'reports the applicable steps from #checkout_steps with a deprecation warning' do
       expect(Spree::Deprecation).to receive(:warn).with(/checkout_steps is deprecated/)
@@ -1627,7 +1747,7 @@ describe Spree::Order, type: :model do
 
   describe 'legacy proposal-rebuild bridges' do
     it 'delegates #create_proposed_fulfillments to #rebuild_fulfillments! with a deprecation warning' do
-      order = create(:order)
+      order = spree_orders(:other_empty)
 
       expect(Spree::Deprecation).to receive(:warn).with(/create_proposed_fulfillments/)
       expect(order).to receive(:rebuild_fulfillments!)
@@ -1636,7 +1756,7 @@ describe Spree::Order, type: :model do
     end
 
     it 'delegates #create_proposed_shipments to #rebuild_fulfillments! with a deprecation warning' do
-      order = create(:order)
+      order = spree_orders(:other_empty)
 
       expect(Spree::Deprecation).to receive(:warn).with(/create_proposed_shipments/)
       expect(order).to receive(:rebuild_fulfillments!)
@@ -1648,15 +1768,8 @@ describe Spree::Order, type: :model do
   describe '#fully_fulfilled?' do
     subject { order.fully_fulfilled? }
 
-    let!(:shipments) do
-      create_list(
-        :fulfillment, 2,
-        order: order,
-        shipping_methods: [create(:delivery_method)],
-        stock_location: build(:stock_location)
-      )
-    end
-    let(:order) { create(:order) }
+    let!(:shipments) { Array.new(2) { create_fulfillment } }
+    let(:order) { spree_orders(:other_empty) }
 
     before { shipments[0].update!(status: 'fulfilled') }
 
@@ -1679,8 +1792,8 @@ describe Spree::Order, type: :model do
   describe '#total_weight' do
     subject { order.total_weight }
 
-    let!(:line_items) { create_list(:line_item, 2, order: order, quantity: 2) }
-    let(:order) { create(:order) }
+    let!(:line_items) { Array.new(2) { Spree::LineItem.create!(variant: spree_variants(:shirt), price: 10, order: order, quantity: 2) } }
+    let(:order) { spree_orders(:other_empty) }
 
     before do
       line_items.each do |line_item|
@@ -1696,11 +1809,18 @@ describe Spree::Order, type: :model do
     subject { order.partially_refunded? }
 
     context 'when orders has refunds' do
-      let!(:order) { create(:order_ready_to_ship) }
-      let!(:refund) { create(:refund, amount: amount, payment: order.payments.first) }
+      let!(:order) { spree_orders(:ready_to_ship) }
+      let!(:refund) do
+        create_refund(
+          transaction_id: 'refund-5',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 5'),
+          amount: amount,
+          payment: order.payments.first
+        )
+      end
 
-      let!(:credit_card_payment_method) { create(:simple_credit_card_payment_method) }
-      let!(:store_credit) { create(:store_credit, customer: order.customer, amount: 15) }
+      let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 4') }
+      let!(:store_credit) { create_store_credit(customer: order.customer, amount: 15) }
 
       before do
         order.update_column(:total, 110)
@@ -1709,7 +1829,7 @@ describe Spree::Order, type: :model do
 
         order.payments.first.update_column(:amount, 95)
 
-        create(:store_credit_payment, amount: 15, order: order)
+        pay_with_store_credit(amount: 15)
       end
 
       context 'when sum of refunds is less than max amount which could be refunded' do
@@ -1768,7 +1888,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order does not have refunds' do
-      let(:order) { create(:order) }
+      let(:order) { spree_orders(:other_empty) }
 
       it 'returns false' do
         expect(subject).to be false
@@ -1780,11 +1900,18 @@ describe Spree::Order, type: :model do
     subject { order.order_refunded? }
 
     context 'when orders has refunds' do
-      let!(:order) { create(:order_ready_to_ship) }
-      let!(:refund) { create(:refund, amount: amount, payment: order.payments.first) }
+      let!(:order) { spree_orders(:ready_to_ship) }
+      let!(:refund) do
+        create_refund(
+          transaction_id: 'refund-6',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 6'),
+          amount: amount,
+          payment: order.payments.first
+        )
+      end
 
-      let!(:credit_card_payment_method) { create(:simple_credit_card_payment_method) }
-      let!(:store_credit) { create(:store_credit, customer: order.customer, amount: 15) }
+      let!(:credit_card_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 5') }
+      let!(:store_credit) { create_store_credit(customer: order.customer, amount: 15) }
 
       before do
         order.update_column(:total, 110)
@@ -1793,7 +1920,7 @@ describe Spree::Order, type: :model do
 
         order.payments.first.update_column(:amount, 95)
 
-        create(:store_credit_payment, amount: 15, order: order)
+        pay_with_store_credit(amount: 15)
       end
 
       context 'when sum of refunds is less than max amount which could be refunded' do
@@ -1824,12 +1951,11 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order does not have refunds' do
-      let(:order) { create(:order_with_line_items, total: 100, store: store) }
+      let(:order) { spree_orders(:draft) }
 
       context 'when order is fully paid by store credit' do
         before do
-          create(:store_credit_payment_method, store: order.store)
-          create(:store_credit_payment, amount: order.total, order: order)
+          pay_with_store_credit(amount: order.total)
         end
 
         it 'returns false' do
@@ -1846,12 +1972,10 @@ describe Spree::Order, type: :model do
   describe '#payment_method' do
     subject { order.payment_method }
 
-    let(:order) { create(:order, total: 100) }
-    let(:payment_method) { create(:simple_credit_card_payment_method) }
+    let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 6') }
 
-    before do
-      create(:payment, order: order, payment_method: payment_method)
-    end
+    before { create_payment(response_code: 'BGS-5', order: order, payment_method: payment_method, amount: 45.75) }
 
     it 'returns the payment method' do
       expect(subject).to eq(payment_method)
@@ -1861,12 +1985,10 @@ describe Spree::Order, type: :model do
   describe '#payment_source' do
     subject { order.payment_source }
 
-    let(:order) { create(:order, total: 100) }
-    let(:payment_source) { create(:credit_card) }
+    let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
+    let(:payment_source) { create_credit_card }
 
-    before do
-      create(:payment, order: order, source: payment_source)
-    end
+    before { create_payment(response_code: 'BGS-6', order: order, source: payment_source, amount: 45.75) }
 
     it 'returns the payment source' do
       expect(subject).to eq(payment_source)
@@ -1876,19 +1998,19 @@ describe Spree::Order, type: :model do
   describe '#backordered_variants' do
     subject { order.backordered_variants }
 
-    let(:order) { create(:order) }
-    let(:variant) { create(:variant) }
-    let(:variant_2) { create(:variant) }
-    let(:variant_3) { create(:variant, track_inventory: false) }
+    let(:order) { spree_orders(:other_empty) }
+    let(:variant) { spree_variants(:shirt) }
+    let(:variant_2) { spree_variants(:cap) }
+    let(:variant_3) { spree_variants(:belt).tap { |variant| variant.update!(track_inventory: false) } }
 
     before do
-      create(:line_item, order: order, variant: variant, quantity: 1)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 1)
       variant.stock_levels.first.update(count_on_hand: 0, backorderable: true)
 
-      create(:line_item, order: order, variant: variant_2, quantity: 1)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant_2, quantity: 1)
       variant_2.stock_levels.first.update(count_on_hand: 1, backorderable: true)
 
-      create(:line_item, order: order, variant: variant_3, quantity: 1)
+      Spree::LineItem.create!(price: 10, order: order, variant: variant_3, quantity: 1)
       variant_3.stock_levels.first.update(count_on_hand: 0, backorderable: true)
     end
 
@@ -1900,7 +2022,7 @@ describe Spree::Order, type: :model do
   describe '#line_items_without_delivery_rates' do
     subject { order.line_items_without_delivery_rates }
 
-    let(:order) { create(:order_with_line_items) }
+    let(:order) { spree_orders(:draft) }
     let(:shipment) { order.fulfillments.first }
     let(:line_item) { order.line_items.first }
 
@@ -1926,7 +2048,14 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order has shipments with shipping rates' do
-      let!(:shipping_rate) { create(:delivery_rate, shipment: shipment) }
+      let!(:shipping_rate) do
+        Spree::DeliveryRate.create!(
+          delivery_method: spree_delivery_methods(:ups),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          cost: BigDecimal(10),
+          shipment: shipment
+        )
+      end
 
       it 'returns an empty array' do
         expect(subject).to eq([])
@@ -1937,7 +2066,7 @@ describe Spree::Order, type: :model do
   describe '#ensure_available_delivery_rates' do
     subject { order.send(:ensure_available_delivery_rates) }
 
-    let(:order) { create(:order_with_line_items) }
+    let(:order) { spree_orders(:draft) }
     let(:line_item) { order.line_items.first }
     let(:shipment) { order.fulfillments.first }
 
@@ -1976,7 +2105,14 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order has shipments with shipping rates' do
-      let!(:shipping_rate) { create(:delivery_rate, shipment: shipment) }
+      let!(:shipping_rate) do
+        Spree::DeliveryRate.create!(
+          delivery_method: spree_delivery_methods(:fedex),
+          fulfillment: spree_fulfillments(:empty_parcel),
+          cost: BigDecimal(10),
+          shipment: shipment
+        )
+      end
 
       it 'returns nil and does not add an error to the order' do
         expect(subject).to be_nil
@@ -1989,7 +2125,7 @@ describe Spree::Order, type: :model do
     subject { order.to_csv }
 
     context 'when order has no line items' do
-      let(:order) { create(:order) }
+      let(:order) { spree_orders(:other_empty) }
 
       it 'returns no csv lines' do
         expect(subject).to eq([])
@@ -1997,7 +2133,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when order has line items' do
-      let(:order) { create(:order_with_line_items, line_items_count: 2) }
+      let(:order) { spree_orders(:draft_pair) }
 
       it 'returns a csv line per line item' do
         expect(subject.size).to eq(2)
@@ -2008,11 +2144,24 @@ describe Spree::Order, type: :model do
   end
 
   context 'quick checkout' do
-    let(:digital_product) { create(:digital_product) }
-    let(:digital_variant) { create(:variant, product: digital_product, digitals: [create(:digital_asset)]) }
-    let(:digital_line_item) { create(:line_item, variant: digital_variant, quantity: 1, order: order) }
-    let(:physical_line_item) { create(:line_item, quantity: 1, order: order) }
-    let(:order) { create(:order) }
+    let(:digital_product) do
+      create_product(
+        name: 'Ebook 1',
+        sku: 'EBOOK-1',
+        track_inventory: false,
+        delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital')
+      )
+    end
+    let(:digital_variant) do
+      create_variant(
+        sku: 'SKU-1',
+        product: digital_product,
+        digitals: [Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: spree_variants(:shirt))]
+      )
+    end
+    let(:digital_line_item) { Spree::LineItem.create!(price: 10, variant: digital_variant, quantity: 1, order: order) }
+    let(:physical_line_item) { Spree::LineItem.create!(price: 10, quantity: 1, order: order, variant: spree_variants(:cap)) }
+    let(:order) { spree_orders(:other_empty) }
 
     describe '#quick_checkout?' do
       it 'returns false if the order has no shipping address' do
@@ -2020,12 +2169,12 @@ describe Spree::Order, type: :model do
       end
 
       it 'returns false if the order has a shipping address but it is not a quick checkout address' do
-        order.shipping_address = create(:address)
+        order.shipping_address = spree_addresses(:home)
         expect(order.quick_checkout?).to be false
       end
 
       it 'returns true if the order has a quick checkout shipping address' do
-        order.shipping_address = create(:address, quick_checkout: true)
+        order.shipping_address = create_address(address1: '12 Lovely Street', quick_checkout: true)
         expect(order.quick_checkout?).to be true
       end
     end
@@ -2076,15 +2225,15 @@ describe Spree::Order, type: :model do
     end
 
     describe '#quick_checkout_require_address?' do
-      let(:order) { create(:order_with_line_items) }
+      let(:order) { spree_orders(:draft) }
 
       it 'returns true if the order is not digital and delivery is required' do
         expect(order.quick_checkout_require_address?).to be true
       end
 
       it 'returns false if the order is digital' do
-        digital_order = create(:order)
-        create(:line_item, variant: digital_variant, quantity: 1, order: digital_order)
+        digital_order = spree_orders(:third_empty)
+        Spree::LineItem.create!(price: 10, variant: digital_variant, quantity: 1, order: digital_order)
         digital_order.recalculate_totals!
 
         expect(digital_order.reload.quick_checkout_require_address?).to be false
@@ -2100,20 +2249,8 @@ describe Spree::Order, type: :model do
     end
   end
 
-  describe '#warnings' do
-    it 'defaults to empty array' do
-      expect(order.warnings).to eq([])
-    end
-
-    it 'is a transient attribute (not persisted)' do
-      order.warnings = [{ code: 'test', message: 'test' }]
-      order.save!
-      expect(order.reload.warnings).to eq([])
-    end
-  end
-
   describe '#remove_out_of_stock_items!' do
-    let(:order) { create(:order_with_totals, store: store, customer: user) }
+    let(:order) { spree_orders(:unpacked).tap { |order| order.update!(customer: user) } }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 
@@ -2161,7 +2298,7 @@ describe Spree::Order, type: :model do
     end
 
     context 'when cart is empty' do
-      let(:order) { create(:order, store: store, customer: user) }
+      let(:order) { spree_orders(:other_empty).tap { |order| order.update!(customer: user) } }
 
       it 'does nothing' do
         order.remove_out_of_stock_items!

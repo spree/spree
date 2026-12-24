@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Products::Duplicator do
+  use_record_fixtures
+
   subject(:duplicate) { described_class.call(product: product.reload) }
 
   let(:store) { @default_store }
 
-  let!(:product) { create(:product, tag_list: ['tag1', 'tag2'], status: :active) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(tag_list: %w[tag1 tag2], status: :active) } }
 
   let(:filepath) { File.expand_path('../../../fixtures/thinking-cat.jpg', __dir__) }
   let(:default_variant_image_params) do
@@ -16,6 +18,10 @@ RSpec.describe Spree::Products::Duplicator do
       position: 1
     }
   end
+
+  # The copy of a variant fails validation when its stock location also adds a
+  # level for every new variant by itself.
+  before { spree_stock_locations(:warehouse).update!(propagate_all_variants: false) }
 
   before do
     file = File.open(filepath)
@@ -38,7 +44,7 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   context 'when a variant in another store has a matching sku' do
-    before { create(:product, store: create(:store), sku: "OTHER-#{product.sku}") }
+    before { create_product(name: 'Product 1', store: spree_stores(:other), sku: "OTHER-#{product.sku}") }
 
     it 'names the copy after a variant of its own store' do
       expect(duplicate.value.sku).to eq "COPY OF #{product.sku}"
@@ -46,7 +52,7 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   context 'when a variant of another seller in the store has a matching sku' do
-    before { create(:product, seller: create(:seller, :approved), sku: "OTHER-#{product.sku}") }
+    before { spree_products(:cap).tap { |record| record.update!(seller: spree_sellers(:northwind), sku: "OTHER-#{product.sku}") } }
 
     it 'names the copy after a variant of its own seller' do
       expect(duplicate.value.sku).to eq "COPY OF #{product.sku}"
@@ -56,7 +62,7 @@ RSpec.describe Spree::Products::Duplicator do
   context 'when an earlier copy differs from the sku only in case' do
     before do
       product.default_variant.update!(sku: 'ABC')
-      create(:product, sku: 'COPY OF abc')
+      spree_products(:cap).tap { |product| product.update!(sku: 'COPY OF abc') }
     end
 
     it 'counts it as taken, as the SKU uniqueness check does' do
@@ -78,14 +84,14 @@ RSpec.describe Spree::Products::Duplicator do
 
   # A copy that lost the restriction would be on sale where the original may not be.
   it 'keeps the market restriction' do
-    market = create(:market, store: store)
+    market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
     product.update!(market_availability: 'all_except', market_ids: [market.prefixed_id])
 
     expect(duplicate.value.reload.available_in_market?(market)).to be false
   end
 
   it 'copies a restriction whose market was deleted since' do
-    market = create(:market, store: store)
+    market = create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store)
     product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
     market.destroy
 
@@ -127,27 +133,15 @@ RSpec.describe Spree::Products::Duplicator do
   describe 'product attributes' do
     let!(:new_product) { duplicate.value }
 
-    it 'always sets the product as draft' do
+    it 'opens the copy as a draft with a name and SKU of its own', :aggregate_failures do
       expect(new_product).to be_draft
-    end
-
-    it 'sets an unique name' do
       expect(new_product.name).to eql "COPY OF #{product.name}"
+      expect(new_product.sku).to include 'COPY OF SHIRT'
     end
 
-    it 'sets an unique sku' do
-      expect(new_product.sku).to include 'COPY OF SKU'
-    end
-
-    it 'copies tags' do
+    it 'copies the tags, barcode and backorder setting, but no stock', :aggregate_failures do
       expect(new_product.tag_list).to match_array(['tag1', 'tag2'])
-    end
-
-    it 'clones barcode' do
       expect(new_product.barcode).to eq('1234567890')
-    end
-
-    it 'clones backorderable and sets stock to 0' do
       expect(new_product.default_variant).to be_backorderable
       expect(new_product.default_variant.total_on_hand).to eq(0)
     end
@@ -181,34 +175,32 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   context 'with variants' do
-    let(:option_type) { create(:option_type, name: 'MyOptionType') }
-    let(:option_value1) { create(:option_value, name: 'OptionValue1', option_type: option_type) }
-    let(:option_value2) { create(:option_value, name: 'OptionValue2', option_type: option_type) }
+    let(:option_type) { Spree::OptionType.create!(label: 'Option Type 1', name: 'MyOptionType') }
+    let(:option_value1) { Spree::OptionValue.create!(label: 'Option Value 1', name: 'OptionValue1', option_type: option_type) }
+    let(:option_value2) { Spree::OptionValue.create!(label: 'Option Value 2', name: 'OptionValue2', option_type: option_type) }
 
-    let!(:variant1) { create(:variant, product: product, option_values: [option_value1], barcode: 'v1-123') }
-    let!(:variant2) { create(:variant, product: product, option_values: [option_value2], barcode: 'v2-456') }
+    let!(:variant1) do
+      create_variant(sku: 'SKU-1', product: product, option_values: [option_value1], barcode: 'v1-123')
+    end
+    let!(:variant2) do
+      create_variant(sku: 'SKU-2', product: product, option_values: [option_value2], barcode: 'v2-456')
+    end
 
     let(:new_product) { duplicate.value }
 
     before do
-      variant1.stock_levels.last.update!(count_on_hand: 100, backorderable: true)
-      variant2.stock_levels.last.update!(count_on_hand: 200, backorderable: false)
+      variant1.set_stock(100, true, spree_stock_locations(:warehouse))
+      variant2.set_stock(200, false, spree_stock_locations(:warehouse))
     end
 
-    it 'duplicates the variants' do
+    it 'duplicates the variants but not their option values' do
       # will change the count by 3, since there will be a default variant as well
-      expect { duplicate }.to change { Spree::Variant.count }.by(3)
+      expect { duplicate }.to change { Spree::Variant.count }.by(3).and change { Spree::OptionValue.count }.by(0)
     end
 
-    it 'doesn\'t duplicate the option values' do
-      expect { duplicate }.to change { Spree::OptionValue.count }.by(0)
-    end
-
-    it 'clones barcodes' do
+    it 'copies the barcode and backorder setting of each variant, but no stock', :aggregate_failures do
       expect(new_product.variants.pluck(:barcode)).to contain_exactly('1234567890', 'v1-123', 'v2-456')
-    end
 
-    it 'clones backorderable and sets stock to 0' do
       variant1_copy = new_product.variants.find_by!(barcode: 'v1-123')
       expect(variant1_copy).to be_backorderable
       expect(variant1_copy.total_on_hand).to eq(0)

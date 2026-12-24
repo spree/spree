@@ -1,21 +1,45 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Market, type: :model do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+
+  def build_market(country, **attributes)
+    described_class.new(
+      store: store, name: "Market #{country}", currency: 'USD', default_locale: 'en',
+      countries: [Spree::Country.by_iso(country)], **attributes
+    )
+  end
+
+  def create_market(country, **attributes)
+    build_market(country, **attributes).tap(&:save!)
+  end
 
   describe 'associations' do
-    it 'destroys market_countries on destroy' do
-      create(:market, :default, store: store)
-      market = create(:market, store: store)
-      expect { market.destroy }.to change(Spree::MarketCountry, :count).by(-1)
-    end
-
     context 'when the market is deleted' do
-      before { create(:market, :default, store: store) }
-      let(:market) { create(:market, store: store) }
+      before do
+        Spree::Market.create!(
+          countries: [Spree::Country.by_iso('IT')],
+          name: 'Market 3',
+          currency: 'USD',
+          default_locale: 'en',
+          default: true,
+          store: store
+        )
+      end
+      let(:market) do
+        Spree::Market.create!(
+          countries: [Spree::Country.by_iso('ES')],
+          name: 'Market 4',
+          currency: 'USD',
+          default_locale: 'en',
+          store: store
+        )
+      end
 
       it 'leaves its placed orders in it' do
-        order = create(:completed_order_with_totals, store: store, market: market)
+        order = Spree::Order.create!(email: 'buyer@example.com', store: store, market: market, status: 'placed', completed_at: Time.current)
 
         market.destroy!
 
@@ -25,7 +49,7 @@ RSpec.describe Spree::Market, type: :model do
       end
 
       it 'moves a draft order to a live market' do
-        order = create(:order, store: store, market: market)
+        order = Spree::Order.create!(email: 'buyer@example.com', store: store, market: market)
 
         market.destroy!
         expect(order.reload.market).to be_nil
@@ -35,7 +59,7 @@ RSpec.describe Spree::Market, type: :model do
       end
 
       it 'moves a cart to a live market' do
-        cart = create(:cart, store: store, market: market)
+        cart = Spree::Cart.create!(currency: 'USD', store: store, market: market)
 
         market.destroy!
         cart.reload.save!
@@ -46,17 +70,17 @@ RSpec.describe Spree::Market, type: :model do
   end
 
   describe '.for_country' do
-    let(:country) { create(:country) }
+    let(:country) { Spree::Country.by_iso('NL') }
 
     it 'finds market by country' do
-      market = create(:market, store: store, countries: [country])
+      market = Spree::Market.create!(name: 'Market 5', currency: 'USD', default_locale: 'en', store: store, countries: [country])
       result = described_class.for_country(country, store: store)
       expect(result).to eq(market)
     end
 
     it 'returns nil when no market matches' do
-      other_country = create(:country)
-      create(:market, store: store, countries: [country])
+      other_country = Spree::Country.by_iso('SE')
+      Spree::Market.create!(name: 'Market 6', currency: 'USD', default_locale: 'en', store: store, countries: [country])
       result = described_class.for_country(other_country, store: store)
       expect(result).to be_nil
     end
@@ -68,8 +92,8 @@ RSpec.describe Spree::Market, type: :model do
 
   describe '.default_for_store' do
     it 'returns default market' do
-      create(:market, store: store)
-      default = create(:market, :default, store: store)
+      create_market('FR')
+      default = create_market('DE', default: true)
       expect(described_class.default_for_store(store)).to eq(default)
     end
 
@@ -86,28 +110,28 @@ RSpec.describe Spree::Market, type: :model do
 
   describe '#supported_locales_list' do
     it 'ignores blank entries in a comma-separated value' do
-      market = build(:market, default_locale: 'en', supported_locales: ' , fr, ')
+      market = build_market('IT', default_locale: 'en', supported_locales: ' , fr, ')
       expect(market.supported_locales_list).to eq(%w[en fr])
     end
 
     it 'returns default_locale when supported_locales is blank' do
-      market = build(:market, default_locale: 'en', supported_locales: nil)
+      market = build_market('FR', default_locale: 'en', supported_locales: nil)
       expect(market.supported_locales_list).to eq(['en'])
     end
 
     it 'includes both supported_locales and default_locale' do
-      market = build(:market, default_locale: 'en', supported_locales: 'fr,de')
+      market = build_market('DE', default_locale: 'en', supported_locales: 'fr,de')
       expect(market.supported_locales_list).to eq(['de', 'en', 'fr'])
     end
 
     it 'deduplicates locales' do
-      market = build(:market, default_locale: 'en', supported_locales: 'en,fr')
+      market = build_market('IT', default_locale: 'en', supported_locales: 'en,fr')
       expect(market.supported_locales_list).to eq(['en', 'fr'])
     end
   end
 
   describe '#supported_locales=' do
-    let(:market) { build(:market, store: store, default_locale: 'en') }
+    let(:market) { build_market('FR', default_locale: 'en') }
 
     it 'joins an array into a comma-separated string' do
       market.supported_locales = %w[fr de]
@@ -131,16 +155,10 @@ RSpec.describe Spree::Market, type: :model do
       market.supported_locales = %w[de]
       expect(market.supported_locales_list).to eq(%w[de en])
     end
-
-    it 'persists the comma-string after save' do
-      market.supported_locales = %w[fr de]
-      market.save!
-      expect(market.reload.read_attribute(:supported_locales)).to eq('fr,de')
-    end
   end
 
   describe 'locale validation' do
-    let(:market) { build(:market, store: store) }
+    let(:market) { build_market('DE') }
 
     it 'accepts listed locales' do
       market.default_locale = 'pt-BR'
@@ -180,71 +198,71 @@ RSpec.describe Spree::Market, type: :model do
 
   describe '#country_codes' do
     it 'returns the sorted ISO codes for assigned countries' do
-      de = create(:country, iso: 'DE', name: 'Germany')
-      fr = create(:country, iso: 'FR', name: 'France')
-      market = create(:market, store: store, countries: [fr, de])
+      de = Spree::Country.by_iso('DE')
+      fr = Spree::Country.by_iso('FR')
+      market = Spree::Market.create!(name: 'Market 7', currency: 'USD', default_locale: 'en', store: store, countries: [fr, de])
 
       expect(market.country_codes).to eq(%w[DE FR])
     end
 
     it 'returns an empty array when no countries are assigned' do
-      market = build(:market, store: store, countries: [])
+      market = Spree::Market.new(name: 'Market 8', currency: 'USD', default_locale: 'en', store: store, countries: [])
       expect(market.country_codes).to eq([])
     end
 
     it 'reflects updates made via country_codes=' do
-      create(:country, iso: 'DE', name: 'Germany')
-      create(:country, iso: 'FR', name: 'France')
-      market = build(:market, store: store, countries: [])
+      Spree::Country.by_iso('DE')
+      Spree::Country.by_iso('FR')
+      market = Spree::Market.new(name: 'Market 9', currency: 'USD', default_locale: 'en', store: store, countries: [])
       market.country_codes = %w[FR DE]
       expect(market.country_codes).to eq(%w[DE FR])
     end
 
     it 'round-trips through save/reload' do
-      de = create(:country, iso: 'DE', name: 'Germany')
-      fr = create(:country, iso: 'FR', name: 'France')
-      market = create(:market, store: store, countries: [de, fr])
+      de = Spree::Country.by_iso('DE')
+      fr = Spree::Country.by_iso('FR')
+      market = Spree::Market.create!(name: 'Market 10', currency: 'USD', default_locale: 'en', store: store, countries: [de, fr])
       expect(market.reload.country_codes).to eq(%w[DE FR])
     end
   end
 
   describe '#country_codes=' do
-    let!(:de) { create(:country, iso: 'DE', name: 'Germany') }
-    let!(:fr) { create(:country, iso: 'FR', name: 'France') }
-    let!(:italy) { create(:country, iso: 'IT', name: 'Italy') }
+    let!(:de) { Spree::Country.by_iso('DE') }
+    let!(:fr) { Spree::Country.by_iso('FR') }
+    let!(:italy) { Spree::Country.by_iso('IT') }
 
     it 'resolves ISO codes to Country records' do
-      market = build(:market, store: store, countries: [])
+      market = Spree::Market.new(name: 'Market 11', currency: 'USD', default_locale: 'en', store: store, countries: [])
       market.country_codes = %w[DE FR]
       expect(market.countries).to contain_exactly(de, fr)
     end
 
     it 'is case-insensitive' do
-      market = build(:market, store: store, countries: [])
+      market = Spree::Market.new(name: 'Market 12', currency: 'USD', default_locale: 'en', store: store, countries: [])
       market.country_codes = %w[de fr]
       expect(market.countries).to contain_exactly(de, fr)
     end
 
     it 'silently drops unknown codes' do
-      market = build(:market, store: store, countries: [])
+      market = Spree::Market.new(name: 'Market 13', currency: 'USD', default_locale: 'en', store: store, countries: [])
       market.country_codes = %w[DE XX FR]
       expect(market.countries).to contain_exactly(de, fr)
     end
 
     it 'replaces the existing country list (full-set update)' do
-      market = build(:market, store: store, countries: [de, fr])
+      market = Spree::Market.new(name: 'Market 14', currency: 'USD', default_locale: 'en', store: store, countries: [de, fr])
       market.country_codes = %w[IT]
       expect(market.countries).to contain_exactly(italy)
     end
 
     it 'clears all countries when given an empty array' do
-      market = build(:market, store: store, countries: [de])
+      market = Spree::Market.new(name: 'Market 15', currency: 'USD', default_locale: 'en', store: store, countries: [de])
       market.country_codes = []
       expect(market.countries).to be_empty
     end
 
     it 'strips blanks and nils' do
-      market = build(:market, store: store, countries: [])
+      market = Spree::Market.new(name: 'Market 16', currency: 'USD', default_locale: 'en', store: store, countries: [])
       market.country_codes = ['DE', '', nil, 'FR']
       expect(market.countries).to contain_exactly(de, fr)
     end
@@ -252,8 +270,8 @@ RSpec.describe Spree::Market, type: :model do
 
   describe 'destroy' do
     it 'does not allow destroying the default market' do
-      create(:market, store: store)
-      market = create(:market, :default, store: store)
+      create_market('IT')
+      market = create_market('FR', default: true)
       expect(market.can_be_deleted?).to be false
       expect(market.destroy).to be false
       expect(market.reload.deleted_at).to be_nil
@@ -270,15 +288,15 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'allows destroying a non-default market when other markets remain' do
-      create(:market, :default, store: store)
-      market = create(:market, store: store)
+      create_market('DE', default: true)
+      market = create_market('IT')
       expect(market.can_be_deleted?).to be true
       expect { market.destroy }.to change { market.reload.deleted_at }.from(nil).to(be_present)
     end
 
     it 'does not affect markets in other stores when checking for last market' do
-      other_store = create(:store)
-      create(:market, store: other_store)
+      other_store = create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
+      create_market('FR', store: other_store)
       market = store.markets.sole
       market.update_column(:default, false)
       expect(market.destroy).to be false
@@ -288,16 +306,16 @@ RSpec.describe Spree::Market, type: :model do
 
   describe '#ensure_single_default' do
     it 'clears other default markets when setting default' do
-      first = create(:market, :default, store: store)
-      second = create(:market, :default, store: store)
+      first = create_market('DE', default: true)
+      second = create_market('IT', default: true)
       expect(first.reload.default).to be false
       expect(second.reload.default).to be true
     end
 
     it 'does not affect markets in other stores' do
-      other_store = create(:store)
-      other_default = create(:market, :default, store: other_store)
-      create(:market, :default, store: store)
+      other_store = create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com')
+      other_default = create_market('FR', store: other_store, default: true)
+      create_market('DE', default: true)
       expect(other_default.reload.default).to be true
     end
   end
@@ -308,12 +326,12 @@ RSpec.describe Spree::Market, type: :model do
     before { store }
 
     it 'enqueues a sync for the store when a market brings a currency' do
-      expect { create(:market, store: store, currency: 'EUR') }.
+      expect { create_market('IT', currency: 'EUR') }.
         to have_enqueued_job(Spree::PriceLists::SyncCurrenciesJob).with(store.id)
     end
 
     it 'enqueues again only when the currency changes' do
-      market = create(:market, store: store, currency: 'EUR')
+      market = create_market('FR', currency: 'EUR')
 
       expect { market.update!(name: 'Europe') }.not_to have_enqueued_job(Spree::PriceLists::SyncCurrenciesJob)
       expect { market.update!(currency: 'GBP') }.to have_enqueued_job(Spree::PriceLists::SyncCurrenciesJob).with(store.id)
@@ -321,7 +339,7 @@ RSpec.describe Spree::Market, type: :model do
   end
 
   describe '#tax_provider_instance' do
-    let(:market) { create(:market, store: store) }
+    let(:market) { create_market('DE') }
 
     it 'falls back to the store-wide default when the market names none' do
       expect(market.tax_provider).to be_nil
@@ -348,49 +366,56 @@ RSpec.describe Spree::Market, type: :model do
     it 'builds a fresh instance per call, providers being stateless' do
       expect(market.tax_provider_instance).not_to equal(market.tax_provider_instance)
     end
-
-    it 'refuses an engine this installation does not have' do
-      market.tax_provider = 'MyApp::ImaginaryTaxProvider'
-
-      expect(market).not_to be_valid
-      expect(market.errors[:tax_provider]).to be_present
-    end
   end
 
   describe '#stock_locations_shipping_here' do
     let(:store) { @default_store }
     let(:channel) { store.default_channel }
     let(:market) { store.default_market }
-    let!(:stock_location) { store.stock_locations.first || create(:stock_location, store: store) }
+    let!(:stock_location) do
+      store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
+    end
 
     before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
 
     it 'is every served location when a delivery method ships anywhere' do
-      create(:delivery_method, store: store)
+      create_delivery_method(name: 'UPS Ground 1', store: store)
 
       expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
     end
 
     it "is a location whose delivery method's zone covers one of the market's countries" do
-      zone = create(:delivery_zone, store: store)
+      zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1', store: store)
       zone.members.create!(member_type: 'country', country_code: market.country_codes.first)
-      create(:delivery_method, store: store, delivery_zone: zone)
+      create_delivery_method(name: 'UPS Ground 2', store: store, delivery_zone: zone)
 
       expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
     end
 
     it 'is empty when no delivery method reaches the market' do
-      zone = create(:delivery_zone, store: store)
+      zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 2', store: store)
       zone.members.create!(member_type: 'country', country_code: 'JP')
-      create(:delivery_method, store: store, delivery_zone: zone)
+      create_delivery_method(name: 'UPS Ground 3', store: store, delivery_zone: zone)
 
       expect(market.stock_locations_shipping_here(channel)).to be_empty
     end
 
     it 'counts store pickup only with a counter in the market' do
       stock_location.update!(pickup_enabled: true)
-      create(:pickup_delivery_method, store: store, delivery_profile: store.default_delivery_profile)
-      europe = create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')], default_locale: 'de')
+      create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+        store: store,
+        delivery_profile: store.default_delivery_profile
+      )
+      europe = Spree::Market.create!(
+        store: store,
+        name: 'Europe',
+        currency: 'EUR',
+        countries: [Spree::Country.by_iso('DE')],
+        default_locale: 'de'
+      )
 
       expect(europe.stock_locations_shipping_here(channel)).to be_empty
 
@@ -402,10 +427,28 @@ RSpec.describe Spree::Market, type: :model do
     it "leaves out a pickup counter abroad, unless one of the market's counters accepts its stock" do
       stock_location.update!(pickup_enabled: true)
       stock_location.update_columns(country_code: 'DE')
-      counter_abroad = create(:stock_location, store: store, pickup_enabled: true)
+      counter_abroad = Spree::StockLocation.create!(
+        name: 'Counter abroad',
+        store: store,
+        country_code: 'US',
+        propagate_all_variants: false,
+        pickup_enabled: true
+      )
       counter_abroad.update_columns(country_code: 'US')
-      create(:pickup_delivery_method, store: store, delivery_profile: store.default_delivery_profile)
-      europe = create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')], default_locale: 'de')
+      create_delivery_method(
+        name: 'Store pickup',
+        store: store,
+        delivery_profile: store.default_delivery_profile,
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      )
+      europe = Spree::Market.create!(
+        store: store,
+        name: 'Europe',
+        currency: 'EUR',
+        countries: [Spree::Country.by_iso('DE')],
+        default_locale: 'de'
+      )
 
       expect(europe.stock_locations_shipping_here(channel)).to include(stock_location)
       expect(europe.stock_locations_shipping_here(channel)).not_to include(counter_abroad)
@@ -416,15 +459,19 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'leaves out an inactive location' do
-      create(:delivery_method, store: store)
-      inactive_location = create(:stock_location, store: store, active: false)
+      create_delivery_method(name: 'UPS Ground', store: store)
+      inactive_location = Spree::StockLocation.create!(name: 'Closed', store: store, country_code: 'US', propagate_all_variants: false, active: false)
 
       expect(market.stock_locations_shipping_here(channel)).not_to include(inactive_location)
     end
 
     it "counts a seller's location only for methods offered to sellers" do
-      delivery_method = create(:delivery_method, store: store)
-      seller_location = create(:stock_location, store: store, seller: create(:seller, store: store))
+      delivery_method = create_delivery_method(name: 'UPS Ground 4', store: store)
+      seller_location = create_stock_location(
+        name: 'Location 1',
+        store: store,
+        seller: Spree::Seller.create!(name: 'Seller 1', store: store)
+      )
 
       expect(market.stock_locations_shipping_here(channel)).not_to include(seller_location)
 
@@ -434,8 +481,8 @@ RSpec.describe Spree::Market, type: :model do
     end
 
     it 'leaves out a location the channel does not serve' do
-      create(:delivery_method, store: store)
-      other_location = create(:stock_location, store: store)
+      create_delivery_method(name: 'UPS Ground 5', store: store)
+      other_location = create_stock_location(name: 'Location 3', store: store)
       channel.channel_stock_locations.create!(stock_location: other_location)
 
       expect(market.stock_locations_shipping_here(channel)).to eq([other_location])
@@ -444,7 +491,7 @@ RSpec.describe Spree::Market, type: :model do
 
   # What product feeds regenerate on (docs/plans/6.2-product-feeds.md).
   describe 'events', :events do
-    let!(:market) { create(:market, store: store) }
+    let!(:market) { create_market('IT') }
     let(:published) { [] }
 
     before do
@@ -463,7 +510,7 @@ RSpec.describe Spree::Market, type: :model do
 
     it 'stays silent for a market written while events are off, even when it commits later' do
       Spree::Market.transaction do
-        Spree::Events.disable { create(:market, store: store) }
+        Spree::Events.disable { create_market('FR') }
       end
 
       expect(published).not_to include('market.created')

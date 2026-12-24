@@ -952,7 +952,7 @@
       }
     },
     "data_feeds": {
-      "description": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center, po jednym na rynek i język.",
+      "description": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center i ChatGPT.",
       "details_title": "Szczegóły",
       "edit_title": "Edytuj feed produktowy",
       "enable": "Włącz",
@@ -961,6 +961,7 @@
         "empty": "Brak plików",
         "empty_generating": "Generowanie plików. Może to potrwać kilka minut.",
         "empty_inactive": "Ten feed jest wyłączony, więc nie ma plików.",
+        "empty_no_market": "Wybierz rynek dla tego feedu, aby otrzymać jego plik.",
         "generated_at": "Ostatnio wygenerowano",
         "items": "Pozycje",
         "market": "Rynek i język",
@@ -1883,6 +1884,10 @@
       "data_feed": {
         "active": {
           "help": "Wyłączenie feedu usuwa jego pliki."
+        },
+        "market_id": {
+          "help": "Feed zawiera produkty i ceny tego rynku. Jeśli go zmienisz, zarejestruj nowy adres w serwisie zakupowym.",
+          "label": "Rynek"
         },
         "slug": {
           "help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym."

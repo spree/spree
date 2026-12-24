@@ -1,17 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion, store: store) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store) }
   let(:rule) { described_class.create!(promotion: promotion, preferred_tags: ['outlet']) }
-  let(:outlet) { create(:product, store: store, tag_list: ['outlet']) }
-  let(:sale) { create(:product, store: store, tag_list: ['sale']) }
-  let(:untagged) { create(:product, store: store) }
-  let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+  let(:outlet) { spree_products(:shirt).tap { |product| product.update!(tag_list: ['outlet']) } }
+  let(:sale) { spree_products(:cap).tap { |product| product.update!(tag_list: ['sale']) } }
+  let(:untagged) { spree_products(:scarf) }
+  let(:order) { spree_orders(:draft) }
 
   def order_with(*products)
     allow(order).to receive(:product_ids).and_return(products.map(&:id))
     order
+  end
+
+  def line_item_for(product)
+    Spree::LineItem.new(variant: product.default_variant)
   end
 
   it 'is registered under the tag api type' do
@@ -34,10 +40,10 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
   end
 
   it 'ignores product labels' do
-    labelled = create(:product, store: store, label_list: ['outlet'])
+    labelled = spree_products(:belt).tap { |product| product.update!(label_list: ['outlet']) }
 
     expect(rule).not_to be_eligible(order_with(labelled))
-    expect(rule.actionable?(build(:line_item, product: labelled))).to be(false)
+    expect(rule.actionable?(line_item_for(labelled))).to be(false)
   end
 
   it 'reports only the latest check on a reused instance' do
@@ -54,7 +60,7 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
   it 'matches no order while no tag is picked' do
     empty = described_class.create!(promotion: promotion, preferred_match_policy: 'all')
     expect(empty).not_to be_eligible(order_with(outlet))
-    expect(empty.actionable?(build(:line_item, product: outlet))).to be(false)
+    expect(empty.actionable?(line_item_for(outlet))).to be(false)
   end
 
   it 'needs a product with every tag under the all policy' do
@@ -65,17 +71,17 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
   end
 
   it 'discounts only tagged products' do
-    expect(rule.actionable?(build(:line_item, product: outlet))).to be(true)
-    expect(rule.actionable?(build(:line_item, product: sale))).to be(false)
-    expect(rule.excludes?(build(:line_item, product: outlet))).to be(false)
+    expect(rule.actionable?(line_item_for(outlet))).to be(true)
+    expect(rule.actionable?(line_item_for(sale))).to be(false)
+    expect(rule.excludes?(line_item_for(outlet))).to be(false)
   end
 
   context 'with the none policy' do
     before { rule.update!(preferred_match_policy: 'none') }
 
     let(:excluding) { described_class.find(rule.id) }
-    let(:outlet_line) { build(:line_item, product: outlet) }
-    let(:sale_line) { build(:line_item, product: sale) }
+    let(:outlet_line) { line_item_for(outlet) }
+    let(:sale_line) { line_item_for(sale) }
 
     it 'keeps the discount off tagged products and on everything else' do
       expect(excluding.actionable?(outlet_line)).to be(false)
@@ -94,8 +100,8 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
   end
 
   describe 'with a line item discount' do
-    let(:order) { create(:order_with_line_items, store: store, line_items_count: 2) }
-    let(:promotion) { create(:promotion, kind: :automatic, code: nil, store: store) }
+    let(:order) { spree_orders(:draft_pair) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, kind: :automatic, code: nil, store: store) }
     let(:tagged_line_item) { order.line_items.first }
     let(:action) do
       Spree::Promotion::Actions::CreateItemAdjustments.create!(

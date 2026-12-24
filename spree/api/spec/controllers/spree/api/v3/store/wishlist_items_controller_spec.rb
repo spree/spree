@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:wishlist) { create(:wishlist, customer: user, store: store) }
-  let(:product) { create(:product) }
-  let(:variant) { create(:variant, product: product) }
-  let!(:wishlist_item) { create(:wishlist_item, wishlist: wishlist, variant: variant) }
+  let(:wishlist) { Spree::Wishlist.create!(name: 'Wishlist 1', customer: user, store: store) }
+  let(:product) { spree_products(:shirt) }
+  let(:variant) { create_variant(sku: 'SKU-1', product: product) }
+  let!(:wishlist_item) { Spree::WishlistItem.create!(wishlist: wishlist, variant: variant) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -16,8 +18,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
   end
 
   describe 'POST #create' do
-    let(:new_product) { create(:product) }
-    let(:new_variant) { create(:variant, product: new_product) }
+    let(:new_product) { spree_products(:cap) }
+    let(:new_variant) { create_variant(sku: 'SKU-2', product: new_product) }
 
     it 'adds item to wishlist' do
       expect {
@@ -50,7 +52,10 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
     # would not show must read as missing.
     context 'with a variant the buyer cannot see' do
       it 'refuses a draft product' do
-        draft_variant = create(:variant, product: create(:product, status: 'draft'))
+        draft_variant = create_variant(
+          sku: 'SKU-3',
+          product: spree_products(:belt).tap { |product| product.update!(status: 'draft') }
+        )
 
         expect {
           post :create, params: { wishlist_id: wishlist.prefixed_id, variant_id: draft_variant.prefixed_id }
@@ -68,8 +73,8 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
 
     context 'error handling' do
       it 'returns not found for other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 2', customer: other_user, store: store)
 
         post :create, params: { wishlist_id: other_wishlist.prefixed_id, variant_id: new_variant.prefixed_id, quantity: 1 }
 
@@ -127,9 +132,9 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
       end
 
       it 'returns not found for item in other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
-        other_item = create(:wishlist_item, wishlist: other_wishlist, variant: variant)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 3', customer: other_user, store: store)
+        other_item = Spree::WishlistItem.create!(wishlist: other_wishlist, variant: variant)
 
         patch :update, params: { wishlist_id: other_wishlist.prefixed_id, id: other_item.prefixed_id, quantity: 5 }
 
@@ -158,9 +163,9 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
       end
 
       it 'returns not found for item in other users wishlist' do
-        other_user = create(:user)
-        other_wishlist = create(:wishlist, customer: other_user, store: store)
-        other_item = create(:wishlist_item, wishlist: other_wishlist, variant: variant)
+        other_user = spree_customers(:jane)
+        other_wishlist = Spree::Wishlist.create!(name: 'Wishlist 4', customer: other_user, store: store)
+        other_item = Spree::WishlistItem.create!(wishlist: other_wishlist, variant: variant)
 
         delete :destroy, params: { wishlist_id: other_wishlist.prefixed_id, id: other_item.prefixed_id }
 

@@ -3,10 +3,19 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Groups API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:order_group) { create(:order_group, store: store) }
+  let!(:order_group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
 
   path '/api/v3/admin/order_groups' do
     get 'List order groups' do

@@ -10,7 +10,7 @@
 RSpec.shared_examples 'a product membership surface' do
   describe 'GET #index' do
     it 'lists the members' do
-      member = create(:product, store: store)
+      member = spree_products(:shirt)
       seed_member(member)
 
       get :index, params: parent_route_params, as: :json
@@ -42,7 +42,7 @@ RSpec.shared_examples 'a product membership surface' do
 
   describe 'POST #create' do
     it 'adds store products in bulk by prefixed id' do
-      products = create_list(:product, 2, store: store)
+      products = [spree_products(:shirt), spree_products(:cap)]
 
       post :create,
            params: parent_route_params.merge(product_ids: products.map(&:prefixed_id)),
@@ -54,9 +54,9 @@ RSpec.shared_examples 'a product membership surface' do
     end
 
     it 'skips ids that are already members' do
-      existing = create(:product, store: store)
+      existing = spree_products(:shirt)
       seed_member(existing)
-      fresh = create(:product, store: store)
+      fresh = spree_products(:cap)
 
       post :create,
            params: parent_route_params.merge(product_ids: [existing, fresh].map(&:prefixed_id)),
@@ -69,7 +69,7 @@ RSpec.shared_examples 'a product membership surface' do
     # The pre-check can go stale under concurrency, so the count is read back
     # from membership rather than from the request's own intent.
     it 'counts what the write actually added, not what was requested' do
-      already = create(:product, store: store)
+      already = spree_products(:shirt)
       seed_member(already)
 
       post :create,
@@ -81,7 +81,7 @@ RSpec.shared_examples 'a product membership surface' do
     end
 
     it 'silently drops products of another store' do
-      foreign = create(:product, store: create(:store))
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
 
       post :create,
            params: parent_route_params.merge(product_ids: [foreign.prefixed_id]),
@@ -94,7 +94,7 @@ RSpec.shared_examples 'a product membership surface' do
 
   describe 'DELETE #destroy' do
     it 'removes several products in one request' do
-      members = create_list(:product, 2, store: store)
+      members = [spree_products(:shirt), spree_products(:cap)]
       members.each { |product| seed_member(product) }
 
       delete :destroy,
@@ -107,9 +107,9 @@ RSpec.shared_examples 'a product membership surface' do
     end
 
     it 'ignores ids that are not members' do
-      member = create(:product, store: store)
+      member = spree_products(:shirt)
       seed_member(member)
-      outsider = create(:product, store: store)
+      outsider = spree_products(:cap)
 
       delete :destroy,
              params: parent_route_params.merge(product_ids: [member, outsider].map(&:prefixed_id)),

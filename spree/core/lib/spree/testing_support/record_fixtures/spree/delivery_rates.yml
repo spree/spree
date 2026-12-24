@@ -1,0 +1,15 @@
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::PAIR_ORDERS + ['empty_parcel']).each do |order| %>
+<%= order %>:
+  fulfillment: <%= order %>
+  delivery_method: ups
+  selected: true
+  cost: <%= order.match?(/ready_to_ship|shipped/) ? 10 : 100 %>
+<% end %>
+
+<% Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS.each do |cart| %>
+<%= cart %>_cart:
+  fulfillment: <%= cart %>_cart
+  delivery_method: ups
+  selected: true
+  cost: 10
+<% end %>

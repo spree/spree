@@ -1,12 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-  let!(:payout) { create(:seller_payout, seller: seller, amount: 120, currency: 'USD') }
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
+  let!(:payout) do
+    Spree::SellerPayout.create!(
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: 120,
+      currency: 'USD'
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -32,7 +41,13 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it "hides another marketplace's settlements" do
-      create(:seller_payout, seller: create(:seller, store: create(:store)))
+      Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: Spree::Seller.create!(name: 'Seller 2', store: spree_stores(:other)),
+        store: spree_stores(:other)
+      )
 
       get :index, as: :json
 
@@ -40,8 +55,20 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it 'counts the earnings a settlement covers' do
-      create(:seller_transfer, :completed, seller: seller, payout: payout)
-      create(:seller_transfer, :completed, seller: seller, payout: payout)
+      create_seller_transfer(
+        order: spree_orders(:empty),
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: payout
+      )
+      create_seller_transfer(
+        order: spree_orders(:other_empty),
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: payout
+      )
 
       get :index, as: :json
 
@@ -59,7 +86,13 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it "404s on another marketplace's settlement" do
-      other = create(:seller_payout, seller: create(:seller, store: create(:store)))
+      other = Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: Spree::Seller.create!(name: 'Seller 3', store: spree_stores(:other)),
+        store: spree_stores(:other)
+      )
 
       patch :complete, params: { id: other.prefixed_id }, as: :json
 
@@ -67,8 +100,20 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
     end
 
     it 'still reports how many earnings the settlement covers' do
-      create(:seller_transfer, :completed, seller: seller, payout: payout)
-      create(:seller_transfer, :completed, seller: seller, payout: payout)
+      create_seller_transfer(
+        order: spree_orders(:empty),
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: payout
+      )
+      create_seller_transfer(
+        order: spree_orders(:other_empty),
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: payout
+      )
 
       patch :complete, params: { id: payout.prefixed_id }, as: :json
 

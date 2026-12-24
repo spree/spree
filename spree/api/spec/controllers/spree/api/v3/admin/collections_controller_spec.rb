@@ -1,13 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
-  let!(:other_store) { create(:store) }
-  let!(:other_collection) { create(:collection, store: other_store) }
+  let!(:collection) do
+    Spree::Collection.create!(store: store, name: 'Summer Sale').
+      tap { |collection| collection.publications.create!(channel: store.default_channel) }
+  end
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_collection) { Spree::Collection.create!(name: 'Collection 2', store: other_store) }
 
   before { request.headers.merge!(headers) }
 
@@ -26,8 +31,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     it 'returns collections in list order' do
-      create(:collection, store: store, name: 'Second collection')
-      third = create(:collection, store: store, name: 'Third collection')
+      Spree::Collection.create!(store: store, name: 'Second collection')
+      third = Spree::Collection.create!(store: store, name: 'Third collection')
       third.insert_at(1)
       collection.insert_at(2)
 
@@ -38,8 +43,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     it 'returns collections in list order when filtered by permalink' do
-      create(:collection, store: store, name: 'Second collection', permalink: 'second-sale')
-      third = create(:collection, store: store, name: 'Third collection', permalink: 'third-sale')
+      Spree::Collection.create!(store: store, name: 'Second collection', permalink: 'second-sale')
+      third = Spree::Collection.create!(store: store, name: 'Third collection', permalink: 'third-sale')
       third.insert_at(1)
       collection.update!(permalink: 'summer-sale')
       collection.insert_at(2)
@@ -68,8 +73,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
   end
 
   describe 'GET #show' do
-    let!(:automatic) { create(:automatic_collection, store: store, name: 'On Sale') }
-    let!(:rule) { create(:tag_collection_rule, :contains, collection: automatic, value: 'summer') }
+    let!(:automatic) { Spree::Collection.create!(automatic: true, rules_match_policy: 'all', store: store, name: 'On Sale') }
+    let!(:rule) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'summer') }
 
     it 'returns the collection with its rules when expanded' do
       get :show, params: { id: automatic.prefixed_id, expand: 'rules' }, as: :json
@@ -138,8 +143,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
 
     context 'publishing' do
       let!(:online) { store.default_channel }
-      let!(:pos) { create(:channel, store: store, name: 'POS') }
-      let!(:retired) { create(:channel, store: store, name: 'Retired', active: false) }
+      let!(:pos) { Spree::Channel.create!(code: 'channel-1', store: store, name: 'POS') }
+      let!(:retired) { Spree::Channel.create!(code: 'channel-2', store: store, name: 'Retired', active: false) }
 
       it 'publishes on every active channel of the store when no publications are sent' do
         post :create, params: { name: 'New Arrivals' }, as: :json
@@ -165,7 +170,7 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     context 'rule types' do
-      let(:category) { create(:category, store: store) }
+      let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
 
       it 'stores a record-backed rule value from its prefixed id and renders it back' do
         post :create, params: {
@@ -201,7 +206,7 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
       end
 
       it "refuses another store's category" do
-        foreign = create(:category, store: other_store)
+        foreign = Spree::Category.create!(name: 'Category 2', store: other_store)
 
         post :create, params: {
           name: 'Foreign', rules: [{ type: 'category', value: foreign.prefixed_id, match_policy: 'is_equal_to' }]
@@ -221,7 +226,7 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     context 'publications' do
-      let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
+      let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
 
       it 'changes no publication when the collection does not save' do
         patch :update, params: { id: collection.prefixed_id, name: '', publications: [] }, as: :json
@@ -261,9 +266,16 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     # The full desired rule set is sent under `rules`: present ids update,
     # id-less entries create, omitted rules are destroyed (sync setter).
     context 'rules sync' do
-      let!(:automatic) { create(:automatic_collection, store: store) }
-      let!(:keep) { create(:tag_collection_rule, :contains, collection: automatic, value: 'keep') }
-      let!(:drop) { create(:tag_collection_rule, :contains, collection: automatic, value: 'drop') }
+      let!(:automatic) do
+        Spree::Collection.create!(
+          name: 'Automatic Collection 2',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: store
+        )
+      end
+      let!(:keep) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'keep') }
+      let!(:drop) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'drop') }
 
       it 'updates present rules, creates new ones, and destroys omitted ones' do
         patch :update, params: {
@@ -308,7 +320,7 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
   end
 
   describe 'publications' do
-    let!(:pos) { create(:channel, store: store, name: 'POS') }
+    let!(:pos) { Spree::Channel.create!(code: 'channel-4', store: store, name: 'POS') }
 
     it 'replaces the set on update' do
       patch :update, params: {
@@ -342,9 +354,9 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
   # `position` on update (no dedicated reposition action) — acts_as_list shuffles
   # siblings on save.
   describe 'reordering via position on update' do
-    let!(:c1) { create(:collection, store: store) }
-    let!(:c2) { create(:collection, store: store) }
-    let!(:c3) { create(:collection, store: store) }
+    let!(:c1) { Spree::Collection.create!(name: 'Collection 7', store: store) }
+    let!(:c2) { Spree::Collection.create!(name: 'Collection 8', store: store) }
+    let!(:c3) { Spree::Collection.create!(name: 'Collection 9', store: store) }
 
     def ordered_trio
       trio = [c1.id, c2.id, c3.id]

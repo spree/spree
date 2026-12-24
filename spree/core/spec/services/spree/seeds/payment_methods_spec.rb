@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Seeds::PaymentMethods do
+  use_record_fixtures
+
   subject { described_class.call }
 
   let(:store) { @default_store }
 
-  let!(:other_store) { create(:store) }
+  let!(:other_store) { spree_stores(:other) }
 
   it 'creates a Store Credit payment method for each store' do
     expect { subject }.to change(Spree::PaymentMethod::StoreCredit, :count).by(2)
@@ -23,8 +25,8 @@ RSpec.describe Spree::Seeds::PaymentMethods do
   context 'when a store already has a Store Credit payment method' do
     before do
       [store, other_store].each do |s|
-        create(
-          :store_credit_payment_method,
+        Spree::PaymentMethod::StoreCredit.create!(
+          auto_capture: true,
           store: s,
           name: 'Store Credit',
           description: 'Store Credit',
