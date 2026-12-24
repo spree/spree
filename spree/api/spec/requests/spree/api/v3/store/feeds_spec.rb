@@ -8,9 +8,9 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
   let(:market) { store.default_market }
   let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
 
-  def create_feed_file
+  def create_feed_file(feed = data_feed)
     Spree::DataFeedFile.create!(
-      data_feed: data_feed, market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
+      data_feed: feed, market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
       file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
     )
   end
@@ -55,8 +55,8 @@ RSpec.describe 'GET /api/v3/store/feeds/:slug.xml', type: :request do
   end
 
   it 'does not serve a ChatGPT feed, which is newer than this address' do
-    feed = create(:open_ai_data_feed, store: store, slug: 'openai', market: market)
-    create(:data_feed_file, :generated, data_feed: feed, market: market, locale: market.default_locale)
+    feed = Spree::DataFeed::OpenAi.create!(name: 'ChatGPT', active: true, store: store, slug: 'openai', market: market)
+    create_feed_file(feed)
 
     get '/api/v3/store/feeds/openai.xml'
 

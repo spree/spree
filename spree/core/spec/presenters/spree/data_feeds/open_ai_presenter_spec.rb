@@ -1,24 +1,32 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DataFeeds::OpenAiPresenter do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:market) { store.default_market }
-  let(:data_feed) { create(:open_ai_data_feed, store: store, market: market) }
-  let(:product) { create(:product, published_at: Date.current) }
-  let(:option_type) { create(:option_type, name: 'size', label: 'Size') }
-  let(:small) { create(:option_value, name: 'small', label: 'Small', option_type: option_type) }
-  let(:large) { create(:option_value, name: 'large', label: 'Large', option_type: option_type) }
-  let!(:variant) { create(:with_image_variant, product: product, option_values: [small], price: 79.99) }
-  let!(:other_variant) { create(:with_image_variant, product: product, option_values: [large], price: 89.99) }
-  let!(:delivery_method) { create(:delivery_method, store: store) }
+  let(:data_feed) { Spree::DataFeed::OpenAi.create!(name: 'ChatGPT', active: true, store: store, market: market) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update_columns(available_on: Date.current) } }
+  let(:option_type) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
+  let(:small) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: option_type) }
+  let(:large) { Spree::OptionValue.create!(name: 'large', label: 'Large', option_type: option_type) }
+  let!(:variant) { create_variant_with_image(option_values: [small], price: 79.99) }
+  let!(:other_variant) { create_variant_with_image(option_values: [large], price: 89.99) }
+  let!(:delivery_method) { spree_delivery_methods(:ups) }
   let(:presenter) do
     described_class.new(data_feed, channel: store.default_channel, market: market, locale: market.default_locale, origin: 'https://shop.example.com')
   end
 
   before do
-    # The product factory's own variant, which has no options.
+    # The shirt's own variant, which has no options.
     product.variants.where.not(id: [variant.id, other_variant.id]).destroy_all
     update_stock(count_on_hand: 10, backorderable: false)
+  end
+
+  def create_variant_with_image(price:, **attributes)
+    create_variant(product: product, prices: [{ currency: 'USD', amount: price }], **attributes).tap do |variant|
+      Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant)
+    end
   end
 
   def update_stock(attributes)
@@ -26,7 +34,8 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
   end
 
   def add_field(key, value)
-    create(:custom_field, resource: product, custom_field_definition: create(:custom_field_definition, label: key, key: key), value: value)
+    definition = create_custom_field_definition(store: store, label: key, key: key)
+    Spree::CustomFields::ShortText.create!(resource: product, custom_field_definition: definition, value: value)
   end
 
   def generate
@@ -164,9 +173,8 @@ RSpec.describe Spree::DataFeeds::OpenAiPresenter do
   end
 
   it "names the variant's seller on a marketplace" do
-    seller = create(:seller, store: store, name: 'Trail Goods')
-    product.update_columns(seller_id: seller.id)
+    product.update_columns(seller_id: spree_sellers(:northwind).id)
 
-    expect(item['seller_name']).to eq('Trail Goods')
+    expect(item['seller_name']).to eq('Northwind Traders')
   end
 end

@@ -73,7 +73,7 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
   end
 
   describe 'the market of an openai feed' do
-    let!(:canada) { create(:market, store: store, name: 'Canada', currency: 'CAD', countries: [Spree::Country.by_iso('CA')]) }
+    let!(:canada) { create_market(store: store, name: 'Canada', currency: 'CAD', countries: [Spree::Country.by_iso('CA')]) }
 
     it 'is chosen by the request' do
       post :create, params: { type: 'openai', name: 'ChatGPT', market_id: canada.prefixed_id }, as: :json
@@ -83,7 +83,7 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
     end
 
     it 'can be changed, but never to a market of another store' do
-      feed = create(:open_ai_data_feed, store: store)
+      feed = Spree::DataFeed::OpenAi.create!(name: 'ChatGPT', active: true, store: store)
 
       patch :update, params: { id: feed.prefixed_id, market_id: canada.prefixed_id }, as: :json
       expect(json_response).to include('market_id' => canada.prefixed_id)
