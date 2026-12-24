@@ -169,7 +169,14 @@ Stores that use the Meilisearch provider: each search document records whether t
 
 `Spree::Product.in_stock`, `in_stock_or_backorderable` and `backorderable` returned a product once for every variant and stock location that matched. They now return it once, so `count` matches the products you get and you no longer need `distinct`. The same applies to the `in_stock` filter on the products of a category, collection or catalog in the Admin API.
 
-These scopes no longer join the variants and stock levels tables. If your code adds a condition on either table after one of them, join the table yourself first.
+These scopes no longer join the variants and stock levels tables, so code that adds a condition on either table after one of them now fails. Do not add the join back: the condition could then match one stock level while another one makes the product count as in stock. Put the condition on the variants instead. For products in stock at one location:
+
+```ruby
+variants = Spree::Variant.in_stock_or_backorderable.not_discontinued.
+           where(spree_stock_levels: { stock_location_id: location.id })
+
+Spree::Product.where(id: variants.select(:product_id))
+```
 
 ### Meilisearch facets skip option types that are not filterable
 
