@@ -131,6 +131,15 @@ test.describe('agentic shopping', () => {
     await expect(page).toHaveURL(/\/settings\/api-keys/)
   })
 
+  test('links to Product feeds from the storefront step', async ({ page }) => {
+    await openGuide(page, creds, 'storefront')
+
+    await step(page, 'storefront')
+      .getByRole('link', { name: /^go to product feeds$/i })
+      .click()
+    await expect(page).toHaveURL(/\/settings\/product-feeds/)
+  })
+
   test('explains how to try it, and links to AI Agents, which links back', async ({ page }) => {
     await setStorefrontUrl(page, creds, READY)
     await openGuide(page, creds, 'try_it')
