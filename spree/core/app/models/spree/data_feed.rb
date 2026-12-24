@@ -24,6 +24,9 @@ module Spree
     scope :active, -> { where(active: true) }
 
     before_validation :generate_slug
+    # With the change, not after it, so the old address never serves the other
+    # market's prices. The update holds the lock that attaching a file takes.
+    after_update :remove_files_of_other_markets, if: :saved_change_to_market_id?
     # Before the files are destroyed, so a run lists none that would be left.
     before_destroy :lock_row, prepend: true
 
@@ -41,9 +44,6 @@ module Spree
     # Feeds with no regeneration queued.
     scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
 
-    # With the change, not after it, so the old address never serves the other
-    # market's prices. The update holds the lock that attaching a file takes.
-    after_update :remove_files_of_other_markets, if: :saved_change_to_market_id?
     after_commit :generate_later, on: %i[create update], if: -> { just_activated? || just_moved_to_another_market? }
     # Nothing refreshes an inactive feed, so its files would be stale by the
     # time it is turned on again.
