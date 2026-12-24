@@ -171,7 +171,7 @@ RSpec.describe Spree::GuardedFetch do
 
       result = described_class.get(url, max_bytes: 1.kilobyte)
 
-      expect(result).to have_attributes(status: 302, error: :redirect, body: nil)
+      expect(result).to have_attributes(status: 302, error: :redirect, body: nil, location: "https://127.0.0.1:#{port}/secret")
       expect(result).not_to be_success
       expect(requests.size).to eq(1)
     end
