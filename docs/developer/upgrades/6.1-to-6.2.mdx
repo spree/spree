@@ -172,7 +172,8 @@ Stores that use the Meilisearch provider: each search document records whether t
 These scopes no longer join the variants and stock levels tables, so code that adds a condition on either table after one of them now fails. Do not add the join back: the condition could then match one stock level while another one makes the product count as in stock. Put the condition on the variants instead. For products in stock at one location:
 
 ```ruby
-variants = Spree::Variant.in_stock_or_backorderable.not_discontinued.
+variants = Spree::Variant.in_stock_or_backorderable.
+           where(discontinue_on: [nil, Time.current..]).
            where(spree_stock_levels: { stock_location_id: location.id })
 
 Spree::Product.where(id: variants.select(:product_id))
