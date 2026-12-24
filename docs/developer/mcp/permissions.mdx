@@ -35,7 +35,7 @@ So an assistant approved for reports can run one — and will still be refused a
 
 ## Taking access away
 
-**Settings → AI Agents** lists each assistant and the people connected through it, with what each person approved and when.
+**Settings → AI Agents** lists each assistant and the staff connected through it, with what each person approved and when. Customers who connect an assistant to their own account are not listed.
 
 Revoking takes effect on the assistant's next request. The registration stays, so the same person can connect again later without an administrator setting it up afresh.
 
@@ -43,7 +43,16 @@ Changing or resetting your password also ends every assistant's access you appro
 
 ## Registering an assistant
 
-Before anyone can connect one, the assistant has to be registered for the store — once, under **Settings → OAuth clients**. A registration grants nothing by itself; every permission is decided when a person connects.
+An assistant identifies itself to your store in one of two ways:
+
+- **By registration.** You register it once, under **Settings → OAuth clients**, and give it the client ID.
+- **By its own address.** An assistant that publishes a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) uses the address of that document as its client ID. Your store reads the assistant's name and callback addresses from it, so there is nothing to register.
+
+Neither grants anything by itself; every permission is decided when a person connects.
+
+Any assistant can ask to connect in the second way, and it chooses its own name. The approval screen shows the address it comes from, such as `claude.ai`, and the address of the store it wants to reach. Check both before you approve.
+
+An assistant that was not registered is listed under **AI Agents** while someone on your staff is connected through it, and never under **OAuth clients**. To remove it, revoke the access of everyone connected. One that asks to connect and is never approved is deleted after a day.
 
 ## For things that cannot sign in
 

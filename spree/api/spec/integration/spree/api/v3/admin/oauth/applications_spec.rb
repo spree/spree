@@ -31,11 +31,19 @@ RSpec.describe 'Admin OAuth Applications API', type: :request, swagger_doc: 'api
         Which agents and apps hold access to this store. Each one reports the
         permissions it was granted, when it was last authorized and who
         approved it, read from its live tokens.
+
+        An assistant can connect without being registered, by using the
+        address of its own metadata document as its client id. It is listed
+        while a staff member is connected through it, and cannot be updated
+        or removed: revoke its tokens instead. Add `q[registered]=true` to
+        list only the clients registered against this store.
       DESC
       admin_scope :read, :oauth_applications
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: 'q[registered]', in: :query, type: :boolean, required: false,
+                description: 'List only the clients registered against this store'
 
       response '200', 'applications listed' do
         before { application }

@@ -25,6 +25,10 @@ module Spree
           # to the Admin API under the merchant's own session.
           protect_from_forgery with: :exception
 
+          # Anyone can open this address without signing in.
+          rate_limit to: Spree::Api::Config[:rate_limit_refresh], within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache, name: 'oauth-authorize', with: -> { render_rate_limited }
+
           # Carried across to the dashboard. Everything else is dropped, so a
           # crafted link cannot smuggle extra parameters into the consent page.
           FORWARDED_PARAMETERS = %w[
@@ -41,16 +45,27 @@ module Spree
 
           private
 
+          def render_rate_limited
+            response.headers['Retry-After'] = Spree::Api::Config[:rate_limit_window].to_s
+            render plain: 'Too many requests. Please retry later.', status: :too_many_requests
+          end
+
           # RFC 8707: a resource on an address this installation does not
           # answer on is refused here with `invalid_target`, before the
           # merchant is asked anything. The answer goes to the client only once
           # its redirect URI is verified as registered; otherwise the request
           # carries on to the dashboard, whose consent endpoint refuses it too.
           #
+          # So does one from a client known by its metadata document: anyone
+          # can publish a document, so its redirect URI is trusted only once a
+          # merchant approves it. Redirecting there would let any site use
+          # this address as an open redirect (RFC 9700 §4.11.2).
+          #
           # @return [Doorkeeper::OAuth::ErrorResponse, nil]
           def invalid_target_response
             indicators = Array(params[:resource]).flat_map { |value| value.to_s.split }
             return if indicators.empty? || Spree::Api::Oauth.indicators_valid?(indicators)
+            return if ::Doorkeeper::OAuth::ClientIdMetadataDocument.url?(params[:client_id])
 
             client = params.permit(:client_id, :redirect_uri, :state).to_h.symbolize_keys
             pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(::Doorkeeper.config, client)

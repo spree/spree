@@ -1395,6 +1395,8 @@
           "title": "Autorizar aplicación",
           "subtitle": "Revise lo que pide esta aplicación antes de permitirla.",
           "intro": "{{client}} quiere acceder a esta tienda en su nombre. Solo podrá hacer lo que usted permita a continuación, y nunca más de lo que permitan sus propios permisos.",
+          "client_host": "Dirección de la aplicación",
+          "resource_host": "Dirección de la tienda",
           "permissions_heading": "Permisos",
           "revoke_hint": "Puede revocarlo en cualquier momento en Configuración → Aplicaciones conectadas.",
           "approve": "Permitir acceso",

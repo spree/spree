@@ -29,6 +29,7 @@ module Spree
             class InvalidAuthorization < StandardError; end
 
             UNCONFIGURED_ORIGIN = 'This store cannot connect applications until its public address is set (SPREE_HOST).'.freeze
+            UNREADABLE_CLIENT = 'The details this application publishes about itself could not be read or are not valid.'.freeze
 
             rescue_from InvalidAuthorization do |error|
               render_error(
@@ -76,10 +77,14 @@ module Spree
             # lock while it revokes the person's grants and tokens, so a
             # consent from a credential that change ended waits for it, and is
             # then refused rather than leaving a grant the revocation never saw.
+            #
+            # The client's row is locked too, so that the daily cleanup of
+            # clients nobody approved cannot delete it under the new grant.
             def create
               current_actor.with_lock do
                 next render_credential_ended unless credential_still_live?
 
+                @pre_auth.client.application.lock!
                 render_redirect(granted_code_request.authorize.redirect_uri)
               end
             end
@@ -151,12 +156,19 @@ module Spree
             # client. Reading it through the store's own association turns
             # that into a 404, the same defence every other admin lookup
             # uses.
+            #
+            # A client id that is the address of a metadata document is read
+            # first, because its first visit is what records the client.
             def require_client_of_this_store!
-              return if current_store.oauth_applications.exists?(uid: params[:client_id])
+              client_id = params[:client_id].to_s
+              metadata_document = ::Doorkeeper::OAuth::ClientIdMetadataDocument
+              from_document = metadata_document.url?(client_id)
+              application = from_document ? metadata_document.application(client_id) : current_store.oauth_applications.find_by(uid: client_id)
+              return if application && application.store_id == current_store.id
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
-                message: 'Unknown application.',
+                message: from_document ? UNREADABLE_CLIENT : 'Unknown application.',
                 status: :not_found
               )
             end

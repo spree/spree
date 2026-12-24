@@ -5363,6 +5363,8 @@
           "title": "Applicatie autoriseren",
           "subtitle": "Bekijk waar deze applicatie om vraagt voordat je toegang geeft.",
           "intro": "{{client}} wil namens jou toegang tot deze winkel. De applicatie kan alleen doen wat je hieronder toestaat, en nooit meer dan je eigen machtigingen toestaan.",
+          "client_host": "Adres van de applicatie",
+          "resource_host": "Adres van de winkel",
           "permissions_heading": "Machtigingen",
           "revoke_hint": "Je kunt dit op elk moment intrekken via Instellingen → Gekoppelde apps.",
           "approve": "Toegang toestaan",
