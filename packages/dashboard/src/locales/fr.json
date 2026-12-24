@@ -5328,7 +5328,9 @@
               "ready": "Votre vitrine donne cette adresse aux assistants IA. Essayez-la dans une application de chat pour vérifier qu'elle fonctionne.",
               "check": "Vérifier à nouveau",
               "checked": "Dernière vérification",
-              "api_keys": "Aller aux clés API"
+              "api_keys": "Aller aux clés API",
+              "product_feeds_hint": "ChatGPT et Google peuvent aussi présenter vos produits à partir d'un fichier.",
+              "product_feeds_link": "Aller à Flux de produits"
             },
             "shopper_information": {
               "title": "Ce que les agents peuvent dire aux clients",

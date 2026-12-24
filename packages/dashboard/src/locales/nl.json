@@ -5325,7 +5325,9 @@
               "ready": "Je storefront geeft AI-assistenten dit adres. Probeer het in een chat-app om zeker te weten dat het werkt.",
               "check": "Opnieuw controleren",
               "checked": "Laatst gecontroleerd",
-              "api_keys": "Naar API-sleutels"
+              "api_keys": "Naar API-sleutels",
+              "product_feeds_hint": "ChatGPT en Google kunnen je producten ook uit een bestand tonen.",
+              "product_feeds_link": "Naar Productfeeds"
             },
             "shopper_information": {
               "title": "Wat agents klanten kunnen vertellen",

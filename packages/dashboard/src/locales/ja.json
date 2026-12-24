@@ -5324,7 +5324,9 @@
               "ready": "ストアフロントは AI アシスタントにこのアドレスを案内しています。チャットアプリで試して、動作を確認してください。",
               "check": "再確認",
               "checked": "最終確認",
-              "api_keys": "API キーへ"
+              "api_keys": "API キーへ",
+              "product_feeds_hint": "ChatGPT と Google は、ファイルから商品を掲載することもできます。",
+              "product_feeds_link": "商品フィードへ移動"
             },
             "shopper_information": {
               "title": "エージェントが買い物客に伝えられること",

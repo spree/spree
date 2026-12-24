@@ -5325,7 +5325,9 @@
               "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
               "check": "Erneut prüfen",
               "checked": "Zuletzt geprüft",
-              "api_keys": "Zu API-Schlüssel"
+              "api_keys": "Zu API-Schlüssel",
+              "product_feeds_hint": "ChatGPT und Google können Ihre Produkte auch aus einer Datei übernehmen.",
+              "product_feeds_link": "Zu Produkt-Feeds"
             },
             "shopper_information": {
               "title": "Was Agenten Kunden sagen können",

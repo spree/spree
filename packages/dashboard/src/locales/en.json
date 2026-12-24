@@ -5325,7 +5325,9 @@
               "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
               "check": "Check again",
               "checked": "Last checked",
-              "api_keys": "Go to API keys"
+              "api_keys": "Go to API keys",
+              "product_feeds_hint": "ChatGPT and Google can also list your products from a file.",
+              "product_feeds_link": "Go to Product feeds"
             },
             "shopper_information": {
               "title": "What agents can tell shoppers",

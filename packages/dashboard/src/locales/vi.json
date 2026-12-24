@@ -5325,7 +5325,9 @@
               "ready": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ này cho trợ lý AI. Hãy thử trong một ứng dụng trò chuyện để chắc chắn nó hoạt động.",
               "check": "Kiểm tra lại",
               "checked": "Lần kiểm tra gần nhất",
-              "api_keys": "Đến Khóa API"
+              "api_keys": "Đến Khóa API",
+              "product_feeds_hint": "ChatGPT và Google cũng có thể hiển thị sản phẩm của bạn từ một tệp.",
+              "product_feeds_link": "Đến Nguồn cấp sản phẩm"
             },
             "shopper_information": {
               "title": "Những gì đại lý có thể cho khách biết",

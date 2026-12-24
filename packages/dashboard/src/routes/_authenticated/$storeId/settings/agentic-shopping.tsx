@@ -201,6 +201,14 @@ function StorefrontStep({
           </>
         )}
       </div>
+      {permissions.can('read', Subject.DataFeed) && (
+        <p className="text-base text-muted-foreground">
+          {t(`${KEY}.steps.storefront.product_feeds_hint`)}{' '}
+          <Link to="/$storeId/settings/product-feeds" params={{ storeId }} className="link">
+            {t(`${KEY}.steps.storefront.product_feeds_link`)}
+          </Link>
+        </p>
+      )}
       <StorefrontConnectSheet store={store} open={sheetOpen} onOpenChange={setSheetOpen} />
     </>
   )

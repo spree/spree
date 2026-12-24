@@ -5313,7 +5313,9 @@
               "ready": "您的店面会向 AI 助手提供此地址。请在聊天应用中试用，确认它能正常工作。",
               "check": "再次检查",
               "checked": "上次检查",
-              "api_keys": "前往 API 密钥"
+              "api_keys": "前往 API 密钥",
+              "product_feeds_hint": "ChatGPT 和 Google 也可以通过文件展示您的商品。",
+              "product_feeds_link": "前往商品 Feed"
             },
             "shopper_information": {
               "title": "代理可以告诉顾客的信息",

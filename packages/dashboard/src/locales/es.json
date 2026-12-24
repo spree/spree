@@ -1092,7 +1092,9 @@
               "ready": "Tu storefront da esta dirección a los asistentes de IA. Pruébala en una app de chat para comprobar que funciona.",
               "check": "Comprobar de nuevo",
               "checked": "Última comprobación",
-              "api_keys": "Ir a Claves de API"
+              "api_keys": "Ir a Claves de API",
+              "product_feeds_hint": "ChatGPT y Google también pueden mostrar tus productos a partir de un archivo.",
+              "product_feeds_link": "Ir a Feeds de productos"
             },
             "shopper_information": {
               "title": "Qué pueden contar los agentes a los clientes",

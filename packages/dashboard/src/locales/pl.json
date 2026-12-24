@@ -5382,7 +5382,9 @@
               "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
               "check": "Sprawdź ponownie",
               "checked": "Ostatnio sprawdzono",
-              "api_keys": "Przejdź do kluczy API"
+              "api_keys": "Przejdź do kluczy API",
+              "product_feeds_hint": "ChatGPT i Google mogą też wyświetlać Twoje produkty na podstawie pliku.",
+              "product_feeds_link": "Przejdź do Feedów produktowych"
             },
             "shopper_information": {
               "title": "Co agenci mogą powiedzieć klientom",
