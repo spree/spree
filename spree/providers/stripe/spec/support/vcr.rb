@@ -30,5 +30,17 @@ VCR.configure do |c|
     interaction.response.body = interaction.response.body&.gsub(
       /whsec_[A-Za-z0-9]+/, '<STRIPE_WEBHOOK_SIGNING_SECRET>'
     )
+
+    # An intent's client secret and a shared payment token are credentials too,
+    # a refusal links to the account's own logs, and a token names the address
+    # of whoever recorded it.
+    [interaction.request, interaction.response].each do |message|
+      next if message.body.nil?
+
+      message.body = message.body.gsub(/(pi_[A-Za-z0-9]+_secret_)[A-Za-z0-9]+/, '\\1FILTERED').
+                     gsub(/spt_[A-Za-z0-9]+/, 'spt_FILTERED').
+                     gsub(%r{(dashboard\.stripe\.com/acct_)[A-Za-z0-9]+}, '\\1FILTERED').
+                     gsub(/("client_ip":\s*")[^"]+/, '\\1FILTERED')
+    end
   end
 end

@@ -71,6 +71,9 @@ module SpreeStripe
 
         raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.zero_amount') if stripe_amount.zero?
 
+        agent_instrument = agent_instrument_from(external_data)
+        return create_agent_payment_session(order, total, stripe_amount, agent_instrument) if agent_instrument
+
         stripe_payment_method_id = external_data[:stripe_payment_method_id] || external_data['stripe_payment_method_id']
         if save_for_unattended_payments && order.customer.blank?
           raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.customer_required_for_unattended_payments')
@@ -113,6 +116,10 @@ module SpreeStripe
       end
 
       def update_payment_session(payment_session:, amount: nil, external_data: {})
+        if agent_instrument_from(external_data)
+          raise Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.stripe.agent_payments.new_session_required')
+        end
+
         attrs = {}
         stripe_amount = nil
 
@@ -149,11 +156,10 @@ module SpreeStripe
         stripe_payment_intent = retrieve_payment_intent(payment_session.external_id)
 
         unless payment_intent_accepted?(stripe_payment_intent)
-          if payment_session.can_fail?
-            payment_session.fail(failure_kind: intent_failure_kind(stripe_payment_intent),
-                                 reason: intent_failure_reason(stripe_payment_intent),
-                                 reason_code: intent_failure_code(stripe_payment_intent),
-                                 reference: intent_failure_reference(stripe_payment_intent))
+          if agent_payment_open?(stripe_payment_intent)
+            payment_session.process if stripe_payment_intent.status == 'processing'
+          elsif payment_session.can_fail?
+            fail_session(payment_session, stripe_payment_intent)
           end
           return payment_session
         end
@@ -278,6 +284,13 @@ module SpreeStripe
 
       private
 
+      def fail_session(payment_session, payment_intent)
+        payment_session.fail(failure_kind: intent_failure_kind(payment_intent),
+                             reason: intent_failure_reason(payment_intent),
+                             reason_code: intent_failure_code(payment_intent),
+                             reference: intent_failure_reference(payment_intent))
+      end
+
       # The sessions a new one replaces, read before anything is created or
       # canceled. Every still-payable intent is read first: a later one that
       # Stripe has already accepted must not be reached after an earlier one
@@ -313,14 +326,17 @@ module SpreeStripe
       # between that read and its cancel request cannot be canceled once it
       # has succeeded. Either way the request fails, and the new intent is
       # canceled too, so the buyer is never left with two.
-      def replace_open_sessions(open_sessions, replacement_intent_id:)
+      #
+      # @param replacement_intent_id [String, nil] nil when the new intent is
+      #   created only afterwards
+      def replace_open_sessions(open_sessions, replacement_intent_id: nil)
         refuse_if_payment_in_progress(open_sessions)
 
         open_sessions.each do |payment_session|
           cancel_payment_session(payment_session: payment_session)
         end
       rescue Spree::Core::GatewayError, *RETRYABLE_STRIPE_ERRORS => error
-        discard_payment_intent(replacement_intent_id)
+        discard_payment_intent(replacement_intent_id) if replacement_intent_id
         raise if error.is_a?(Spree::Core::GatewayError)
 
         raise Spree::Core::GatewayError, error.message
@@ -347,7 +363,7 @@ module SpreeStripe
       end
 
       # @return [Spree::PaymentSessions::Stripe] unsaved, carrying the refusal
-      def rejected_payment_session(order, total)
+      def rejected_payment_session(order, total, message: I18n.t('spree.stripe.payment_session_errors.payment_method_rejected'))
         payment_session_class.new(
           owner: order,
           payment_method: self,
@@ -355,7 +371,7 @@ module SpreeStripe
           currency: order.currency,
           customer: order.customer
         ).tap do |payment_session|
-          payment_session.errors.add(:base, :payment_method_rejected, message: I18n.t('spree.stripe.payment_session_errors.payment_method_rejected'))
+          payment_session.errors.add(:base, :payment_method_rejected, message: message)
         end
       end
 
@@ -424,18 +440,10 @@ module SpreeStripe
       def create_payment_intent(stripe_amount, order, payment_method_id: nil, customer_profile_id: nil, manual_capture: nil,
                                 save_for_unattended_payments: false)
         payload = {
-          amount: stripe_amount,
-          currency: order.currency,
+          **payment_intent_payload(stripe_amount, order, manual_capture: manual_capture),
           customer: customer_profile_id,
           payment_method: payment_method_id,
-          # Stripe knows only "charge now" or "authorize now, capture later",
-          # so both on_dispatch and manual map to its manual capture.
-          capture_method: (MANUAL_CAPTURE_METHOD if manual_capture || !capture_at_checkout?),
-          statement_descriptor_suffix: statement_descriptor_suffix_for(order),
           automatic_payment_methods: { enabled: true },
-          transfer_group: order.number,
-          metadata: { spree_order_id: order.id },
-          shipping: shipping_payload(order.ship_address),
           setup_future_usage: (SETUP_FUTURE_USAGE if save_for_unattended_payments)
         }.compact
 
@@ -453,6 +461,21 @@ module SpreeStripe
 
           success(response.id, response)
         end
+      end
+
+      # What every new intent for an order carries, however it is paid.
+      def payment_intent_payload(stripe_amount, order, manual_capture: nil)
+        {
+          amount: stripe_amount,
+          currency: order.currency,
+          # Stripe knows only "charge now" or "authorize now, capture later",
+          # so both on_dispatch and manual map to its manual capture.
+          capture_method: (MANUAL_CAPTURE_METHOD if manual_capture || !capture_at_checkout?),
+          statement_descriptor_suffix: statement_descriptor_suffix_for(order),
+          transfer_group: order.number,
+          metadata: { spree_order_id: order.id },
+          shipping: shipping_payload(order.ship_address)
+        }.compact
       end
 
       # Only the fields that can legitimately change while a session is pending.

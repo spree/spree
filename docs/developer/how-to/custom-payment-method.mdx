@@ -554,7 +554,7 @@ class MyGateway < Spree::PaymentMethod
         spec: 'https://example.com/ucp/handler',
         schema: 'https://example.com/ucp/handler.json',
         config: { profile: preferred_profile_id },
-        instruments: ['card']
+        instruments: [{ type: 'card' }]
       )
     ]
   end
@@ -581,13 +581,15 @@ class MyGateway < Spree::PaymentMethod
 end
 ```
 
-- **A handler holds public values only, built from what you stored.** Anyone with the store's publishable key reads it, inside every cart, payment and payment session the Store API returns, so never call your provider to build it. Its `id` is your provider's short name, an underscore and the payment method's prefixed id, so an agent's instrument names its payment method.
+- **A handler holds public values only, built from what you stored.** Anyone with the store's publishable key reads it, inside every cart, payment and payment session the Store API returns, so never call your provider to build it. Its `id` is your provider's short name, an underscore and the payment method's prefixed id, so an agent's instrument names its payment method. Each entry of `instruments` has a `type`, and a `config` or `constraints` when your handler's schema asks for one.
 - **A requirement is `met`, `unmet`, `optional` or `unknown`.** Only `unmet` holds agent payments back. Use `unknown` for something your provider gives no way to check, with a link to where the merchant looks. Requirements may call your provider: they are read only when the merchant asks for them and when agent payments are turned on. Give each a stable `code`: the dashboard translates the codes it knows and shows `message` for the rest, so write the message for the merchant.
 - **Do not check the merchant's switch yourself.** The merchant turns agent payments on per payment method with `agent_payments_enabled`. Spree refuses that on a method whose `agent_payments_supported?` is false, and while a requirement is `unmet`. Agents are offered `offered_agent_payment_handlers`, which returns nothing unless the method supports agent payments, is active and has the switch on.
 - **Read the agent's instrument from the call.** It arrives in `external_data` under `agent_instrument`. Spree refuses it on every payment session call unless its `handler_id` names a handler this method offers. Never save it in the session's `external_data`, which the Store API returns to whoever holds the cart.
+- **Report the outcome through the session.** Charge in `create_payment_session`. After `complete_payment_session`, a session that is `completed` was paid, `processing` is not settled yet, `pending` needs the buyer to act on your store's checkout, and `failed` was declined.
+- **An agent's credential pays once.** Never save it as a payment source. Spree refuses the instrument for a cart whose source must be saved, or one that would be divided between sellers.
 - **Run a test payment in your provider's test mode only.** Answer `unsupported` outside it.
 
-The Store API lists the offered handlers on each payment method as `agent_payment_handlers`. The Admin API adds `agent_payments_supported` and `agent_payments_enabled`, returns `agent_payment_requirements` under `expand=agent_payment_requirements`, and runs the test payment with `POST /api/v3/admin/payment_methods/:id/test_agent_payment`.
+The Store API lists the offered handlers on each payment method as `agent_payment_handlers`. `GET /api/v3/store/agent_payment_methods` lists the payment methods that offer any, without a cart. The Admin API adds `agent_payments_supported` and `agent_payments_enabled`, returns `agent_payment_requirements` under `expand=agent_payment_requirements`, and runs the test payment with `POST /api/v3/admin/payment_methods/:id/test_agent_payment`.
 
 ## Gateway Options Reference
 

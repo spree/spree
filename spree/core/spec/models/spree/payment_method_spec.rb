@@ -67,7 +67,7 @@ describe Spree::PaymentMethod, type: :model do
     let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
-                                        version: '2026-08-25', instruments: ['card'])
+                                        version: '2026-08-25', instruments: [{ type: 'card' }])
     end
 
     def requirement(status)
@@ -169,6 +169,39 @@ describe Spree::PaymentMethod, type: :model do
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
         expect { payment_method.complete_payment_session(payment_session: nil, params: { external_data: external_data }) }.
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+      end
+
+      it 'refuses an agent instrument for a purchase whose source must be saved' do
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect do
+          payment_method.create_payment_session(order: spree_carts(:filled), save_for_unattended_payments: true,
+                                                external_data: { agent_instrument: { handler_id: handler.id } })
+        end.to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.purchase_not_payable'))
+      end
+
+      context 'with a cart that would be divided between sellers' do
+        let(:cart) { spree_carts(:filled) }
+
+        before do
+          payment_method.update!(agent_payments_enabled: true)
+          allow_any_instance_of(Spree::Gateway::Bogus).to receive(:agent_payment_handlers).and_return([handler])
+          Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10).
+            update_columns(seller_id: spree_sellers(:northwind).id)
+          cart.reload
+        end
+
+        it 'refuses an agent instrument' do
+          expect { payment_method.create_payment_session(order: cart, external_data: { agent_instrument: { handler_id: handler.id } }) }.
+            to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.purchase_not_payable'))
+        end
+
+        it 'offers its payment methods without their handlers' do
+          offered = cart.payment_methods.find { |method| method.id == payment_method.id }
+
+          expect(offered.offered_agent_payment_handlers).to eq([])
+          expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+        end
       end
 
       it 'offers nothing from an inactive method' do

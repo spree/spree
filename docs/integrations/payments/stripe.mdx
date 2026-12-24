@@ -77,6 +77,20 @@ To enable Apple Pay (including Apple Pay quick checkout) as a payment method, fo
 
 If you'd like to test your checkout flow without processing real payments, Stripe's test mode is a safe and effective way to simulate transactions. To enable it, simply switch your Stripe dashboard to **Test mode** and paste the corresponding **test API keys** into the payment method settings in Spree.
 
+### Let Shoppers' AI Agents Pay
+
+A shopper's AI agent can pay your store through Stripe with a card, Link or Apple Pay. Set it up in your Stripe account first:
+
+1. [Create a Stripe profile](https://dashboard.stripe.com/profiles) for the account whose keys you use in Spree. Test mode and live mode each have their own profile.
+2. Check that Stripe takes agent payments [in your country](https://docs.stripe.com/agentic-commerce/concepts/shared-payment-tokens).
+3. [Connect the agents](https://dashboard.stripe.com/agentic-commerce) you want to sell through. Spree cannot check this step.
+
+Then turn agent payments on for the Stripe payment method. Spree refuses while the profile is missing or your country is not supported. If you later enter the keys of another Stripe account, Spree reads that account's profile when you save.
+
+- **Apple Pay is optional.** Add your Apple Pay merchant identifiers to the payment method to offer it, and add their certificates in Stripe's [iOS Certificate Settings](https://dashboard.stripe.com/settings/ios_certificates).
+- **Some carts are paid on your checkout.** An agent cannot pay for a cart with items from several sellers, or when the buyer's bank asks for confirmation (3D Secure).
+- **Try it with a test payment.** With test keys, a test payment authorizes $1.00 and cancels it. It creates no order.
+
 ## Features
 
 Spree’s native Stripe integration supports a wide range of features and payment methods to help you offer a fast, secure, and flexible checkout experience:

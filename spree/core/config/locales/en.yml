@@ -740,6 +740,7 @@ en:
     agent_payments:
       instrument_not_accepted: This payment method does not take payment from AI agents.
       provider_unavailable: The payment provider could not be reached. Try again later.
+      purchase_not_payable: AI agents cannot pay for this cart. The buyer can pay on the store's checkout.
       test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount

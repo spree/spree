@@ -9,6 +9,7 @@ module SpreeStripe
     include SpreeStripe::Gateway::PaymentSetupSessions
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
+    include SpreeStripe::Gateway::AgentPayments
 
     # Public by design — Stripe.js is initialised with it in the browser — so
     # it travels with the method to the storefront and is never masked.
@@ -187,7 +188,7 @@ module SpreeStripe
     def gateway_dashboard_payment_url(payment)
       return if payment.transaction_id.blank?
 
-      mode_path = preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/) ? 'test/' : ''
+      mode_path = stripe_test_mode? ? 'test/' : ''
       "https://dashboard.stripe.com/#{mode_path}payments/#{payment.transaction_id}"
     end
 
@@ -383,6 +384,11 @@ module SpreeStripe
         avs_response: AVS_CODES.dig(check_outcome(checks[:address_line1_check]), check_outcome(checks[:address_postal_code_check])),
         cvv_response_code: CVV_CODES[checks[:cvc_check]]
       }
+    end
+
+    # @return [Boolean] whether the secret key is one of Stripe's test keys
+    def stripe_test_mode?
+      preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/)
     end
 
     def api_options
