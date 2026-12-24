@@ -565,7 +565,7 @@ module Spree
 
     # @return [Boolean] true if any product-level media is linked to this variant
     def has_associated_media?
-      return variant_media.any? if variant_media.loaded?
+      return variant_media.load.any? if read_association_in_memory?(:variant_media)
 
       variant_media.exists?
     end
@@ -582,6 +582,7 @@ module Spree
       # Read through a fresh scope, never the cached association — this runs
       # from a media row's after_commit, and a loaded `images`/`associated_media`
       # would be missing the sibling rows created after it.
+      variant_media.reset
       candidates = gallery_media.reload.to_a
       # See Product#update_thumbnail! — a video without a still can't be a thumbnail.
       first_media = candidates.find(&:renderable_as_image?)

@@ -32,6 +32,15 @@ RSpec.describe Spree::VariantMedia, type: :model do
       }.to change { variant_for_thumb.reload.primary_media_id }.from(nil).to(product_asset.id)
     end
 
+    it 'sees a link made after the variant read its links' do
+      read_variant = Spree::Variant.preload_associations_lazily.find(variant_for_thumb.id)
+      expect(read_variant.has_associated_media?).to be(false)
+      described_class.insert!({ variant_id: read_variant.id, media_id: product_asset.id })
+
+      expect { read_variant.update_thumbnail! }.
+        to change { variant_for_thumb.reload.primary_media_id }.from(nil).to(product_asset.id)
+    end
+
     it 'clears the variant primary_media_id when the only link is destroyed' do
       link = described_class.create!(variant: variant_for_thumb, asset: product_asset)
       expect { link.destroy }

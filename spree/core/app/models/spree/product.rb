@@ -696,7 +696,7 @@ module Spree
     # Uses product-level media if present, otherwise falls back to variant images.
     # @return [ActiveRecord::Relation]
     def gallery_media
-      return media if association(:media).loaded? ? media.any? : media.exists?
+      return media if read_association_in_memory?(:media) ? media.load.any? : media.exists?
 
       variant_images
     end
