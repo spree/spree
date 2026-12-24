@@ -1,29 +1,6 @@
-# setup default store, to be always present
-module Spree
-  module TestingSupport
-    module DefaultStore
-      def create_default_store
-        Spree::Store.create!(
-          default: true,
-          name: 'Spree Test Store',
-          code: "spree_#{Spree::Store.unscoped.count + 1}",
-          url: 'www.example.com',
-          mail_from_address: 'no-reply@example.com',
-          customer_support_email: 'support@example.com',
-          new_order_notifications_email: 'store-owner@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          default_locale: 'en',
-          facebook: 'spreecommerce',
-          twitter: 'spreecommerce',
-          instagram: 'spreecommerce',
-          meta_description: 'Sample store description.'
-        )
-      end
-    end
-  end
-end
+require 'spree/testing_support/default_store'
 
+# setup default store, to be always present
 RSpec.configure do |config|
   config.include Spree::TestingSupport::DefaultStore
 

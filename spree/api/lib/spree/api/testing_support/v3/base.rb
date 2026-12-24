@@ -1,3 +1,5 @@
+require 'spree/testing_support/default_store'
+
 # Helper module for generating JWT tokens in tests
 module Spree
   module Api
@@ -26,7 +28,7 @@ module Spree
 end
 
 shared_context 'API v3 Store' do
-  let(:store) { @default_store || Spree::Store.default }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
   let(:api_key) { Spree::ApiKey.create!(store: store, name: 'Storefront', key_type: 'publishable', server_side: false) }
   let(:api_key_headers) { { 'x-spree-api-key' => api_key.token } }
 
@@ -70,7 +72,7 @@ shared_context 'API v3 Store guest' do
 end
 
 shared_context 'API v3 Admin' do
-  let(:store) { @default_store || Spree::Store.default }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
   let(:secret_api_key) { Spree::ApiKey.create!(store: store, name: 'Back office', key_type: 'secret', scopes: %w[write_all]) }
   let(:api_key_headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
@@ -101,7 +103,7 @@ end
 # header and the membership lookup behind it are what these specs exist to
 # exercise, so stubbing them would test nothing.
 shared_context 'API v3 Seller' do
-  let(:store) { @default_store || Spree::Store.default }
+  let(:store) { @default_store || Spree::TestingSupport::DefaultStore.find_or_create_default_store }
   let(:seller) { Spree::Seller.create!(store: store, name: 'Acme Outlet', status: 'approved', terms_accepted_at: Time.current) }
   let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products]) }
   let(:seller_user) do

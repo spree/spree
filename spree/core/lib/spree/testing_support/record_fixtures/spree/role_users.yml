@@ -1,6 +1,5 @@
 <% %w[admin other_admin].each do |admin| %>
 <%= admin %>:
   role: admin
-  user_id: <%= ActiveRecord::FixtureSet.identify(admin) %>
-  user_type: <%= Spree.admin_user_class.name %>
+  user: <%= admin %> (Spree::AdminUser)
 <% end %>

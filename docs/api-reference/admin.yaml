@@ -96,9 +96,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiMjJlOWMyY2ItMGI3Yi00ZmY0LWE5NTQtZjEyZGI0ZjU0NWE3IiwiaXNzIjoic3ByZWUiLCJhdWQiOiJhZG1pbl9hcGkiLCJleHAiOjE3Njg0Nzg3MDB9.dzYls31H2KiVGKgylWRsFNQIcoiOc1OGYRhkjPfa_Is
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjIyZTljMmNiLTBiN2ItNGZmNC1hOTU0LWYxMmRiNGY1NDVhNyIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.Kep3q-NRGsPRcSx0bRvFdUoEInBhAA9ou1dluD41YZI
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: admin@example.com
                   first_name: Ada
                   last_name: Admin
@@ -110,7 +110,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -212,9 +212,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiY2RlNjMyNWItMDkwOS00ZDhhLWFmMzAtMTBkNzg2NTk2OGIxIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJhZG1pbl9hcGkiLCJleHAiOjE3Njg0Nzg3MDB9.v8lTiR09NJioLda0pU57uXLYO-wI1-5x7jQGZwJWtKk
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6ImNkZTYzMjViLTA5MDktNGQ4YS1hZjMwLTEwZDc4NjU5NjhiMSIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.j5vB_mLxk3eUwmZWrtIKxqvGd4ovnYTJFd4w6vtKksA
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: admin@example.com
                   first_name: Ada
                   last_name: Admin
@@ -226,7 +226,7 @@ paths:
                   last_active_at: '2026-01-15T12:00:00Z'
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -342,9 +342,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjksInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiNDYzNmUwMGItN2ZkYy00OTUyLWE3OGEtMjhiYTIxNWM0OTQxIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJhZG1pbl9hcGkiLCJleHAiOjE3Njg0Nzg3MDB9.xsetBWnD6r9py21DTA1NWVTWMSjtNprPEuNv037hqVk
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoyLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjQ2MzZlMDBiLTdmZGMtNDk1Mi1hNzhhLTI4YmEyMTVjNDk0MSIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.AwpPaRCvRIV36C8k4nChul5s7yq_yWFTSy_TyVlrbXA
                 user:
-                  id: adm_u4O53g2YK1
+                  id: adm_gbHJdmfrXB
                   email: newcomer@acme.test
                   first_name: Robin
                   last_name: Ellis
@@ -356,7 +356,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -433,7 +433,7 @@ paths:
             application/json:
               example:
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: staff@example.com
                   first_name: Sarah
                   last_name: Staff
@@ -445,7 +445,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -580,7 +580,7 @@ paths:
             application/json:
               example:
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: staff@example.com
                   first_name: Sarah
                   last_name: Staff
@@ -592,7 +592,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -790,9 +790,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiMzE0OThmM2YtZjE0ZS00ZjM3LWEzZjAtYmYyMjAwYzI3YmEwIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJhZG1pbl9hcGkiLCJwd3YiOiIyMDI2LTAxLTE1VDEyOjAwOjAwLjAwMDAwMFoiLCJleHAiOjE3Njg0ODIwMDB9.h-7HbnHjAbL_Or5Hd3QheyYAUTFFEfvYbjsbjVA9I90
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjMxNDk4ZjNmLWYxNGUtNGYzNy1hM2YwLWJmMjIwMGMyN2JhMCIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.9sithON3tFEpSIL7aiJSUI45Si9imRmnLcXfq2gKDic
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: admin@example.com
                   first_name: Ada
                   last_name: Admin
@@ -804,7 +804,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -910,9 +910,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiNmMyODU4OTktMTEzNS00MGEyLWE0MGItMTg2M2I4NzBkNGNjIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJhZG1pbl9hcGkiLCJleHAiOjE3Njg0Nzg3MDB9.ysCDS06b05nVC0h5wB4DlUbHlTSElWp936uFxaxth6k
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjZjMjg1ODk5LTExMzUtNDBhMi1hNDBiLTE4NjNiODcwZDRjYyIsImlzcyI6InNwcmVlIiwiYXVkIjoiYWRtaW5fYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.Go2eUEiXf7rVD5mwtNMqkWqUGcBfhxk3b7JT8dw8uiE
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: owner@example.com
                   first_name: Olivia
                   last_name: Owner
@@ -924,7 +924,7 @@ paths:
                   last_active_at:
                   avatar_url:
                   roles:
-                  - id: role_nJQierqfPa
+                  - id: role_UkLWZg9DAJ
                     name: admin
                   stores:
                   - id: store_UkLWZg9DAJ
@@ -3890,7 +3890,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_identifiers: []
                   address:
-                    id: addr_Ej8qXHAhxL
+                    id: addr_UkLWZg9DAJ
                     label:
                     first_name:
                     last_name:
@@ -3935,7 +3935,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_identifiers: []
                   address:
-                    id: addr_VZtDmIaXmZ
+                    id: addr_gbHJdmfrXB
                     label:
                     first_name:
                     last_name:
@@ -4083,7 +4083,7 @@ paths:
                   cart_id:
                   order_id:
                 address:
-                  id: addr_uEQZgeQ2YK
+                  id: addr_EfhxLZ9ck8
                   label:
                   first_name:
                   last_name:
@@ -4200,7 +4200,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_identifiers: []
                 address:
-                  id: addr_VZtDmIaXmZ
+                  id: addr_gbHJdmfrXB
                   label:
                   first_name:
                   last_name:
@@ -4334,7 +4334,7 @@ paths:
                   cart_id:
                   order_id:
                 address:
-                  id: addr_VZtDmIaXmZ
+                  id: addr_gbHJdmfrXB
                   label:
                   first_name:
                   last_name:
@@ -8257,7 +8257,7 @@ paths:
           content:
             application/json:
               example:
-                id: orule_nWy562oqfP
+                id: orule_VqXmZF31wY
                 position: 3
                 active: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -11291,7 +11291,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: addr_Ej8qXHAhxL
+                - id: addr_UkLWZg9DAJ
                   label: Head office
                   first_name:
                   last_name:
@@ -11406,7 +11406,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_VZtDmIaXmZ
+                id: addr_gbHJdmfrXB
                 label: Warehouse
                 first_name:
                 last_name:
@@ -11503,7 +11503,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_Ej8qXHAhxL
+                id: addr_UkLWZg9DAJ
                 label: Northern Warehouse
                 first_name:
                 last_name:
@@ -14781,7 +14781,7 @@ paths:
             application/json:
               example:
                 account:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   email: jane@example.com
                   first_name: Jane
                   last_name: Doe
@@ -14903,7 +14903,7 @@ paths:
           content:
             application/json:
               example:
-                id: cust_uEKYihh2YK
+                id: cust_UkLWZg9DAJ
                 email: anonymized-87c6bfa6-4803-420c-a5e2-b1c962f0f40a@example.invalid
                 first_name: Redacted
                 last_name: Redacted
@@ -15181,7 +15181,7 @@ paths:
                   error_message:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  customer_id: cust_uEKYihh2YK
+                  customer_id: cust_UkLWZg9DAJ
                   requested_by_id:
                 meta:
                   page: 1
@@ -15268,8 +15268,8 @@ paths:
                 error_message:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                customer_id: cust_uEKYihh2YK
-                requested_by_id: adm_VjwacvXmZF
+                customer_id: cust_UkLWZg9DAJ
+                requested_by_id: adm_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/DataRequest"
       requestBody:
@@ -18930,7 +18930,7 @@ paths:
           content:
             application/json:
               example:
-                id: fp_QlunigA48c
+                id: fp_gbHJdmfrXB
                 name: Oversized 1768478400.0
                 default: false
                 position: 2
@@ -18942,7 +18942,7 @@ paths:
                 offers_shipping: false
                 stock_location_ids: []
                 origin_groups:
-                - id: og_QlunigA48c
+                - id: og_gbHJdmfrXB
                   name:
                   position: 1
                   stock_location_ids: []
@@ -19056,21 +19056,21 @@ paths:
             application/json:
               example:
                 data:
-                - id: og_QlunigA48c
+                - id: og_gbHJdmfrXB
                   name:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  delivery_profile_id: fp_QlunigA48c
+                  delivery_profile_id: fp_gbHJdmfrXB
                   stock_location_ids: []
                   delivery_zones_count: 0
                   delivery_methods_count: 0
-                - id: og_QluniHA48c
+                - id: og_EfhxLZ9ck8
                   name: EU warehouse
                   position: 2
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  delivery_profile_id: fp_QlunigA48c
+                  delivery_profile_id: fp_gbHJdmfrXB
                   stock_location_ids: []
                   delivery_zones_count: 0
                   delivery_methods_count: 0
@@ -19145,14 +19145,14 @@ paths:
           content:
             application/json:
               example:
-                id: og_QluniHA48c
+                id: og_EfhxLZ9ck8
                 name: EU warehouse
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                delivery_profile_id: fp_QlunigA48c
+                delivery_profile_id: fp_gbHJdmfrXB
                 stock_location_ids:
-                - sloc_vt2PzemzDo
+                - sloc_UkLWZg9DAJ
                 delivery_zones_count: 0
                 delivery_methods_count: 0
               schema:
@@ -19215,7 +19215,7 @@ paths:
           content:
             application/json:
               example:
-                id: fp_QlunigA48c
+                id: fp_gbHJdmfrXB
                 name: Bulky 1768478400.0
                 default: false
                 position: 2
@@ -19226,13 +19226,13 @@ paths:
                 offers_pickup: false
                 offers_shipping: false
                 stock_location_ids:
-                - sloc_vt2PzemzDo
+                - sloc_UkLWZg9DAJ
                 origin_groups:
-                - id: og_QlunigA48c
+                - id: og_gbHJdmfrXB
                   name:
                   position: 1
                   stock_location_ids:
-                  - sloc_vt2PzemzDo
+                  - sloc_UkLWZg9DAJ
                 products_count: 0
                 delivery_methods_count: 0
                 delivery_zones_count: 0
@@ -19386,7 +19386,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: dm_JpDx7oaEBg
+                - id: dm_UkLWZg9DAJ
                   name: UPS Ground
                   code:
                   estimated_transit_business_days_min:
@@ -19492,7 +19492,7 @@ paths:
           content:
             application/json:
               example:
-                id: dm_JpDx7oaEBg
+                id: dm_UkLWZg9DAJ
                 name: Express
                 code:
                 estimated_transit_business_days_min:
@@ -19590,7 +19590,7 @@ paths:
           content:
             application/json:
               example:
-                id: dm_JpDx7oaEBg
+                id: dm_UkLWZg9DAJ
                 name: UPS Express
                 code:
                 estimated_transit_business_days_min: 1
@@ -21899,7 +21899,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   type: products
-                  user_id: adm_VjwacvXmZF
+                  user_id: adm_UkLWZg9DAJ
                   done: false
                   store_id: store_UkLWZg9DAJ
                   seller_id:
@@ -21990,7 +21990,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 type: products
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 done: false
                 store_id: store_UkLWZg9DAJ
                 seller_id:
@@ -22063,7 +22063,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 type: products
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 done: false
                 store_id: store_UkLWZg9DAJ
                 seller_id:
@@ -23753,7 +23753,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 amount: '25.00'
                 expires_at: '2030-12-31'
-                created_by_id: adm_VjwacvXmZF
+                created_by_id: adm_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/GiftCardBatch"
         '422':
@@ -24183,7 +24183,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
-                created_by_id: adm_VjwacvXmZF
+                created_by_id: adm_UkLWZg9DAJ
                 line_item_id:
                 issuing_order_id:
               schema:
@@ -24548,7 +24548,7 @@ paths:
                   status: pending
                   store_id: store_UkLWZg9DAJ
                   seller_id:
-                  user_id: adm_VjwacvXmZF
+                  user_id: adm_UkLWZg9DAJ
                   processing_errors:
                   delimiter: ","
                   price_list_id:
@@ -24791,7 +24791,7 @@ paths:
                 status: mapping
                 store_id: store_UkLWZg9DAJ
                 seller_id:
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 price_list_id:
@@ -25327,7 +25327,7 @@ paths:
                 status: pending
                 store_id: store_UkLWZg9DAJ
                 seller_id:
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 price_list_id:
@@ -25660,7 +25660,7 @@ paths:
                 status: completed_mapping
                 store_id: store_UkLWZg9DAJ
                 seller_id:
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 price_list_id:
@@ -26063,7 +26063,7 @@ paths:
                 status: processing
                 store_id: store_UkLWZg9DAJ
                 seller_id:
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 price_list_id:
@@ -28598,7 +28598,7 @@ paths:
                 arguments: {}
                 error_backtrace:
                 active: true
-                admin_user_id: adm_VjwacvXmZF
+                admin_user_id: adm_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/MaintenanceTaskRun"
         '422':
@@ -28928,7 +28928,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
                   business_entity_id:
-                - id: mkt_5xZhDFQZnC
+                - id: mkt_gbHJdmfrXB
                   name: EU
                   currency: USD
                   default_locale: en
@@ -29025,7 +29025,7 @@ paths:
           content:
             application/json:
               example:
-                id: mkt_FyeNIhGX8N
+                id: mkt_EfhxLZ9ck8
                 name: France only
                 currency: EUR
                 default_locale: fr
@@ -29130,7 +29130,7 @@ paths:
           content:
             application/json:
               example:
-                id: mkt_5xZhDFQZnC
+                id: mkt_gbHJdmfrXB
                 name: EU
                 currency: USD
                 default_locale: en
@@ -29214,7 +29214,7 @@ paths:
           content:
             application/json:
               example:
-                id: mkt_5xZhDFQZnC
+                id: mkt_gbHJdmfrXB
                 name: European Union
                 currency: USD
                 default_locale: en
@@ -31601,7 +31601,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: opt_lPcpWUtiGA
+                - id: opt_UkLWZg9DAJ
                   name: option-type-1
                   label: Option Type 1
                   position: 1
@@ -31699,7 +31699,7 @@ paths:
           content:
             application/json:
               example:
-                id: opt_ySmBHETr3E
+                id: opt_gbHJdmfrXB
                 name: material
                 label: Material
                 position: 2
@@ -31800,8 +31800,8 @@ paths:
           content:
             application/json:
               example:
-                id: optval_RoFGT6eNhr
-                option_type_id: opt_lPcpWUtiGA
+                id: optval_UkLWZg9DAJ
+                option_type_id: opt_UkLWZg9DAJ
                 name: navy-blue
                 label: Navy blue
                 position: 1
@@ -31904,7 +31904,7 @@ paths:
           content:
             application/json:
               example:
-                id: opt_lPcpWUtiGA
+                id: opt_UkLWZg9DAJ
                 name: option-type-1
                 label: Option Type 1
                 position: 1
@@ -31981,7 +31981,7 @@ paths:
           content:
             application/json:
               example:
-                id: opt_lPcpWUtiGA
+                id: opt_UkLWZg9DAJ
                 name: option-type-1
                 label: Updated Label
                 position: 1
@@ -41952,7 +41952,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: pm_xpZKFpoCpe
+                - id: pm_UkLWZg9DAJ
                   name: Check 1
                   description:
                   type: check
@@ -42053,7 +42053,7 @@ paths:
           content:
             application/json:
               example:
-                id: pm_vUXpfLmzDo
+                id: pm_gbHJdmfrXB
                 name: Bank transfer
                 description: Pay by bank transfer within 14 days.
                 type: check
@@ -42274,7 +42274,7 @@ paths:
           content:
             application/json:
               example:
-                id: pm_xpZKFpoCpe
+                id: pm_UkLWZg9DAJ
                 name: Check 1
                 description:
                 type: check
@@ -42353,7 +42353,7 @@ paths:
           content:
             application/json:
               example:
-                id: pm_xpZKFpoCpe
+                id: pm_UkLWZg9DAJ
                 name: Cheque
                 description:
                 type: check
@@ -43802,7 +43802,7 @@ paths:
                   body_html: ''
                   updated_at: '2026-01-15T12:00:00.000Z'
                   created_at: '2026-01-15T12:00:00.000Z'
-                - id: pol_Ejwu6fChxL
+                - id: pol_uw2YK1rnl0
                   name: Restocking Policy
                   slug: restocking-policy
                   body: Return anything unopened within 30 days.
@@ -43918,7 +43918,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_VZM6CnGXmZ
+                id: pol_OIJLhNcSbf
                 name: Wholesale Policy
                 slug: wholesale-policy
                 body: Trade orders ship within five working days.
@@ -44003,7 +44003,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_Ejwu6fChxL
+                id: pol_uw2YK1rnl0
                 name: Restocking Policy
                 slug: restocking-policy
                 body: Return anything unopened within 30 days.
@@ -44071,7 +44071,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_Ejwu6fChxL
+                id: pol_uw2YK1rnl0
                 name: Restocking Policy
                 slug: restocking-policy
                 body: Return anything unopened within 60 days.
@@ -55848,7 +55848,7 @@ paths:
                 seeded: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                user_id: adm_VjwacvXmZF
+                user_id: adm_UkLWZg9DAJ
                 author_name: Sarah Staff
               schema:
                 "$ref": "#/components/schemas/SavedReport"
@@ -60830,7 +60830,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: taxcat_grc1U5HJdm
+                - id: taxcat_UkLWZg9DAJ
                   name: Clothing
                   tax_code:
                   description:
@@ -60910,7 +60910,7 @@ paths:
           content:
             application/json:
               example:
-                id: taxcat_Eg7KmPhxLZ
+                id: taxcat_gbHJdmfrXB
                 name: Food
                 tax_code: PF050000
                 description: Groceries and prepared food
@@ -60995,7 +60995,7 @@ paths:
           content:
             application/json:
               example:
-                id: taxcat_grc1U5HJdm
+                id: taxcat_UkLWZg9DAJ
                 name: Apparel
                 tax_code:
                 description:
@@ -61250,7 +61250,7 @@ paths:
                   deleted_at:
                   rate: '0.19'
                   rate_percent: '19'
-                  tax_category_id: taxcat_grc1U5HJdm
+                  tax_category_id: taxcat_UkLWZg9DAJ
                   store_id: store_UkLWZg9DAJ
                   country_code: DE
                   state_code:
@@ -61352,7 +61352,7 @@ paths:
                 deleted_at:
                 rate: '0.19'
                 rate_percent: '19'
-                tax_category_id: taxcat_grc1U5HJdm
+                tax_category_id: taxcat_UkLWZg9DAJ
                 store_id: store_UkLWZg9DAJ
                 country_code: DE
                 state_code:
@@ -61443,7 +61443,7 @@ paths:
                 deleted_at:
                 rate: '0.19'
                 rate_percent: '19'
-                tax_category_id: taxcat_grc1U5HJdm
+                tax_category_id: taxcat_UkLWZg9DAJ
                 store_id: store_UkLWZg9DAJ
                 country_code: DE
                 state_code:
@@ -61501,7 +61501,7 @@ paths:
                 deleted_at:
                 rate: '0.07'
                 rate_percent: '7'
-                tax_category_id: taxcat_grc1U5HJdm
+                tax_category_id: taxcat_UkLWZg9DAJ
                 store_id: store_UkLWZg9DAJ
                 country_code: DE
                 state_code:
@@ -61765,7 +61765,7 @@ paths:
             application/json:
               example:
                 data:
-                - resource_id: opt_lPcpWUtiGA
+                - resource_id: opt_UkLWZg9DAJ
                   resource_type: option_type
                   translations:
                     de:
@@ -61779,7 +61779,7 @@ paths:
                   - de
                   - en
                   - fr
-                - resource_id: optval_RoFGT6eNhr
+                - resource_id: optval_UkLWZg9DAJ
                   resource_type: option_value
                   translations:
                     de:
@@ -62843,7 +62843,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   expires_at: '2026-01-29T12:00:00.000Z'
-                  role_id: role_nJQierqfPa
+                  role_id: role_UkLWZg9DAJ
                   role_name: admin
                   inviter_email: staff@example.com
                   invitee_exists: false
@@ -62926,7 +62926,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 expires_at: '2026-01-29T12:00:00.000Z'
-                role_id: role_nJQierqfPa
+                role_id: role_UkLWZg9DAJ
                 role_name: admin
                 inviter_email: staff@example.com
                 invitee_exists: false
@@ -63105,7 +63105,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 expires_at: '2026-01-29T12:00:00.000Z'
-                role_id: role_nJQierqfPa
+                role_id: role_UkLWZg9DAJ
                 role_name: admin
                 inviter_email: staff@example.com
                 invitee_exists: false
@@ -63710,7 +63710,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: role_nJQierqfPa
+                - id: role_UkLWZg9DAJ
                   name: admin
                   description:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -63851,7 +63851,7 @@ paths:
           content:
             application/json:
               example:
-                id: role_9sDqugFqgR
+                id: role_gbHJdmfrXB
                 name: order_manager
                 description: Handles daily orders
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -63940,7 +63940,7 @@ paths:
           content:
             application/json:
               example:
-                id: role_9sDqugFqgR
+                id: role_gbHJdmfrXB
                 name: support
                 description:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -64155,11 +64155,11 @@ paths:
             application/json:
               example:
                 data:
-                - id: sl_FLVApruGX8
+                - id: sl_UkLWZg9DAJ
                   count_on_hand: 40
                   backorderable: true
-                  stock_location_id: sloc_vt2PzemzDo
-                  variant_id: variant_kQn6AmjKT9
+                  stock_location_id: sloc_UkLWZg9DAJ
+                  variant_id: variant_gbHJdmfrXB
                   external_references: {}
                   metadata: {}
                   reserved_count: 2
@@ -64170,7 +64170,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Brooklyn warehouse
-                  product_id: prod_FLVApruGX8
+                  product_id: prod_UkLWZg9DAJ
                   options_text:
                   thumbnail_url:
                   allocated_count: 3
@@ -64349,11 +64349,11 @@ paths:
           content:
             application/json:
               example:
-                id: sl_FLVApruGX8
+                id: sl_UkLWZg9DAJ
                 count_on_hand: 25
                 backorderable: false
-                stock_location_id: sloc_vt2PzemzDo
-                variant_id: variant_kQn6AmjKT9
+                stock_location_id: sloc_UkLWZg9DAJ
+                variant_id: variant_gbHJdmfrXB
                 external_references: {}
                 metadata: {}
                 reserved_count: 0
@@ -64364,7 +64364,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Brooklyn warehouse
-                product_id: prod_FLVApruGX8
+                product_id: prod_UkLWZg9DAJ
                 options_text:
                 thumbnail_url:
                 allocated_count: 0
@@ -64687,7 +64687,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: sloc_vt2PzemzDo
+                - id: sloc_UkLWZg9DAJ
                   name: Brooklyn warehouse
                   address1:
                   city:
@@ -64808,7 +64808,7 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_2DLfF0Y5XM
+                id: sloc_gbHJdmfrXB
                 name: Manhattan store
                 address1:
                 city:
@@ -64920,7 +64920,7 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_vt2PzemzDo
+                id: sloc_UkLWZg9DAJ
                 name: Brooklyn warehouse
                 address1:
                 city:
@@ -65016,7 +65016,7 @@ paths:
           content:
             application/json:
               example:
-                id: sloc_vt2PzemzDo
+                id: sloc_UkLWZg9DAJ
                 name: Renamed warehouse
                 address1:
                 city:

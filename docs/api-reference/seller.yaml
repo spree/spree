@@ -100,9 +100,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiMTk1Zjg5MTYtYjc0ZC00ODYxLWExNDctMmYwOGIzOGIxYjM1IiwiaXNzIjoic3ByZWUiLCJhdWQiOiJzZWxsZXJfYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.HlQuNb3awd7jlkYj1S-6v96U1run2mcgpjU0VLwkm4A
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjE5NWY4OTE2LWI3NGQtNDg2MS1hMTQ3LTJmMDhiMzhiMWIzNSIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsImV4cCI6MTc2ODQ3ODcwMH0.e2XwsDONtD0x4j9jfjnHhDhAJpzhXBQ2LuIjWS1kY1k
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: seller@example.com
                   first_name: Sam
                   last_name: Seller
@@ -111,7 +111,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   status: approved
               schema:
@@ -165,9 +165,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiN2M4MTM2N2MtMGVhYS00ZTM4LWE2ZGMtMmMxNjM5MjFjZDUyIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJzZWxsZXJfYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.qst8t_ByA8eLPFYFHUxkKlSu9Z7PuPhEYNeUuNCbqD0
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjdjODEzNjdjLTBlYWEtNGUzOC1hNmRjLTJjMTYzOTIxY2Q1MiIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsImV4cCI6MTc2ODQ3ODcwMH0.N2ttey6pvsPoOdx0F9pdUNbdT1j25ejAzpghXTbB8zo
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: seller@example.com
                   first_name: Sam
                   last_name: Seller
@@ -176,7 +176,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   status: approved
               schema:
@@ -304,7 +304,7 @@ paths:
                 inviter_email: owner@acme.test
                 invitee_exists: false
                 seller:
-                  id: sel_ARWhwjNs1i
+                  id: sel_UkLWZg9DAJ
                   name: Acme Outlet
               schema:
                 "$ref": "#/components/schemas/Invitation"
@@ -373,9 +373,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjksInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiNGZjNWU3MGYtZTU4MC00MTE2LWE5ZTktMGM0OWIwYTFiMzE0IiwiaXNzIjoic3ByZWUiLCJhdWQiOiJzZWxsZXJfYXBpIiwiZXhwIjoxNzY4NDc4NzAwfQ.VLZa5oAHjOLiH9TU21gL1iSpI7NG3rtkwhP57HLEmQI
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoyLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6IjRmYzVlNzBmLWU1ODAtNDExNi1hOWU5LTBjNDliMGExYjMxNCIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsImV4cCI6MTc2ODQ3ODcwMH0.H0mJ1zDqTi6mNs_BZBRTJ77OMsWAqeUXvQM09YPLefs
                 user:
-                  id: adm_u4O53g2YK1
+                  id: adm_gbHJdmfrXB
                   email: newcomer@acme.test
                   first_name: Robin
                   last_name: Ellis
@@ -384,7 +384,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   status: approved
               schema:
@@ -501,9 +501,9 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjo1NDkxMjQ4MjgsInVzZXJfdHlwZSI6ImFkbWluIiwianRpIjoiYmMwMzc1M2EtMTM3Yy00YzVmLWEzMzYtZTMyMGVlM2IyNDljIiwiaXNzIjoic3ByZWUiLCJhdWQiOiJzZWxsZXJfYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDc4NzAwfQ.G0ZlkQP7IlhinBsIhh7O45JfvC-z5DXTIpMCoVGClUw
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJhZG1pbiIsImp0aSI6ImJjMDM3NTNhLTEzN2MtNGM1Zi1hMzM2LWUzMjBlZTNiMjQ5YyIsImlzcyI6InNwcmVlIiwiYXVkIjoic2VsbGVyX2FwaSIsInB3diI6IjIwMjYtMDEtMTVUMTI6MDA6MDAuMDAwMDAwWiIsImV4cCI6MTc2ODQ3ODcwMH0.Cgi1Esxb7-X-RMH7UDJCkRot7h_1-Qq24o5dSFiXcdY
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: seller-staff@example.com
                   first_name: Sam
                   last_name: Seller
@@ -512,7 +512,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   status: approved
               schema:
@@ -578,7 +578,7 @@ paths:
             application/json:
               example:
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: seller-staff@example.com
                   first_name: Sam
                   last_name: Seller
@@ -587,7 +587,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   slug: acme-outlet
                   status: approved
@@ -888,7 +888,7 @@ paths:
             application/json:
               example:
                 user:
-                  id: adm_VjwacvXmZF
+                  id: adm_UkLWZg9DAJ
                   email: seller-staff@example.com
                   first_name: Ada
                   last_name: Lovelace
@@ -897,7 +897,7 @@ paths:
                   avatar_url:
                   selected_locale:
                 sellers:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Acme Outlet
                   slug: acme-outlet
                   status: approved
@@ -13024,7 +13024,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: dm_JpDx7oaEBg
+                - id: dm_UkLWZg9DAJ
                   name: My courier
                   code:
                   estimated_transit_business_days_min:
@@ -13047,7 +13047,7 @@ paths:
                       amounts: {}
                       amount: '10.00'
                       currency: USD
-                - id: dm_tKNl4DyJwv
+                - id: dm_gbHJdmfrXB
                   name: Marketplace post
                   code:
                   estimated_transit_business_days_min:
@@ -13136,7 +13136,7 @@ paths:
           content:
             application/json:
               example:
-                id: dm_NZGwlFzXvx
+                id: dm_EfhxLZ9ck8
                 name: Next day
                 code:
                 estimated_transit_business_days_min:
@@ -13151,7 +13151,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 rules: []
                 editable: true
-                delivery_profile_id: fp_QlunigA48c
+                delivery_profile_id: fp_gbHJdmfrXB
                 delivery_zone_id:
                 calculator:
                   type: flat_rate
@@ -13220,7 +13220,7 @@ paths:
           content:
             application/json:
               example:
-                id: dm_JpDx7oaEBg
+                id: dm_UkLWZg9DAJ
                 name: My courier
                 code:
                 estimated_transit_business_days_min:
@@ -13279,7 +13279,7 @@ paths:
           content:
             application/json:
               example:
-                id: dm_JpDx7oaEBg
+                id: dm_UkLWZg9DAJ
                 name: My express courier
                 code:
                 estimated_transit_business_days_min:
@@ -13749,7 +13749,7 @@ paths:
                   name: General
                   default: true
                   digital: false
-                - id: fp_QlunigA48c
+                - id: fp_gbHJdmfrXB
                   name: Oversized
                   default: false
                   digital: false
@@ -13873,7 +13873,7 @@ paths:
                 - id: dz_UkLWZg9DAJ
                   name: Domestic
                   description:
-                  delivery_profile_id: fp_QlunigA48c
+                  delivery_profile_id: fp_gbHJdmfrXB
                 meta:
                   page: 1
                   limit: 25
@@ -16996,8 +16996,8 @@ paths:
                   type: products
                   status: pending
                   store_id: store_UkLWZg9DAJ
-                  seller_id: sel_ARWhwjNs1i
-                  user_id: adm_VjwacvXmZF
+                  seller_id: sel_UkLWZg9DAJ
+                  user_id: adm_UkLWZg9DAJ
                   processing_errors:
                   delimiter: ","
                   original_filename: products_import.csv
@@ -17189,8 +17189,8 @@ paths:
                 type: products
                 status: mapping
                 store_id: store_UkLWZg9DAJ
-                seller_id: sel_ARWhwjNs1i
-                user_id: adm_VjwacvXmZF
+                seller_id: sel_UkLWZg9DAJ
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 original_filename: import.csv
@@ -17523,8 +17523,8 @@ paths:
                 type: products
                 status: pending
                 store_id: store_UkLWZg9DAJ
-                seller_id: sel_ARWhwjNs1i
-                user_id: adm_VjwacvXmZF
+                seller_id: sel_UkLWZg9DAJ
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 original_filename: products_import.csv
@@ -17869,8 +17869,8 @@ paths:
                 type: products
                 status: completed_mapping
                 store_id: store_UkLWZg9DAJ
-                seller_id: sel_ARWhwjNs1i
-                user_id: adm_VjwacvXmZF
+                seller_id: sel_UkLWZg9DAJ
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 original_filename: products_import.csv
@@ -18195,8 +18195,8 @@ paths:
                 type: products
                 status: processing
                 store_id: store_UkLWZg9DAJ
-                seller_id: sel_ARWhwjNs1i
-                user_id: adm_VjwacvXmZF
+                seller_id: sel_UkLWZg9DAJ
+                user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
                 original_filename: products_import.csv
@@ -19132,7 +19132,7 @@ paths:
                   - US
                   supported_locales:
                   - en
-                - id: mkt_5xZhDFQZnC
+                - id: mkt_gbHJdmfrXB
                   name: Europe
                   currency: USD
                   default_locale: en
@@ -19614,14 +19614,14 @@ paths:
             application/json:
               example:
                 data:
-                - id: opt_lPcpWUtiGA
+                - id: opt_UkLWZg9DAJ
                   name: size
                   label: Size
                   position: 1
                   kind: dropdown
                   option_values:
-                  - id: optval_RoFGT6eNhr
-                    option_type_id: opt_lPcpWUtiGA
+                  - id: optval_UkLWZg9DAJ
+                    option_type_id: opt_UkLWZg9DAJ
                     name: small
                     label: Small
                     position: 1
@@ -19698,7 +19698,7 @@ paths:
           content:
             application/json:
               example:
-                id: opt_ySmBHETr3E
+                id: opt_gbHJdmfrXB
                 name: material
                 label: Material
                 position: 2
@@ -19778,8 +19778,8 @@ paths:
           content:
             application/json:
               example:
-                id: optval_Lt2YXKpHOn
-                option_type_id: opt_lPcpWUtiGA
+                id: optval_gbHJdmfrXB
+                option_type_id: opt_UkLWZg9DAJ
                 name: extra-large
                 label: Extra large
                 position: 2
@@ -19794,8 +19794,8 @@ paths:
           content:
             application/json:
               example:
-                id: optval_RoFGT6eNhr
-                option_type_id: opt_lPcpWUtiGA
+                id: optval_UkLWZg9DAJ
+                option_type_id: opt_UkLWZg9DAJ
                 name: small
                 label: Small
                 position: 1
@@ -19875,14 +19875,14 @@ paths:
           content:
             application/json:
               example:
-                id: opt_lPcpWUtiGA
+                id: opt_UkLWZg9DAJ
                 name: size
                 label: Size
                 position: 1
                 kind: dropdown
                 option_values:
-                - id: optval_RoFGT6eNhr
-                  option_type_id: opt_lPcpWUtiGA
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
                   name: small
                   label: Small
                   position: 1
@@ -22130,7 +22130,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: pol_Ejwu6fChxL
+                - id: pol_uw2YK1rnl0
                   name: Returns Policy
                   slug: returns-policy
                   body: Send anything back within 30 days.
@@ -22201,7 +22201,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_VZM6CnGXmZ
+                id: pol_OIJLhNcSbf
                 name: Shipping Policy
                 slug: shipping-policy
                 body: Orders leave the workshop within two working days.
@@ -22258,7 +22258,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_Ejwu6fChxL
+                id: pol_uw2YK1rnl0
                 name: Returns Policy
                 slug: returns-policy
                 body: Send anything back within 30 days.
@@ -22313,7 +22313,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_Ejwu6fChxL
+                id: pol_uw2YK1rnl0
                 name: Returns Policy
                 slug: returns-policy
                 body: Send anything back within 60 days.
@@ -23999,7 +23999,7 @@ paths:
           content:
             application/json:
               example:
-                id: sel_ARWhwjNs1i
+                id: sel_UkLWZg9DAJ
                 name: Acme Outlet
                 slug: acme-outlet
                 about: ''
@@ -24091,7 +24091,7 @@ paths:
           content:
             application/json:
               example:
-                id: sel_ARWhwjNs1i
+                id: sel_UkLWZg9DAJ
                 name: Acme Supplies
                 slug: acme-outlet
                 about: ''
@@ -25803,7 +25803,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: adm_VjwacvXmZF
+                - id: adm_UkLWZg9DAJ
                   email: seller-staff@example.com
                   first_name: Sam
                   last_name: Seller
@@ -25872,7 +25872,7 @@ paths:
                 status: pending
                 inviter_email: seller-staff@example.com
                 seller:
-                  id: sel_ARWhwjNs1i
+                  id: sel_UkLWZg9DAJ
                   name: Acme Outlet
               schema:
                 "$ref": "#/components/schemas/Invitation"

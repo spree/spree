@@ -1,4 +1,5 @@
 require 'active_record/fixtures'
+require 'spree/testing_support/default_store'
 
 module Spree
   module TestingSupport
@@ -17,7 +18,7 @@ module Spree
     #
     # `use_record_fixtures :catalog` loads products, stock, customers and addresses
     # without any order, cart, delivery or payment method, for specs that count or
-    # search those.
+    # search those. A nested group can ask for all of them on top of that.
     module RecordFixtures
       PATH = File.expand_path('record_fixtures', __dir__)
       SETS = Dir.chdir(PATH) { Dir['spree/*.yml'] }.map { |file| file.delete_suffix('.yml') }.sort.freeze
@@ -76,7 +77,8 @@ module Spree
         "#{(ActiveRecord::FixtureSet.identify(label) % 9000) + 1} Lovely Street"
       end
 
-      # The YAML is read once per process; each spec file only inserts the rows.
+      # The YAML is read once per default store, whose ids the rows hold; each spec
+      # file only inserts the rows.
       def self.tables
         @tables ||= SETS.to_h do |name|
           set = ActiveRecord::FixtureSet.new(nil, name, name.camelize.singularize, File.join(PATH, name))
@@ -84,9 +86,18 @@ module Spree
         end
       end
 
+      # Rows read before the suite froze or moved the clock hold the wrong dates.
+      def self.forget_tables
+        @tables = nil
+      end
+
       # The rows have fixed ids, so nothing already in the tables is touched: the
       # default store and what came with it stay where they are.
       def self.insert(names)
+        store_id = DefaultStore.find_or_create_default_store.id
+        @tables = nil unless @tables_store_id == store_id
+        @tables_store_id = store_id
+
         rows = names.map { |name| tables.fetch(name).table_rows }
         rows = rows.reduce({}) { |all, set| all.merge(set) { |_, a, b| a + b } }
         connection.insert_fixtures_set(rows)
@@ -134,15 +145,17 @@ module Spree
 
       def use_record_fixtures(group = :all)
         names = group == :catalog ? CATALOG_SETS : SETS
-        return if metadata[:record_fixtures] == names # an outer group has them
+        loaded = metadata[:record_fixtures] || []
+        missing = names - loaded # by an outer group
+        return if missing.empty?
 
         include Accessors
 
-        metadata[:record_fixtures] = names
+        metadata[:record_fixtures] = loaded + missing
         file_group = self
-        before(:context) { RecordFixtures.insert(names) if instance_of?(file_group) }
+        before(:context) { RecordFixtures.insert(missing) if instance_of?(file_group) }
         # Runs for nested groups as well, which still need the rows.
-        after(:context) { RecordFixtures.delete(names) if instance_of?(file_group) }
+        after(:context) { RecordFixtures.delete(missing) if instance_of?(file_group) }
       end
 
       # For a group whose examples need the tables to themselves: takes the fixture
@@ -163,5 +176,6 @@ RSpec.configure do |config|
   config.before(:suite) do
     fixtures = Spree::TestingSupport::RecordFixtures
     fixtures.delete(fixtures::SETS) if Spree::Store.exists?(default: true)
+    fixtures.forget_tables
   end
 end

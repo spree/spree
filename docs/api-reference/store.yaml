@@ -93,10 +93,10 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDM4NjM5MTMzLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6ImRlZmM5YWZhLTUzOTYtNDEwYy1hZDY4LTE4YTBiN2M5MmMwMyIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.8ST1Wd25B2xLUDlNlxEBuL_EuDZg_C60u1sQHz4cH-k
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6ImRlZmM5YWZhLTUzOTYtNDEwYy1hZDY4LTE4YTBiN2M5MmMwMyIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.ha-8UOgpGEgYAVWjEqzhLZ9LPtI6uTlsDB3We7qbrdU
                 refresh_token: CxKP3VYWQzkXqrfxTmPLB446
                 user:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   email: test@example.com
                   first_name: Jane
                   last_name: Doe
@@ -203,10 +203,10 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDM4NjM5MTMzLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjFmMzM5OGY2LTczZDgtNDdjNi1hNDk4LTUxNDc3MGUxYTUyNSIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.VaySmEbs64mG1szGSTFnIykZUO8xs1V1I82XaM9vaUQ
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjFmMzM5OGY2LTczZDgtNDdjNi1hNDk4LTUxNDc3MGUxYTUyNSIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.Zpvl-ISrctLW34O3zJFteOf3wMDNvlymVKsbkCIfeew
                 refresh_token: mWbQ77onTSsXQta8Z4SAVaTU
                 user:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   email: test@example.com
                   first_name: Jane
                   last_name: Doe
@@ -385,10 +385,10 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDM4NjM5MTMzLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.q90wcw0YzToljz647DrdEujEcTLBeF2CgQ1d-r8lMog
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjdlOGI2Njc5LTBjNzYtNDQ1Mi1hMWMyLWJhY2U0MWNhN2IyMCIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwicHd2IjoiMjAyNi0wMS0xNVQxMjowMDowMC4wMDAwMDBaIiwiZXhwIjoxNzY4NDgyMDAwfQ.wzx44Gi5DzGn25yI27cWpny9JsxTNYjDRBhmUd-vypw
                 refresh_token: JNJKeT5cELhdSfb2tWHj3ctp
                 user:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   email: customer@example.com
                   first_name: Jane
                   last_name: Doe
@@ -5880,7 +5880,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_LFV6b6pHOn
+                id: ch_gbHJdmfrXB
                 name: Wholesale
                 code: wholesale
                 active: true
@@ -7926,7 +7926,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: addr_Ej8qXHAhxL
+                - id: addr_UkLWZg9DAJ
                   label:
                   first_name: John
                   last_name: Doe
@@ -7948,10 +7948,10 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
-                - id: addr_VZtDmIaXmZ
+                - id: addr_gbHJdmfrXB
                   label:
                   first_name: John
                   last_name: Doe
@@ -7973,10 +7973,10 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
-                - id: addr_uEQZgeQ2YK
+                - id: addr_EfhxLZ9ck8
                   label:
                   first_name: John
                   last_name: Doe
@@ -7998,7 +7998,7 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 meta:
@@ -8083,7 +8083,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_OtzFBEcJLh
+                id: addr_VqXmZF31wY
                 label:
                 first_name: John
                 last_name: Doe
@@ -8105,7 +8105,7 @@ paths:
                 country_iso: US
                 state_name: New York
                 owner:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   type: customer
                   name:
               schema:
@@ -8194,7 +8194,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_uEQZgeQ2YK
+                id: addr_EfhxLZ9ck8
                 label:
                 first_name: John
                 last_name: Doe
@@ -8216,7 +8216,7 @@ paths:
                 country_iso: US
                 state_name: New York
                 owner:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   type: customer
                   name:
               schema:
@@ -8282,7 +8282,7 @@ paths:
           content:
             application/json:
               example:
-                id: addr_uEQZgeQ2YK
+                id: addr_EfhxLZ9ck8
                 label:
                 first_name: John
                 last_name: Doe
@@ -8304,7 +8304,7 @@ paths:
                 country_iso: US
                 state_name: New York
                 owner:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   type: customer
                   name:
               schema:
@@ -8464,7 +8464,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: card_mlhqtuBx3n
+                - id: card_UkLWZg9DAJ
                   brand: visa
                   last4: '1111'
                   month: 12
@@ -8473,7 +8473,7 @@ paths:
                   default: false
                   gateway_payment_profile_id:
                   wallet_type:
-                  payment_method_id: pm_xpZKFpoCpe
+                  payment_method_id: pm_UkLWZg9DAJ
                 meta:
                   page: 1
                   limit: 25
@@ -8557,7 +8557,7 @@ paths:
           content:
             application/json:
               example:
-                id: card_mlhqtuBx3n
+                id: card_UkLWZg9DAJ
                 brand: visa
                 last4: '1111'
                 month: 12
@@ -8566,7 +8566,7 @@ paths:
                 default: false
                 gateway_payment_profile_id:
                 wallet_type:
-                payment_method_id: pm_xpZKFpoCpe
+                payment_method_id: pm_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/CreditCard"
         '404':
@@ -9443,10 +9443,10 @@ paths:
           content:
             application/json:
               example:
-                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDM4NjM5MTMzLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjY0OWM2NTkzLTBhZWQtNDA5Ny1hYTI3LThhMjVmYTU4OGI3OSIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.qc25oPeHrA1nQ0mczLi5s3taBpQxyEMawyc4oJCRwq4
+                token: eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxLCJ1c2VyX3R5cGUiOiJjdXN0b21lciIsImp0aSI6IjY0OWM2NTkzLTBhZWQtNDA5Ny1hYTI3LThhMjVmYTU4OGI3OSIsImlzcyI6InNwcmVlIiwiYXVkIjoic3RvcmVfYXBpIiwiZXhwIjoxNzY4NDgyMDAwfQ.llCt1j8kVryteixNYywlzA1x8CGqCNBaKiT3-ihDrsE
                 refresh_token: mLm6vdSzLUgPhw8SCzDiagfL
                 user:
-                  id: cust_uEKYihh2YK
+                  id: cust_UkLWZg9DAJ
                   email: newuser@example.com
                   first_name: John
                   last_name: Doe
@@ -9539,7 +9539,7 @@ paths:
           content:
             application/json:
               example:
-                id: cust_uEKYihh2YK
+                id: cust_UkLWZg9DAJ
                 email: shopper@example.com
                 first_name: Olivia
                 last_name: Shopper
@@ -9550,7 +9550,7 @@ paths:
                 available_store_credit_total: '0.00'
                 display_available_store_credit_total: "$0.00"
                 addresses:
-                - id: addr_Ej8qXHAhxL
+                - id: addr_UkLWZg9DAJ
                   label:
                   first_name: John
                   last_name: Doe
@@ -9572,10 +9572,10 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
-                - id: addr_VZtDmIaXmZ
+                - id: addr_gbHJdmfrXB
                   label:
                   first_name: John
                   last_name: Doe
@@ -9597,11 +9597,11 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 default_billing_address:
-                  id: addr_VZtDmIaXmZ
+                  id: addr_gbHJdmfrXB
                   label:
                   first_name: John
                   last_name: Doe
@@ -9623,11 +9623,11 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 default_shipping_address:
-                  id: addr_Ej8qXHAhxL
+                  id: addr_UkLWZg9DAJ
                   label:
                   first_name: John
                   last_name: Doe
@@ -9649,7 +9649,7 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 newsletter_subscriber:
@@ -9714,7 +9714,7 @@ paths:
           content:
             application/json:
               example:
-                id: cust_uEKYihh2YK
+                id: cust_UkLWZg9DAJ
                 email: shopper@example.com
                 first_name: Updated
                 last_name: Name
@@ -9725,7 +9725,7 @@ paths:
                 available_store_credit_total: '0.00'
                 display_available_store_credit_total: "$0.00"
                 addresses:
-                - id: addr_Ej8qXHAhxL
+                - id: addr_UkLWZg9DAJ
                   label:
                   first_name: John
                   last_name: Doe
@@ -9747,10 +9747,10 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
-                - id: addr_VZtDmIaXmZ
+                - id: addr_gbHJdmfrXB
                   label:
                   first_name: John
                   last_name: Doe
@@ -9772,11 +9772,11 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 default_billing_address:
-                  id: addr_VZtDmIaXmZ
+                  id: addr_gbHJdmfrXB
                   label:
                   first_name: John
                   last_name: Doe
@@ -9798,11 +9798,11 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 default_shipping_address:
-                  id: addr_Ej8qXHAhxL
+                  id: addr_UkLWZg9DAJ
                   label:
                   first_name: John
                   last_name: Doe
@@ -9824,7 +9824,7 @@ paths:
                   country_iso: US
                   state_name: New York
                   owner:
-                    id: cust_uEKYihh2YK
+                    id: cust_UkLWZg9DAJ
                     type: customer
                     name:
                 newsletter_subscriber:
@@ -10514,12 +10514,12 @@ paths:
                 external_id: bogus_seti_35661696fed2df58fa11cb93
                 external_client_secret: bogus_seti_secret_530647ed3d6373c4
                 external_data: {}
-                payment_method_id: pm_xpZKFpoCpe
+                payment_method_id: pm_UkLWZg9DAJ
                 payment_source_id:
                 payment_source_type:
-                customer_id: cust_uEKYihh2YK
+                customer_id: cust_UkLWZg9DAJ
                 payment_method:
-                  id: pm_xpZKFpoCpe
+                  id: pm_UkLWZg9DAJ
                   name: Credit Card 1
                   description:
                   type: bogus
@@ -10611,12 +10611,12 @@ paths:
                 external_client_secret: seti_secret_1
                 external_data:
                   client_secret: secret_123
-                payment_method_id: pm_xpZKFpoCpe
+                payment_method_id: pm_UkLWZg9DAJ
                 payment_source_id:
                 payment_source_type:
-                customer_id: cust_uEKYihh2YK
+                customer_id: cust_UkLWZg9DAJ
                 payment_method:
-                  id: pm_xpZKFpoCpe
+                  id: pm_UkLWZg9DAJ
                   name: Credit Card 1
                   description:
                   type: bogus
@@ -10697,12 +10697,12 @@ paths:
                 external_client_secret: seti_secret_1
                 external_data:
                   client_secret: secret_123
-                payment_method_id: pm_xpZKFpoCpe
-                payment_source_id: card_mlhqtuBx3n
+                payment_method_id: pm_UkLWZg9DAJ
+                payment_source_id: card_UkLWZg9DAJ
                 payment_source_type: credit_card
-                customer_id: cust_uEKYihh2YK
+                customer_id: cust_UkLWZg9DAJ
                 payment_method:
-                  id: pm_xpZKFpoCpe
+                  id: pm_UkLWZg9DAJ
                   name: Credit Card 1
                   description:
                   type: bogus
@@ -11647,7 +11647,7 @@ paths:
                     name: United States
                     states_required: true
                     zipcode_required: true
-                - id: mkt_5xZhDFQZnC
+                - id: mkt_gbHJdmfrXB
                   name: Europe
                   currency: EUR
                   default_locale: de
@@ -11739,7 +11739,7 @@ paths:
           content:
             application/json:
               example:
-                id: mkt_5xZhDFQZnC
+                id: mkt_gbHJdmfrXB
                 name: Europe
                 currency: EUR
                 default_locale: de
@@ -11827,7 +11827,7 @@ paths:
           content:
             application/json:
               example:
-                id: mkt_5xZhDFQZnC
+                id: mkt_gbHJdmfrXB
                 name: Europe
                 currency: EUR
                 default_locale: de
@@ -13999,13 +13999,13 @@ paths:
                   body: ''
                   body_html: ''
                   updated_at: '2026-01-15T12:00:00.000Z'
-                - id: pol_VZM6CnGXmZ
+                - id: pol_OIJLhNcSbf
                   name: Privacy Policy
                   slug: privacy-policy-f4e5666d-52c2-4d89-aec5-cc55d69c7174
                   body: We respect your privacy.
                   body_html: We respect your privacy.
                   updated_at: '2026-01-15T12:00:00.000Z'
-                - id: pol_Ejwu6fChxL
+                - id: pol_uw2YK1rnl0
                   name: Return Policy
                   slug: return-policy
                   body: You can return items within 30 days.
@@ -14105,7 +14105,7 @@ paths:
           content:
             application/json:
               example:
-                id: pol_Ejwu6fChxL
+                id: pol_uw2YK1rnl0
                 name: Return Policy
                 slug: return-policy
                 body: You can return items within 30 days.
@@ -15792,7 +15792,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: sel_ARWhwjNs1i
+                - id: sel_UkLWZg9DAJ
                   name: Sparks Audio
                   slug: sparks-audio
                   about: ''
@@ -15874,7 +15874,7 @@ paths:
           content:
             application/json:
               example:
-                id: sel_ARWhwjNs1i
+                id: sel_UkLWZg9DAJ
                 name: Sparks Audio
                 slug: sparks-audio
                 about: ''
