@@ -109,23 +109,45 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     expect(Spree::GuardedFetch).not_to have_received(:post).with(webhook_url, anything)
   end
 
-  it 'sends the current order again when its claim ran out during the post' do
-    report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
-    stalled = true
-    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything) do
-      if stalled
+  {
+    'answered' => [202, described_class::Busy],
+    'left without an answer' => [nil, described_class::Failed]
+  }.each do |description, (status, error)|
+    it "sends the current order again when its claim ran out during a post that is #{description}" do
+      report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
+      totals = []
+      allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do |_url, options|
+        totals << JSON.parse(options[:body])['order']['total']
+        built
+      end
+      stalled = true
+      allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything) do
+        next accepted unless stalled
+
         stalled = false
         travel described_class::CLAIM_TTL + 1.second
-        # Another worker takes over and sends the order before this post lands.
+        # Another worker sends a newer order before this post lands.
+        Spree::Order.where(id: order.id).update_all(total: 5)
         report.call
+        result(status, error: (:timeout if status.nil?))
       end
-      accepted
+
+      expect(&report).to raise_error(error)
+      report.call
+
+      expect(totals).to eq(%w[110.00 5.00 5.00])
+    end
+  end
+
+  it 'leaves the claim of the delivery that took over from it' do
+    allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do
+      travel described_class::CLAIM_TTL + 1.second
+      Rails.cache.write(['spree/agent_order_webhooks', store.id, order.prefixed_id, 'claim'], true, expires_in: 2.minutes)
+      built
     end
 
-    expect(&report).to raise_error(described_class::Busy)
-    report.call
-
-    expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).exactly(3).times
+    2.times { expect { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }.to raise_error(described_class::Busy) }
+    expect(Spree::GuardedFetch).to have_received(:post).with('https://shop.example/mcp/orders', anything).once
   end
 
   it 'sends it again after a failure' do
