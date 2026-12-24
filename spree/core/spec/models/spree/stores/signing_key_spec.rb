@@ -78,6 +78,42 @@ RSpec.describe Spree::Stores::SigningKey do
     end
   end
 
+  describe '#published_signing_jwk' do
+    it 'is the public key and nothing private' do
+      expect(store.published_signing_jwk).to eq(store.signing_jwk)
+      expect(store.published_signing_jwk).not_to have_key(:d)
+    end
+
+    it 'is nil without Active Record encryption, which is not an error' do
+      allow(Spree::Store).to receive(:encrypted_attributes).and_return([])
+      expect(Rails.error).not_to receive(:report)
+
+      expect(store.published_signing_jwk).to be_nil
+    end
+
+    it 'is nil with the wrong encryption keys, and leaves the stored key alone' do
+      pem = store.signing_key.to_pem
+      other_keys = ActiveRecord::Encryption::DerivedSecretKeyProvider.new('other')
+      expect(Rails.error).to receive(:report).with(an_instance_of(RuntimeError), source: 'spree.stores')
+
+      ActiveRecord::Encryption.with_encryption_context(key_provider: other_keys) do
+        expect(Spree::Store.find(store.id).published_signing_jwk).to be_nil
+      end
+
+      expect(Spree::Store.find(store.id).signing_key.to_pem).to eq(pem)
+    end
+
+    it 'is nil for a stored key that is damaged, and reports it without its text' do
+      store.update_columns(secret_preferences: { 'signing_private_key' => 'BEGIN DAMAGED KEY' })
+      reported = nil
+      allow(Rails.error).to receive(:report) { |error, **| reported = error }
+
+      expect(Spree::Store.find(store.id).published_signing_jwk).to be_nil
+      expect(reported.message).not_to include('DAMAGED')
+      expect(reported.cause.to_s).not_to include('DAMAGED')
+    end
+  end
+
   describe '#sign_request' do
     it 'signs a request that verifies against the published key' do
       jwk = store.signing_jwk

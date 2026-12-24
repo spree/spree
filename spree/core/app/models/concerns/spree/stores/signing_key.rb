@@ -27,6 +27,21 @@ module Spree
         JWT::JWK.new(signing_key, kid_generator: JWT::JWK::Thumbprint).export.merge(use: 'sig', alg: 'ES256')
       end
 
+      # The public key for the Store API's store record, or nil for a store
+      # that cannot sign: without Active Record encryption it has no key, and
+      # with the wrong encryption keys it cannot read the one it has.
+      #
+      # @return [Hash, nil] see {#signing_jwk}
+      def published_signing_jwk
+        signing_jwk
+      rescue ActiveRecord::Encryption::Errors::Configuration
+        nil
+      rescue ActiveRecord::Encryption::Errors::Base, OpenSSL::PKey::PKeyError, JSON::ParserError => e
+        # Only the kind of error: a parser's message can quote the secret.
+        Rails.error.report(RuntimeError.new("The store's signing key cannot be read (#{e.class.name})"), source: 'spree.stores')
+        nil
+      end
+
       # Signs a request to an agent with this store's key (RFC 9421).
       #
       # @return [Hash{String => String}] the headers to send it with
@@ -48,6 +63,8 @@ module Spree
         ActiveRecord::Base.connected_to(role: :writing) do
           self.class.transaction do
             stored = self.class.unscoped.lock.find(id)
+            raise ActiveRecord::Encryption::Errors::Decryption if secrets_unreadable?(stored)
+
             if stored.preferred_signing_private_key.blank?
               stored.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
               stored.update_columns(secret_preferences: stored.secret_preferences)
@@ -55,6 +72,15 @@ module Spree
             stored.preferred_signing_private_key
           end
         end
+      end
+
+      # With the wrong encryption keys the column reads as its own ciphertext,
+      # which looks like a store with no key yet: a new one would replace the
+      # key the store already has.
+      def secrets_unreadable?(stored)
+        return false unless stored.encrypted_attribute?(:secret_preferences)
+
+        stored.secret_preferences == ActiveSupport::JSON.decode(stored.read_attribute_before_type_cast(:secret_preferences))
       end
     end
   end

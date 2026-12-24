@@ -767,11 +767,12 @@ describe Spree::Cart, type: :model do
 
     it 'cuts a long user agent and drops a profile address that does not fit' do
       attributes = described_class.agent_attributes_from(
-        user_agent: "ExampleAgent/1.0 #{'x' * 300}", profile_url: "https://agent.example.com/#{'p' * 300}", verified: nil
+        user_agent: "ExampleAgent/1.0 #{'x' * 300}", profile_url: "https://agent.example.com/#{'p' * 300}", verified: 'true'
       )
 
       expect(attributes[:agent_user_agent].length).to eq(255)
       expect(attributes[:agent_profile_url]).to be_nil
+      expect(attributes[:agent_verified]).to be(false)
       expect(described_class.agent_attributes_from(user_agent: nil, profile_url: "https://a.example.com/#{'p' * 300}", verified: nil)).to eq({})
     end
 
