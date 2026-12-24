@@ -71,6 +71,19 @@ export function GET() {
 
 The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storefront URL in the dashboard under Settings → Storefront.
 
+## Report orders to agents
+
+Your Spree API tells an agent when an order that began in it changes. Before it does, it posts the order to `/mcp/orders` on your storefront URL setting, and `serveUcpOrder` answers with the same order as a UCP order. The API signs that answer and posts it to the agent. Without this route, no order updates are sent.
+
+```ts
+// app/mcp/orders/route.ts (Next.js)
+import { serveUcpOrder } from '@spree/mcp/store'
+
+export { serveUcpOrder as POST }
+```
+
+It reads no order and needs no key: a caller only gets back the order it sent.
+
 ## Tools
 
 An agent can fill a cart, start a checkout and enter the shopper's email, address, delivery option and discount codes, but not pay. A checkout answers `incomplete` while the agent can still send something, with a message for each gap. Then it answers `requires_escalation` with a `continue_url`, and the shopper pays on your storefront. A checkout links to the policies you have written, at `/policies/<slug>` on your storefront. That link needs the `checkoutPath` option and the storefront URL setting: without both, a checkout says the shopper cannot finish it.

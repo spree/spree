@@ -373,6 +373,20 @@ RSpec.describe Spree::GuardedFetch do
       expect(result.body.bytesize).to eq(described_class::POST_RESPONSE_LIMIT)
     end
 
+    it 'refuses an answer longer than max_bytes instead of cutting it' do
+      allow(handler).to receive(:call) { |socket, _| respond(socket, 200, 'x' * 11) }
+
+      expect(described_class.post(url, body: '{}', max_bytes: 10)).to have_attributes(error: :too_large, body: nil)
+    end
+
+    it 'reaches a host the installation allows only with allow_internal' do
+      internal_url = url(host: 'localhost')
+      allow(Spree::WebhookEndpoint).to receive(:allowed_internal_host?).with(internal_url).and_return(true)
+
+      expect(described_class.post(internal_url, body: '{}', allow_internal: true)).to be_success
+      expect(described_class.post(internal_url, body: '{}').error).to eq(:private_address)
+    end
+
     it 'stops reading an endless answer at the limit' do
       allow(handler).to receive(:call) do |socket, _|
         socket.write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")

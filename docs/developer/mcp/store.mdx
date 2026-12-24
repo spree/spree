@@ -215,6 +215,20 @@ A checkout's `status` tells the assistant what to do next:
 
 The server records the assistant on every cart it creates: the name it gives in `User-Agent`, and the UCP profile address it sends in `meta["ucp-agent"].profile`, when that is an `https` address. The order page in the admin dashboard shows them, and the order list has a **Shopping agent** filter. An assistant names itself, and the server does not check signatures yet, so every assistant is shown as not verified.
 
+### Order updates
+
+Your store tells the assistant when an order that began in it is placed, edited, shipped, delivered or canceled, or gets a tracking number. It posts the order to the address the assistant's own UCP profile gives, `config.webhook_url` under `dev.ucp.shopping.order`. An assistant whose profile gives none is sent nothing.
+
+- **What is sent.** The order as `get_order` answers it: items, totals, shipments and tracking. It never has the shopper's name, email, phone or address. When the shopper took the checkout over from the link, it also leaves out the order number, and its `id` is the cart's prefixed id (`cart_…`), which opens nothing.
+- **One purchase, one order.** A checkout divided between sellers is sent as one order, after every seller's order is placed.
+- **Signed.** Each post is signed with your store's own key ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)) and names your store's profile in `UCP-Agent`. `Webhook-Id` stays the same when a post is tried again.
+- **Retried.** A post that fails is tried five times, with a longer wait each time.
+- **Separate from your webhooks.** Your own [webhook endpoints](/developer/core-concepts/webhooks) are not affected when an assistant's address fails. `SPREE_WEBHOOKS_ENABLED` turns off both.
+
+Your store needs a [storefront URL](/user/settings/storefront), and the storefront must serve [`/mcp/orders`](#a-custom-storefront). The signing key needs [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) to be configured. Without any of these, no order updates are sent.
+
+Removing an item from a placed order through the Admin API's order items endpoint is reported with the order's next change. An edit made in the dashboard is reported at once.
+
 ## How an assistant finds the server
 
 An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The storefront builds it with `@spree/mcp` from your store's details.
@@ -280,6 +294,14 @@ export function GET() {
   return serveUcpProfile({ client })
 }
 ```
+
+```ts app/mcp/orders/route.ts
+import { serveUcpOrder } from '@spree/mcp/store'
+
+export { serveUcpOrder as POST }
+```
+
+Your Spree API calls `/mcp/orders` on your storefront URL before it sends an [order update](#order-updates), to turn the order into a UCP order. The route only reshapes what it is sent: it reads no order and needs no key.
 
 The page `checkoutPath` names must replace the cart's token when the shopper presses Continue, before it treats the cart as theirs. Until it does, the assistant can still read, change and cancel the cart, and read the order it becomes. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
 
