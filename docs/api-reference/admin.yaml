@@ -31130,7 +31130,8 @@ paths:
     - name: resource_key
       in: path
       required: true
-      description: Which protected surface, e.g. `mcp`
+      description: 'Which protected surface: `admin` for the Admin API, `store` for
+        customer accounts'
       schema:
         type: string
     get:
@@ -31161,6 +31162,10 @@ paths:
 
         Unauthenticated by design: a client has to read it before it holds
         anything.
+
+        The `store` document names the storefront's `/mcp` address and the
+        scopes a customer can grant. It is not found while the store has no
+        storefront URL set.
       responses:
         '200':
           description: metadata

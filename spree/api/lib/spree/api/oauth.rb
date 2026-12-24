@@ -116,6 +116,20 @@ module Spree
         end
       end
 
+      # Writes the store's address the one way {resource_identifier} does,
+      # before Doorkeeper compares it with the grant's character for
+      # character. A client may send the same address with a capital letter,
+      # the default port or a trailing slash.
+      module CanonicalStoreResource
+        def validate!(resource_indicators, **)
+          canonical = Array.wrap(resource_indicators).map do |indicator|
+            Spree::Api::Oauth.resource_matches?(:store, indicator) ? Spree::Api::Oauth.resource_identifier(:store) : indicator
+          end
+
+          super(canonical, **)
+        end
+      end
+
       class << self
         # @param key [Symbol]
         # @param path [String] absolute path this resource answers on
@@ -134,12 +148,19 @@ module Spree
 
         # The resource's address, on the origin {answering_origin} picks.
         #
+        # The store is the exception. Agents reach it through the storefront,
+        # so its one address is the storefront's `/mcp`, whatever the request's
+        # origin. A store with no storefront URL set has none: an allowed
+        # origin or the store's own URL may not be the storefront.
+        #
         # @param key [Symbol]
         # @param origin [String, nil] the request's origin
         # @return [String, nil] nil when the resource is unknown or no address
         #   is configured
         def resource_identifier(key, origin = nil)
           path = resources[key.to_sym]
+          return store_address if path && key.to_sym == :store
+
           base = answering_origin(origin)
           "#{base}#{path}" if path && base
         end
@@ -164,7 +185,8 @@ module Spree
         # to `https://attacker.example/api/v3/admin` would otherwise be handed
         # a token that the real API accepts, for the attacker's server to
         # replay. The path must match exactly, as the Admin API has always
-        # compared it, so a token stays usable across a rollback.
+        # compared it, so a token stays usable across a rollback. The store's
+        # may end in a slash.
         #
         # @param key [Symbol]
         # @param indicator [String]
@@ -176,7 +198,10 @@ module Spree
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          uri.path == path && application_origins.include?(normalize_origin(indicator))
+          origin = normalize_origin(indicator)
+          return "#{origin}#{uri.path.chomp('/')}" == store_address if key.to_sym == :store
+
+          uri.path == path && application_origins.include?(origin)
         rescue URI::InvalidURIError
           false
         end
@@ -284,6 +309,13 @@ module Spree
           config.remove_instance_variable(:@scopes) if config.instance_variable_defined?(:@scopes)
         end
 
+        # @return [String, nil]
+        def store_address
+          origin = normalize_origin(Spree::Current.storefront_origin)
+          "#{origin}/mcp" if origin
+        end
+        private :store_address
+
         # Scopes that govern credentials rather than commerce, and so are
         # never offered to a delegated client.
         #
@@ -317,6 +349,7 @@ module Spree
 
         def configure!
           ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
+          ::Doorkeeper::OAuth::ResourceIndicatorValidator.singleton_class.prepend(CanonicalStoreResource)
 
           ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(ExchangeWithinStore)
 

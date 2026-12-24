@@ -21,7 +21,8 @@ module Spree
           # The `resource` value must equal the URL the client was pointed at,
           # path and all, or a consumer client refuses to continue. It names
           # an address this installation answers on, the request's own only
-          # when it is one, so a client pointed anywhere else stops here.
+          # when it is one, so a client pointed anywhere else stops here. The
+          # store's names the storefront, which serves this document as its own.
           def show
             resource = Spree::Api::Oauth.resource_identifier(params[:resource_key], request.base_url)
             return head :not_found if resource.blank?
@@ -36,14 +37,18 @@ module Spree
               # naming a scope it does not know — so advertising one more
               # than it accepts turns every connection into "The requested
               # scope is invalid".
-              scopes_supported: Spree::Api::Oauth.staff_scope_keys,
-              resource_documentation: 'https://spreecommerce.org/docs/developer/mcp/overview'
+              scopes_supported: store? ? Spree::Api::Oauth::UCP_SCOPES : Spree::Api::Oauth.staff_scope_keys,
+              resource_documentation: "https://spreecommerce.org/docs/developer/mcp/#{store? ? 'store' : 'overview'}"
             )
 
             render json: Spree.api.admin_oauth_protected_resource_serializer.new(document).to_h
           end
 
           private
+
+          def store?
+            params[:resource_key] == 'store'
+          end
 
           # The issuer the authorization server's own metadata names and every
           # authorization response carries. The request's origin is only a
