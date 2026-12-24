@@ -63,9 +63,7 @@ RSpec.describe Spree::Mcp::Exports do
   end
 
   describe 'another store' do
-    let(:other_store) do
-      create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
-    end
+    let(:other_store) { spree_stores(:other) }
 
     it 'cannot see or read this store\'s exports' do
       export = finished_export(Spree::Exports::Products)

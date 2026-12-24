@@ -98,7 +98,7 @@ describe Spree::FulfillmentItem, type: :model do
       let(:other_shipment) do
         shipment = Spree::Fulfillment.new
         shipment.stock_location = stock_location
-        shipment.shipping_methods << create_delivery_method(name: 'UPS Ground 1')
+        shipment.shipping_methods << spree_delivery_methods(:ups)
         shipment.order = other_order
         # We don't care about this in this test
         allow(shipment).to receive(:ensure_correct_adjustment)

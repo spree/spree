@@ -117,12 +117,15 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       end
 
       it 'refuses a value that is not text, naming the entry' do
-        number = product.set_custom_field(create_custom_field_definition(
-          field_type: 'Spree::CustomFields::Number',
-          key: 'priority',
-          label: 'Priority',
-          store: store
-        ), '5')
+        number = product.set_custom_field(
+          create_custom_field_definition(
+            field_type: 'Spree::CustomFields::Number',
+            key: 'priority',
+            label: 'Priority',
+            store: store
+          ),
+          '5'
+        )
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: number.prefixed_id, values: { de: { value: '6' } } }]
@@ -147,15 +150,10 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
 
       it "refuses another store's value" do
         other_store = spree_stores(:other)
-        foreign = create_product(
-          name: 'Product 1',
-          sku: 'PRODUCT-1',
-          store: other_store
-        ).set_custom_field(create_custom_field_definition(
-          key: 'custom_field_3',
-          label: 'Custom Field',
-          store: other_store
-        ), 'x')
+        foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store).set_custom_field(
+          create_custom_field_definition(key: 'custom_field_3', label: 'Custom Field', store: other_store),
+          'x'
+        )
 
         post :create, params: {
           translations: [{ resource_type: 'custom_field', resource_id: foreign.prefixed_id, values: { de: { value: 'y' } } }]

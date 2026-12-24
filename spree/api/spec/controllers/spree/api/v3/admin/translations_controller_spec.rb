@@ -219,18 +219,16 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     let!(:story_value) { product.set_custom_field(story, '<p>Made in Kraków</p>') }
 
     before do
-      product.set_custom_field(create_custom_field_definition(
-        field_type: 'Spree::CustomFields::Number',
-        key: 'priority',
-        label: 'Priority',
-        store: store
-      ), '5')
-      product.set_custom_field(create_custom_field_definition(
-        key: 'title',
-        label: 'Title',
-        storefront_visible: false,
-        store: store
-      ), 'Internal')
+      product.set_custom_field(
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          key: 'priority',
+          label: 'Priority',
+          store: store
+        ),
+        '5'
+      )
+      product.set_custom_field(create_custom_field_definition(key: 'title', label: 'Title', storefront_visible: false, store: store), 'Internal')
       care_value.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
     end
 

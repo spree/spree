@@ -63,9 +63,7 @@ module Spree
       end
 
       it 'duplicates addresses instead of sharing rows' do
-        if Spree::DeliveryMethod.none?
-          create_delivery_method(name: 'UPS Ground 1')
-        end
+        create_delivery_method(name: 'UPS Ground 1') if Spree::DeliveryMethod.none?
         country = Spree::Country.by_iso('US')
         cart.update!(
           ship_address: create_address(

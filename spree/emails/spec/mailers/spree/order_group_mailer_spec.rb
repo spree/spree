@@ -106,11 +106,14 @@ describe Spree::OrderGroupMailer, type: :mailer do
       fulfillment.stock_location.update!(name: 'Pickup counter', address1: '12 Market Street', pickup_enabled: true,
                                          pickup_instructions: 'Ring the bell at the side door.')
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
 
       parts_of(described_class.confirm_email(group)).each do |body|
         expect(body).to include('Pickup location', 'Pickup counter', '12 Market Street', 'Ring the bell at the side door.')
@@ -123,11 +126,14 @@ describe Spree::OrderGroupMailer, type: :mailer do
       fulfillment = group.orders.first.fulfillments.first
       fulfillment.stock_location.update!(name: 'Back warehouse', pickup_enabled: false)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 2',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 2',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
 
       parts_of(described_class.confirm_email(group)).each do |body|
         expect(body).to include('Pickup location', 'Brooklyn counter')
@@ -139,11 +145,14 @@ describe Spree::OrderGroupMailer, type: :mailer do
       fulfillment = group.orders.first.fulfillments.first
       fulfillment.stock_location.update!(name: 'Pickup counter', pickup_enabled: true)
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 3',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 3',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       fulfillment.update_columns(status: 'canceled')
 
       parts_of(described_class.confirm_email(group)).each do |body|

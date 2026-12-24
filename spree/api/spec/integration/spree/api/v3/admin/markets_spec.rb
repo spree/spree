@@ -15,9 +15,7 @@ RSpec.describe 'Admin Markets API', type: :request, swagger_doc: 'api-reference/
   # Covers the countries this spec assigns directly through the API.
   before do
     # Delivery methods are worldwide by default; one method covers all countries.
-    unless Spree::DeliveryMethod.exists?(delivery_zone_id: nil)
-      create_delivery_method(name: 'UPS Ground 1')
-    end
+    create_delivery_method(name: 'UPS Ground 1') unless Spree::DeliveryMethod.exists?(delivery_zone_id: nil)
   end
 
   path '/api/v3/admin/markets' do

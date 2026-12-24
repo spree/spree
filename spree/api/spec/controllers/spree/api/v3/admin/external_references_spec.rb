@@ -68,7 +68,7 @@ RSpec.describe 'Admin API external references', type: :controller do
     end
 
     it 'does not reach a product in another store through its external id' do
-      elsewhere = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      elsewhere = spree_products(:elsewhere)
       elsewhere.set_external_id('erp', 'MAT-999')
 
       patch :update, params: { id: 'external:erp:MAT-999', name: 'Hijacked' }, as: :json

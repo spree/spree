@@ -6,7 +6,7 @@ describe Spree::DeliveryMethodRule, type: :model do
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
+  let(:delivery_method) { spree_delivery_methods(:ups) }
   let(:package) { Spree::Stock::Coordinator.new(spree_orders(:other_draft)).packages.first }
 
   describe 'validations' do

@@ -8,7 +8,7 @@ describe Spree::DeliveryMethod, type: :model do
 
 
   describe 'carrier services' do
-    let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
+    let(:delivery_method) { spree_delivery_methods(:ups) }
 
     describe '#services=' do
       it 'creates, updates by id, and destroys omitted rows from a flat payload' do
@@ -54,7 +54,7 @@ describe Spree::DeliveryMethod, type: :model do
       end
     end
   end
-  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 3') }
+  let(:delivery_method) { spree_delivery_methods(:fedex) }
   let(:visible_delivery_method) { create_delivery_method(name: 'UPS Ground 4', storefront_visible: true) }
   let(:admin_only_delivery_method) { create_delivery_method(name: 'UPS Ground 5', storefront_visible: false) }
 
@@ -68,7 +68,9 @@ describe Spree::DeliveryMethod, type: :model do
     without_record_fixtures
 
     let!(:visible_delivery_methods) { Array.new(2) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}", storefront_visible: true) } }
-    let!(:admin_only_delivery_methods) { Array.new(2) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}", storefront_visible: false) } }
+    let!(:admin_only_delivery_methods) do
+      Array.new(2) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}", storefront_visible: false) }
+    end
 
     describe '.storefront_visible' do
       subject { described_class.storefront_visible }

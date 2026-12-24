@@ -99,30 +99,36 @@ describe Spree::Fulfillment, type: :model do
     it 'follows a change of rate over the stored kind' do
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
-      expect(choose(create_delivery_method(
-        name: 'Store pickup 2',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      )).fulfillment_type).to eq('pickup')
+      expect(choose(
+        create_delivery_method(
+          name: 'Store pickup 2',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      ).fulfillment_type).to eq('pickup')
     end
 
     it 'ignores a rate that was not selected' do
       choose(spree_delivery_methods(:ups))
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 3',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ))
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 3',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
 
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
     end
 
     it 'keeps the stored kind over an offered rate when none is selected' do
-      choose(create_delivery_method(
-        name: 'Store pickup 4',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ))
+      choose(
+        create_delivery_method(
+          name: 'Store pickup 4',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: 'shipping')
 
@@ -135,11 +141,13 @@ describe Spree::Fulfillment, type: :model do
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('digital')
 
-      choose(create_delivery_method(
-        name: 'Store pickup 5',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ))
+      choose(
+        create_delivery_method(
+          name: 'Store pickup 5',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       fulfillment.delivery_rates.update_all(selected: false)
       fulfillment.update_columns(fulfillment_type: nil)
       expect(fulfillment.reload.fulfillment_type).to eq('shipping')
@@ -161,11 +169,14 @@ describe Spree::Fulfillment, type: :model do
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 6',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 6',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       fulfillment.stock_location.update!(pickup_enabled: false)
     end
 
@@ -210,11 +221,14 @@ describe Spree::Fulfillment, type: :model do
 
     before do
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 7',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 7',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id)
     end
 

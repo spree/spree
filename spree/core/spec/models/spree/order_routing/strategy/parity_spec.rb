@@ -406,8 +406,7 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
           product: create_product(
             name: 'Ebook 1',
             sku: 'EBOOK-1',
-            delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store,
-                                                                                                                name: 'Digital'),
+            delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(store: @default_store, name: 'Digital'),
             track_inventory: true
           )
         )

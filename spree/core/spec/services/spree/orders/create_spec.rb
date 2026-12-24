@@ -12,7 +12,7 @@ module Spree
     let(:state)   { country.states.first }
     let!(:zone)   { Spree::Zone.create!(name: 'Zone 1') }
     let!(:shipping_method) do
-      create_delivery_method(name: 'UPS Ground 1').tap do |sm|
+      spree_delivery_methods(:ups).tap do |sm|
         sm.calculator.preferred_amount = 5
         sm.calculator.save
       end

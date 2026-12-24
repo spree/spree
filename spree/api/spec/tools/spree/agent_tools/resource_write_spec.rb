@@ -76,7 +76,7 @@ RSpec.describe 'agent generic record writes' do
       other = create_market(
         countries: [Spree::Country.by_iso('DE')],
         name: 'Market 1',
-        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
+        store: spree_stores(:other)
       )
 
       result = tool('update_resource').call(resource: 'markets', id: other.prefixed_id,

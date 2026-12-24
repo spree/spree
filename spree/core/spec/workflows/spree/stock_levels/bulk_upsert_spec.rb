@@ -93,9 +93,7 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
   # it: a row reaching `find_or_initialize_by` unscoped writes to whichever
   # shelf the id names, including another merchant's.
   describe 'a row naming another store' do
-    let(:other_store) do
-      create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
-    end
+    let(:other_store) { spree_stores(:other) }
 
     it 'leaves their shelf alone' do
       theirs = create_product(

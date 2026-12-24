@@ -349,7 +349,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
     # An unreachable product cannot become an exclusion, but it must not fail
     # the whole save either — the merchant would have no way to clear it.
     it 'drops nested rule products from another store' do
-      foreign_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      foreign_product = spree_products(:elsewhere)
       own_product = spree_products(:shirt)
 
       patch :update, params: {
@@ -366,7 +366,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
   end
 
   describe 'DELETE #destroy' do
-    let!(:delivery_method) { create_delivery_method(name: 'UPS Ground 4') }
+    let!(:delivery_method) { spree_delivery_methods(:ups) }
 
     it 'soft deletes the delivery method' do
       delete :destroy, params: { id: delivery_method.prefixed_id }, as: :json

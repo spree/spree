@@ -14,9 +14,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
-    if Spree::DeliveryMethod.none?
-      create_delivery_method(name: 'UPS Ground 1')
-    end
+    create_delivery_method(name: 'UPS Ground 1') if Spree::DeliveryMethod.none?
   end
 
   # A basket of the operator's own goods plus one seller's — the mixed case.

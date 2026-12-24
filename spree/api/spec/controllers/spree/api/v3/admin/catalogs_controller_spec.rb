@@ -46,7 +46,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     # both halves have to be settable in the one request that stands the
     # agreement up (docs/plans/6.0-price-list-automatic-pricing.md).
     it "ignores another store's variant in the inline prices" do
-      foreign_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
+      foreign_variant = spree_products(:elsewhere).default_variant
       own_variant = spree_products(:shirt).default_variant
 
       post :create,

@@ -223,7 +223,7 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
     # A rate narrowed to another marketplace's catalog would also read those
     # products' ids straight back through the serializer.
     it 'drops a product this store cannot reach' do
-      foreign_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      foreign_product = spree_products(:elsewhere)
 
       patch :update, params: {
         id: rate.prefixed_id,

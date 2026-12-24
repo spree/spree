@@ -117,7 +117,7 @@ RSpec.describe 'Spree::Products nested attributes' do
     it 'ignores a file from another store' do
       foreign = Spree::Media.create!(
         attachment: attachable_fixture('thinking-cat.jpg'),
-        viewable: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+        viewable: spree_products(:elsewhere)
       )
 
       expect {

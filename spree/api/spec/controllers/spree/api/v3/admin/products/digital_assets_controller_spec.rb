@@ -206,7 +206,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::DigitalAssetsController, type: :
   end
 
   context 'with a product from another store' do
-    let(:other_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)) }
+    let(:other_product) { spree_products(:other_elsewhere) }
 
     it 'returns not found' do
       get :index, params: { product_id: other_product.prefixed_id }

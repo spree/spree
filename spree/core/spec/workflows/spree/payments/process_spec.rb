@@ -12,7 +12,7 @@ RSpec.describe Spree::Payments::Process do
   end
   let(:card) { create_credit_card }
   let(:payment) do
-    create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil)
+    create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil, amount: 45.75)
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '123')

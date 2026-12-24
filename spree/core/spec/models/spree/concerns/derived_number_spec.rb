@@ -42,13 +42,13 @@ RSpec.describe Spree::DerivedNumber do
 
   describe 'payments' do
     it 'derives the number from the order and position' do
-      payment = create_payment(response_code: 'BGS-1', order: paid_order)
+      payment = create_payment(response_code: 'BGS-1', order: paid_order, amount: 45.75)
 
       expect(payment.number).to eq("#{paid_order.number}-P1")
     end
 
     it 'numbers a second payment on the same order' do
-      create_payment(response_code: 'BGS-2', order: paid_order)
+      create_payment(response_code: 'BGS-2', order: paid_order, amount: 45.75)
       second = create_payment(response_code: 'BGS-3', order: paid_order, amount: 0)
 
       expect(second.number).to eq("#{paid_order.number}-P2")
@@ -63,7 +63,7 @@ RSpec.describe Spree::DerivedNumber do
   end
 
   describe 'gateway options' do
-    let(:payment) { create_payment(order: paid_order) }
+    let(:payment) { create_payment(order: paid_order, amount: 45.75) }
 
     it 'sends the payment number as the gateway order reference' do
       expect(payment.gateway_options[:order_id]).to eq(payment.number)
@@ -74,7 +74,7 @@ RSpec.describe Spree::DerivedNumber do
     end
 
     it 'keeps the idempotency key stable when an earlier sibling is destroyed' do
-      first = create_payment(response_code: 'BGS-5', order: paid_order)
+      first = create_payment(response_code: 'BGS-5', order: paid_order, amount: 45.75)
       second = create_payment(response_code: 'BGS-6', order: paid_order, amount: 0)
       key_before = second.gateway_options[:idempotency_key]
 

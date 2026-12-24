@@ -74,7 +74,7 @@ module Spree
         let!(:foreign) do
           create_variant(
             sku: 'SKU-1',
-            product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+            product: spree_products(:elsewhere)
           )
         end
 

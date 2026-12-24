@@ -105,34 +105,40 @@ RSpec.describe Spree::FulfillmentEmailSubscriber do
     end
 
     it 'does not send for an order the customer collected in store' do
-      select_delivery_method(create_delivery_method(
-        name: 'Store pickup 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       expect(Spree::FulfillmentMailer).not_to receive(:delivered_email)
 
       subscriber.call(mock_event(fulfillment))
     end
 
     it 'does not send for a digital fulfillment' do
-      select_delivery_method(create_delivery_method(
-        name: 'Download',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
-        delivery_profile: Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: @default_store),
-        calculator: Spree::Calculator::Shipping::DigitalDelivery.new
-      ))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Download',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+          delivery_profile: Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: @default_store),
+          calculator: Spree::Calculator::Shipping::DigitalDelivery.new
+        )
+      )
       expect(Spree::FulfillmentMailer).not_to receive(:delivered_email)
 
       subscriber.call(mock_event(fulfillment))
     end
 
     it 'sends for a parcel delivered to a pickup point' do
-      select_delivery_method(create_delivery_method(
-        name: 'Parcel locker 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::PickupPoint',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Parcel locker 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::PickupPoint',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       expect(Spree::FulfillmentMailer).to receive(:delivered_email).with(fulfillment.id).and_return(double(deliver_later: true))
 
       subscriber.call(mock_event(fulfillment))

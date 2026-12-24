@@ -46,7 +46,7 @@ RSpec.describe 'freight serialization' do
       snapshot = Spree::FreightSummary.new(lines: [Spree::FreightSummary::Line.new(**line)]).as_json
       fulfillment = Spree::Fulfillment.create!(cart: cart, stock_location: spree_stock_locations(:warehouse))
       Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 1'),
+        delivery_method: spree_delivery_methods(:ups),
         fulfillment: fulfillment,
         selected: true,
         unpriced: true,
@@ -94,7 +94,7 @@ RSpec.describe 'freight serialization' do
     it 'carries the unpriced flag and label through the fulfillment' do
       fulfillment = spree_fulfillments(:empty_parcel)
       Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
+        delivery_method: spree_delivery_methods(:fedex),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,
@@ -114,7 +114,7 @@ RSpec.describe 'freight serialization' do
     it 'says the same on every money display, and is not free' do
       fulfillment = spree_fulfillments(:empty_parcel)
       Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 3'),
+        delivery_method: spree_delivery_methods(:dhl),
         fulfillment: fulfillment,
         cost: 0,
         unpriced: true,

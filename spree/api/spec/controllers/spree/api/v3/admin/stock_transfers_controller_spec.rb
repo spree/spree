@@ -142,7 +142,7 @@ RSpec.describe Spree::Api::V3::Admin::StockTransfersController, type: :controlle
     end
 
     it "returns 404 for another store's variant" do
-      foreign_variant = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: spree_stores(:other)).default_variant
+      foreign_variant = spree_products(:elsewhere).default_variant
 
       expect do
         post :create, params: base_params.merge(

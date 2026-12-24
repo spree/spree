@@ -180,11 +180,14 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     before do
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       fulfillment.update_columns(stock_location_id: counter.id)
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload

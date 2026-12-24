@@ -75,7 +75,7 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethods::RulesController, type: :c
     # Unreachable ids are dropped rather than failing the save — they cannot
     # become an exclusion either way.
     it 'drops products belonging to another store' do
-      other_store_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      other_store_product = spree_products(:elsewhere)
 
       post :create, params: {
         delivery_method_id: delivery_method.prefixed_id,

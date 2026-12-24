@@ -146,10 +146,11 @@ describe 'rendered emails', type: :mailer do
           file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
         )
       ),
-      'password reset' => Spree::CustomerMailer.password_reset_email(create_customer(
-        email: 'customer1@example.com',
-        first_name: payload
-      ), 'token', store),
+      'password reset' => Spree::CustomerMailer.password_reset_email(
+        create_customer(email: 'customer1@example.com', first_name: payload),
+        'token',
+        store
+      ),
       'data export' => Spree::CustomerMailer.data_export_email(Spree::DataRequest.create!(
                                                                  customer: spree_customers(:jane),
                                                                  kind: 'access',

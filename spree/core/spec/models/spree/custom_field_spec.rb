@@ -405,12 +405,15 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'sanitizes a rich text translation and leaves plain text as written' do
-      rich = product.set_custom_field(create_custom_field_definition(
-        field_type: 'Spree::CustomFields::RichText',
-        key: 'content',
-        label: 'Content',
-        store: store
-      ), '<p>Care</p>')
+      rich = product.set_custom_field(
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::RichText',
+          key: 'content',
+          label: 'Content',
+          store: store
+        ),
+        '<p>Care</p>'
+      )
       rich.upsert_translations('de' => { 'value' => '<p>Pflege</p><script>alert(1)</script>' })
       custom_field.upsert_translations('de' => { 'value' => ' 30 °C < 40 °C ' })
 
@@ -421,24 +424,30 @@ RSpec.describe Spree::CustomField, type: :model do
     end
 
     it 'refuses a translation for a value that is not text' do
-      number = product.set_custom_field(create_custom_field_definition(
-        field_type: 'Spree::CustomFields::Number',
-        key: 'priority',
-        label: 'Priority',
-        store: store
-      ), '5')
+      number = product.set_custom_field(
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          key: 'priority',
+          label: 'Priority',
+          store: store
+        ),
+        '5'
+      )
 
       expect { number.upsert_translations('de' => { 'value' => '6' }) }.
         to raise_error(ActiveRecord::RecordInvalid, /Priority cannot be translated/)
     end
 
     it 'reads a value that is not text without looking a translation up' do
-      number = product.set_custom_field(create_custom_field_definition(
-        field_type: 'Spree::CustomFields::Number',
-        key: 'priority',
-        label: 'Priority',
-        store: store
-      ), '5').reload
+      number = product.set_custom_field(
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          key: 'priority',
+          label: 'Priority',
+          store: store
+        ),
+        '5'
+      ).reload
 
       expect(Mobility.with_locale(:de) { number.value }).to eq('5')
       expect(number.association(:translations)).not_to be_loaded
@@ -521,15 +530,10 @@ RSpec.describe Spree::CustomField, type: :model do
 
     it 'finds values through the store of their definition' do
       other_store = spree_stores(:other)
-      foreign = create_product(
-        name: 'Product 1',
-        sku: 'PRODUCT-1',
-        store: other_store
-      ).set_custom_field(create_custom_field_definition(
-        key: 'custom_field_25',
-        label: 'Custom Field',
-        store: other_store
-      ), 'x')
+      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store).set_custom_field(
+        create_custom_field_definition(key: 'custom_field_25', label: 'Custom Field', store: other_store),
+        'x'
+      )
 
       expect(described_class.for_store(store)).to include(custom_field)
       expect(described_class.for_store(store)).not_to include(foreign)
@@ -544,12 +548,15 @@ RSpec.describe Spree::CustomField, type: :model do
         store: store
       )
       product.set_custom_field(hidden, 'Internal note')
-      product.set_custom_field(create_custom_field_definition(
-        field_type: 'Spree::CustomFields::Number',
-        key: 'priority',
-        label: 'Priority',
-        store: store
-      ), '5')
+      product.set_custom_field(
+        create_custom_field_definition(
+          field_type: 'Spree::CustomFields::Number',
+          key: 'priority',
+          label: 'Priority',
+          store: store
+        ),
+        '5'
+      )
 
       expect(product.translatable_custom_fields).to contain_exactly(custom_field)
     end

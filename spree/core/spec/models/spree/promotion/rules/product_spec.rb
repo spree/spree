@@ -258,7 +258,7 @@ describe Spree::Promotion::Rules::Product, type: :model do
   # another store must never be linked.
   context 'when given a product from another store' do
     let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-2', starts_at: 1.hour.ago) }
-    let(:foreign_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)) }
+    let(:foreign_product) { spree_products(:elsewhere) }
 
     it 'rejects the foreign ID' do
       persisted = described_class.create!(promotion: promotion)

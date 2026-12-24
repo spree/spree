@@ -803,9 +803,7 @@ module Spree
         draft.payments.destroy_all
         # Settled before the division, as the money always is: the operator
         # took one payment against the whole order.
-        if paid
-          create_payment(response_code: 'BGS-12', order: draft, status: 'completed', amount: draft.reload.total)
-        end
+        create_payment(response_code: 'BGS-12', order: draft, status: 'completed', amount: draft.reload.total) if paid
         draft.reload
       end
 

@@ -118,6 +118,8 @@ RSpec.describe MyApp::GiftWrapping do
 end
 ```
 
+Helpers such as `create_product(name: 'Mug')` and `create_address` create further records, with sensible values for what you leave out.
+
 The factories in `spree/testing_support/factories` are deprecated and will be removed in Spree 7.0.
 
 To run the test suite:

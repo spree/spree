@@ -65,7 +65,7 @@ RSpec.describe 'agent tools that consume an upload' do
       theirs = create_product(
         name: 'Product 1',
         sku: 'PRODUCT-1',
-        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
+        store: spree_stores(:other)
       )
 
       result = tool('media_create').call(file_id: upload_binary('x.png', png), product_id: theirs.prefixed_id)

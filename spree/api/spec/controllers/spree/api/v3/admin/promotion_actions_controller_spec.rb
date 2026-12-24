@@ -42,7 +42,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionActionsController, type: :control
 
     it "gifts only the store's own variants" do
       own_variant = spree_products(:shirt).default_variant
-      foreign_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
+      foreign_variant = spree_products(:elsewhere).default_variant
 
       post :create, params: {
         promotion_id: promotion.prefixed_id,

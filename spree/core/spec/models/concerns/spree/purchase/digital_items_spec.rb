@@ -25,12 +25,15 @@ RSpec.shared_examples 'a digital items host' do
 
     it 'understands that not all products are digital' do
       3.times { add_line_item(record, digital_variant, 1) }
-      add_line_item(record, create_variant(
-        product: spree_products(:belt),
-        sku: 'SKU-2',
-        digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:cap),
-                                                                     attachment: attachable_fixture('thinking-cat.jpg'))]
-      ), 1) # analog product with assets
+      add_line_item(
+        record,
+        create_variant(
+          product: spree_products(:belt),
+          sku: 'SKU-2',
+          digitals: [Spree::DigitalAsset.create!(variant: spree_variants(:cap), attachment: attachable_fixture('thinking-cat.jpg'))]
+        ),
+        1
+      ) # analog product with assets
 
       expect(record.digital?).to be false
     end
@@ -86,11 +89,7 @@ RSpec.shared_examples 'a digital items host' do
 
     it 'correctly loads the links' do
       digital_assets.each do |digital_asset|
-        add_line_item(record, create_variant(
-          product: spree_products(:belt),
-          sku: "SKU-#{SecureRandom.hex(3)}",
-          digital_assets: [digital_asset]
-        ), 1)
+        add_line_item(record, create_variant(product: spree_products(:belt), sku: "SKU-#{SecureRandom.hex(3)}", digital_assets: [digital_asset]), 1)
       end
       add_line_item(record, spree_variants(:large_mug), 1)
       expected_links = record.digital_line_items.map do |line_item|

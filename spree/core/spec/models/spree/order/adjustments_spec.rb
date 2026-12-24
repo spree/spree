@@ -7,7 +7,7 @@ describe Spree::Order do
     let!(:persisted_order) { spree_orders(:empty) }
     let!(:line_item) { spree_line_items(:unpacked) }
     let!(:shipping_method) do
-      sm = create_delivery_method(name: 'UPS Ground 1')
+      sm = spree_delivery_methods(:ups)
       sm.calculator.preferred_amount = 10
       sm.save
       sm

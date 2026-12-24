@@ -42,13 +42,16 @@ module Spree
 
       it "takes a quantity from the variant's lines without customer input, in turn, and leaves the shopper's own" do
         line_item.update!(quantity: 1)
-        line_item.set_custom_field(create_custom_field_definition(
-          resource_type: 'Spree::LineItem',
-          key: 'engraving',
-          label: 'Engraving',
-          storefront_writable: true,
-          store: cart.store
-        ), 'Anna')
+        line_item.set_custom_field(
+          create_custom_field_definition(
+            resource_type: 'Spree::LineItem',
+            key: 'engraving',
+            label: 'Engraving',
+            storefront_writable: true,
+            store: cart.store
+          ),
+          'Anna'
+        )
         Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 1)
         Spree::LineItem.create!(price: 10, cart: cart, variant: variant, quantity: 1)
 
@@ -57,13 +60,16 @@ module Spree
       end
 
       it 'leaves a line the shopper wrote on alone, without failing' do
-        line_item.set_custom_field(create_custom_field_definition(
-          resource_type: 'Spree::LineItem',
-          key: 'engraving',
-          label: 'Engraving',
-          storefront_writable: true,
-          store: cart.store
-        ), 'Anna')
+        line_item.set_custom_field(
+          create_custom_field_definition(
+            resource_type: 'Spree::LineItem',
+            key: 'engraving',
+            label: 'Engraving',
+            storefront_writable: true,
+            store: cart.store
+          ),
+          'Anna'
+        )
 
         expect(described_class.call(cart: cart.reload, variant: variant)).to be_success
         expect(cart.reload.line_items).to eq([line_item])

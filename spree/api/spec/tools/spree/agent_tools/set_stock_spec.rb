@@ -118,7 +118,7 @@ RSpec.describe 'agent stock setting' do
       theirs = create_product(
         name: 'Product 1',
         sku: 'PRODUCT-1',
-        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
+        store: spree_stores(:other)
       ).variants.first
       their_location = create_stock_location(name: 'Location 2', store: theirs.product.store)
       their_level = Spree::StockLevel.find_or_create_by!(variant: theirs, stock_location: their_location) do |record|

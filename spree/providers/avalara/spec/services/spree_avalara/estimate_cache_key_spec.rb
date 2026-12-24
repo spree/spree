@@ -140,11 +140,14 @@ RSpec.describe SpreeAvalara::EstimateCacheKey do
       before_pickup = key(owner: order, items: order.line_items.to_a)
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id)
 
       expect(key(owner: order.reload, items: order.line_items.to_a)).not_to eq(before_pickup)

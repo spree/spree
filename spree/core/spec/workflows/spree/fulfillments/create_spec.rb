@@ -225,7 +225,7 @@ module Spree
     end
 
     describe 'delivery method' do
-      let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
+      let(:delivery_method) { spree_delivery_methods(:ups) }
       let(:params) { { order: order, stock_location: stock_location, delivery_method: delivery_method } }
 
       it 'keeps the delivery method selected through the rate refresh' do
@@ -242,7 +242,7 @@ module Spree
       end
 
       it 'inherits the first non-nil method when draining sources with different carriers' do
-        other_method = create_delivery_method(name: 'UPS Ground 2')
+        other_method = spree_delivery_methods(:fedex)
         second_source = order.shipments.create!(stock_location: stock_location)
         second_source.add_delivery_method(other_method, true)
         line_items.last.inventory_units.update_all(shipment_id: second_source.id)
@@ -280,7 +280,7 @@ module Spree
       end
 
       it 'prices the carrier rate at the given cost' do
-        params[:delivery_method] = create_delivery_method(name: 'UPS Ground 3')
+        params[:delivery_method] = spree_delivery_methods(:dhl)
 
         expect(execute.success?).to eq(true)
         expect(fulfillment.selected_shipping_rate.cost).to eq(BigDecimal('7.42'))

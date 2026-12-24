@@ -7,7 +7,7 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
   let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
   let(:product) { spree_products(:mug).tap { |product| product.update_columns(available_on: Date.current) } }
   let!(:variant) { spree_variants(:large_mug).tap { |variant| add_image(variant) } }
-  let!(:delivery_method) { create_delivery_method(name: 'UPS Ground 1', store: store) }
+  let!(:delivery_method) { spree_delivery_methods(:ups) }
 
   before { Spree::StockLevel.where(variant_id: Spree::Variant.where(product_id: product.id).select(:id)).update_all(count_on_hand: 10, backorderable: false) }
   let(:origin) { 'https://shop.example.com' }
@@ -455,12 +455,16 @@ Machine washable.</g:description>')
       end
 
       it 'ignores a gtin custom field hidden from the storefront' do
-        set_gtin_field(variant, create_custom_field_definition(
-          label: 'Custom Field',
-          storefront_visible: false,
-          key: 'gtin',
-          resource_type: 'Spree::Variant'
-        ), '4006381333931')
+        set_gtin_field(
+          variant,
+          create_custom_field_definition(
+            label: 'Custom Field',
+            storefront_visible: false,
+            key: 'gtin',
+            resource_type: 'Spree::Variant'
+          ),
+          '4006381333931'
+        )
 
         expect(gtins[variant.id]).to eq([])
       end

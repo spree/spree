@@ -24,25 +24,27 @@ RSpec.describe Spree::Api::V3::Admin::RefundSerializer do
   end
 
   it 'exposes a requested refund with no failure reason' do
-    expect(payload_for(create_refund(
+    refund = create_refund(
       payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-2'),
       transaction_id: 'refund-2',
       reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
       status: 'requested',
       amount: 10
-    ))).to include('status' => 'requested', 'failure_reason' => nil)
+    )
+
+    expect(payload_for(refund)).to include('status' => 'requested', 'failure_reason' => nil)
   end
 
   it 'leaves both out of the Store API' do
-    store_payload = Spree::Api::V3::RefundSerializer.new(create_refund(
-      payment: create_payment(
-                                                             order: spree_orders(:placed),
-                                                             response_code: 'BGS-3'
-                                                           ),
-      transaction_id: 'refund-3',
-      reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
-      amount: 10
-    ), params: { store: store, currency: 'USD' }).to_h
+    store_payload = Spree::Api::V3::RefundSerializer.new(
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-3'),
+        transaction_id: 'refund-3',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        amount: 10
+      ),
+      params: { store: store, currency: 'USD' }
+    ).to_h
 
     expect(store_payload.keys).not_to include('status', 'failure_reason')
   end

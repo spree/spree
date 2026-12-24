@@ -46,7 +46,7 @@ module Spree
 
     context 'with shipping method selection' do
       let!(:other_method) do
-        create_delivery_method(name: 'UPS Ground 1').tap do |delivery_method|
+        spree_delivery_methods(:ups).tap do |delivery_method|
           delivery_method.calculator.preferred_amount = 33
           delivery_method.calculator.save!
         end

@@ -150,7 +150,7 @@ RSpec.describe 'agent product curation' do
     end
 
     it 'ignores a product id that names nothing in this store' do
-      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      foreign = spree_products(:elsewhere)
 
       result = tool.call(target: 'category', id: category.prefixed_id, products: [foreign.prefixed_id])
 

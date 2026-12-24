@@ -51,7 +51,7 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::QuantityRulesController, type: :
     end
 
     it 'is not found for a product from another store' do
-      foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      foreign = spree_products(:elsewhere)
 
       put :upsert, params: {
         catalog_id: catalog.prefixed_id,

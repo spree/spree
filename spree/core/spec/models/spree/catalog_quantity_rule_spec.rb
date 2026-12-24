@@ -23,7 +23,7 @@ RSpec.describe Spree::CatalogQuantityRule do
   it 'refuses a variant belonging to another store' do
     foreign = create_variant(
       sku: 'SKU-1',
-      product: create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+      product: spree_products(:elsewhere)
     )
     rule = Spree::CatalogQuantityRule.new(minimum_order_quantity: 12, catalog: catalog, variant: foreign)
 

@@ -33,7 +33,7 @@ describe Spree::DeliveryRate, type: :model do
     end
   end
   let(:shipment) { spree_fulfillments(:empty_parcel) }
-  let(:delivery_method) { create_delivery_method(name: 'UPS Ground 1') }
+  let(:delivery_method) { spree_delivery_methods(:ups) }
   let(:shipping_rate) do
     Spree::DeliveryRate.new shipment: shipment,
                             delivery_method: delivery_method,
@@ -293,7 +293,7 @@ describe Spree::DeliveryRate, type: :model do
     it 'does not return 0 when shipment is free because of selected shipping rate' do
       shipment.shipping_rates.update_all(selected: false)
       Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
+        delivery_method: spree_delivery_methods(:fedex),
         fulfillment: spree_fulfillments(:empty_parcel),
         shipment: shipment,
         cost: 0,
@@ -340,7 +340,7 @@ describe Spree::DeliveryRate, type: :model do
     context 'when the shipping rate cost is 0' do
       let(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: create_delivery_method(name: 'UPS Ground 5'),
+          delivery_method: spree_delivery_methods(:dhl),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: 0
         )

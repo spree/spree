@@ -2103,7 +2103,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
 
     it 'silently drops products from other stores' do
-      other_store_product = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: spree_stores(:other))
+      other_store_product = spree_products(:other_elsewhere)
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id, other_store_product.prefixed_id],

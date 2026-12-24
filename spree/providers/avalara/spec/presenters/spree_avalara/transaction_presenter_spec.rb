@@ -165,11 +165,14 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
         )
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create_delivery_method(
-          name: 'Store pickup 1',
-          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-        ), true)
+        fulfillment.add_delivery_method(
+          create_delivery_method(
+            name: 'Store pickup 1',
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+          ),
+          true
+        )
         order.update_columns(preferred_stock_location_id: counter.id)
         order.reload
       end
@@ -325,11 +328,14 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
       )
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 2',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 2',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload
 

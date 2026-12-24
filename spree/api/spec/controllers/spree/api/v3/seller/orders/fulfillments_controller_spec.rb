@@ -145,7 +145,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     # A seller chooses between the services quoted for their own parcel.
     it 'selects one of the rates quoted for the parcel' do
       rate = Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 1'),
+        delivery_method: spree_delivery_methods(:ups),
         cost: BigDecimal(10),
         fulfillment: fulfillment
       )
@@ -165,7 +165,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::FulfillmentsController, type: :co
     it 'refuses a rate quoted for another parcel' do
       other_fulfillment = spree_fulfillments(:empty_parcel)
       other_rate = Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 2'),
+        delivery_method: spree_delivery_methods(:fedex),
         cost: BigDecimal(10),
         fulfillment: other_fulfillment
       )

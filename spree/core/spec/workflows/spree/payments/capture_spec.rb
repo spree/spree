@@ -12,7 +12,7 @@ RSpec.describe Spree::Payments::Capture do
   end
   let(:card) { create_credit_card }
   let(:payment) do
-    create_payment(order: order, payment_method: gateway, source: card, status: 'pending', response_code: '123')
+    create_payment(order: order, payment_method: gateway, source: card, status: 'pending', response_code: '123', amount: 45.75)
   end
   let(:success_response) do
     Spree::PaymentResponse.new(true, nil, {}, authorization: '123')
@@ -36,7 +36,7 @@ RSpec.describe Spree::Payments::Capture do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
     let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil)
+      create_payment(order: order, payment_method: gateway, source: card, status: 'checkout', response_code: nil, amount: 45.75)
     end
 
     it 'charges it at the gateway first' do
@@ -127,7 +127,7 @@ RSpec.describe Spree::Payments::Capture do
     let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
     let(:card) { create_credit_card(payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
     let(:payment) do
-      create_payment(order: order, payment_method: gateway, source: card, status: 'failed', response_code: nil)
+      create_payment(order: order, payment_method: gateway, source: card, status: 'failed', response_code: nil, amount: 45.75)
     end
 
     before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true) }
@@ -348,7 +348,8 @@ RSpec.describe Spree::Payments::Capture do
         response_code: 'BGS-6',
         payment_method: gateway,
         source: card,
-        status: 'completed'
+        status: 'completed',
+        amount: 45.75
       )
       expect(gateway).not_to receive(:capture)
 
@@ -383,7 +384,8 @@ RSpec.describe Spree::Payments::Capture do
         response_code: 'BGS-7',
         payment_method: gateway,
         source: card,
-        status: 'void'
+        status: 'void',
+        amount: 45.75
       )
       expect(gateway).not_to receive(:capture)
 

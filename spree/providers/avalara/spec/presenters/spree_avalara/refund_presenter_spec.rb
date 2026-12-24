@@ -196,11 +196,14 @@ RSpec.describe SpreeAvalara::RefundPresenter do
     collected = spree_orders(:draft)
     fulfillment = collected.fulfillments.first
     fulfillment.delivery_rates.destroy_all
-    fulfillment.add_delivery_method(create_delivery_method(
-      name: 'Store pickup 1',
-      fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-      calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-    ), true)
+    fulfillment.add_delivery_method(
+      create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ),
+      true
+    )
     collected.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
     collected.reload
 

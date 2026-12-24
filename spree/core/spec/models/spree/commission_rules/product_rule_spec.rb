@@ -14,7 +14,7 @@ RSpec.describe Spree::CommissionRules::ProductRule do
   # raises on a foreign id. This one holds records, so it refuses on save
   # instead — a rate must not be narrowed to another marketplace's catalog.
   it 'refuses a product from another store' do
-    rule.products = [create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))]
+    rule.products = [spree_products(:elsewhere)]
 
     expect(rule).not_to be_valid
     expect(rule.errors[:products].first).to match(/belong to this store/)

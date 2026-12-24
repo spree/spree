@@ -1335,7 +1335,9 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
 
       it "leaves a guest's address as it was" do
-        guest_cart = spree_carts(:other_filled).tap { |cart| cart.update!(customer: nil, bill_address: nil, ship_address: create_address(address1: '6 Lovely Street', country_code: country.iso, state_code: us_state.abbr)) }
+        us_address = create_address(address1: '6 Lovely Street', country_code: country.iso, state_code: us_state.abbr)
+        guest_cart = spree_carts(:other_filled)
+        guest_cart.update!(customer: nil, bill_address: nil, ship_address: us_address)
         request.headers['Authorization'] = nil
         request.headers['X-Spree-Token'] = guest_cart.token
 

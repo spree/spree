@@ -510,7 +510,7 @@ RSpec.shared_examples 'an addresses host' do
     end
 
     context 'before any selection' do
-      let!(:store_shipping_method) { create_delivery_method(name: 'UPS Ground 1', store: store) }
+      let!(:store_shipping_method) { spree_delivery_methods(:ups) }
 
       def add_line_item(variant)
         Spree::LineItem.create!("#{record.model_name.element}": record, variant: variant, quantity: 1, price: 10)

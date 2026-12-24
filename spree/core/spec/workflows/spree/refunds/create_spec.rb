@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Refunds::Create do
   use_record_fixtures
 
-  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed') }
+  let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-1', status: 'completed', amount: 45.75) }
 
   before do
     Spree.hooks.clear!
@@ -62,7 +62,7 @@ RSpec.describe Spree::Refunds::Create do
     end
 
     it 'refuses to refund a payment that was never captured' do
-      pending_payment = create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', status: 'pending')
+      pending_payment = create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2', status: 'pending', amount: 45.75)
 
       result = described_class.call(payment: pending_payment)
 

@@ -522,7 +522,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
     end
 
     it "404s when rebinding a price to another store's variant" do
-      other_variant = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other)).default_variant
+      other_variant = spree_products(:other_elsewhere).default_variant
 
       patch :update, params: {
         id: base_price.prefixed_id, variant_id: other_variant.prefixed_id

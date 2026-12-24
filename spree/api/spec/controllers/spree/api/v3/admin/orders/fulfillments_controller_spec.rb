@@ -99,7 +99,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
     end
 
     it 'attaches the delivery method as the selected rate' do
-      delivery_method = create_delivery_method(name: 'UPS Ground 1')
+      delivery_method = spree_delivery_methods(:ups)
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -302,7 +302,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
 
     it 'selects a delivery rate by prefixed ID' do
       new_rate = Spree::DeliveryRate.create!(
-        delivery_method: create_delivery_method(name: 'UPS Ground 3'),
+        delivery_method: spree_delivery_methods(:fedex),
         fulfillment: spree_fulfillments(:empty_parcel),
         shipment: shipment,
         cost: 20,

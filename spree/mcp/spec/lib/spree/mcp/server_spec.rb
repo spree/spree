@@ -292,7 +292,7 @@ RSpec.describe Spree::Mcp::Server do
     it 'refuses an id belonging to another store' do
       other_product = create_product(
         sku: 'PRODUCT-1',
-        store: create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}"),
+        store: spree_stores(:other),
         name: 'Not Ours'
       )
 

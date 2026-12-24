@@ -273,11 +273,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
       order = spree_orders(:draft)
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create_delivery_method(
-        name: 'Store pickup 1',
-        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-      ), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
       sent = nil
       allow(client).to receive(:create_transaction) { |body| (sent = body) && { 'lines' => [] } }
@@ -447,11 +450,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
         order = spree_orders(:draft)
         fulfillment = order.fulfillments.first
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create_delivery_method(
-          name: 'Store pickup 2',
-          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-        ), true)
+        fulfillment.add_delivery_method(
+          create_delivery_method(
+            name: 'Store pickup 2',
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+          ),
+          true
+        )
         order.update_columns(preferred_stock_location_id: counter.id)
         request = { addresses: sent.merge(shipTo: SpreeAvalara::AddressPresenter.new(counter.address).call) }
         allow(client).to receive(:create_transaction).and_raise(refusal('Addresses[1] : CA 90012', request: request))
@@ -904,11 +910,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
       )
       order.fulfillments.each do |fulfillment|
         fulfillment.delivery_rates.destroy_all
-        fulfillment.add_delivery_method(create_delivery_method(
-          name: "Store pickup #{SecureRandom.hex(3)}",
-          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
-          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
-        ), true)
+        fulfillment.add_delivery_method(
+          create_delivery_method(
+            name: "Store pickup #{SecureRandom.hex(3)}",
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+          ),
+          true
+        )
       end
       order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
 

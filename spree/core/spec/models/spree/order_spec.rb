@@ -2032,7 +2032,7 @@ describe Spree::Order, type: :model do
     let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
     let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 6') }
 
-    before { create_payment(response_code: 'BGS-5', order: order, payment_method: payment_method) }
+    before { create_payment(response_code: 'BGS-5', order: order, payment_method: payment_method, amount: 45.75) }
 
     it 'returns the payment method' do
       expect(subject).to eq(payment_method)
@@ -2045,7 +2045,7 @@ describe Spree::Order, type: :model do
     let(:order) { spree_orders(:other_empty).tap { |order| order.update!(total: 100) } }
     let(:payment_source) { create_credit_card }
 
-    before { create_payment(response_code: 'BGS-6', order: order, source: payment_source) }
+    before { create_payment(response_code: 'BGS-6', order: order, source: payment_source, amount: 45.75) }
 
     it 'returns the payment source' do
       expect(subject).to eq(payment_source)
@@ -2107,7 +2107,7 @@ describe Spree::Order, type: :model do
     context 'when order has shipments with shipping rates' do
       let!(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: create_delivery_method(name: 'UPS Ground 3'),
+          delivery_method: spree_delivery_methods(:ups),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: BigDecimal(10),
           shipment: shipment
@@ -2164,7 +2164,7 @@ describe Spree::Order, type: :model do
     context 'when order has shipments with shipping rates' do
       let!(:shipping_rate) do
         Spree::DeliveryRate.create!(
-          delivery_method: create_delivery_method(name: 'UPS Ground 4'),
+          delivery_method: spree_delivery_methods(:fedex),
           fulfillment: spree_fulfillments(:empty_parcel),
           cost: BigDecimal(10),
           shipment: shipment

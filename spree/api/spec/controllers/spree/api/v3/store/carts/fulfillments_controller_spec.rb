@@ -7,7 +7,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :cont
 
   include_context 'API v3 Store'
 
-  let!(:shipping_method) { create_delivery_method(name: 'UPS Ground 1') }
+  let!(:shipping_method) { spree_delivery_methods(:ups) }
   let!(:order) do
     spree_carts(:filled).tap { |cart| cart.update!(customer: user) }.tap do |o|
       o.update!(email: user.email, ship_address: spree_addresses(:home))
@@ -32,7 +32,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :cont
       before do
         fulfillment.delivery_rates.delete_all
         Spree::DeliveryRate.create!(
-          delivery_method: create_delivery_method(name: 'UPS Ground 4'),
+          delivery_method: spree_delivery_methods(:fedex),
           fulfillment: spree_fulfillments(:empty_parcel),
           shipment: fulfillment,
           shipping_method: cheaper_shipping_method,

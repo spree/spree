@@ -61,7 +61,7 @@ RSpec.describe Spree::Catalogs::SetProductTerms do
   end
 
   it 'refuses a product from another store' do
-    foreign = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: spree_stores(:other))
+    foreign = spree_products(:elsewhere)
 
     result = apply(foreign => { minimum_order_quantity: 48 })
 
