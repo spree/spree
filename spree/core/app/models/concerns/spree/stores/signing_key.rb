@@ -38,8 +38,12 @@ module Spree
       rescue ActiveRecord::Encryption::Errors::Configuration
         nil
       rescue ActiveRecord::Encryption::Errors::Base, ActiveRecord::ActiveRecordError, OpenSSL::PKey::PKeyError, JSON::ParserError => e
-        # Only the kind of error: a parser's message can quote the secret.
-        Rails.error.report(RuntimeError.new("The store's signing key cannot be read or created (#{e.class.name})"), source: 'spree.stores')
+        # Only the kind of error: a parser's message can quote the secret. The
+        # reporter raises an error that has no backtrace, which would make the
+        # original one its cause.
+        error = RuntimeError.new("The store's signing key cannot be read or created (#{e.class.name})")
+        error.set_backtrace(caller)
+        Rails.error.report(error, source: 'spree.stores')
         nil
       end
 

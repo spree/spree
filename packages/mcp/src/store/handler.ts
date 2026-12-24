@@ -124,7 +124,7 @@ export function createStoreMcpHandler<Context = undefined>(
     )
   }
   const checkKey = keyChecker(client, channel)
-  const checkSignature = createSignatureCheck()
+  const checkSignature = createSignatureCheck(tools.map((tool) => tool.name))
 
   return async (request) => {
     // No server-to-client stream and no session to end.

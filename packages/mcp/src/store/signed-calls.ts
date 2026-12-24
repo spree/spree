@@ -12,7 +12,7 @@ import { agentProfile } from './ucp'
  * ones that create a cart or checkout. Checking one needs the agent's profile,
  * so any other call never fetches it and ignores a signature.
  */
-const CHECKED_TOOLS: ReadonlySet<unknown> = new Set([
+const CHECKED_TOOLS: ReadonlySet<string> = new Set([
   'create_cart',
   'create_checkout',
   'get_checkout',
@@ -57,13 +57,16 @@ export interface SignatureCheck {
  * the agent can still build a cart and hand over its checkout link.
  */
 export function createSignatureCheck(
+  /** The tools this server offers: a call to any other is not worth a fetch. */
+  offered: readonly string[],
   profiles: AgentProfiles = createAgentProfiles(),
 ): (call: AgentCall) => Promise<SignatureCheck> {
+  const checked: ReadonlySet<unknown> = new Set(offered.filter((name) => CHECKED_TOOLS.has(name)))
   return async ({ request, body, message, callerAddress, storefrontUrl }) => {
     const { headers } = request
     if (!isObject(message) || message.method !== 'tools/call' || !isSigned(headers)) return {}
     const params = isObject(message.params) ? message.params : {}
-    if (!CHECKED_TOOLS.has(params.name)) return {}
+    if (!checked.has(params.name)) return {}
 
     const refuse = (code: RefusalCode, content: string) => ({
       refusal: refusal(message.id, code, content),

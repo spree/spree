@@ -113,12 +113,16 @@ RSpec.describe Spree::Stores::SigningKey do
 
     it 'is nil for a stored key that is damaged, and reports it without its text' do
       store.update_columns(secret_preferences: { 'signing_private_key' => 'BEGIN DAMAGED KEY' })
-      reported = nil
-      allow(Rails.error).to receive(:report) { |error, **| reported = error }
+      reported = []
+      subscriber = Class.new { define_method(:report) { |error, **| reported << error } }.new
+      Rails.error.subscribe(subscriber)
 
       expect(Spree::Store.find(store.id).published_signing_jwk).to be_nil
-      expect(reported.message).not_to include('DAMAGED')
-      expect(reported.cause.to_s).not_to include('DAMAGED')
+      expect(reported.map(&:class)).to eq([RuntimeError])
+      expect(reported.first.message).not_to include('DAMAGED')
+      expect(reported.first.cause).to be_nil
+    ensure
+      Rails.error.unsubscribe(subscriber)
     end
   end
 

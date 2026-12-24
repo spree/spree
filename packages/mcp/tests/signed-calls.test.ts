@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '../src/store/guarded-fetch'
 import { guardedFetch } from '../src/store/guarded-fetch'
+import { defaultStoreTools } from '../src/store/tools/define'
 import { AGENT_IP, handlerFor, STORE_RECORD, stubApi } from './support'
 
 vi.mock('../src/store/guarded-fetch', () => ({ guardedFetch: vi.fn() }))
@@ -459,6 +460,15 @@ describe('which calls are checked', () => {
       const { handler } = setup()
       expect((await handler(signed(tool, args, forged))).status, tool).toBe(200)
     }
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('fetches no profile for a tool the store does not offer', async () => {
+    const { client } = stubApi({ 'GET /store': STORE })
+    const tools = defaultStoreTools.filter((tool) => tool.name !== 'create_cart')
+    const response = await handlerFor(client, { tools })(signed('create_cart', {}, forged))
+
+    expect(response.status).toBe(200)
     expect(fetched).not.toHaveBeenCalled()
   })
 
