@@ -305,7 +305,7 @@ jobs:
           if-no-files-found: ignore
 
   brakeman:
-    name: 'Security scan (Brakeman)'
+    name: 'Security scan and translations'
     runs-on: ubuntu-latest
     env:
       DB: postgres
@@ -343,6 +343,13 @@ jobs:
             echo "--- Running Brakeman on $project ---"
             bundle exec brakeman --ensure-latest -p $project
           done
+
+      # Also when Brakeman found something: the two checks are unrelated.
+      - name: Check for missing translations
+        if: ${{ !cancelled() }}
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/spree/Gemfile
+        run: scripts/lint/translations
 
       - name: Upload Brakeman reports
         if: always()
