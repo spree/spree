@@ -1,6 +1,7 @@
 require 'spec_helper'
 require 'fileutils'
 require 'rails/generators'
+require 'generators/rspec/model/model_generator'
 require 'generators/spree/model/model_generator'
 
 RSpec.describe Spree::ModelGenerator, type: :generator do
@@ -27,6 +28,15 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       model: model_path && File.read(model_path),
       migration: migration_path && File.read(migration_path)
     }
+  end
+
+  it 'writes a model spec, but no factory for it, in an app that has Factory Bot as its fixture replacement' do
+    # What `g.fixture_replacement :factory_bot` sets, before the generator loads.
+    allow(Rspec::Generators::ModelGenerator.class_options[:fixture_replacement]).to receive(:default).and_return('factory_bot')
+    run_generator(['Brand', 'name:string', '--test-framework=rspec'])
+
+    files = Dir[File.join(destination, '{spec,test}/**/*')].select { |path| File.file?(path) }
+    expect(files.map { |path| path.delete_prefix("#{destination}/") }).to eq(['spec/models/brand_spec.rb'])
   end
 
   describe 'model file' do

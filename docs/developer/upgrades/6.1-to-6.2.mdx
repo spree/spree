@@ -224,6 +224,8 @@ Move each rule your class added to where Spree 6 expects it:
 
 Spree's own specs no longer use Factory Bot. They read shared records from fixtures, which are inserted once per spec file instead of once per test, and create the rest with `create!`. Spree's factories still ship and work until 7.0, and loading them now logs a deprecation warning. Factories you wrote for your own models are not affected.
 
+`spree generate api_resource` and `spree generate model` no longer write a factory. The generated specs create their record with `create!` and take the Spree records it refers to, such as a product, from the fixtures.
+
 To use the same records in your specs, load them in `spec/spec_helper.rb`, after Spree's `store` helper:
 
 ```ruby spec/spec_helper.rb

@@ -14,7 +14,6 @@ module Spree
   #
   #   - Store + Admin controllers     (managed — overwrite on re-run)
   #   - Store + Admin serializers     (managed — overwrite on re-run)
-  #   - Factory                       (managed — overwrite on re-run)
   #   - Controller specs              (managed — overwrite on re-run)
   #   - Routes                        (idempotent inject between sentinels)
   #   - Permission scope + label      (idempotent inject; locale owned-once)
@@ -29,6 +28,21 @@ module Spree
   # See docs/plans/spree-dev-cli-and-generators.md (Track 3) for the
   # owned-once / managed-forever / append-only contract.
   class ApiResourceGenerator < Spree::ModelGenerator
+    # The fixture a reference to one of Spree's models points at in the
+    # generated specs (spree/testing_support/record_fixtures).
+    CATALOG_FIXTURES = {
+      'Spree::Product' => 'spree_products(:shirt)',
+      'Spree::Variant' => 'spree_variants(:shirt)',
+      'Spree::Customer' => 'spree_customers(:jane)',
+      'Spree::AdminUser' => 'spree_admin_users(:admin)',
+      'Spree::Seller' => 'spree_sellers(:northwind)',
+      'Spree::StockLocation' => 'spree_stock_locations(:warehouse)'
+    }.freeze
+    ORDER_FIXTURES = {
+      'Spree::Cart' => 'spree_carts(:filled)',
+      'Spree::Order' => 'spree_orders(:placed)'
+    }.freeze
+
     # API-specific templates live alongside this generator. Parent's
     # templates (model.rb.tt, create_table_migration.rb.tt) are inherited
     # via Spree::ModelGenerator.source_paths.
@@ -70,12 +84,11 @@ module Spree
                  default: false,
                  desc: "Don't generate controller specs"
 
-    # api_resource generates its own controller specs and factory directly,
-    # so we remove the parent's spec/fixture hooks. Otherwise Rails would
-    # invoke rspec (boots Rails → PendingMigrationError on the freshly-
-    # created migration; or "[not found]" warning on re-runs).
+    # api_resource generates its own controller specs, so we remove the parent's
+    # spec hook. Otherwise Rails would invoke rspec (boots Rails →
+    # PendingMigrationError on the freshly-created migration; or "[not found]"
+    # warning on re-runs).
     remove_hook_for :test_framework
-    remove_hook_for :fixture_replacement if hooks[:fixture_replacement]
 
     # Re-runs are part of the contract (owned-once gating skips the model
     # and migration). Rails' NamedBase collision check would otherwise abort
@@ -148,15 +161,6 @@ module Spree
       return unless options[:admin]
 
       template 'admin_serializer.rb.tt', admin_serializer_path
-    end
-
-    def create_factory
-      # spec/factories/ is the FactoryBot default scan path that a freshly-
-      # generated `rspec:install` + `factory_bot_rails` setup already picks
-      # up via `FactoryBot.find_definitions`. Spree's own factories live
-      # under lib/spree/testing_support/factories/ because that path is
-      # exported by gems; downstream apps don't have that loader by default.
-      template 'factory.rb.tt', "spec/factories/spree/#{singular_name}_factory.rb"
     end
 
     def create_controller_specs
@@ -340,7 +344,7 @@ module Spree
       end
 
       # Used in templates that refer to the resource by singular/plural
-      # snake_case identifiers (factory names, file names, route names).
+      # snake_case identifiers (file names, route names).
       def singular_name
         file_name
       end
@@ -369,12 +373,49 @@ module Spree
         writable_attributes.map { |a| [a.name, REQUEST_PARAM_TYPES.fetch(a.type, :string), a.type != :boolean] }
       end
 
-      # Decimal attributes travel as decimal strings (`'1.00'`), never JSON
-      # numbers; a money attribute sent as a number is refused.
+      # The arguments the generated specs pass to `create!`, one per line. A
+      # reference to one of Spree's own models takes a record from Spree's
+      # fixtures; any other is left for the developer to fill in.
       #
       # @return [Array<String>]
-      def decimal_attribute_names
-        writable_attributes.select { |a| a.type == :decimal }.map(&:name)
+      def spec_record_arguments
+        references = attributes.select(&:reference?).reject { |a| a.name == 'store' }
+        known, unknown = references.partition { |a| spec_fixture_for(a) }
+        arguments = [
+          ('store: store' if store_scoped?),
+          *known.map { |a| "#{a.name}: #{spec_fixture_for(a)}" },
+          *spec_params(1),
+          *attributes.select(&:password_digest?).map { "password: 'secret123'" }
+        ].compact
+
+        [
+          *unknown.map { |a| "# Add `#{a.name}:` with a saved record#{" of #{spec_model_name(a)}" unless a.polymorphic?}." },
+          *arguments[0...-1].map { |argument| "#{argument}," },
+          *arguments.last(1)
+        ]
+      end
+
+      # The writable attributes with a value each, as a request sends them. Specs
+      # number the record they start with 1 and what they send 2, so a unique
+      # attribute never clashes.
+      #
+      # @return [Array<String>]
+      def spec_params(number)
+        writable_attributes.map { |a| "#{a.name}: #{spec_value(a, number)}" }
+      end
+
+      # What shows that an update was saved: a text attribute reads back as sent.
+      def spec_text_attribute
+        writable_attributes.find { |a| a.type.in?(%i[string text]) }
+      end
+
+      # @return [String, nil] the call that loads the fixtures the references
+      #   need: the catalog where that is enough, every record otherwise
+      def spec_fixtures_call
+        labels = attributes.select(&:reference?).filter_map { |a| spec_fixture_for(a) }
+        return if labels.empty?
+
+        labels.all? { |label| CATALOG_FIXTURES.value?(label) } ? 'use_record_fixtures :catalog' : 'use_record_fixtures'
       end
 
       def writable_attributes
@@ -401,6 +442,36 @@ module Spree
         # to staff roles and secret API keys. Labels: config/locales/spree_#{plural_name}.en.yml
         Spree.permissions.register_scope(:#{plural_name}, group: :#{permission_group}, resources: -> { [Spree::#{bare_class_name}] })
       RUBY
+    end
+
+    def spec_fixture_for(attribute)
+      model_name = spec_model_name(attribute)
+      CATALOG_FIXTURES[model_name] || ORDER_FIXTURES[model_name]
+    end
+
+    def spec_model_name(attribute)
+      return if attribute.polymorphic?
+
+      class_name = belongs_to_class_name_expr(attribute)
+      return Spree.customer_class.to_s if class_name.include?('Spree.customer_class')
+      return Spree.admin_user_class.to_s if class_name.include?('Spree.admin_user_class')
+
+      class_name.delete(%q('"))
+    end
+
+    # Decimals travel as strings (`'1.00'`), never JSON numbers; a money
+    # attribute sent as a number is refused.
+    def spec_value(attribute, number)
+      case attribute.type
+      when :boolean then 'true'
+      when :integer, :bigint then number.to_s
+      when :float then "#{number}.5"
+      when :decimal then "'#{number}.00'"
+      when :date then "'2026-01-0#{number}'"
+      when :datetime, :timestamp then "'2026-01-0#{number}T12:00:00Z'"
+      when :json, :jsonb then "{ key: 'value #{number}' }"
+      else "'#{attribute.name.humanize} #{number}'"
+      end
     end
 
     # Where the model file lands. We use parent's class_path + file_name so

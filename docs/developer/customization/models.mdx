@@ -18,8 +18,8 @@ Two generators write a model. Pick by whether it needs an API:
 
 | Generator | Writes |
 |---|---|
-| `api_resource` | The model and its migration, Store and Admin API controllers, serializers, routes, permissions, a factory and specs |
-| `model` | The model and its migration only |
+| `api_resource` | The model and its migration, Store and Admin API controllers, serializers, routes, permissions and specs |
+| `model` | The model, its migration and an empty model spec |
 
 Most models need an API, because the dashboard and storefronts only talk to Spree through it:
 

@@ -4,7 +4,7 @@ sidebarTitle: Models & API
 description: Generate the SizeGuide model, migration, Store and Admin API controllers, serializers and routes with a single spree:api_resource command.
 ---
 
-Every feature starts with a model and the API that exposes it. They arrive together: `spree:api_resource` generates the model, its migration, a customer-facing Store API, a back-office Admin API, serializers, routes, a factory and specs in one command.
+Every feature starts with a model and the API that exposes it. They arrive together: `spree:api_resource` generates the model, its migration, a customer-facing Store API, a back-office Admin API, serializers, routes and specs in one command.
 
 This matters for the rest of the tutorial. The dashboard in step 2 talks to the Admin API, the storefront in step 3 talks to the Store API, and the events in step 4 reuse the serializer generated here. Getting this step right makes the other four mostly configuration.
 
@@ -28,7 +28,6 @@ spree:api_resource finished:
   created  server/app/controllers/spree/api/v3/admin/size_guides_controller.rb
   created  server/app/serializers/spree/api/v3/size_guide_serializer.rb
   created  server/app/serializers/spree/api/v3/admin/size_guide_serializer.rb
-  created  server/spec/factories/spree/size_guide_factory.rb
   created  server/spec/controllers/spree/api/v3/store/size_guides_controller_spec.rb
   created  server/spec/controllers/spree/api/v3/admin/size_guides_controller_spec.rb
   created  server/spec/integration/admin/size_guides_spec.rb

@@ -1,4 +1,7 @@
 require 'spec_helper'
+<% if spec_fixtures_call -%>
+require 'spree/testing_support/record_fixtures'
+<% end -%>
 
 RSpec.describe Spree::Api::V3::Admin::<%= plural_name.camelize %>Controller, type: :controller do
   render_views
@@ -6,9 +9,19 @@ RSpec.describe Spree::Api::V3::Admin::<%= plural_name.camelize %>Controller, typ
   # through the engine's router rather than the application's.
   routes { Spree::Core::Engine.routes }
 
+<% if spec_fixtures_call -%>
+  <%= spec_fixtures_call %>
+
+<% end -%>
   include_context 'API v3 Admin authenticated'
 
-  let!(:<%= singular_name %>) { create(:<%= singular_name %>) }
+  let!(:<%= singular_name %>) do
+    Spree::<%= bare_class_name %>.create!(
+<% spec_record_arguments.each do |argument| -%>
+      <%= argument %>
+<% end -%>
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -34,7 +47,7 @@ RSpec.describe Spree::Api::V3::Admin::<%= plural_name.camelize %>Controller, typ
   end
 
   describe 'POST #create' do
-    let(:create_params) { attributes_for(:<%= singular_name %>) }
+    let(:create_params) { { <%= spec_params(2).join(', ') %> } }
 
     it 'creates a <%= singular_name %>' do
       expect { post :create, params: create_params, as: :json }.to change(Spree::<%= bare_class_name %>, :count).by(1)
@@ -43,11 +56,14 @@ RSpec.describe Spree::Api::V3::Admin::<%= plural_name.camelize %>Controller, typ
   end
 
   describe 'PATCH #update' do
-    let(:update_params) { { id: <%= singular_name %>.prefixed_id }.merge(attributes_for(:<%= singular_name %>)) }
+    let(:update_params) { { <%= ['id: ' + singular_name + '.prefixed_id', *spec_params(2)].join(', ') %> } }
 
     it 'updates the <%= singular_name %>' do
       patch :update, params: update_params, as: :json
       expect(response).to have_http_status(:ok)
+<% if spec_text_attribute -%>
+      expect(<%= singular_name %>.reload.<%= spec_text_attribute.name %>).to eq(update_params[:<%= spec_text_attribute.name %>])
+<% end -%>
     end
   end
 

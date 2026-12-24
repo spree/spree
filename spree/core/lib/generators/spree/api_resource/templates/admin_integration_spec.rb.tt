@@ -1,12 +1,25 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+<% if spec_fixtures_call -%>
+require 'spree/testing_support/record_fixtures'
+<% end -%>
 
 # Documents the <%= plural_name.humanize(capitalize: false) %> Admin API in openapi/admin.yaml (`spree task
 # openapi:generate`). The SDK request types come from these operations, and
 # each action other than create, read, update and delete becomes an agent tool.
 RSpec.describe '<%= plural_name.humanize %> Admin API', type: :request, swagger_doc: 'openapi/admin.yaml' do
-  let!(:<%= singular_name %>) { create(:<%= singular_name %>) }
+<% if spec_fixtures_call -%>
+  <%= spec_fixtures_call %>
+
+<% end -%>
+  let!(:<%= singular_name %>) do
+    Spree::<%= bare_class_name %>.create!(
+<% spec_record_arguments.each do |argument| -%>
+      <%= argument %>
+<% end -%>
+    )
+  end
 
   path '/api/v3/admin/<%= plural_name %>' do
     get 'List <%= plural_name.humanize(capitalize: false) %>' do
@@ -29,7 +42,7 @@ RSpec.describe '<%= plural_name.humanize %> Admin API', type: :request, swagger_
       request_body_for
 
       response '201', '<%= singular_name.humanize(capitalize: false) %> created' do
-        let(:body) { attributes_for(:<%= singular_name %>).slice(<%= permitted_attribute_names.map { |a| ":#{a}" }.join(', ') %>)<%= decimal_attribute_names.map { |a| ".merge(#{a}: '1.00')" }.join %> }
+        let(:body) { { <%= spec_params(2).join(', ') %> } }
 
         run_test!
       end
@@ -56,7 +69,7 @@ RSpec.describe '<%= plural_name.humanize %> Admin API', type: :request, swagger_
       request_body_for
 
       response '200', '<%= singular_name.humanize(capitalize: false) %> updated' do
-        let(:body) { attributes_for(:<%= singular_name %>).slice(<%= permitted_attribute_names.map { |a| ":#{a}" }.join(', ') %>)<%= decimal_attribute_names.map { |a| ".merge(#{a}: '1.00')" }.join %> }
+        let(:body) { { <%= spec_params(2).join(', ') %> } }
 
         run_test!
       end

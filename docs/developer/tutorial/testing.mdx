@@ -18,12 +18,15 @@ server/spec/integration/admin/size_guides_spec.rb
 The one piece of backend behavior you wrote by hand is the association, so give it a spec of its own:
 
 ```ruby server/spec/models/spree/size_guide_spec.rb
+require 'spree/testing_support/record_fixtures'
+
 RSpec.describe Spree::SizeGuide, type: :model do
-  let(:store) { @default_store }
+  use_record_fixtures :catalog
 
   it 'leaves its products in place when it is deleted' do
-    size_guide = create(:size_guide, store: store)
-    product = create(:product, store: store, size_guide: size_guide)
+    size_guide = Spree::SizeGuide.create!(store: @default_store, name: "Men's tops", slug: 'mens-tops', content: 'S: chest 36–38 in')
+    product = spree_products(:shirt)
+    product.update!(size_guide: size_guide)
 
     size_guide.destroy!
 
@@ -31,6 +34,8 @@ RSpec.describe Spree::SizeGuide, type: :model do
   end
 end
 ```
+
+`use_record_fixtures` makes Spree's own test records available, such as `spree_products(:shirt)`. `:catalog` loads the products and leaves out orders and carts. Create the records of your own models with `create!`, as the generated specs do.
 
 Run them a directory or a single file at a time:
 

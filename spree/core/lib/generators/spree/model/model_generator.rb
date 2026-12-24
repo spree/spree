@@ -44,6 +44,13 @@ module Spree
 
     desc 'Creates a new Spree model'
 
+    # Writes the model spec, but no factory or fixture file for it: specs create
+    # their records with `create!`.
+    remove_hook_for :test_framework
+    hook_for :test_framework do |generator, test_framework|
+      generator.invoke test_framework, generator.test_framework_arguments, fixture: false, fixture_replacement: false
+    end
+
     # Rails has no syntax for a column default, so booleans take one in
     # braces, like `decimal{10,2}`: `active:boolean{true}`.
     BOOLEAN_WITH_DEFAULT = /\A(?<name>[^:]+):boolean\{(?<default>true|false)\}(?<index>:.*)?\z/
@@ -73,6 +80,11 @@ module Spree
     end
 
     no_tasks do
+      # What Rails' own hook passes on: the name and the attributes as given.
+      def test_framework_arguments
+        @_initializer.first
+      end
+
       def id_prefix
         options[:id_prefix] || file_name.delete('^a-z')
       end

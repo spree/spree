@@ -24,8 +24,7 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
       store_controller: read_at(File.join(destination, 'app/controllers/spree/api/v3/store')),
       admin_controller: read_at(File.join(destination, 'app/controllers/spree/api/v3/admin')),
       store_serializer: read_first(File.join(destination, 'app/serializers/spree/api/v3/*_serializer.rb')),
-      admin_serializer: read_first(File.join(destination, 'app/serializers/spree/api/v3/admin/*_serializer.rb')),
-      factory: read_first(File.join(destination, 'spec/factories/spree/*_factory.rb'))
+      admin_serializer: read_first(File.join(destination, 'app/serializers/spree/api/v3/admin/*_serializer.rb'))
     }
   end
 
@@ -152,14 +151,7 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
       expect(spec).to include("admin_operation :read, :brands")
       expect(spec).to include('filter_parameters_for')
       expect(spec.scan('request_body_for').size).to eq(2)
-      expect(spec).to include('attributes_for(:brand).slice(:name)')
-    end
-
-    it 'sends decimal attributes as decimal strings' do
-      described_class.start(['Brand', 'name:string', 'price:decimal', '--skip-routes', '--force', '--migration'], destination_root: destination)
-      spec = File.read(File.join(destination, 'spec/integration/admin/brands_spec.rb'))
-
-      expect(spec.scan("attributes_for(:brand).slice(:name, :price).merge(price: '1.00')").size).to eq(2)
+      expect(spec.scan("let(:body) { { name: 'Name 2' } }").size).to eq(2)
     end
 
     it 'is skipped with the other specs' do
@@ -222,22 +214,52 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
     end
   end
 
-  describe 'factory + serializers' do
-    it 'generates a factory file under spec/factories/spree/ so FactoryBot.find_definitions picks it up' do
-      result = run_generator(['Brand', 'name:string'])
-
-      expect(result[:factory]).to include('factory :brand, class: Spree::Brand')
-      expect(Dir[File.join(destination, 'spec/factories/spree/*_factory.rb')]).not_to be_empty
-      expect(Dir[File.join(destination, 'lib/spree/testing_support/factories/*_factory.rb')]).to be_empty
+  describe 'the records of the specs' do
+    def generate_spec(argv)
+      described_class.start(argv + ['--skip-routes', '--force', '--migration'], destination_root: destination)
+      read_first(File.join(destination, 'spec/controllers/spree/api/v3/admin/*_spec.rb'))
     end
 
-    it 'comments out polymorphic associations in the factory (no concrete factory to target)' do
-      result = run_generator(['Tag', 'name:string', 'taggable:references{polymorphic}'])
+    it 'creates the record with create! and writes no factory' do
+      spec = generate_spec(['Brand', 'name:string', 'active:boolean'])
 
-      expect(result[:factory]).to include('# association :taggable, factory: :product')
-      expect(result[:factory]).not_to match(/^\s*association :taggable$/)
+      expect(spec).to include(<<~RUBY.indent(2))
+        let!(:brand) do
+          Spree::Brand.create!(
+            store: store,
+            name: 'Name 1',
+            active: true
+          )
+        end
+      RUBY
+      expect(spec).not_to include('use_record_fixtures')
+      expect(Dir[File.join(destination, 'spec/**/*factor*')]).to be_empty
     end
 
+    it "takes references to Spree's models from its fixtures, loading only what they need" do
+      spec = generate_spec(['Gift', 'product:references', 'user:references'])
+
+      expect(spec).to include("require 'spree/testing_support/record_fixtures'\n")
+      expect(spec).to include("  use_record_fixtures :catalog\n")
+      expect(spec).to include('product: spree_products(:shirt)', 'user: spree_customers(:jane)')
+
+      FileUtils.rm_rf(destination)
+      expect(generate_spec(['Gift', 'product:references', 'order:references'])).to include("  use_record_fixtures\n")
+    end
+
+    it 'names the references it has no record for' do
+      spec = generate_spec(['Tag', 'name:string', 'maker:references', 'taggable:references{polymorphic}'])
+
+      expect(spec).to include('# Add `maker:` with a saved record of Spree::Maker.')
+      expect(spec).to include("# Add `taggable:` with a saved record.\n")
+    end
+
+    it 'sends decimal attributes as decimal strings' do
+      expect(generate_spec(['Brand', 'price:decimal'])).to include("let(:create_params) { { price: '2.00' } }")
+    end
+  end
+
+  describe 'serializers' do
     it 'generates Store and Admin serializers (Admin inherits Store)' do
       result = run_generator(['Brand', 'name:string'])
 
