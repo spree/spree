@@ -497,6 +497,17 @@ fr:
     city: Ville
     color_code: Code couleur
     company: Entreprise
+    company_invitation_account_exists: a déjà un compte. Connectez-vous à ce compte, ou réinitialisez son mot de passe, pour accepter cette invitation
+    company_member_already_member: est déjà membre de cette entreprise
+    company_member_last_manager: Ce membre est le dernier à pouvoir gérer les membres de l'entreprise. Donnez d'abord ce rôle à quelqu'un d'autre.
+    company_member_not_permitted: Vous ne pouvez plus modifier ce membre.
+    company_member_tree_changed: L'entreprise a été déplacée pendant l'enregistrement de cette modification. Réessayez.
+    company_role_cannot_be_deleted: Ce rôle est encore attribué à des membres ou à des invitations et ne peut pas être supprimé
+    company_role_name_cannot_be_changed: ne peut pas être modifié pour les rôles Administrateur et Acheteur, présents dans chaque entreprise
+    company_role_not_grantable: Vous ne pouvez pas donner un rôle comportant des autorisations que vous n'avez pas
+    company_role_not_in_company: doit être l'un des rôles de cette entreprise
+    company_role_permissions_invalid: 'ne sont pas des autorisations d''entreprise : %{keys}'
+    company_tree_changed: Une autre modification a déplacé ces entreprises pendant l'enregistrement de celle-ci. Réessayez.
     compare_at_amount: Montant de comparaison
     compare_at_price: Comparer au prix
     complete: Terminé
@@ -602,6 +613,7 @@ fr:
     insufficient_stock_lines_present: Nous n'avons pas tous les articles de votre commande dans notre inventaire.
     internal_note: Note interne
     inventory: Inventaire
+    invitation_email_mismatch: Cette invitation a été envoyée à une autre adresse e-mail.
     invitation_mailer:
       greeting: Bonjour %{user_name},
       invitation_accepted:
@@ -611,6 +623,9 @@ fr:
         body: "%{inviter_name} vous a invité à rejoindre %{resource_name}"
         link_description: 'Pour accepter cette invitation, veuillez cliquer sur le lien ci-dessous :'
         subject: Invitation à rejoindre %{resource_name}
+    invitation_not_pending: Cette invitation n'est plus en attente.
+    invitation_role_not_grantable: La personne qui a envoyé cette invitation ne peut plus attribuer son rôle.
+    invitation_tree_changed: L'entreprise a été déplacée pendant l'acceptation de cette invitation. Réessayez.
     iso: ISO Alpha-2
     item: Article
     items_cannot_be_shipped: Il nous est impossible de livrer l'article sélectionné à votre adresse de livraison. Veuillez choisir une autre adresse de livraison.

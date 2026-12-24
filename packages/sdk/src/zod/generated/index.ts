@@ -17,6 +17,7 @@ export { CollectionPublicationSchema, type CollectionPublication } from './Colle
 export { CompanySchema, type Company } from './Company';
 export { CompanyInvitationSchema, type CompanyInvitation } from './CompanyInvitation';
 export { CompanyMembershipSchema, type CompanyMembership } from './CompanyMembership';
+export { CompanyRoleSchema, type CompanyRole } from './CompanyRole';
 export { CountrySchema, type Country } from './Country';
 export { CreditCardSchema, type CreditCard } from './CreditCard';
 export { CurrencySchema, type Currency } from './Currency';

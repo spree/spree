@@ -8,25 +8,16 @@ import {
   Button,
   Card,
   CardFooter,
-  cn,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
+  ProviderRow,
   Switch,
 } from '@spree/dashboard-ui'
 import { PlusIcon, TriangleAlertIcon } from '@spree/dashboard-ui/icons'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
 import { isTestGateway } from '../../../schemas/payment-method'
-import { IntegrationLogo } from '../integrations/integration-card'
 import { PaymentMethodConditionsSummary } from '../payment-method-editors/payment-method-conditions'
 import { paymentProviderLabel } from '../payment-method-editors/payment-method-sheets'
-
-type MethodStatus = 'active' | 'inactive' | 'not_connected'
 
 /**
  * Payment methods set up on this store, then the providers that can be.
@@ -260,24 +251,7 @@ function TestGatewayBadge() {
   return <Badge variant="warning">{t('admin.pages.settings.payments.test_gateway')}</Badge>
 }
 
-function MethodRow({
-  name,
-  logoUrl,
-  status,
-  description,
-  badges,
-  details,
-  actions,
-}: {
-  name: string
-  logoUrl: string | null
-  status: MethodStatus
-  description?: string | null
-  badges?: ReactNode
-  /** Shown under the description, such as the method's conditions. */
-  details?: ReactNode
-  actions: ReactNode
-}) {
+function MethodRow({ status, ...props }: Omit<ComponentProps<typeof ProviderRow>, 'statusLabel'>) {
   const { t } = useTranslation()
   const statusLabel = {
     active: t('admin.integrations.status.active'),
@@ -286,33 +260,11 @@ function MethodRow({
   }[status]
 
   return (
-    <li data-payment-method={name}>
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
-        <ItemMedia>
-          <IntegrationLogo name={name} logoUrl={logoUrl} />
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="flex-wrap">
-            {name}
-            <span className="flex items-center gap-1.5 font-normal text-muted-foreground text-xs">
-              <span
-                aria-hidden
-                className={cn(
-                  'size-1.5 shrink-0 rounded-full',
-                  status === 'active' && 'bg-success',
-                  status === 'inactive' && 'bg-warning',
-                  status === 'not_connected' && 'bg-muted-foreground/40',
-                )}
-              />
-              {statusLabel}
-            </span>
-            {badges}
-          </ItemTitle>
-          {description && <ItemDescription className="line-clamp-1">{description}</ItemDescription>}
-          {details}
-        </ItemContent>
-        <ItemActions className="shrink-0 gap-3">{actions}</ItemActions>
-      </Item>
-    </li>
+    <ProviderRow
+      data-payment-method={props.name}
+      status={status}
+      statusLabel={statusLabel}
+      {...props}
+    />
   )
 }

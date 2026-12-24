@@ -11,6 +11,11 @@ ro:
         api_version_removed: 'API %{version} a fost eliminat în Spree 6. Folosiți API v3: Store API (/api/v3/store) pentru magazine online și aplicații sau Admin API (/api/v3/admin) pentru back office. Consultați https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Canalul de care este legată această cheie API nu este activ.
         channel_mismatch: Canalul solicitat nu corespunde canalului de care este legată această cheie API.
+        data_feed_busy: Se descarcă prea multe fișiere de feeduri în acest moment. Încercați din nou într-un minut.
+        data_feed_inactive: Acest feed este dezactivat. Activați-l pentru a-i genera fișierele.
+        data_feed_not_queued: Generarea fișierelor nu a putut fi pornită. Încercați din nou în câteva minute.
+        data_feed_not_ready: Acest feed nu are încă un fișier pentru țara și limba respectivă. Este generat în fundal; încercați din nou în câteva minute.
+        data_feed_server_side_key_required: Feedurile de produse pot fi citite doar cu o cheie publică de pe server.
         guest_checkout_not_allowed: Trebuie să fiți autentificat pentru a finaliza comanda.
         invalid_buyer_ip: X-Spree-Buyer-IP trebuie să fie o singură adresă IPv4 sau IPv6, de exemplu 203.0.113.7.
         invalid_position: new_position trebuie să fie un număr întreg

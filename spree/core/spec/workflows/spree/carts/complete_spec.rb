@@ -497,6 +497,37 @@ module Spree
         expect(order.company).to eq(company)
       end
 
+      # Another request removes the buyer while the cart is being priced.
+      context 'when the buyer loses the company during completion' do
+        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let(:cart) { ready_cart.reload }
+
+        before do
+          allow(cart).to receive(:recalculate_totals!).and_wrap_original do |recalculate|
+            membership.destroy!
+            recalculate.call
+          end
+        end
+
+        it 'still asks for the purchase order number the company requires' do
+          company.update!(po_number_required: true)
+
+          result = described_class.call(cart: cart)
+
+          expect(result.error.value[:code]).to eq('validation_failed')
+          expect(result.error.value[:errors].pluck(:field)).to include('po_number')
+        end
+
+        it "places the order with the company's own tax registration" do
+          create(:tax_identifier, owner: company, kind: 'eu_vat', value: eu_vat_number(2))
+
+          order = described_class.call(cart: cart).value
+
+          expect(order.company).to eq(company)
+          expect(order.tax_identifier.source).to eq('company')
+        end
+      end
+
       it 'leaves a consumer order with no company' do
         expect(described_class.call(cart: ready_cart).value.company).to be_nil
       end

@@ -429,6 +429,17 @@ ca:
       ship_address_required: L'adreça d'enviament és obligatòria
     city: Ciutat
     color_code: Codi de color
+    company_invitation_account_exists: ja té un compte. Inicieu-hi la sessió, o restabliu-ne la contrasenya, per acceptar aquesta invitació
+    company_member_already_member: ja és membre d'aquesta empresa
+    company_member_last_manager: Aquest membre és l'últim que pot gestionar els membres de l'empresa. Doneu primer aquest rol a una altra persona.
+    company_member_not_permitted: Ja no podeu modificar aquest membre.
+    company_member_tree_changed: L'empresa s'ha mogut mentre es desava aquest canvi. Torneu-ho a provar.
+    company_role_cannot_be_deleted: Aquest rol encara el tenen membres o invitacions i no es pot suprimir
+    company_role_name_cannot_be_changed: no es pot canviar en els rols Administrador i Comprador que té cada empresa
+    company_role_not_grantable: No podeu donar un rol amb permisos que no teniu
+    company_role_not_in_company: ha de ser un dels rols d'aquesta empresa
+    company_role_permissions_invalid: 'no són permisos d''empresa: %{keys}'
+    company_tree_changed: Un altre canvi ha mogut aquestes empreses mentre es desava aquest. Torneu-ho a provar.
     compare_at_amount: Import de comparació
     compare_at_price: Preu de comparació
     complete: complet
@@ -505,6 +516,7 @@ ca:
     in_stock: En estoc
     internal_note: Nota interna
     inventory: Inventari
+    invitation_email_mismatch: Aquesta invitació es va enviar a una altra adreça electrònica.
     invitation_mailer:
       greeting: Hola %{user_name},
       invitation_accepted:
@@ -514,6 +526,9 @@ ca:
         body: "%{inviter_name} us ha convidat a unir-vos a %{resource_name}"
         link_description: 'Per acceptar aquesta invitació, feu clic a l''enllaç de sota:'
         subject: Invitació per unir-se a %{resource_name}
+    invitation_not_pending: Aquesta invitació ja no està pendent.
+    invitation_role_not_grantable: La persona que va enviar aquesta invitació ja no pot donar-ne el rol.
+    invitation_tree_changed: L'empresa s'ha mogut mentre s'acceptava aquesta invitació. Torneu-ho a provar.
     iso: ISO Alpha-2
     item: article
     key: Clau

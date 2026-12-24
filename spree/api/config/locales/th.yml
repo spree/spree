@@ -11,6 +11,11 @@ th:
         api_version_removed: 'API %{version} ถูกนำออกแล้วใน Spree 6 กรุณาใช้ API v3: Store API (/api/v3/store) สำหรับหน้าร้านและแอป หรือ Admin API (/api/v3/admin) สำหรับระบบหลังบ้าน ดูที่ https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: ช่องทางที่ API key นี้ผูกอยู่ไม่ได้เปิดใช้งาน
         channel_mismatch: ช่องทางที่ร้องขอไม่ตรงกับช่องทางที่ API key นี้ผูกอยู่
+        data_feed_busy: ขณะนี้มีการดาวน์โหลดไฟล์ฟีดมากเกินไป โปรดลองอีกครั้งในอีกหนึ่งนาที
+        data_feed_inactive: ฟีดนี้ปิดอยู่ เปิดฟีดเพื่อสร้างไฟล์
+        data_feed_not_queued: ไม่สามารถเริ่มสร้างไฟล์ได้ โปรดลองอีกครั้งในอีกไม่กี่นาที
+        data_feed_not_ready: ฟีดนี้ยังไม่มีไฟล์สำหรับประเทศและภาษานั้น ระบบกำลังสร้างไฟล์ในเบื้องหลัง โปรดลองอีกครั้งในอีกไม่กี่นาที
+        data_feed_server_side_key_required: อ่านฟีดสินค้าได้ด้วยคีย์สาธารณะฝั่งเซิร์ฟเวอร์เท่านั้น
         guest_checkout_not_allowed: คุณต้องลงชื่อเข้าใช้เพื่อชำระเงินให้เสร็จสมบูรณ์
         invalid_buyer_ip: X-Spree-Buyer-IP ต้องเป็นที่อยู่ IPv4 หรือ IPv6 เพียงรายการเดียว เช่น 203.0.113.7
         invalid_position: new_position ต้องเป็นจำนวนเต็ม

@@ -25,6 +25,10 @@ module Spree
 
             protected
 
+            def collection_includes
+              [:role]
+            end
+
             def model_class
               Spree::CompanyInvitation
             end

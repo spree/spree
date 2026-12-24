@@ -464,6 +464,17 @@ el:
     city: Χωριό / Πόλη
     color_code: Κωδικός χρώματος
     company: Εταιρία
+    company_invitation_account_exists: έχει ήδη λογαριασμό. Συνδεθείτε σε αυτόν ή επαναφέρετε τον κωδικό του για να αποδεχτείτε την πρόσκληση
+    company_member_already_member: είναι ήδη μέλος αυτής της εταιρείας
+    company_member_last_manager: Αυτό το μέλος είναι το τελευταίο που μπορεί να διαχειρίζεται τα μέλη της εταιρείας. Δώστε πρώτα αυτόν τον ρόλο σε κάποιον άλλον.
+    company_member_not_permitted: Δεν μπορείτε πλέον να αλλάξετε αυτό το μέλος.
+    company_member_tree_changed: Η εταιρεία μετακινήθηκε κατά την αποθήκευση αυτής της αλλαγής. Δοκιμάστε ξανά.
+    company_role_cannot_be_deleted: Αυτός ο ρόλος χρησιμοποιείται ακόμη από μέλη ή προσκλήσεις και δεν μπορεί να διαγραφεί
+    company_role_name_cannot_be_changed: δεν μπορεί να αλλάξει στους ρόλους Διαχειριστής και Αγοραστής που έχει κάθε εταιρεία
+    company_role_not_grantable: Δεν μπορείτε να δώσετε ρόλο με δικαιώματα που δεν έχετε
+    company_role_not_in_company: πρέπει να είναι ένας από τους ρόλους αυτής της εταιρείας
+    company_role_permissions_invalid: 'δεν είναι δικαιώματα εταιρείας: %{keys}'
+    company_tree_changed: Μια άλλη αλλαγή μετακίνησε αυτές τις εταιρείες κατά την αποθήκευση αυτής. Δοκιμάστε ξανά.
     compare_at_amount: Συγκριτική τιμή
     compare_at_price: Αρχική Τιμή (πριν την έκπτωση)
     complete: Ολοκλήρωση
@@ -552,6 +563,7 @@ el:
     in_stock: Σε απόθεμα
     internal_note: Εσωτερική σημείωση
     inventory: Περιεχόμενα
+    invitation_email_mismatch: Αυτή η πρόσκληση στάλθηκε σε άλλη διεύθυνση email.
     invitation_mailer:
       greeting: Γεια σου %{user_name},
       invitation_accepted:
@@ -561,6 +573,9 @@ el:
         body: Ο/Η %{inviter_name} σας προσκάλεσε να συμμετάσχετε στο %{resource_name}
         link_description: 'Για να αποδεχτείτε αυτή την πρόσκληση, κάντε κλικ στον παρακάτω σύνδεσμο:'
         subject: Πρόσκληση συμμετοχής στο %{resource_name}
+    invitation_not_pending: Αυτή η πρόσκληση δεν εκκρεμεί πλέον.
+    invitation_role_not_grantable: Το άτομο που έστειλε αυτή την πρόσκληση δεν μπορεί πλέον να δώσει τον ρόλο της.
+    invitation_tree_changed: Η εταιρεία μετακινήθηκε κατά την αποδοχή αυτής της πρόσκλησης. Δοκιμάστε ξανά.
     iso: ISO
     item: Αντικέιμενο
     key: Κλειδί

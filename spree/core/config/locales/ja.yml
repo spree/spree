@@ -454,6 +454,17 @@ ja:
       ship_address_required: 配送先住所は必須です
     city: 市区町村
     color_code: カラーコード
+    company_invitation_account_exists: はすでにアカウントに登録されています。この招待を承諾するには、そのアカウントにログインするか、パスワードを再設定してください
+    company_member_already_member: はすでにこの会社のメンバーです
+    company_member_last_manager: このメンバーは、会社のメンバーを管理できる最後の人です。先に別の人にその役割を割り当ててください。
+    company_member_not_permitted: このメンバーを変更できなくなりました。
+    company_member_tree_changed: この変更の保存中に会社が移動されました。もう一度お試しください。
+    company_role_cannot_be_deleted: この役割はまだメンバーまたは招待に使用されているため、削除できません
+    company_role_name_cannot_be_changed: は、すべての会社にある管理者と購入者の役割では変更できません
+    company_role_not_grantable: 自分が持っていない権限を含む役割は割り当てられません
+    company_role_not_in_company: はこの会社の役割のいずれかでなければなりません
+    company_role_permissions_invalid: 'に会社の権限ではないものが含まれています: %{keys}'
+    company_tree_changed: この変更の保存中に、別の変更によってこれらの会社が移動されました。もう一度お試しください。
     compare_at_amount: 比較対照金額
     compare_at_price: 比較対照価格
     complete: 完了
@@ -532,6 +543,7 @@ ja:
     in_stock: 在庫あり
     internal_note: 内部メモ
     inventory: 在庫
+    invitation_email_mismatch: この招待は別のメールアドレスに送信されました。
     invitation_mailer:
       greeting: "%{user_name}様、こんにちは。"
       invitation_accepted:
@@ -541,6 +553,9 @@ ja:
         body: "%{inviter_name}さんがあなたを%{resource_name}に招待しました"
         link_description: この招待を承諾するには、下のリンクをクリックしてください：
         subject: "%{resource_name}への参加の招待"
+    invitation_not_pending: この招待はすでに保留中ではありません。
+    invitation_role_not_grantable: この招待を送信した人は、その役割を割り当てられなくなりました。
+    invitation_tree_changed: この招待の承諾中に会社が移動されました。もう一度お試しください。
     iso: ISO Alpha-2
     item: アイテム
     key: キー

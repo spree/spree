@@ -11,6 +11,11 @@ zh-CN:
         api_version_removed: API %{version} 已在 Spree 6 中移除。请使用 API v3：店面和应用使用 Store API (/api/v3/store)，后台管理使用 Admin API (/api/v3/admin)。参见 https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
         channel_inactive: 此 API 密钥绑定的渠道未启用。
         channel_mismatch: 请求的渠道与此 API 密钥绑定的渠道不匹配。
+        data_feed_busy: 当前正在下载的 Feed 文件过多，请一分钟后重试。
+        data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。
+        data_feed_not_queued: 无法开始生成文件，请几分钟后重试。
+        data_feed_not_ready: 此 Feed 尚无该国家和语言的文件。文件正在后台生成，请几分钟后重试。
+        data_feed_server_side_key_required: 商品 Feed 只能使用服务器端可发布密钥读取。
         guest_checkout_not_allowed: 您必须登录才能完成结账。
         invalid_buyer_ip: X-Spree-Buyer-IP 必须是单个 IPv4 或 IPv6 地址，例如 203.0.113.7。
         invalid_position: new_position 必须是整数

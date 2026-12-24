@@ -666,18 +666,34 @@
       "empty": "Brak członków",
       "messages": {
         "added": "Członek dodany",
-        "removed": "Członek usunięty"
+        "removed": "Członek usunięty",
+        "role_changed": "Rola zmieniona"
       },
       "remove_action": "Usuń członka",
       "remove_confirm": {
         "message": "{{email}} nie będzie już kupować dla tej firmy. Konto klienta pozostaje nietknięte.",
         "title": "Usunąć tego członka?"
       },
-      "roles_enterprise_help": "Dodani tu członkowie mogą kupować dla tej firmy i zarządzać jej katalogiem osób. Role, ścieżki akceptacji i limity wydatków są dostępne w Spree Enterprise.",
-      "roles_enterprise_title": "Role i akceptacje to funkcja Enterprise",
       "title": "Członkowie",
       "columns": {
-        "member": "Członek"
+        "member": "Członek",
+        "role": "Rola"
+      },
+      "change_role_action": "Zmień rolę",
+      "change_role_description": "Wybierz, co {{email}} może robić dla tej firmy w sklepie.",
+      "change_role_title": "Zmień rolę",
+      "last_manager_confirm": {
+        "message": "{{email}} jest jedynym członkiem tej firmy, który może zarządzać jej członkami w sklepie. Potem będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+        "title": "Usunąć ostatnią osobę zarządzającą członkami?"
+      },
+      "last_manager_warning": "Ten członek jako jedyny może zarządzać członkami tej firmy w sklepie. Po tej zmianie będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+      "no_manager_notice": "Żaden członek tej firmy nie może zarządzać jej członkami w sklepie. Nadaj komuś rolę Administratora, chyba że zajmuje się tym już Administrator firmy nadrzędnej."
+    },
+    "company_roles": {
+      "load_failed": "Nie udało się wczytać ról.",
+      "names": {
+        "admin": "Administrator",
+        "buyer": "Kupujący"
       }
     },
     "components": {
@@ -933,6 +949,53 @@
           "remove_description": "Wybierz tagi, które chcesz usunąć z tych klientów.",
           "remove_title": "Usuń tagi"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Twój katalog w plikach odczytywanych przez serwisy zakupowe, takie jak Google Merchant Center, po jednym na rynek i język.",
+      "details_title": "Szczegóły",
+      "edit_title": "Edytuj feed produktowy",
+      "enable": "Włącz",
+      "files": {
+        "copy_address_aria": "Kopiuj adres: {{market}}, {{language}}",
+        "empty": "Brak plików",
+        "empty_generating": "Generowanie plików. Może to potrwać kilka minut.",
+        "empty_inactive": "Ten feed jest wyłączony, więc nie ma plików.",
+        "generated_at": "Ostatnio wygenerowano",
+        "items": "Pozycje",
+        "market": "Rynek i język",
+        "title": "Pliki"
+      },
+      "inactive": "Nieaktywny",
+      "load_failed": "Nie udało się załadować tego feedu produktowego",
+      "manage": "Zobacz pliki",
+      "messages": {
+        "regenerate_failed": "Nie udało się ponownie wygenerować feedu",
+        "regenerating": "Generowanie nowych plików",
+        "updated": "Feed produktowy zaktualizowany",
+        "enabled": "Feed produktowy włączony"
+      },
+      "not_enabled": "Niewłączony",
+      "regenerate": "Wygeneruj ponownie",
+      "state_help": {
+        "generation_failed": "Ostatnie generowanie nie powiodło się. Jeśli istnieje wcześniejszy plik, jest nadal dostępny pod tym adresem.",
+        "storefront_url_missing": "Linki w pliku wymagają adresu URL sklepu. Podaj go w ustawieniach sklepu, a następnie wygeneruj feed ponownie."
+      },
+      "states": {
+        "generating": "Generowanie",
+        "generation_failed": "Błąd",
+        "pending": "Jeszcze nie wygenerowano",
+        "ready": "Gotowy",
+        "storefront_url_missing": "Brak adresu URL sklepu"
+      },
+      "storefront_url_notice": {
+        "link": "Ustawienia sklepu",
+        "text": "Ten feed nie ma adresów, dopóki nie podasz adresu URL sklepu."
+      },
+      "title": "Feedy produktowe",
+      "turn_off_confirm": {
+        "title": "Wyłączyć {{name}}?",
+        "confirm": "Wyłącz"
       }
     },
     "delivery_methods": {
@@ -1657,6 +1720,10 @@
           "label": "Lub zaproś przez e-mail",
           "help": "Osoba, która nie jest jeszcze klientem, otrzyma zaproszenie e-mailem.",
           "placeholder": "kupiec@przyklad.pl"
+        },
+        "role_id": {
+          "help": "Administratorzy zarządzają firmą i jej członkami oraz widzą wszystkie jej zamówienia. Kupujący kupują dla niej.",
+          "label": "Rola"
         }
       },
       "country": {
@@ -1812,6 +1879,14 @@
       },
       "customer_id": {
         "label": "Klient"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Wyłączenie feedu usuwa jego pliki."
+        },
+        "slug": {
+          "help": "Ostatnia część adresu każdego pliku. Jeśli ją zmienisz, zarejestruj nowe adresy w serwisie zakupowym."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -4995,6 +5070,7 @@
             "collection": "Kolekcja",
             "company": "Firma",
             "company_invitation": "Zaproszenie do firmy",
+            "company_membership": "Członkostwo w firmie",
             "custom": "Niestandardowe",
             "customer": "Klient",
             "data_request": "Wniosek o dane",
@@ -5218,6 +5294,52 @@
             "connect": "Połącz",
             "change": "Zmień",
             "help": "Miejsce, w którym klienci robią zakupy. Spree linkuje do niego z e-maili i panelu oraz pozwala mu wywoływać Store API."
+          },
+          "sync": {
+            "title": "Synchronizacja sklepu",
+            "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje, kategorie, sprzedawców lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
+            "status": {
+              "off": "Wyłączona",
+              "needs_update": "Wymaga aktualizacji",
+              "paused": "Wstrzymana",
+              "checking": "Sprawdzanie…",
+              "unknown": "Jeszcze nie sprawdzona",
+              "working": "Działa",
+              "key_missing": "Nie działa",
+              "key_mismatch": "Nie działa",
+              "unsupported": "Nieobsługiwana",
+              "unreachable": "Nie działa"
+            },
+            "help": {
+              "off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "needs_update": "Zmienił się adres sklepu lub zmiany, na które reaguje. Zaktualizuj synchronizację, żeby pamięć podręczna nadal była czyszczona.",
+              "paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "unknown": "Sprawdź, czy sklep odpowiada.",
+              "key_missing": "Twój sklep nie ma jeszcze klucza synchronizacji. Dodaj go do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "key_mismatch": "Twój sklep ma inny klucz synchronizacji. Ustaw SPREE_WEBHOOK_SECRET w jego zmiennych środowiskowych na aktualny klucz, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "unsupported": "Twój sklep nie obsługuje synchronizacji. Obsługuje ją sklep Spree Next.js.",
+              "unreachable": "Spree nie może połączyć się ze sklepem. Sprawdź, czy działa, i sprawdź jeszcze raz."
+            },
+            "key": {
+              "label": "Klucz synchronizacji",
+              "help": "Wyświetlany tylko raz. Skopiuj go teraz, dodaj do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET i wdróż sklep ponownie."
+            },
+            "actions": {
+              "turn_on": "Włącz",
+              "update": "Zaktualizuj",
+              "resume": "Wznów",
+              "check": "Sprawdź ponownie",
+              "new_key": "Utwórz nowy klucz"
+            },
+            "errors": {
+              "turn_on_failed": "Nie udało się włączyć synchronizacji.",
+              "check_failed": "Nie udało się sprawdzić synchronizacji.",
+              "new_key_failed": "Nie udało się utworzyć nowego klucza synchronizacji."
+            },
+            "new_key_confirm": {
+              "title": "Utworzyć nowy klucz synchronizacji?",
+              "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
+            }
           }
         }
       },
@@ -6400,6 +6522,7 @@
         "markets": "Kraje, do których sprzedajesz, i ich waluty",
         "payment_methods": "Dostawcy płatności, metody ręczne i moment pobierania płatności",
         "policies": "Regulamin, prywatność, zwroty i wysyłka",
+        "product_feeds": "Twój katalog w plikach dla serwisów zakupowych",
         "product_types": "Szablony wstępnie wypełniające nowe produkty",
         "reasons": "Powody zwrotów, refundacji i reklamacji",
         "roles": "Zestawy uprawnień przypisywane pracownikom",
@@ -6442,6 +6565,7 @@
         "markets": "Rynki",
         "payment_methods": "Płatności",
         "policies": "Polityki",
+        "product_feeds": "Feedy produktowe",
         "product_types": "Typy produktów",
         "profile": "Profil",
         "reasons": "Zwroty i powody",

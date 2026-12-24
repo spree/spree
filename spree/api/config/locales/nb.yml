@@ -11,6 +11,11 @@ nb:
         api_version_removed: 'API %{version} ble fjernet i Spree 6. Bruk API v3: Store API (/api/v3/store) for nettbutikker og apper, eller Admin API (/api/v3/admin) for administrasjon. Se https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanalen denne API-nøkkelen er knyttet til, er ikke aktiv.
         channel_mismatch: Den forespurte kanalen samsvarer ikke med kanalen denne API-nøkkelen er knyttet til.
+        data_feed_busy: For mange feedfiler lastes ned akkurat nå. Prøv igjen om et minutt.
+        data_feed_inactive: Denne feeden er slått av. Slå den på for å generere filene.
+        data_feed_not_queued: Genereringen av filene kunne ikke startes. Prøv igjen om noen minutter.
+        data_feed_not_ready: Denne feeden har ingen fil for det landet og språket ennå. Den genereres i bakgrunnen; prøv igjen om noen minutter.
+        data_feed_server_side_key_required: Produktfeeder kan bare leses med en offentlig nøkkel på serversiden.
         guest_checkout_not_allowed: Du må være logget inn for å fullføre kassen.
         invalid_buyer_ip: X-Spree-Buyer-IP må være én enkelt IPv4- eller IPv6-adresse, for eksempel 203.0.113.7.
         invalid_position: new_position må være et heltall

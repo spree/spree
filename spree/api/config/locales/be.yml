@@ -11,6 +11,11 @@ be:
         api_version_removed: 'API %{version} выдалены ў Spree 6. Выкарыстоўвайце API v3: Store API (/api/v3/store) для інтэрнэт-крам і праграм або Admin API (/api/v3/admin) для адміністравання. Гл. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Канал, да якога прывязаны гэты API-ключ, неактыўны.
         channel_mismatch: Запытаны канал не адпавядае каналу, да якога прывязаны гэты API-ключ.
+        data_feed_busy: Зараз спампоўваецца занадта шмат файлаў фідаў. Паспрабуйце зноў праз хвіліну.
+        data_feed_inactive: Гэты фід выключаны. Уключыце яго, каб стварыць яго файлы.
+        data_feed_not_queued: Не ўдалося запусціць стварэнне файлаў. Паспрабуйце зноў праз некалькі хвілін.
+        data_feed_not_ready: У гэтага фіда яшчэ няма файла для гэтай краіны і мовы. Ён ствараецца ў фонавым рэжыме; паспрабуйце зноў праз некалькі хвілін.
+        data_feed_server_side_key_required: Фіды тавараў чытаюцца толькі з серверным публічным ключом.
         guest_checkout_not_allowed: Каб завяршыць афармленне заказу, неабходна ўвайсці ў сістэму.
         invalid_buyer_ip: X-Spree-Buyer-IP павінен быць адным адрасам IPv4 або IPv6, напрыклад 203.0.113.7.
         invalid_position: new_position павінен быць цэлым лікам

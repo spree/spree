@@ -11,6 +11,11 @@ fa:
         api_version_removed: 'API %{version} در Spree 6 حذف شده است. از API v3 استفاده کنید: Store API (/api/v3/store) برای فروشگاه‌های آنلاین و برنامه‌ها، یا Admin API (/api/v3/admin) برای بخش مدیریت. ببینید: https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: کانالی که این کلید API به آن متصل است فعال نیست.
         channel_mismatch: کانال درخواست‌شده با کانالی که این کلید API به آن متصل است مطابقت ندارد.
+        data_feed_busy: در حال حاضر فایل‌های فید بیش از حدی در حال دانلود هستند. یک دقیقه دیگر دوباره تلاش کنید.
+        data_feed_inactive: این فید خاموش است. برای ساخت فایل‌های آن، روشنش کنید.
+        data_feed_not_queued: ساخت فایل‌ها آغاز نشد. چند دقیقه دیگر دوباره تلاش کنید.
+        data_feed_not_ready: این فید هنوز فایلی برای این کشور و زبان ندارد. فایل در پس‌زمینه ساخته می‌شود؛ چند دقیقه دیگر دوباره تلاش کنید.
+        data_feed_server_side_key_required: فیدهای محصول فقط با کلید عمومی سمت سرور خوانده می‌شوند.
         guest_checkout_not_allowed: برای تکمیل فرایند پرداخت باید وارد شوید.
         invalid_buyer_ip: X-Spree-Buyer-IP باید یک نشانی IPv4 یا IPv6 واحد باشد، مانند 203.0.113.7.
         invalid_position: new_position باید یک عدد صحیح باشد

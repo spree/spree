@@ -11,6 +11,11 @@ ar:
         api_version_removed: 'تمت إزالة API %{version} في Spree 6. استخدم API v3: واجهة Store API (/api/v3/store) للمتاجر الإلكترونية والتطبيقات، أو Admin API (/api/v3/admin) للإدارة الخلفية. راجع https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: القناة المرتبط بها مفتاح API هذا غير نشطة.
         channel_mismatch: القناة المطلوبة لا تطابق القناة المرتبط بها مفتاح API هذا.
+        data_feed_busy: يجري تنزيل عدد كبير جدًا من ملفات الخلاصات الآن. حاول مرة أخرى بعد دقيقة.
+        data_feed_inactive: هذه الخلاصة متوقفة. فعّلها لإنشاء ملفاتها.
+        data_feed_not_queued: تعذّر بدء إنشاء الملفات. حاول مرة أخرى بعد بضع دقائق.
+        data_feed_not_ready: لا يوجد ملف لهذه الخلاصة بعد لهذا البلد وهذه اللغة. يُنشأ في الخلفية؛ حاول مرة أخرى بعد بضع دقائق.
+        data_feed_server_side_key_required: لا تُقرأ خلاصات المنتجات إلا باستخدام مفتاح عام من جهة الخادم.
         guest_checkout_not_allowed: يجب عليك تسجيل الدخول لإتمام عملية الشراء.
         invalid_buyer_ip: يجب أن يكون X-Spree-Buyer-IP عنوان IPv4 أو IPv6 واحدًا، مثل 203.0.113.7.
         invalid_position: يجب أن يكون new_position عددًا صحيحًا

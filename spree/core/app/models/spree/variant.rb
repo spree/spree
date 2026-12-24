@@ -575,6 +575,10 @@ module Spree
     # Uses gallery_media so product-level assets linked via VariantMedia are
     # considered alongside legacy variant-pinned images.
     def update_thumbnail!
+      # Destroying a variant destroys its media, whose commit hooks land here
+      # once the variant itself is gone.
+      return if destroyed?
+
       # Read through a fresh scope, never the cached association — this runs
       # from a media row's after_commit, and a loaded `images`/`associated_media`
       # would be missing the sibling rows created after it.

@@ -68,6 +68,18 @@ RSpec.describe Spree::Api::V3::Store::CompanyInvitationsController, type: :contr
         expect(invitation.reload).to be_accepted
       end
 
+      it 'tells someone who already has an account to sign in' do
+        create(:customer, email: invitation.email)
+
+        post :accept, params: {
+          token: invitation.token, password: 'Sup3r-secret', password_confirmation: 'Sup3r-secret'
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('validation_error')
+        expect(json_response['error']['details']['email'].sole).to include('Sign in')
+      end
+
       it 'fails a bad registration and keeps the invitation pending' do
         post :accept, params: { token: invitation.token, password: 'x' }, as: :json
 

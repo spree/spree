@@ -9,7 +9,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
   let(:division) { create(:company, store: store, kind: 'division', parent: company) }
 
   before do
-    create(:company_membership, company: company, customer: user)
+    create(:company_membership, :admin, company: company, customer: user)
     request.headers.merge!(headers)
   end
 
@@ -58,6 +58,21 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
       get :index, params: { company_id: create(:company, store: store).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'GET #index as a Buyer' do
+    it 'lists only their own orders' do
+      buying_for = create(:company, store: store)
+      create(:company_membership, company: buying_for, customer: user)
+      own_order = create(:completed_order_with_totals, store: store, customer: user)
+      own_order.update_columns(company_id: buying_for.id)
+      create(:completed_order_with_totals, store: store).update_columns(company_id: buying_for.id)
+
+      get :index, params: { company_id: buying_for.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to contain_exactly(own_order.prefixed_id)
     end
   end
 end

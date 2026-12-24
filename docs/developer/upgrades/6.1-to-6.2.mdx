@@ -67,8 +67,18 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | Step | What it does |
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+| `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
+| `schedule_data_feeds` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
 
 ## Behavior changes
+
+### Assistants sign in only at your store's own addresses
+
+An AI assistant connected to the [MCP server](/developer/mcp/quick-start) is now accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, only the path was checked, so a client could be given access that was meant for another address.
+
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again.
+
+Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did. The time of the change is kept in a new `password_changed_at` column, and a dashboard session signed in before it can no longer connect an assistant: sign in again first.
 
 ### Customers belong to a store
 
@@ -98,6 +108,26 @@ Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assis
 Assistants find your store through its storefront URL, so fill in **Settings → Storefront** if it is empty: an allowed origin does not count. Until it is set, the profile answers `404` and products carry no `storefront_url`.
 
 A publishable key created before Spree 6.1 is not server-side. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it before assistants can reach your store. Do not turn **Server-side key** on for the old key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API. See [New publishable keys are server-side](/developer/upgrades/6.0-to-6.1#new-publishable-keys-are-server-side).
+
+### Product feeds are generated in the background
+
+Product feeds are no longer built on every request. A background job writes each Google feed as one file per market and language, and keeps the files in private storage. It runs when a feed is created or activated, ten minutes after a product, price or stock change, and every four hours. The `schedule_data_feeds` data step schedules the four-hourly run.
+
+Feed jobs run on the `default` queue. A large catalog can keep a worker busy for a while, so you can give them a queue of their own: set `Spree.queues.data_feeds = :spree_data_feeds` in `config/initializers/spree.rb`, and add `spree_data_feeds` near the end of the queues in `config/queue.yml`, or in `config/sidekiq.yml` if you use Sidekiq. A queue missing from that file never runs.
+
+Every product link in a feed starts with **Settings → Storefront**, followed by the file's `/{country}/{locale}`. A store with that setting empty gets no feed file: an allowed origin does not count. Fill it in before you upgrade.
+
+The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Copy each one from **Settings → Product feeds** in the dashboard and register it with Google Merchant Center. See [Product Feeds](/user/settings/product-feeds), and [Product feeds](/developer/storefront/product-feeds) for adding the route to a custom storefront.
+
+A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
+
+The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and answers with a `Deprecation` header. It serves the default store's default market in that market's default language, from storage, and answers `404` until a file is generated, so until **Settings → Storefront** is filled in. Run the `generate_data_feeds` step straight after deploying and let your job workers finish it, then open the old address once to check it answers before Google fetches it again.
+
+A feed lists the default channel's catalog and the prices a guest pays. When that channel hides prices from guests or requires a login, both addresses answer `401` and serve no file.
+
+A variant with no stock that accepts backorders is listed as `out of stock`. Google requires a ship date for a backordered item, and Spree has no restock date to send. A pre-order with neither a ship date nor a launch date ahead of it is listed as `out of stock` for the same reason.
+
+A feed leaves out a `sale_price` or `shipping` custom field whose amount is in another currency than the file's market.
 
 ### Product workflows take the seller who is writing
 
@@ -143,6 +173,18 @@ Spree no longer overrides the Rails default that serves SVG files as `applicatio
 
 An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.
 
+### Company members have roles
+
+Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.
+
+If you use companies, stop every 6.1 process before the migration runs, rather than replacing them one by one. A 6.1 process can't add or invite company members once the migration has run, and it still shows Buyers their colleagues' orders.
+
+For the same reasons, don't go back to 6.1 by redeploying the old code alone. Reversing the migration deletes every role, and running it again makes everyone a Buyer, so back up `spree_company_roles`, `spree_company_memberships` and `spree_company_invitations` first if you have already chosen Admins.
+
+After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
+
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
+
 ### Custom ability classes are deprecated
 
 Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
@@ -160,3 +202,8 @@ Everything below keeps working until the release named. Ruby methods print a dep
 | Deprecated | Use instead | Removed in |
 |---|---|---|
 | `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
+| `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |
+| A feed presenter that takes the feed alone | A presenter that also takes `channel:`, `market:`, `locale:` and `origin:` | 6.5 |
+| `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |
+| `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |

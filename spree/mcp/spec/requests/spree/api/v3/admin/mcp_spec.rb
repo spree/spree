@@ -171,6 +171,50 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       expect(URI.parse(metadata).origin).to eq(URI.parse(realm).origin)
     end
+
+    describe 'on an origin the host app configures beside its own' do
+      around do |example|
+        original = Spree::Api::Config[:oauth_additional_origins]
+        Spree::Api::Config[:oauth_additional_origins] = ['https://admin.example.com']
+        example.run
+      ensure
+        Spree::Api::Config[:oauth_additional_origins] = original
+      end
+
+      it 'names that origin, where the client called' do
+        host! 'admin.example.com'
+        https!
+
+        post_rpc('tools/list')
+
+        expect(response.headers['WWW-Authenticate']).to include(
+          'realm="https://admin.example.com/api/v3/admin"',
+          'resource_metadata="https://admin.example.com/api/v3/oauth/protected-resource/admin"'
+        )
+      end
+
+      it 'accepts a token issued for it' do
+        token = oauth_token(scopes: 'read_products', audience: 'https://admin.example.com/api/v3/admin')
+
+        post_with_token(token)
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it 'never names an origin off the list, whatever host was called' do
+      host! 'attacker.example'
+
+      post_rpc('tools/list')
+
+      expect(response.headers['WWW-Authenticate']).not_to include('attacker.example')
+    end
+
+    it 'refuses a token issued for the Admin API path on a foreign origin' do
+      post_with_token(oauth_token(scopes: 'read_products', audience: 'https://attacker.example/api/v3/admin'))
+
+      expect(response).to have_http_status(:unauthorized)
+    end
   end
 
   # A client that signs in without first calling the endpoint never sees the

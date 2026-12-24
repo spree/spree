@@ -32,7 +32,7 @@ module Typelizer
     CLOSED_LIST_NAMES = %w[
       AdminUserStatus AgentPaymentRequirementState ApiKeyType CaptureMethod CartStatus CatalogAssignableType CatalogPriceSource ClaimResolution
       CollectionMembershipSource CollectionRuleMatchPolicy CollectionSortOrder CommissionKind CompanyInvitationStatus CompanyKind
-      ConsentSource ConsumerDocument DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
+      ConsentSource ConsumerDocument DataFeedErrorCode DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
       EmailFont EmailTemplateKind FileUploadVisibility FulfillmentType InvoiceIssuerType InvoiceKind InvoiceSource
       MatchPolicy MediaType OptionTypeKind
       OrderFulfillmentStatus OrderPaymentStatus OrderStatus PackageTypeKind PaymentFailureKind PaymentFailureCategory PaymentSourceType

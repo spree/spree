@@ -494,6 +494,17 @@ es:
     city: Ciudad
     color_code: Código de color
     company: Empresa
+    company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_member_already_member: ya es miembro de esta empresa
+    company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
+    company_member_not_permitted: Ya no puede modificar este miembro.
+    company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
+    company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
+    company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
+    company_role_not_in_company: debe ser uno de los roles de esta empresa
+    company_role_permissions_invalid: 'no son permisos de empresa: %{keys}'
+    company_tree_changed: Otro cambio movió estas empresas mientras se guardaba este. Inténtelo de nuevo.
     compare_at_amount: Precio comparativo
     compare_at_price: Comparar precios
     complete: Completar
@@ -599,6 +610,7 @@ es:
     insufficient_stock_lines_present: Insuficientes lineas de inventario presentes
     internal_note: Nota interna
     inventory: Inventario
+    invitation_email_mismatch: Esta invitación se envió a otra dirección de correo electrónico.
     invitation_mailer:
       greeting: 'Hola %{user_name}:'
       invitation_accepted:
@@ -608,6 +620,9 @@ es:
         body: "%{inviter_name} te ha invitado a unirte a %{resource_name}"
         link_description: 'Para aceptar esta invitación, haz clic en el enlace de abajo:'
         subject: Invitación para unirte a %{resource_name}
+    invitation_not_pending: Esta invitación ya no está pendiente.
+    invitation_role_not_grantable: La persona que envió esta invitación ya no puede asignar su rol.
+    invitation_tree_changed: La empresa se movió mientras se aceptaba esta invitación. Inténtelo de nuevo.
     iso: ISO Alpha-2
     item: Artículo
     items_cannot_be_shipped: No es posible enviar los elementos seleccionados a su dirección de entrega. Por favor indica otra dirección de entrega.

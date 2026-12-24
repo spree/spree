@@ -85,6 +85,22 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
       end
     end
 
+    context 'when a variant link cannot be written' do
+      let(:product) { create(:product) }
+      let(:variant) { create(:variant, product: product) }
+      let!(:asset)  { create(:media, viewable: variant) }
+
+      before { allow(Spree::VariantMedia).to receive(:upsert_all).and_raise(ActiveRecord::Deadlocked) }
+
+      # A moved asset no longer names its variant, so a later run could not
+      # find it to write the link.
+      it 'leaves the asset on its variant for the next run' do
+        expect { described_class.new.perform(product.id) }.to raise_error(ActiveRecord::Deadlocked)
+
+        expect(asset.reload).to have_attributes(viewable_type: 'Spree::Variant', viewable_id: variant.id)
+      end
+    end
+
     context 'idempotency' do
       let!(:product) { create(:product) }
       let!(:variant) { create(:variant, product: product) }

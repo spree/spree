@@ -11,6 +11,11 @@ ko:
         api_version_removed: 'API %{version}은(는) Spree 6에서 제거되었습니다. API v3를 사용하세요: 스토어프런트와 앱에는 Store API(/api/v3/store)를, 백오피스에는 Admin API(/api/v3/admin)를 사용합니다. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2 를 참조하세요.'
         channel_inactive: 이 API 키에 연결된 채널이 활성 상태가 아닙니다.
         channel_mismatch: 요청한 채널이 이 API 키에 연결된 채널과 일치하지 않습니다.
+        data_feed_busy: 현재 다운로드 중인 피드 파일이 너무 많습니다. 1분 후에 다시 시도하세요.
+        data_feed_inactive: 이 피드는 꺼져 있습니다. 파일을 생성하려면 피드를 켜세요.
+        data_feed_not_queued: 파일 생성을 시작하지 못했습니다. 몇 분 후에 다시 시도하세요.
+        data_feed_not_ready: 이 피드에는 아직 해당 국가와 언어의 파일이 없습니다. 백그라운드에서 생성되니 몇 분 후에 다시 시도하세요.
+        data_feed_server_side_key_required: 상품 피드는 서버 측 공개 키로만 읽을 수 있습니다.
         guest_checkout_not_allowed: 결제를 완료하려면 로그인해야 합니다.
         invalid_buyer_ip: X-Spree-Buyer-IP는 203.0.113.7과 같은 단일 IPv4 또는 IPv6 주소여야 합니다.
         invalid_position: new_position은 정수여야 합니다

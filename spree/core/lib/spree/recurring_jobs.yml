@@ -59,6 +59,14 @@
     collections whose publishing window opened or closed on schedule. No
     write happens at that moment, so nothing else sends them.
 
+- key: regenerate_data_feeds
+  class: Spree::DataFeeds::RegenerateAllJob
+  schedule: every 4 hours at minute 37
+  cron: "37 */4 * * *"
+  description: >-
+    Regenerate every active product feed, catching what no product change
+    announces, such as a sale price whose start time passes.
+
 - key: prune_price_history
   command: "require 'rake'; Rails.application.load_tasks unless Rake::Task.task_defined?('spree:price_history:prune'); Rake::Task['spree:price_history:prune'].tap(&:reenable).invoke"
   mentions: spree:price_history:prune

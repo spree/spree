@@ -4,6 +4,53 @@
       "text": "Las facturas necesitan primero los datos de tu empresa.",
       "link": "Añádelos en Entidades comerciales"
     },
+    "data_feeds": {
+      "description": "Su catálogo en archivos que leen servicios de compras como Google Merchant Center, uno por mercado e idioma.",
+      "details_title": "Detalles",
+      "edit_title": "Editar feed de productos",
+      "enable": "Habilitar",
+      "files": {
+        "copy_address_aria": "Copiar la dirección para {{market}}, {{language}}",
+        "empty": "Aún no hay archivos",
+        "empty_generating": "Generando archivos. Esto puede tardar unos minutos.",
+        "empty_inactive": "Este feed está desactivado, por lo que no tiene archivos.",
+        "generated_at": "Última generación",
+        "items": "Artículos",
+        "market": "Mercado e idioma",
+        "title": "Archivos"
+      },
+      "inactive": "Inactivo",
+      "load_failed": "No se pudo cargar este feed de productos",
+      "manage": "Ver archivos",
+      "messages": {
+        "regenerate_failed": "No se pudo regenerar el feed",
+        "regenerating": "Generando archivos nuevos",
+        "updated": "Feed de productos actualizado",
+        "enabled": "Feed de productos habilitado"
+      },
+      "not_enabled": "No habilitado",
+      "regenerate": "Regenerar ahora",
+      "state_help": {
+        "generation_failed": "La última ejecución falló. Si existe un archivo anterior, sigue disponible en esta dirección.",
+        "storefront_url_missing": "Los enlaces del archivo necesitan la URL de su tienda. Introdúzcala en la configuración de la tienda y regenere el feed."
+      },
+      "states": {
+        "generating": "Generando",
+        "generation_failed": "Error",
+        "pending": "Aún sin generar",
+        "ready": "Listo",
+        "storefront_url_missing": "Sin URL de la tienda"
+      },
+      "storefront_url_notice": {
+        "link": "Configuración de la tienda",
+        "text": "Este feed no tendrá direcciones hasta que introduzca la URL de su tienda."
+      },
+      "title": "Feeds de productos",
+      "turn_off_confirm": {
+        "title": "¿Desactivar {{name}}?",
+        "confirm": "Desactivar"
+      }
+    },
     "maintenance_tasks": {
       "actions": {
         "cancel_run": "Cancelar ejecución"
@@ -743,6 +790,7 @@
             "collection": "Colección",
             "company": "Empresa",
             "company_invitation": "Invitación de empresa",
+            "company_membership": "Membresía de empresa",
             "custom": "Personalizado",
             "customer": "Cliente",
             "data_request": "Solicitud de datos",
@@ -960,6 +1008,52 @@
             "connect": "Conectar",
             "change": "Cambiar",
             "help": "Donde compran los clientes. Spree enlaza a ella desde los correos y el panel, y le permite llamar a la Store API."
+          },
+          "sync": {
+            "title": "Sincronización de la tienda",
+            "description": "Tu tienda guarda las páginas en caché para que carguen rápido. La sincronización vacía esa caché cada vez que cambias productos, colecciones, categorías, vendedores o datos de la tienda, para que los clientes vean tus cambios al instante.",
+            "status": {
+              "off": "Desactivada",
+              "needs_update": "Necesita actualizarse",
+              "paused": "En pausa",
+              "checking": "Comprobando…",
+              "unknown": "Sin comprobar",
+              "working": "Funciona",
+              "key_missing": "No funciona",
+              "key_mismatch": "No funciona",
+              "unsupported": "No compatible",
+              "unreachable": "No funciona"
+            },
+            "help": {
+              "off": "Actívala para que tus cambios se vean al instante. Mientras tanto, se verán cuando caduque la caché.",
+              "needs_update": "Ha cambiado la dirección de tu tienda o los cambios que escucha. Actualiza la sincronización para seguir vaciando la caché.",
+              "paused": "La sincronización está en pausa, así que tus cambios solo se verán cuando caduque la caché.",
+              "unknown": "Comprueba que tu tienda responde.",
+              "key_missing": "Tu tienda aún no tiene su clave de sincronización. Añádela a las variables de entorno de tu tienda como SPREE_WEBHOOK_SECRET, vuelve a desplegarla y comprueba de nuevo.",
+              "key_mismatch": "Tu tienda tiene otra clave de sincronización. Pon la clave actual en SPREE_WEBHOOK_SECRET en sus variables de entorno, vuelve a desplegarla y comprueba de nuevo.",
+              "unsupported": "Tu tienda no admite la sincronización. La tienda Next.js de Spree sí la admite.",
+              "unreachable": "Spree no ha podido conectar con tu tienda. Comprueba que está en línea y vuelve a comprobar."
+            },
+            "key": {
+              "label": "Clave de sincronización",
+              "help": "Solo se muestra una vez. Cópiala ahora, añádela a las variables de entorno de tu tienda como SPREE_WEBHOOK_SECRET y vuelve a desplegarla."
+            },
+            "actions": {
+              "turn_on": "Activar",
+              "update": "Actualizar",
+              "resume": "Reanudar",
+              "check": "Comprobar de nuevo",
+              "new_key": "Obtener una clave nueva"
+            },
+            "errors": {
+              "turn_on_failed": "No se ha podido activar la sincronización.",
+              "check_failed": "No se ha podido comprobar la sincronización.",
+              "new_key_failed": "No se ha podido crear una clave de sincronización nueva."
+            },
+            "new_key_confirm": {
+              "title": "¿Obtener una clave de sincronización nueva?",
+              "message": "La clave actual dejará de funcionar. Spree mostrará la nueva una sola vez: ponla como SPREE_WEBHOOK_SECRET en tu tienda y vuelve a desplegarla."
+            }
           }
         }
       },
@@ -1063,7 +1157,7 @@
           "collections_removed": "Productos quitados de las colecciones",
           "delete_confirm": {
             "message": "Los productos seleccionados se eliminarán. Esta acción no se puede deshacer.",
-            "title": "¿Eliminar {{n}} productos?"
+            "title": "¿Eliminar {n} productos?"
           },
           "delete_failed": "No se pudieron eliminar los productos",
           "deleted": "{n} productos eliminados",
@@ -1075,15 +1169,15 @@
           "status_sheet_description": "Elegí el estado que se aplicará a los productos seleccionados.",
           "status_sheet_title": "Definir estado de productos",
           "status_update_failed": "No se pudo actualizar el estado de los productos",
-          "status_updated": "Estado actualizado en {{n}} productos",
+          "status_updated": "Estado actualizado en {n} productos",
           "tags_add_description": "Elegí o creá etiquetas para agregar a estos productos.",
           "tags_add_failed": "No se pudieron agregar las etiquetas",
           "tags_add_title": "Agregar etiquetas",
-          "tags_added": "Etiquetas agregadas a {{n}} productos",
+          "tags_added": "Etiquetas agregadas a {n} productos",
           "tags_remove_description": "Elegí las etiquetas que querés quitar de estos productos.",
           "tags_remove_failed": "No se pudieron quitar las etiquetas",
           "tags_remove_title": "Quitar etiquetas",
-          "tags_removed": "Etiquetas quitadas de {{n}} productos"
+          "tags_removed": "Etiquetas quitadas de {n} productos"
         },
         "clone_failed": "No se pudo duplicar el producto",
         "clone_succeeded": "Producto duplicado",
@@ -1572,6 +1666,10 @@
           "label": "O invitar por correo electrónico",
           "help": "Quien aún no sea cliente recibe una invitación por correo electrónico.",
           "placeholder": "comprador@example.com"
+        },
+        "role_id": {
+          "help": "Los administradores gestionan la empresa y sus miembros, y ven todos sus pedidos. Los compradores compran para ella.",
+          "label": "Rol"
         }
       },
       "country": {
@@ -1727,6 +1825,14 @@
       },
       "customer_id": {
         "label": "Cliente"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Al desactivar un feed se eliminan sus archivos."
+        },
+        "slug": {
+          "help": "La última parte de la dirección de cada archivo. Si la cambia, registre las nuevas direcciones en el servicio de compras."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -5048,6 +5154,7 @@
         "markets": "Los países a los que vendés y sus monedas",
         "payment_methods": "Proveedores de pago, métodos manuales y cuándo se cobran los pagos",
         "policies": "Documentos de términos, privacidad, devoluciones y envíos",
+        "product_feeds": "Su catálogo en archivos para servicios de compras",
         "product_types": "Plantillas que precargan los productos nuevos",
         "reasons": "Motivos ofrecidos para devoluciones, reembolsos y reclamos",
         "roles": "Conjuntos de permisos que asignás al staff",
@@ -5090,6 +5197,7 @@
         "markets": "Mercados",
         "payment_methods": "Pagos",
         "policies": "Políticas",
+        "product_feeds": "Feeds de productos",
         "product_types": "Tipos de producto",
         "profile": "Perfil",
         "reasons": "Devoluciones y motivos",
@@ -7000,18 +7108,34 @@
       "empty": "Todavía no hay integrantes",
       "messages": {
         "added": "Integrante agregado",
-        "removed": "Integrante quitado"
+        "removed": "Integrante quitado",
+        "role_changed": "Rol cambiado"
       },
       "remove_action": "Quitar integrante",
       "remove_confirm": {
         "message": "{{email}} ya no comprará para esta empresa. Su cuenta de cliente no se ve afectada.",
         "title": "¿Quitar este integrante?"
       },
-      "roles_enterprise_help": "Los integrantes que agregues acá pueden comprar para esta empresa y gestionar su directorio. Los roles, los flujos de aprobación y los límites de gasto vienen con Spree Enterprise.",
-      "roles_enterprise_title": "Roles y aprobaciones son una función de Enterprise",
       "title": "Integrantes",
       "columns": {
-        "member": "Miembro"
+        "member": "Miembro",
+        "role": "Rol"
+      },
+      "change_role_action": "Cambiar rol",
+      "change_role_description": "Elige qué puede hacer {{email}} por esta empresa en la tienda.",
+      "change_role_title": "Cambiar rol",
+      "last_manager_confirm": {
+        "message": "{{email}} es el único miembro de esta empresa que puede gestionar sus miembros en la tienda. Después solo podrá hacerlo el personal o un Administrador de una empresa superior.",
+        "title": "¿Quitar a la última persona que gestiona miembros?"
+      },
+      "last_manager_warning": "Este miembro es el único que puede gestionar los miembros de esta empresa en la tienda. Tras este cambio solo podrá hacerlo el personal o un Administrador de una empresa superior.",
+      "no_manager_notice": "Ningún miembro de esta empresa puede gestionar sus miembros en la tienda. Asigna el rol de Administrador a alguien, salvo que ya se encargue un Administrador de una empresa superior."
+    },
+    "company_roles": {
+      "load_failed": "No se pudieron cargar los roles.",
+      "names": {
+        "admin": "Administrador",
+        "buyer": "Comprador"
       }
     },
     "policies": {

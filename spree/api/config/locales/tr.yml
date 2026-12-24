@@ -11,6 +11,11 @@ tr:
         api_version_removed: 'API %{version}, Spree 6''da kaldırıldı. API v3''ü kullanın: mağaza önyüzleri ve uygulamalar için Store API (/api/v3/store), yönetim paneli için Admin API (/api/v3/admin). Bkz. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Bu API anahtarının bağlı olduğu kanal aktif değil.
         channel_mismatch: İstenen kanal, bu API anahtarının bağlı olduğu kanalla eşleşmiyor.
+        data_feed_busy: Şu anda çok fazla akış dosyası indiriliyor. Bir dakika sonra tekrar deneyin.
+        data_feed_inactive: Bu akış kapalı. Dosyalarını oluşturmak için akışı açın.
+        data_feed_not_queued: Dosyaların oluşturulması başlatılamadı. Birkaç dakika sonra tekrar deneyin.
+        data_feed_not_ready: Bu akışın o ülke ve dil için henüz bir dosyası yok. Arka planda oluşturuluyor; birkaç dakika sonra tekrar deneyin.
+        data_feed_server_side_key_required: Ürün akışları yalnızca sunucu tarafı yayımlanabilir anahtarla okunabilir.
         guest_checkout_not_allowed: Ödemeyi tamamlamak için oturum açmanız gerekir.
         invalid_buyer_ip: X-Spree-Buyer-IP, 203.0.113.7 gibi tek bir IPv4 veya IPv6 adresi olmalıdır.
         invalid_position: new_position bir tam sayı olmalıdır

@@ -246,6 +246,8 @@ A channel created after the upgrade starts with none. Publish them from the chan
 
 `category.published`, `category.unpublished`, `collection.published` and `collection.unpublished` are new events. They are sent when a record becomes visible on a channel or stops being visible there, so a publication scheduled for next week sends `published` next week. Publishing in bulk (`add_products`, `bulk_add_to_channels`, the create workflows) sends them from a background job. Products gain `product.published` and `product.unpublished` on the same terms.
 
+Categories and collections now also announce their own lifecycle: `category.created`, `category.updated`, `category.deleted`, `collection.created`, `collection.updated` and `collection.deleted`. Adding a product to a collection doesn't send `collection.updated`; it sends `product_collection.created`.
+
 The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, a product's `categories` leave them out, and conditions on the `categories` association (`q[categories_name_cont]` and similar) match only the categories the channel shows.
 
 ### Publications are saved with the record

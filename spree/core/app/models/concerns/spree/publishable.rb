@@ -414,10 +414,18 @@ module Spree
     end
 
     def in_event_store(&block)
-      store = (respond_to?(:store) ? self.store : nil) || Spree::Current.store
+      store = event_store || Spree::Current.store
       return block.call if store.nil? || store == Spree::Current.store
 
       Spree::Current.with_store(store, &block)
+    end
+
+    # The store this record's events belong to. Override it in a model that
+    # reaches its store through another record.
+    #
+    # @return [Spree::Store, nil]
+    def event_store
+      store if respond_to?(:store)
     end
   end
 end

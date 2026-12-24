@@ -11,6 +11,11 @@ hu:
         api_version_removed: 'Az API %{version} el lett távolítva a Spree 6-ban. Használja az API v3-at: a Store API-t (/api/v3/store) webáruházakhoz és alkalmazásokhoz, vagy az Admin API-t (/api/v3/admin) a háttérirodához. Lásd: https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: A csatorna, amelyhez ez az API-kulcs kötve van, nem aktív.
         channel_mismatch: A kért csatorna nem egyezik azzal a csatornával, amelyhez ez az API-kulcs kötve van.
+        data_feed_busy: Jelenleg túl sok feedfájl letöltése van folyamatban. Próbálja újra egy perc múlva.
+        data_feed_inactive: Ez a feed ki van kapcsolva. Kapcsolja be a fájljai létrehozásához.
+        data_feed_not_queued: A fájlok létrehozását nem sikerült elindítani. Próbálja újra néhány perc múlva.
+        data_feed_not_ready: Ehhez az országhoz és nyelvhez a feednek még nincs fájlja. A háttérben készül; próbálja újra néhány perc múlva.
+        data_feed_server_side_key_required: A termékfeedek csak szerveroldali nyilvános kulccsal olvashatók.
         guest_checkout_not_allowed: A pénztár befejezéséhez be kell jelentkeznie.
         invalid_buyer_ip: Az X-Spree-Buyer-IP értéke egyetlen IPv4- vagy IPv6-cím lehet, például 203.0.113.7.
         invalid_position: A new_position értékének egész számnak kell lennie

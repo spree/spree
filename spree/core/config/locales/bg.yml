@@ -468,6 +468,17 @@ bg:
     city: Град
     color_code: Код на цвят
     company: Компания
+    company_invitation_account_exists: вече има профил. За да приемете тази покана, влезте в него или нулирайте паролата му
+    company_member_already_member: вече е член на тази фирма
+    company_member_last_manager: Този член е последният, който може да управлява членовете на фирмата. Първо дайте тази роля на друг.
+    company_member_not_permitted: Вече не можете да променяте този член.
+    company_member_tree_changed: Фирмата беше преместена, докато тази промяна се запазваше. Опитайте отново.
+    company_role_cannot_be_deleted: Тази роля все още се използва от членове или покани и не може да бъде изтрита
+    company_role_name_cannot_be_changed: не може да се променя за ролите „Администратор“ и „Купувач“, които има всяка фирма
+    company_role_not_grantable: Не можете да дадете роля с права, които нямате
+    company_role_not_in_company: трябва да е една от ролите на тази фирма
+    company_role_permissions_invalid: 'не са фирмени права: %{keys}'
+    company_tree_changed: Друга промяна премести тези фирми, докато тази се запазваше. Опитайте отново.
     compare_at_amount: Сравнение спрямо сума
     compare_at_price: Сравнение спрямо цена
     complete: Завърши
@@ -554,6 +565,7 @@ bg:
     in_stock: в наличност
     internal_note: Вътрешна бележка
     inventory: Инвентар
+    invitation_email_mismatch: Тази покана е изпратена на друг имейл адрес.
     invitation_mailer:
       greeting: Здравейте, %{user_name},
       invitation_accepted:
@@ -563,6 +575,9 @@ bg:
         body: "%{inviter_name} ви покани да се присъедините към %{resource_name}"
         link_description: 'За да приемете тази покана, моля, натиснете връзката по-долу:'
         subject: Покана за присъединяване към %{resource_name}
+    invitation_not_pending: Тази покана вече не е в очакване.
+    invitation_role_not_grantable: Човекът, изпратил тази покана, вече не може да дава ролята ѝ.
+    invitation_tree_changed: Фирмата беше преместена, докато тази покана се приемаше. Опитайте отново.
     iso: ISO Alpha-2
     item: Предмет
     items_cannot_be_shipped: Нямаме възможносттта да доставим тези предмети до този адрес. Моля изберете друг адрес на доставка.

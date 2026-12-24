@@ -654,18 +654,34 @@
       "empty": "暂无成员",
       "messages": {
         "added": "成员已添加",
-        "removed": "成员已移除"
+        "removed": "成员已移除",
+        "role_changed": "角色已更改"
       },
       "remove_action": "移除成员",
       "remove_confirm": {
         "message": "{{email}} 将不能再为该公司采购。其客户账户不受影响。",
         "title": "移除该成员？"
       },
-      "roles_enterprise_help": "在此添加的成员可以为该公司采购并管理其目录。角色、审批流程和支出限额随 Spree Enterprise 提供。",
-      "roles_enterprise_title": "角色与审批是 Enterprise 功能",
       "title": "成员",
       "columns": {
-        "member": "成员"
+        "member": "成员",
+        "role": "角色"
+      },
+      "change_role_action": "更改角色",
+      "change_role_description": "选择 {{email}} 可以在店铺中为该公司做什么。",
+      "change_role_title": "更改角色",
+      "last_manager_confirm": {
+        "message": "{{email}} 是该公司唯一可以在店铺中管理成员的人。移除后，只有员工或上级公司的管理员可以管理。",
+        "title": "移除最后一位成员管理者？"
+      },
+      "last_manager_warning": "该成员是唯一可以在店铺中管理该公司成员的人。此更改后，只有员工或上级公司的管理员可以管理。",
+      "no_manager_notice": "该公司没有成员可以在店铺中管理其成员。请将管理员角色授予某人，除非上级公司的管理员已在负责。"
+    },
+    "company_roles": {
+      "load_failed": "无法加载角色。",
+      "names": {
+        "admin": "管理员",
+        "buyer": "采购员"
       }
     },
     "components": {
@@ -919,6 +935,53 @@
           "remove_description": "选择要从这些客户移除的标签。",
           "remove_title": "移除标签"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "供 Google Merchant Center 等购物服务读取的商品目录文件，每个市场和语言各一个。",
+      "details_title": "详情",
+      "edit_title": "编辑商品 Feed",
+      "enable": "启用",
+      "files": {
+        "copy_address_aria": "复制 {{market}}、{{language}} 的地址",
+        "empty": "还没有文件",
+        "empty_generating": "正在生成文件，可能需要几分钟。",
+        "empty_inactive": "此 Feed 已关闭，因此没有文件。",
+        "generated_at": "上次生成",
+        "items": "条目数",
+        "market": "市场和语言",
+        "title": "文件"
+      },
+      "inactive": "未启用",
+      "load_failed": "无法加载此商品 Feed",
+      "manage": "查看文件",
+      "messages": {
+        "regenerate_failed": "无法重新生成 Feed",
+        "regenerating": "正在生成新文件",
+        "updated": "商品 Feed 已更新",
+        "enabled": "商品 Feed 已启用"
+      },
+      "not_enabled": "尚未设置",
+      "regenerate": "立即重新生成",
+      "state_help": {
+        "generation_failed": "上次生成失败。如果有之前的文件，仍可通过此地址访问。",
+        "storefront_url_missing": "文件中的链接需要您的店面网址。请在店面设置中填写，然后重新生成 Feed。"
+      },
+      "states": {
+        "generating": "生成中",
+        "generation_failed": "失败",
+        "pending": "尚未生成",
+        "ready": "就绪",
+        "storefront_url_missing": "没有店面网址"
+      },
+      "storefront_url_notice": {
+        "link": "店面设置",
+        "text": "在您填写店面网址之前，此 Feed 没有地址。"
+      },
+      "title": "商品 Feed",
+      "turn_off_confirm": {
+        "title": "关闭 {{name}}？",
+        "confirm": "关闭"
       }
     },
     "delivery_methods": {
@@ -1634,6 +1697,10 @@
           "label": "或通过电子邮件邀请",
           "help": "尚不是客户的人会收到电子邮件邀请。",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "管理员管理公司和成员，并可查看公司的所有订单。采购员为公司采购。",
+          "label": "角色"
         }
       },
       "country": {
@@ -1789,6 +1856,14 @@
       },
       "customer_id": {
         "label": "客户"
+      },
+      "data_feed": {
+        "active": {
+          "help": "关闭 Feed 会删除其文件。"
+        },
+        "slug": {
+          "help": "每个文件地址的最后一部分。如果更改，请在购物服务中登记新地址。"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -4932,6 +5007,7 @@
             "collection": "系列",
             "company": "公司",
             "company_invitation": "公司邀请",
+            "company_membership": "公司成员资格",
             "custom": "自定义",
             "customer": "客户",
             "data_request": "数据请求",
@@ -5149,6 +5225,52 @@
             "connect": "连接",
             "change": "更改",
             "help": "客户购物的地方。Spree 会在邮件和后台中链接到这里，并允许它调用 Store API。"
+          },
+          "sync": {
+            "title": "店面同步",
+            "description": "您的店面会将页面保存在缓存中，以便快速加载。每当您更改商品、商品集合、分类、卖家或店铺信息时，店面同步会清除该缓存，让顾客立即看到您的更改。",
+            "status": {
+              "off": "已关闭",
+              "needs_update": "需要更新",
+              "paused": "已暂停",
+              "checking": "检查中…",
+              "unknown": "尚未检查",
+              "working": "正常",
+              "key_missing": "未正常工作",
+              "key_mismatch": "未正常工作",
+              "unsupported": "不支持",
+              "unreachable": "未正常工作"
+            },
+            "help": {
+              "off": "开启后，您的更改会立即显示。在此之前，更改会在缓存过期后显示。",
+              "needs_update": "您的店面地址或其接收的更改已变化。请更新店面同步，以继续清除缓存。",
+              "paused": "店面同步已暂停，您的更改只会在缓存过期后显示。",
+              "unknown": "请检查您的店面是否有响应。",
+              "key_missing": "您的店面还没有同步密钥。请将其作为 SPREE_WEBHOOK_SECRET 添加到店面的环境变量中，重新部署后再检查一次。",
+              "key_mismatch": "您的店面使用了不同的同步密钥。请在其环境变量中将 SPREE_WEBHOOK_SECRET 设为当前密钥，重新部署后再检查一次。",
+              "unsupported": "您的店面不支持店面同步。Spree Next.js 店面支持该功能。",
+              "unreachable": "Spree 无法连接到您的店面。请确认店面在线后再检查一次。"
+            },
+            "key": {
+              "label": "同步密钥",
+              "help": "仅显示一次。请立即复制，将其作为 SPREE_WEBHOOK_SECRET 添加到店面的环境变量中并重新部署。"
+            },
+            "actions": {
+              "turn_on": "开启",
+              "update": "更新",
+              "resume": "恢复",
+              "check": "再次检查",
+              "new_key": "获取新密钥"
+            },
+            "errors": {
+              "turn_on_failed": "无法开启店面同步。",
+              "check_failed": "无法检查店面同步。",
+              "new_key_failed": "无法创建新的同步密钥。"
+            },
+            "new_key_confirm": {
+              "title": "获取新的同步密钥？",
+              "message": "当前密钥将失效。新密钥仅显示一次：请在店面中将其设为 SPREE_WEBHOOK_SECRET 并重新部署。"
+            }
           }
         }
       },
@@ -6320,6 +6442,7 @@
         "markets": "销售的国家/地区及其货币",
         "payment_methods": "支付服务商、手动付款方式以及收款时间",
         "policies": "条款、隐私、退货与配送文件",
+        "product_feeds": "供购物服务使用的商品目录文件",
         "product_types": "用于预填新商品的模板",
         "reasons": "退货、退款与索赔的可选原因",
         "roles": "分配给员工的权限组",
@@ -6362,6 +6485,7 @@
         "markets": "市场",
         "payment_methods": "付款",
         "policies": "政策",
+        "product_feeds": "商品 Feed",
         "product_types": "商品类型",
         "profile": "个人资料",
         "reasons": "退货与原因",

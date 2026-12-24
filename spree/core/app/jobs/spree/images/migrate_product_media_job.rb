@@ -5,7 +5,9 @@ module Spree
       queue_as Spree.queues.images
 
       def perform(product_id)
-        product = Spree::Product.includes(:variants).find_by(id: product_id)
+        # A soft-deleted product's master is deleted by remove_master_variant
+        # too, so its images need moving as well.
+        product = Spree::Product.with_deleted.includes(:variants).find_by(id: product_id)
         return unless product
 
         # One query for all variant-pinned assets on the product. Grouping by
@@ -22,22 +24,26 @@ module Spree
 
         touched_variants = []
 
-        product.variants.each do |variant|
-          asset_ids = assets_by_variant[variant.id]
-          next if asset_ids.blank?
+        # A moved asset no longer names its variant, so a move whose link was
+        # not written could never be found again to finish.
+        Spree::Media.transaction do
+          product.variants.each do |variant|
+            asset_ids = assets_by_variant[variant.id]
+            next if asset_ids.blank?
 
-          move_assets_to_product(asset_ids, product)
-          # The default variant's assets stay product-level (no back-link). This
-          # only applies once default_variant_id is populated; during the one-time
-          # legacy migration it's still NULL (the backfill runs later in
-          # spree:remove_master_variant), so every migrated variant gets linked then.
-          link_assets_to_variant(asset_ids, variant.id) unless variant.id == product.default_variant_id
-          touched_variants << variant
+            move_assets_to_product(asset_ids, product)
+            # The default variant's assets stay product-level (no back-link). This
+            # only applies once default_variant_id is populated; during the one-time
+            # legacy migration it's still NULL (the backfill runs later in
+            # spree:remove_master_variant), so every migrated variant gets linked then.
+            link_assets_to_variant(asset_ids, variant.id) unless variant.id == product.default_variant_id
+            touched_variants << variant
+          end
+
+          # update_all + upsert_all skip callbacks, so refresh thumbnails by hand.
+          touched_variants.each(&:update_thumbnail!)
+          recalculate_counters(product)
         end
-
-        # update_all + upsert_all skip callbacks, so refresh thumbnails by hand.
-        touched_variants.each(&:update_thumbnail!)
-        recalculate_counters(product)
       end
 
       private

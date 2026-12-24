@@ -33,10 +33,35 @@ module Spree
           ].freeze
 
           def new
+            refusal = invalid_target_response
+            return redirect_to(refusal.redirect_uri, allow_other_host: true) if refusal
+
             redirect_to consent_url, allow_other_host: true
           end
 
           private
+
+          # RFC 8707: a resource on an address this installation does not
+          # answer on is refused here with `invalid_target`, before the
+          # merchant is asked anything. The answer goes to the client only once
+          # its redirect URI is verified as registered; otherwise the request
+          # carries on to the dashboard, whose consent endpoint refuses it too.
+          #
+          # @return [Doorkeeper::OAuth::ErrorResponse, nil]
+          def invalid_target_response
+            indicators = Array(params[:resource]).flat_map { |value| value.to_s.split }
+            return if indicators.empty? || Spree::Api::Oauth.indicators_valid?(indicators)
+
+            client = params.permit(:client_id, :redirect_uri, :state).to_h.symbolize_keys
+            pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(::Doorkeeper.config, client)
+            return unless pre_auth.client_valid?
+
+            response = ::Doorkeeper::OAuth::ErrorResponse.new(
+              name: :invalid_target, state: client[:state], redirect_uri: pre_auth.redirect_uri,
+              response_on_fragment: params[:response_mode] == 'fragment', issuer: ::Doorkeeper.config.issuer
+            )
+            response if response.redirectable?
+          end
 
           # The client id names the store, not the hostname. An installation
           # serving several stores from one API origin would otherwise send

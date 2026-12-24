@@ -397,6 +397,19 @@ module Spree
         select { |c| c.to_s.constantize < Spree::ShippingCalculator }
     end
 
+    # Whether a package from the given seller's location may use this method:
+    # the seller's own methods plus the marketplace ones the operator shares. A
+    # first-party package (nil seller) uses the marketplace's methods only.
+    #
+    # @param package_seller_id [Integer, nil]
+    # @return [Boolean]
+    def offered_to_seller?(package_seller_id)
+      return seller_id.nil? if package_seller_id.nil?
+      return true if seller_id == package_seller_id
+
+      seller_id.nil? && available_to_sellers?
+    end
+
     # Whether this method may be quoted for the given audience. The
     # backoffice sees every method; the storefront only customer-facing ones.
     # An unrecognized audience raises rather than silently quoting storefront

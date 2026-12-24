@@ -98,7 +98,10 @@ RSpec.describe Spree::Checkout::Requirements do
         count = 0
         counter = ->(*, payload) { count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/) || payload[:cached] }
         Spree::Current.set(store: store) do
-          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(cart).call }
+          # Without the query cache, which the first cart's run would fill for the second's.
+          ActiveRecord::Base.uncached do
+            ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(cart).call }
+          end
         end
         count
       end

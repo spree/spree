@@ -596,7 +596,8 @@ module Spree
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
           Spree::TaxIdentifierValidationSubscriber,
-          Spree::InvoiceIssuingSubscriber
+          Spree::InvoiceIssuingSubscriber,
+          Spree::DataFeedSubscriber
         )
         Spree.subscribers << Spree::ActivitySubscriber
 

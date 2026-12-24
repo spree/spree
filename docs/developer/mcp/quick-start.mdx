@@ -20,6 +20,11 @@ https://your-store.com/api/v3/admin/mcp
   the address they connect to. An assistant can sign in only at that
   address, over `https` unless you turned [SSL](/developer/deployment/environment_variables#ssl)
   off, so leave SSL on when a proxy in front of the store handles HTTPS.
+  If assistants also reach the store at a second address, such as a custom
+  domain or a proxy, list it in
+  [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts).
+  They still sign in at `SPREE_HOST`, so it has to stay reachable for them.
+  An assistant pointed at any other address is refused.
 
   Signing in also needs Spree mounted at the root of its host —
   `mount Spree::Core::Engine, at: '/'`, as installed. Assistants look for

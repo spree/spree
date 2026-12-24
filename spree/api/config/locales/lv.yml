@@ -11,6 +11,11 @@ lv:
         api_version_removed: 'API %{version} tika noņemts Spree 6 versijā. Izmantojiet API v3: Store API (/api/v3/store) veikalu saskarnēm un lietotnēm vai Admin API (/api/v3/admin) administrēšanai. Skatiet https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanāls, kuram piesaistīta šī API atslēga, nav aktīvs.
         channel_mismatch: Pieprasītais kanāls neatbilst kanālam, kuram piesaistīta šī API atslēga.
+        data_feed_busy: Pašlaik tiek lejupielādēts pārāk daudz plūsmu failu. Mēģiniet vēlreiz pēc minūtes.
+        data_feed_inactive: Šī plūsma ir izslēgta. Ieslēdziet to, lai ģenerētu tās failus.
+        data_feed_not_queued: Neizdevās sākt failu ģenerēšanu. Mēģiniet vēlreiz pēc dažām minūtēm.
+        data_feed_not_ready: Šai plūsmai vēl nav faila šai valstij un valodai. Tas tiek ģenerēts fonā; mēģiniet vēlreiz pēc dažām minūtēm.
+        data_feed_server_side_key_required: Produktu plūsmas var lasīt tikai ar servera puses publisko atslēgu.
         guest_checkout_not_allowed: Lai pabeigtu norēķināšanos, jums jāpierakstās.
         invalid_buyer_ip: X-Spree-Buyer-IP jābūt vienai IPv4 vai IPv6 adresei, piemēram, 203.0.113.7.
         invalid_position: new_position jābūt veselam skaitlim

@@ -11,6 +11,11 @@ km:
         api_version_removed: API %{version} ត្រូវបានដកចេញនៅក្នុង Spree 6។ សូមប្រើ API v3៖ Store API (/api/v3/store) សម្រាប់ storefront និងកម្មវិធី ឬ Admin API (/api/v3/admin) សម្រាប់ផ្នែកគ្រប់គ្រង។ សូមមើល https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
         channel_inactive: ឆានែលដែល API key នេះភ្ជាប់ទៅ មិនសកម្មទេ។
         channel_mismatch: ឆានែលដែលបានស្នើ មិនត្រូវគ្នានឹងឆានែលដែល API key នេះភ្ជាប់ទៅទេ។
+        data_feed_busy: ឯកសារមតិព័ត៌មានច្រើនពេកកំពុងត្រូវបានទាញយកនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលមួយនាទី។
+        data_feed_inactive: មតិព័ត៌មាននេះត្រូវបានបិទ។ សូមបើកវាដើម្បីបង្កើតឯកសាររបស់វា។
+        data_feed_not_queued: មិនអាចចាប់ផ្តើមបង្កើតឯកសារបានទេ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទី។
+        data_feed_not_ready: មតិព័ត៌មាននេះមិនទាន់មានឯកសារសម្រាប់ប្រទេស និងភាសានោះនៅឡើយទេ។ វាត្រូវបានបង្កើតនៅផ្ទៃខាងក្រោយ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទី។
+        data_feed_server_side_key_required: មតិព័ត៌មានផលិតផលអាចអានបានតែជាមួយសោសាធារណៈផ្នែកម៉ាស៊ីនមេប៉ុណ្ណោះ។
         guest_checkout_not_allowed: អ្នកត្រូវតែចូលគណនី ដើម្បីបញ្ចប់ការទូទាត់។
         invalid_buyer_ip: X-Spree-Buyer-IP ត្រូវតែជាអាសយដ្ឋាន IPv4 ឬ IPv6 តែមួយ ដូចជា 203.0.113.7។
         invalid_position: new_position ត្រូវតែជាចំនួនគត់

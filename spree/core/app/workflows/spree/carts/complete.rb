@@ -52,12 +52,14 @@ module Spree
           step :guard_replaced_token
           step :guard_coupon_code
           step :guard_stale_delivery_rates
-          step :recalculate_in_lock
-          step :recheck_limited_promotions
-          step :verify_expected_total
-          step :validate_cart
-          step :mark_completing
-          step :create_draft_order, on_flow_failure: :rollback_draft_order
+          cart.holding_resolved_company do
+            step :recalculate_in_lock
+            step :recheck_limited_promotions
+            step :verify_expected_total
+            step :validate_cart
+            step :mark_completing
+            step :create_draft_order, on_flow_failure: :rollback_draft_order
+          end
         end
 
         external_step :process_payments if order.payment_required? && !payment_covered?(order)

@@ -5,11 +5,35 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
   let(:data_feed) { create(:google_data_feed, store: store) }
   let(:product) { create(:product, published_at: Date.current) }
   let!(:variant) { create(:with_image_variant, product: product) }
+  let!(:delivery_method) { create(:delivery_method, store: store) }
 
-  subject { described_class.new(data_feed) }
+  before { Spree::StockLevel.where(variant_id: Spree::Variant.where(product_id: product.id).select(:id)).update_all(count_on_hand: 10, backorderable: false) }
+  let(:origin) { 'https://shop.example.com' }
+  let(:market) { store.default_market }
+  let(:locale) { market.default_locale }
+  let(:link_prefix) { "#{origin}/#{market.default_country.iso.downcase}/#{locale}" }
+
+  subject(:presenter) { build_presenter }
+
+  def build_presenter
+    described_class.new(data_feed, channel: store.default_channel, market: market, locale: locale, origin: origin)
+  end
+
+  def generate(feed_presenter = presenter)
+    Spree::Current.set(store: store, channel: store.default_channel, market: market, currency: market.currency, locale: locale) do
+      I18n.with_locale(locale) { feed_presenter.call }
+    end
+  end
+
+  def items_by_id(feed_xml)
+    namespaces = { 'g' => 'http://base.google.com/ns/1.0' }
+    Nokogiri::XML(feed_xml).xpath('//item').to_h do |item|
+      [item.at_xpath('g:id', namespaces).text.to_i, item.elements.to_h { |element| [element.name, element.text] }]
+    end
+  end
 
   describe '#call' do
-    let(:xml) { subject.call }
+    let(:xml) { generate }
 
     context 'store information' do
       it 'includes store name' do
@@ -17,7 +41,7 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
       end
 
       it 'includes store url' do
-        expect(xml).to include("<link>#{store.storefront_url}</link>")
+        expect(xml).to include("<link>#{origin}</link>")
       end
 
       it 'includes store description' do
@@ -25,9 +49,7 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
       end
     end
 
-    # A feed is quoted in the store's currency, so it speaks for the default
-    # market and must not advertise a product that market may not buy.
-    it "leaves out a product the store's default market excludes" do
+    it "leaves out a product the file's market excludes" do
       product.update!(market_availability: 'all_except', market_ids: [store.default_market.prefixed_id])
 
       expect(xml).not_to include("<g:item_group_id>#{product.id}</g:item_group_id>")
@@ -57,8 +79,8 @@ RSpec.describe Spree::DataFeeds::GooglePresenter do
 Machine washable.</g:description>')
       end
 
-      it 'includes link' do
-        expect(xml).to include("<g:link>#{store.storefront_url}/products/#{product.slug}</g:link>")
+      it "links to the product with the file's country and language" do
+        expect(xml).to include("<g:link>#{link_prefix}/products/#{product.slug}</g:link>")
       end
 
       it 'includes image link' do
@@ -96,11 +118,134 @@ Machine washable.</g:description>')
         expect(xml).to include("<g:availability_date>#{product.available_on.xmlschema}</g:availability_date>")
       end
 
-      context 'when product is set to backorderable' do
-        let(:product) { create(:product, published_at: 1.year.from_now) }
+      context 'when the variant has no stock but takes backorders' do
+        before do
+          variant.stock_levels.update_all(count_on_hand: 0, backorderable: true)
+        end
 
-        it 'shows backorder' do
-          expect(xml).to include('<g:availability>backorder</g:availability>')
+        it 'shows out of stock, since Google requires a ship date with a backorder' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      context 'when the variant has no stock' do
+        before { variant.stock_levels.update_all(count_on_hand: 0, backorderable: false) }
+
+        it 'shows out of stock' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      # Stock counts only where the market can be shipped from.
+      context 'when no delivery method ships to the market' do
+        before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
+
+        it 'shows out of stock' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      context 'when the only delivery method ships to another country' do
+        let(:zone) { create(:delivery_zone, store: store) }
+        before do
+          Spree::DeliveryMethod.update_all(deleted_at: Time.current)
+          zone.members.create!(member_type: 'country', country_code: 'JP')
+          create(:delivery_method, store: store, delivery_zone: zone)
+        end
+
+        it 'shows out of stock' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      context 'when the only delivery method to the market is in another delivery profile' do
+        before do
+          Spree::DeliveryMethod.update_all(deleted_at: Time.current)
+          create(:delivery_method, store: store, delivery_profile: create(:delivery_profile, store: store))
+        end
+
+        it 'shows out of stock' do
+          expect(xml).to include('<g:availability>out of stock</g:availability>')
+        end
+      end
+
+      context 'when the variant has its own delivery profile, which no method ships' do
+        before { variant.update!(delivery_profile: create(:delivery_profile, store: store)) }
+
+        it 'shows out of stock' do
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context 'when nothing ships to the market and the variant needs no stock' do
+        before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
+
+        it 'shows out of stock for a variant that is not tracked' do
+          variant.update!(track_inventory: false)
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows out of stock for a pre-order' do
+          variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context 'when only a location without the variant ships to the market and the variant needs no stock' do
+        it 'shows out of stock for a variant that is not tracked' do
+          variant.update!(track_inventory: false)
+          variant.stock_levels.delete_all
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows out of stock for a pre-order' do
+          variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now)
+          variant.stock_levels.delete_all
+
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context "when the variant's seller is suspended" do
+        let(:seller) { create(:seller, :approved, store: store) }
+
+        before { variant.update!(seller: seller) }
+
+        it 'shows out of stock' do
+          expect(items_by_id(generate(build_presenter))[variant.id]['availability']).to eq('in stock')
+
+          seller.update!(status: 'suspended')
+
+          expect(items_by_id(generate(build_presenter))[variant.id]['availability']).to eq('out of stock')
+        end
+      end
+
+      context 'when the variant is a pre-order with stock on hand' do
+        before { variant.update!(preorderable: true, preorder_ships_at: 1.month.from_now) }
+
+        it 'shows preorder, available when it ships' do
+          expect(xml).to include('<g:availability>preorder</g:availability>')
+          expect(xml).to include("<g:availability_date>#{variant.preorder_ships_at.xmlschema}</g:availability_date>")
+        end
+      end
+
+      context 'when the variant is a pre-order with no ship date' do
+        before { variant.update!(preorderable: true, preorder_ships_at: nil) }
+
+        it 'shows out of stock once launched, since Google requires a date with a pre-order' do
+          expect(items_by_id(xml)[variant.id]['availability']).to eq('out of stock')
+        end
+
+        it 'shows preorder until the launch, available when it launches' do
+          launch = 1.month.from_now.beginning_of_minute
+          product.product_publications.update_all(published_at: launch)
+
+          item = items_by_id(xml)[variant.id]
+          expect(item['availability']).to eq('preorder')
+          expect(item['availability_date']).to eq(launch.xmlschema)
         end
       end
 
@@ -141,6 +286,36 @@ Machine washable.</g:description>')
 
       it 'includes product custom_fields' do
         expect(xml).to include("<g:brand>#{product.custom_fields.first.value}</g:brand>")
+      end
+    end
+
+    context 'custom_field with a price' do
+      let(:product) { create(:product) }
+
+      def set_price_field(key, value)
+        create(:custom_field, resource: product, custom_field_definition: create(:custom_field_definition, label: key, key: key), value: value)
+      end
+
+      it "sends one in the file's currency" do
+        set_price_field('sale_price', "9.99 #{market.currency}")
+        set_price_field('shipping', "US::2 Day:4.99 #{market.currency}")
+
+        expect(xml).to include("<g:sale_price>9.99 #{market.currency}</g:sale_price>")
+        expect(xml).to include("<g:shipping>US::2 Day:4.99 #{market.currency}</g:shipping>")
+      end
+
+      it 'sends one that names no currency' do
+        set_price_field('shipping', 'US::2 Day:4.99')
+
+        expect(xml).to include('<g:shipping>US::2 Day:4.99</g:shipping>')
+      end
+
+      it 'leaves out one in another currency' do
+        set_price_field('sale_price', '9.99 JPY')
+        set_price_field('shipping', 'JP::Standard:500 JPY')
+
+        expect(xml).not_to include('<g:sale_price>')
+        expect(xml).not_to include('<g:shipping>')
       end
     end
 
@@ -294,7 +469,7 @@ Machine washable.</g:description>')
           counter = lambda do |*, payload|
             queries += 1 if payload[:sql].match?(/FROM "?(spree_custom_fields|spree_custom_field_definitions|spree_option_values)"?/)
           end
-          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(data_feed).call }
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { generate(build_presenter) }
           queries
         end
         add_product = lambda do
@@ -324,6 +499,58 @@ Machine washable.</g:description>')
         expect(xml).to include("#{product.name} - option-b</g:title>")
         expect(xml).not_to include('option-a - option-b')
       end
+    end
+  end
+
+  describe '#item_count' do
+    it 'counts the items the last call wrote' do
+      feed_xml = generate
+
+      expect(presenter.item_count).to eq(items_by_id(feed_xml).size).and be_positive
+    end
+  end
+
+  # Google takes one currency and one language per file.
+  context 'in another market and language' do
+    let(:market) do
+      create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')], default_locale: 'de',
+                      supported_locales: %w[de fr])
+    end
+    let(:locale) { 'fr' }
+    let(:xml) { generate }
+
+    before do
+      variant.prices.create!(currency: 'EUR', amount: BigDecimal('21.5'))
+      Mobility.with_locale(:fr) { product.update!(name: 'Chemise') }
+    end
+
+    it "prices items in the market's currency" do
+      expect(items_by_id(xml)[variant.id]['price']).to eq('21.5 EUR')
+    end
+
+    it "links with the market's country and the file's language" do
+      expect(items_by_id(xml)[variant.id]['link']).to eq("#{origin}/de/fr/products/#{product.slug}")
+    end
+
+    it "names products in the file's language" do
+      expect(items_by_id(xml)[variant.id]['title']).to start_with('Chemise')
+    end
+
+    it 'leaves out a variant with no price in that currency' do
+      variant.prices.where(currency: 'EUR').delete_all
+
+      expect(items_by_id(xml)).not_to have_key(variant.id)
+    end
+  end
+
+  context 'with a price list that applies to every guest' do
+    let(:price_list) { create(:price_list, store: store, status: 'active') }
+    let(:xml) { generate }
+
+    before { create(:price, variant: variant, price_list: price_list, currency: market.currency, amount: BigDecimal('3.33')) }
+
+    it 'quotes the price a guest pays' do
+      expect(items_by_id(xml)[variant.id]['price']).to eq("3.33 #{market.currency}")
     end
   end
 end

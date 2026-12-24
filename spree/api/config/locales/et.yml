@@ -11,6 +11,11 @@ et:
         api_version_removed: 'API %{version} eemaldati Spree 6-s. Kasutage API v3-t: Store API (/api/v3/store) poefrontide ja rakenduste jaoks või Admin API (/api/v3/admin) haldusliidese jaoks. Vt https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanal, millega see API-võti on seotud, ei ole aktiivne.
         channel_mismatch: Taotletud kanal ei ühti kanaliga, millega see API-võti on seotud.
+        data_feed_busy: Praegu laaditakse alla liiga palju voogude faile. Proovige minuti pärast uuesti.
+        data_feed_inactive: See voog on välja lülitatud. Failide loomiseks lülitage see sisse.
+        data_feed_not_queued: Failide loomist ei õnnestunud käivitada. Proovige mõne minuti pärast uuesti.
+        data_feed_not_ready: Sellel vool pole selle riigi ja keele jaoks veel faili. See luuakse taustal; proovige mõne minuti pärast uuesti.
+        data_feed_server_side_key_required: Tootevooge saab lugeda ainult serveripoolse avaliku võtmega.
         guest_checkout_not_allowed: Ostu vormistamiseks peate olema sisse logitud.
         invalid_buyer_ip: X-Spree-Buyer-IP peab olema üks IPv4- või IPv6-aadress, näiteks 203.0.113.7.
         invalid_position: new_position peab olema täisarv

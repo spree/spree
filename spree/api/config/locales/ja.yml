@@ -11,6 +11,11 @@ ja:
         api_version_removed: API %{version}はSpree 6で削除されました。API v3を使用してください。ストアフロントやアプリにはStore API（/api/v3/store）、バックオフィスにはAdmin API（/api/v3/admin）を使用します。詳細は https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2 を参照してください。
         channel_inactive: このAPIキーが紐づいているチャネルは有効ではありません。
         channel_mismatch: リクエストされたチャネルが、このAPIキーに紐づいているチャネルと一致しません。
+        data_feed_busy: 現在、ダウンロード中のフィードファイルが多すぎます。1分後にもう一度お試しください。
+        data_feed_inactive: このフィードはオフになっています。ファイルを生成するにはオンにしてください。
+        data_feed_not_queued: ファイルの生成を開始できませんでした。数分後にもう一度お試しください。
+        data_feed_not_ready: このフィードには、その国と言語のファイルがまだありません。バックグラウンドで生成されます。数分後にもう一度お試しください。
+        data_feed_server_side_key_required: 商品フィードは、サーバー側の公開可能キーでのみ読み取れます。
         guest_checkout_not_allowed: チェックアウトを完了するにはサインインする必要があります。
         invalid_buyer_ip: X-Spree-Buyer-IPには、203.0.113.7のような単一のIPv4またはIPv6アドレスを指定してください。
         invalid_position: new_positionは整数である必要があります

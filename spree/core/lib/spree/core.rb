@@ -141,6 +141,7 @@ module Spree
       stock_reservations: :default,
       tax_identifiers: :default,
       data_requests: :default,
+      data_feeds: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
@@ -675,7 +676,8 @@ module Spree
       Spree::Dependencies.injection_point?(name) ||
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
-        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name)
+        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name) ||
+        Spree::Dependencies.class::LEGACY_COMPANY_SERVICE_KEYS.key?(name)
     end
   end
 

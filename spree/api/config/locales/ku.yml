@@ -11,6 +11,11 @@ ku:
         api_version_removed: 'API %{version} di Spree 6 de hat rakirin. API v3 bikar bîne: Store API (/api/v3/store) ji bo storefront û sepanan, an Admin API (/api/v3/admin) ji bo ofîsa paşîn. Binêre https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanala ku ev mifteya API pê ve girêdayî ye ne çalak e.
         channel_mismatch: Kanala daxwazkirî bi kanala ku ev mifteya API pê ve girêdayî ye re li hev nayê.
+        data_feed_busy: Niha gelek zêde pelên feedan tên daxistin. Piştî deqeyekê dîsa biceribîne.
+        data_feed_inactive: Ev feed girtî ye. Ji bo çêkirina pelên wê, wê veke.
+        data_feed_not_queued: Çêkirina pelan nehat destpêkirin. Piştî çend deqeyan dîsa biceribîne.
+        data_feed_not_ready: Ji bo wî welatî û wî zimanî hîn pelê vê feedê tune ye. Ew di paşperdeyê de tê çêkirin; piştî çend deqeyan dîsa biceribîne.
+        data_feed_server_side_key_required: Feedên berheman tenê bi mifteyeke giştî ya aliyê serverê tên xwendin.
         guest_checkout_not_allowed: Ji bo temamkirina siparîşê divê tu têketî bî.
         invalid_buyer_ip: X-Spree-Buyer-IP divê navnîşanek IPv4 an IPv6 ya yekane be, wek 203.0.113.7.
         invalid_position: new_position divê hejmareke tam be

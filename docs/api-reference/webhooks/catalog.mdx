@@ -131,6 +131,8 @@ if (event.name === 'variant.created' || event.name === 'variant.updated' || even
 
 Events: `price.created`, `price.updated`, `price.deleted`
 
+A bulk price edit publishes one event per price that changed. On `price.updated` and `price.deleted` from a bulk edit, the `metadata` contains `previous_amount` and `previous_compare_at_amount`, the amounts the price had before, formatted like `amount` in the payload.
+
 <CodeGroup>
 
 ```json Payload

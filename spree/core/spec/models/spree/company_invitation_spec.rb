@@ -67,4 +67,30 @@ describe Spree::CompanyInvitation, type: :model do
     expect(invitation).not_to be_pending
     expect(described_class.pending).not_to include(invitation)
   end
+
+  describe 'role' do
+    let(:company) { create(:company) }
+
+    it 'is Buyer when none is given' do
+      expect(create(:company_invitation, company: company).role).to eq(company.buyer_role)
+    end
+
+    it "refuses another company's role" do
+      invitation = build(:company_invitation, company: company, role: create(:company).admin_role)
+
+      expect(invitation).not_to be_valid
+      expect(invitation.errors[:role]).to be_present
+    end
+  end
+
+  it 'refuses inviting someone who is already a member' do
+    company = create(:company)
+    customer = create(:customer, store: company.store, email: 'Member@Example.com')
+    create(:company_membership, company: company, customer: customer)
+
+    invitation = build(:company_invitation, company: company, email: 'member@example.com')
+
+    expect(invitation).not_to be_valid
+    expect(invitation.errors[:email]).to be_present
+  end
 end

@@ -27,6 +27,7 @@ import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
 import {
   type CountryRow,
   claimedByOtherZones,
+  postalRuleCountries,
   readSelection,
   type Selection,
   supersedeCountry,
@@ -231,9 +232,7 @@ export function DeliveryZoneRegionPicker({
         {postalOpen && (
           <PostalRulesSection
             rules={selection.postalRules}
-            // A checked country already matches every address in it, so a
-            // postal rule for it would be dead config — members OR together.
-            countries={rows.filter((row) => !selection.countries.has(row.iso))}
+            countries={postalRuleCountries(rows, selection, (iso) => countryName({ iso }))}
             onChange={(postalRules) => apply({ postalRules })}
           />
         )}
@@ -383,6 +382,7 @@ function PostalRulesSection({
   onChange: (rules: DeliveryZoneMemberValues[]) => void
 }) {
   const { t } = useTranslation()
+  const countryName = useCountryDisplayName()
   // Postal rules carry no id until they are saved, and the submitted payload
   // must not gain one, so React keys are minted here and kept out of the value.
   const keys = useRef<string[]>([])
@@ -390,9 +390,11 @@ function PostalRulesSection({
     keys.current = [...keys.current, `postal-rule-${randomUUID()}`]
   }
 
-  const countryOptions = countries
-    .filter((country) => !country.claimed)
-    .map((country) => ({ value: country.iso, label: country.name }))
+  const countryOptions = countries.map((country) => ({ value: country.iso, label: country.name }))
+  // A new rule starts on a country a market covers. Off-market options only
+  // exist so saved rules keep showing their country, so none is picked for the
+  // merchant.
+  const defaultCountry = countries.find((country) => !country.offMarket)?.iso
 
   function update(index: number, patch: Partial<DeliveryZoneMemberValues>) {
     onChange(rules.map((rule, position) => (position === index ? { ...rule, ...patch } : rule)))
@@ -427,7 +429,12 @@ function PostalRulesSection({
                 <SelectValue>
                   {(value) =>
                     countryOptions.find((option) => option.value === value)?.label ??
-                    t('admin.delivery_zones.select_country')
+                    // A rule saved through the API may name a country this zone
+                    // also covers whole — not offered for new rules, but still
+                    // the rule's country.
+                    (value
+                      ? countryName({ iso: value as CountryCode })
+                      : t('admin.delivery_zones.select_country'))
                   }
                 </SelectValue>
               </SelectTrigger>
@@ -478,12 +485,15 @@ function PostalRulesSection({
           type="button"
           variant="outline"
           size="sm"
+          // With every market country already covered whole there is nothing a
+          // rule could narrow, and a rule without a country is refused on save.
+          disabled={!defaultCountry}
           onClick={() =>
             onChange([
               ...rules,
               {
                 member_type: 'postal_code',
-                country_code: countryOptions[0]?.value ?? '',
+                country_code: defaultCountry ?? '',
                 postal_code_prefix: '',
                 postal_code_from: '',
                 postal_code_to: '',

@@ -148,15 +148,19 @@ Spree::Core::Engine.add_routes do
 
         # Company self-service — the buyer's organization directory
         # (docs/plans/6.0-b2b-companies-and-catalogs.md). Authorization is
-        # standing + the storefront access policy, never roles.
+        # standing plus the permission keys of the caller's company roles,
+        # through the storefront access policy
+        # (docs/plans/6.2-company-member-roles.md).
         get 'account/companies', to: 'account/companies#index'
 
-        resources :companies, only: [:show, :update] do
+        resources :companies, only: [:index, :show, :update] do
           resources :addresses, only: [:index, :create, :update, :destroy],
                                 controller: 'companies/addresses'
           # POST takes customer_email — a membership for an existing customer,
           # an invitation otherwise.
-          resources :members, only: [:index, :create, :destroy], controller: 'companies/members'
+          resources :members, only: [:index, :create, :update, :destroy], controller: 'companies/members'
+          # The roles a member manager may give, read only.
+          resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, only: [:index, :destroy], controller: 'companies/invitations'
           # Completed purchases across the node's subtree.
@@ -187,8 +191,10 @@ Spree::Core::Engine.add_routes do
         # Legacy path — emailed and bookmarked URLs outlive the rename. Removed in 6.5.
         get 'digitals/:token', to: 'digital_links#show', as: :digital_download
 
-        # Data Feeds (public, no auth required)
-        resources :feeds, only: [:show], controller: 'data_feeds', param: :slug
+        # Product feeds, for a server-side key
+        resources :data_feeds, only: [:show], param: :slug
+        # Keyless legacy feed URL. Removed in 6.5.
+        resources :feeds, only: [:show], param: :slug
       end
 
       namespace :admin do
@@ -328,6 +334,10 @@ Spree::Core::Engine.add_routes do
           patch :revoke, on: :member
         end
         resources :allowed_origins
+        resources :data_feeds do
+          get :types, on: :collection
+          post :regenerate, on: :member
+        end
         resources :webhook_events, only: [:index]
         resources :webhook_endpoints do
           member do
@@ -716,7 +726,9 @@ Spree::Core::Engine.add_routes do
           # The people with standing over the node. Creation takes an email:
           # a membership for an existing customer, an invitation otherwise.
           resources :memberships, controller: 'companies/memberships',
-                                  only: [:index, :show, :create, :destroy]
+                                  only: [:index, :show, :create, :update, :destroy]
+          # The node's member roles, read only.
+          resources :roles, controller: 'companies/roles', only: [:index]
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, controller: 'companies/invitations',
                                   only: [:index, :show, :destroy]

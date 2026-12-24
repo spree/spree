@@ -11,6 +11,11 @@ pl:
         api_version_removed: 'API %{version} zostało usunięte w Spree 6. Użyj API v3: Store API (/api/v3/store) dla sklepów internetowych i aplikacji lub Admin API (/api/v3/admin) dla zaplecza. Zobacz https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanał, z którym powiązany jest ten klucz API, jest nieaktywny.
         channel_mismatch: Żądany kanał nie odpowiada kanałowi, z którym powiązany jest ten klucz API.
+        data_feed_busy: Zbyt wiele plików feedów jest teraz pobieranych. Spróbuj ponownie za minutę.
+        data_feed_inactive: Ten feed jest wyłączony. Włącz go, aby wygenerować jego pliki.
+        data_feed_not_queued: Nie udało się rozpocząć generowania plików. Spróbuj ponownie za kilka minut.
+        data_feed_not_ready: Ten feed nie ma jeszcze pliku dla tego kraju i języka. Jest on generowany w tle; spróbuj ponownie za kilka minut.
+        data_feed_server_side_key_required: Feedy produktowe można odczytać tylko za pomocą klucza publicznego po stronie serwera.
         guest_checkout_not_allowed: Musisz być zalogowany, aby sfinalizować zamówienie.
         invalid_buyer_ip: X-Spree-Buyer-IP musi być pojedynczym adresem IPv4 lub IPv6, np. 203.0.113.7.
         invalid_position: new_position musi być liczbą całkowitą

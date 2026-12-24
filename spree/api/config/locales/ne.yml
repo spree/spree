@@ -11,6 +11,11 @@ ne:
         api_version_removed: 'API %{version} Spree 6 मा हटाइएको थियो। API v3 प्रयोग गर्नुहोस्: स्टोरफ्रन्ट र एपहरूका लागि Store API (/api/v3/store), वा ब्याक अफिसका लागि Admin API (/api/v3/admin)। हेर्नुहोस् https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: यो API कुञ्जी जोडिएको च्यानल सक्रिय छैन।
         channel_mismatch: अनुरोध गरिएको च्यानल यो API कुञ्जी जोडिएको च्यानलसँग मेल खाँदैन।
+        data_feed_busy: अहिले धेरै फिड फाइलहरू डाउनलोड भइरहेका छन्। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।
+        data_feed_inactive: यो फिड बन्द छ। यसका फाइलहरू बनाउन यसलाई खोल्नुहोस्।
+        data_feed_not_queued: फाइलहरू बनाउन सुरु गर्न सकिएन। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।
+        data_feed_not_ready: यो फिडमा त्यो देश र भाषाको लागि अझै फाइल छैन। यो पृष्ठभूमिमा बनाइँदैछ; केही मिनेटपछि फेरि प्रयास गर्नुहोस्।
+        data_feed_server_side_key_required: उत्पादन फिडहरू सर्भर पक्षको सार्वजनिक कुञ्जीले मात्र पढ्न सकिन्छ।
         guest_checkout_not_allowed: चेकआउट पूरा गर्न तपाईं साइन इन हुनुपर्छ।
         invalid_buyer_ip: X-Spree-Buyer-IP एउटै IPv4 वा IPv6 ठेगाना हुनुपर्छ, जस्तै 203.0.113.7।
         invalid_position: new_position पूर्णाङ्क हुनुपर्छ

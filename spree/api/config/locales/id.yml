@@ -11,6 +11,11 @@ id:
         api_version_removed: 'API %{version} telah dihapus di Spree 6. Gunakan API v3: Store API (/api/v3/store) untuk storefront dan aplikasi, atau Admin API (/api/v3/admin) untuk back office. Lihat https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Channel yang terikat dengan API key ini tidak aktif.
         channel_mismatch: Channel yang diminta tidak sesuai dengan channel yang terikat dengan API key ini.
+        data_feed_busy: Terlalu banyak berkas feed yang sedang diunduh saat ini. Coba lagi dalam satu menit.
+        data_feed_inactive: Feed ini dinonaktifkan. Aktifkan untuk membuat berkasnya.
+        data_feed_not_queued: Pembuatan berkas tidak dapat dimulai. Coba lagi dalam beberapa menit.
+        data_feed_not_ready: Feed ini belum memiliki berkas untuk negara dan bahasa tersebut. Berkas dibuat di latar belakang; coba lagi dalam beberapa menit.
+        data_feed_server_side_key_required: Feed produk hanya dapat dibaca dengan kunci publik sisi server.
         guest_checkout_not_allowed: Anda harus masuk untuk menyelesaikan checkout.
         invalid_buyer_ip: X-Spree-Buyer-IP harus berupa satu alamat IPv4 atau IPv6, misalnya 203.0.113.7.
         invalid_position: new_position harus berupa bilangan bulat

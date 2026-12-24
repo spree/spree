@@ -11,6 +11,11 @@ vi:
         api_version_removed: 'API %{version} đã bị loại bỏ trong Spree 6. Hãy dùng API v3: Store API (/api/v3/store) cho cửa hàng và ứng dụng, hoặc Admin API (/api/v3/admin) cho hệ thống quản trị. Xem https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kênh mà API key này được gắn với không hoạt động.
         channel_mismatch: Kênh được yêu cầu không khớp với kênh mà API key này được gắn với.
+        data_feed_busy: Hiện có quá nhiều tệp nguồn cấp đang được tải xuống. Hãy thử lại sau một phút.
+        data_feed_inactive: Nguồn cấp này đang tắt. Hãy bật để tạo các tệp của nguồn cấp.
+        data_feed_not_queued: Không thể bắt đầu tạo tệp. Hãy thử lại sau vài phút.
+        data_feed_not_ready: Nguồn cấp này chưa có tệp cho quốc gia và ngôn ngữ đó. Tệp được tạo trong nền; hãy thử lại sau vài phút.
+        data_feed_server_side_key_required: Chỉ có thể đọc nguồn cấp sản phẩm bằng khóa công khai phía máy chủ.
         guest_checkout_not_allowed: Bạn phải đăng nhập để hoàn tất thanh toán.
         invalid_buyer_ip: X-Spree-Buyer-IP phải là một địa chỉ IPv4 hoặc IPv6 duy nhất, ví dụ 203.0.113.7.
         invalid_position: new_position phải là số nguyên

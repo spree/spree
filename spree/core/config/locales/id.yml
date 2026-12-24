@@ -458,6 +458,17 @@ id:
     city: Kota
     color_code: Kode Warna
     company: Perusahaan
+    company_invitation_account_exists: sudah memiliki akun. Masuk ke akun tersebut, atau atur ulang kata sandinya, untuk menerima undangan ini
+    company_member_already_member: sudah menjadi anggota perusahaan ini
+    company_member_last_manager: Anggota ini adalah yang terakhir yang dapat mengelola anggota perusahaan. Berikan peran itu kepada orang lain terlebih dahulu.
+    company_member_not_permitted: Anda tidak dapat lagi mengubah anggota ini.
+    company_member_tree_changed: Perusahaan dipindahkan saat perubahan ini disimpan. Coba lagi.
+    company_role_cannot_be_deleted: Peran ini masih dimiliki anggota atau undangan dan tidak dapat dihapus
+    company_role_name_cannot_be_changed: tidak dapat diubah pada peran Admin dan Pembeli yang dimiliki setiap perusahaan
+    company_role_not_grantable: Anda tidak dapat memberikan peran dengan izin yang tidak Anda miliki
+    company_role_not_in_company: harus salah satu peran perusahaan ini
+    company_role_permissions_invalid: 'bukan izin perusahaan: %{keys}'
+    company_tree_changed: Perubahan lain memindahkan perusahaan-perusahaan ini saat perubahan ini disimpan. Coba lagi.
     compare_at_amount: Bandingkan dengan jumlah
     compare_at_price: Bandingkan dengan harga
     complete: Selesai
@@ -545,6 +556,7 @@ id:
     in_stock: Tersedia
     internal_note: Catatan Internal
     inventory: Inventori
+    invitation_email_mismatch: Undangan ini dikirim ke alamat email lain.
     invitation_mailer:
       greeting: Hai %{user_name},
       invitation_accepted:
@@ -554,6 +566,9 @@ id:
         body: "%{inviter_name} telah mengundang Anda untuk bergabung dengan %{resource_name}"
         link_description: 'Untuk menerima undangan ini, silakan klik tautan di bawah ini:'
         subject: Undangan untuk bergabung dengan %{resource_name}
+    invitation_not_pending: Undangan ini tidak lagi tertunda.
+    invitation_role_not_grantable: Orang yang mengirim undangan ini tidak dapat lagi memberikan perannya.
+    invitation_tree_changed: Perusahaan dipindahkan saat undangan ini diterima. Coba lagi.
     iso: ISO Alpha-2
     item: Barang
     key: Kunci

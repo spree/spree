@@ -479,6 +479,17 @@ ar:
     city: " المدينة "
     color_code: كود اللون
     company: " شركة "
+    company_invitation_account_exists: لديه حساب بالفعل. سجّل الدخول إليه أو أعد تعيين كلمة مروره لقبول هذه الدعوة
+    company_member_already_member: عضو بالفعل في هذه الشركة
+    company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
+    company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.
+    company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
+    company_role_cannot_be_deleted: لا يزال هذا الدور مستخدمًا لدى أعضاء أو دعوات ولا يمكن حذفه
+    company_role_name_cannot_be_changed: لا يمكن تغييره لدوري المسؤول والمشتري الموجودين في كل شركة
+    company_role_not_grantable: لا يمكنك منح دور يتضمن أذونات لا تملكها
+    company_role_not_in_company: يجب أن يكون أحد أدوار هذه الشركة
+    company_role_permissions_invalid: 'ليست أذونات شركة: %{keys}'
+    company_tree_changed: نقل تغيير آخر هذه الشركات أثناء حفظ هذا التغيير. حاول مرة أخرى.
     compare_at_amount: مبلغ المقارنة
     compare_at_price: سعر المقارنة
     complete: " اكتمال "
@@ -582,6 +593,7 @@ ar:
     incomplete: غير مكتمل
     internal_note: ملاحظة داخلية
     inventory: المخزون
+    invitation_email_mismatch: أُرسلت هذه الدعوة إلى عنوان بريد إلكتروني آخر.
     invitation_mailer:
       greeting: مرحبًا %{user_name}،
       invitation_accepted:
@@ -591,6 +603,9 @@ ar:
         body: دعاك %{inviter_name} للانضمام إلى %{resource_name}
         link_description: 'لقبول هذه الدعوة، يُرجى النقر على الرابط أدناه:'
         subject: دعوة للانضمام إلى %{resource_name}
+    invitation_not_pending: لم تعد هذه الدعوة معلّقة.
+    invitation_role_not_grantable: لم يعد بإمكان الشخص الذي أرسل هذه الدعوة منح دورها.
+    invitation_tree_changed: نُقلت الشركة أثناء قبول هذه الدعوة. حاول مرة أخرى.
     iso: ISO Alpha-2
     item: العنصر
     items_cannot_be_shipped: " يتعذر علينا شحن العناصر المحددة إلى عنوان الشحن الخاص بك. يرجى اختيار عنوان شحن آخر. "

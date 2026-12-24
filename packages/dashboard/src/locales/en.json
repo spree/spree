@@ -656,18 +656,34 @@
       "empty": "No members yet",
       "messages": {
         "added": "Member added",
-        "removed": "Member removed"
+        "removed": "Member removed",
+        "role_changed": "Role changed"
       },
       "remove_action": "Remove member",
       "remove_confirm": {
         "message": "{{email}} will no longer buy for this company. Their customer account is not affected.",
         "title": "Remove this member?"
       },
-      "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits come with Spree Enterprise.",
-      "roles_enterprise_title": "Roles and approvals are an Enterprise feature",
       "title": "Members",
       "columns": {
-        "member": "Member"
+        "member": "Member",
+        "role": "Role"
+      },
+      "change_role_action": "Change role",
+      "change_role_description": "Choose what {{email}} can do for this company on the storefront.",
+      "change_role_title": "Change role",
+      "last_manager_confirm": {
+        "message": "{{email}} is the only member of this company who can manage its members on the storefront. Afterwards only staff, or an Admin of a company above, can.",
+        "title": "Remove the last member manager?"
+      },
+      "last_manager_warning": "This member is the only one who can manage this company's members on the storefront. After this change only staff, or an Admin of a company above, can.",
+      "no_manager_notice": "No member of this company can manage its members on the storefront. Give someone the Admin role, unless an Admin of a company above already looks after it."
+    },
+    "company_roles": {
+      "load_failed": "The roles could not be loaded.",
+      "names": {
+        "admin": "Admin",
+        "buyer": "Buyer"
       }
     },
     "components": {
@@ -921,6 +937,53 @@
           "remove_description": "Pick tags to remove from these customers.",
           "remove_title": "Remove tags"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
+      "details_title": "Details",
+      "edit_title": "Edit product feed",
+      "enable": "Enable",
+      "files": {
+        "copy_address_aria": "Copy address for {{market}}, {{language}}",
+        "empty": "No files yet",
+        "empty_generating": "Generating files. This can take a few minutes.",
+        "empty_inactive": "This feed is turned off, so it has no files.",
+        "generated_at": "Last generated",
+        "items": "Items",
+        "market": "Market and language",
+        "title": "Files"
+      },
+      "inactive": "Inactive",
+      "load_failed": "Couldn't load this product feed",
+      "manage": "View files",
+      "messages": {
+        "regenerate_failed": "Couldn't regenerate the feed",
+        "regenerating": "Generating new files",
+        "updated": "Product feed updated",
+        "enabled": "Product feed enabled"
+      },
+      "not_enabled": "Not enabled",
+      "regenerate": "Regenerate now",
+      "state_help": {
+        "generation_failed": "The last run failed. If there is an earlier file, it is still available at this address.",
+        "storefront_url_missing": "Links in the file need your storefront URL. Enter it in the storefront settings, then regenerate the feed."
+      },
+      "states": {
+        "generating": "Generating",
+        "generation_failed": "Failed",
+        "pending": "Not generated yet",
+        "ready": "Ready",
+        "storefront_url_missing": "No storefront URL"
+      },
+      "storefront_url_notice": {
+        "link": "Storefront settings",
+        "text": "This feed has no addresses until you enter your storefront URL."
+      },
+      "title": "Product feeds",
+      "turn_off_confirm": {
+        "title": "Turn off {{name}}?",
+        "confirm": "Turn off"
       }
     },
     "delivery_methods": {
@@ -1639,6 +1702,10 @@
           "label": "Or invite by email",
           "help": "Someone who is not a customer yet gets an emailed invitation.",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Admins manage the company and its members, and see all its orders. Buyers buy for it.",
+          "label": "Role"
         }
       },
       "country": {
@@ -1794,6 +1861,14 @@
       },
       "customer_id": {
         "label": "Customer"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Turning a feed off deletes its files."
+        },
+        "slug": {
+          "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -4944,6 +5019,7 @@
             "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
+            "company_membership": "Company membership",
             "custom": "Custom",
             "customer": "Customer",
             "data_request": "Data request",
@@ -5161,6 +5237,52 @@
             "connect": "Connect",
             "change": "Change",
             "help": "Where customers shop. Spree links to it from emails and the dashboard, and allows it to call the Store API."
+          },
+          "sync": {
+            "title": "Storefront sync",
+            "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections, categories, sellers or store details, so shoppers see your changes right away.",
+            "status": {
+              "off": "Off",
+              "needs_update": "Needs an update",
+              "paused": "Paused",
+              "checking": "Checking…",
+              "unknown": "Not checked yet",
+              "working": "Working",
+              "key_missing": "Not working",
+              "key_mismatch": "Not working",
+              "unsupported": "Not supported",
+              "unreachable": "Not working"
+            },
+            "help": {
+              "off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
+              "needs_update": "Your storefront address or the changes it listens for have changed. Update storefront sync to keep clearing the cache.",
+              "paused": "Storefront sync is paused, so your changes show only when the cache expires.",
+              "unknown": "Check that your storefront answers.",
+              "key_missing": "Your storefront doesn't have its sync key yet. Add the key to your storefront's environment variables as SPREE_WEBHOOK_SECRET, redeploy, then check again.",
+              "key_mismatch": "Your storefront has a different sync key. Set SPREE_WEBHOOK_SECRET in its environment variables to the current key, redeploy, then check again.",
+              "unsupported": "Your storefront doesn't support storefront sync. The Spree Next.js storefront does.",
+              "unreachable": "Spree couldn't reach your storefront. Check that it's online, then check again."
+            },
+            "key": {
+              "label": "Sync key",
+              "help": "Shown only once. Copy it now, add it to your storefront's environment variables as SPREE_WEBHOOK_SECRET and redeploy."
+            },
+            "actions": {
+              "turn_on": "Turn on",
+              "update": "Update",
+              "resume": "Resume",
+              "check": "Check again",
+              "new_key": "Get a new key"
+            },
+            "errors": {
+              "turn_on_failed": "Couldn't turn on storefront sync.",
+              "check_failed": "Couldn't check storefront sync.",
+              "new_key_failed": "Couldn't create a new sync key."
+            },
+            "new_key_confirm": {
+              "title": "Get a new sync key?",
+              "message": "The current key stops working. Spree shows a new one once: set it as SPREE_WEBHOOK_SECRET in your storefront and redeploy."
+            }
           }
         }
       },
@@ -6333,6 +6455,7 @@
         "markets": "Countries you sell to and their currencies",
         "payment_methods": "Payment providers, manual methods and when payments are taken",
         "policies": "Terms, privacy, returns and shipping documents",
+        "product_feeds": "Your catalog as files for shopping services",
         "product_types": "Templates that pre-fill new products",
         "reasons": "Reasons offered for returns, refunds and claims",
         "roles": "Permission sets you assign to staff",
@@ -6375,6 +6498,7 @@
         "markets": "Markets",
         "payment_methods": "Payments",
         "policies": "Policies",
+        "product_feeds": "Product feeds",
         "product_types": "Product types",
         "profile": "Profile",
         "reasons": "Returns & reasons",

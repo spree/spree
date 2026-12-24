@@ -49,6 +49,36 @@ Naming another audience exposes the scope to a principal outside the store's own
 
 A permission key never decides *which rows* its holder reaches. That is the controller's job, through scope fetching — a seller holding `write_products` manages their own products because the seller API reads through `current_seller`, not because the key says so.
 
+## Company permissions
+
+B2B company members are not staff: what they may do on the storefront comes from their [company role](/developer/core-concepts/companies#roles-and-permissions), whose keys are scopes for the `:company` audience. Register one to add a company permission of your own:
+
+```ruby server/config/initializers/spree.rb
+Spree.permissions.register_scope(:company_quotes, group: :company, audiences: %i[company], resources: -> {
+  [:company_quotes]
+})
+```
+
+- Use a symbol in `resources`, never a model class. A company key must never answer which *staff* permission covers a model.
+- `:company` alone keeps the keys off staff roles and API keys, like the seller panel's own scopes.
+- Companies created from then on get the new keys on their Admin role. Existing Admin roles, and every Buyer role, hold only the keys stored on them, so add yours where you want them.
+
+To give the new keys to the Admins of existing companies, run this once from the console:
+
+```ruby
+Spree::CompanyRole.where(name: 'admin').find_each do |role|
+  role.update!(permissions: role.permissions | %w[read_company_quotes write_company_quotes])
+end
+```
+
+Check a key from your Store API controller through the storefront access policy, which also requires standing over the company:
+
+```ruby server/app/controllers/my_app/api/v3/store/companies/quotes_controller.rb
+raise Spree::Storefront::AccessDenied unless storefront_access_policy.permitted?('write_company_quotes', on: company)
+```
+
+The key shows up in the company's `permissions` for members who hold it, so a storefront can gate on it straight away.
+
 ## What the catalog does not cover
 
 The catalog is deliberately flat: it answers "may this role touch this kind of record", and that is the whole grant vocabulary.
@@ -60,5 +90,6 @@ The catalog is deliberately flat: it answers "may this role touch this kind of r
 ## Related
 
 - [Staff & Roles](/developer/core-concepts/staff-roles) — roles, the permission catalog and locked roles
+- [Companies](/developer/core-concepts/companies) — company members and their roles
 - [Database Models](/developer/customization/models) — adding the model a permission covers
 - [Admin API authentication](/api-reference/admin-api/authentication) — secret key scopes

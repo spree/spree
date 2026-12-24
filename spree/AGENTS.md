@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - YARD comments (`@param`, `@return`) on classes and non-obvious public methods only; never on private helpers.
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
+- Every job namespace has its own queue: jobs in `Spree::DataFeeds` declare `queue_as Spree.queues.data_feeds`. Add the key to `Spree.queues` in `spree/core/lib/spree/core.rb` with `:default` as its value, so an installation that does not list the queue still runs the jobs, and add the queue to the Sidekiq list in `docs/developer/deployment/background_jobs.mdx`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
 - **Imports:** platform-specific column names and values belong in an import preset, never in `Spree::ImportSchemas::*` or a row processor. Row processors read `attributes`, never `row.data_json`. Historical orders brought in from another system go through `Spree::Orders::ImportHistorical`, which moves no stock and sends no notifications. Orders Spree sells itself (admin orders, subscription renewals) keep using `Orders::Create` and `Orders::Complete` (`docs/plans/6.2-csv-import-presets-and-order-import.md`).
 - Apply YAGNI and DRY approaches
@@ -73,6 +74,7 @@ end
 - **Request bodies are flat and declared with `request_params`**, which drives permitting, OpenAPI and the SDK request types (`pnpm generate:params`). Never hand-write a request body in an rswag spec or a request type in an SDK. Money is `:decimal`, countries and currencies are `:country` / `:currency`. A shape used by two or more endpoints is a class in `app/request_schemas/`.
 - Extensions add writable attributes with `Spree::Product.additional_permitted_attributes += [...]` (always `+=`). Override `resource_permitted_attributes`, never `permitted_attributes`, or extension attributes are dropped. Seller controllers splat `additional_seller_permitted_attributes` instead.
 - `normalize_params` decodes anything shaped like a prefixed ID inside nested hashes — don't enable it on controllers that carry opaque provider values (see `Admin::PaymentMethodsController`).
+- Store API company endpoints (planned for 6.2) check a permission key through the storefront access policy (`storefront_access_policy.permitted?('write_company_members', on: company)`). Company keys are catalog scopes for the `company` audience, held by `Spree::CompanyRole` rows each company owns and inherited down the tree. Never a role name, never a `Spree::Role` or `RoleUser` row for a customer, and never a second key registry (`docs/plans/6.2-company-member-roles.md`).
 - Ransack allowlists are declared on models (`whitelisted_ransackable_attributes` / `_associations` / `_scopes`). Every entry is a filter any caller can run, so an association from a global model to store-owned rows is a cross-store leak.
 
 ## Typed values — never a Ruby class name on the wire
@@ -150,7 +152,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - A payment whose gateway answered `requested?` waits in `requested` for the provider's webhook (`docs/plans/6.0-adyen-payment-provider.md`). Code that moves money refuses it, settlement leaves it alone, and code that sums money counts it as authorized. Captured and refunded money counts completed capture events and refunds only (an empty, not yet backfilled status counts as completed); balance checks subtract every refund that has not failed.
 - New gateway code never assumes a buyer is present in `authorize` or `purchase`. A gateway says it can charge a saved source unattended with `unattended_payments_supported?`; never branch on a gateway's class to find out. One that answers true charges with `initiator: :merchant` and answers a `failure_kind` when a charge fails. No provider gem uses its provider's own subscription or billing product: Spree owns recurring payments (`docs/plans/6.2-subscriptions.md`).
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
-- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in `config/locales/en.yml`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
+- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in the gem's `config/locales/`, and a new or reworded key is translated in **every** language file there in the same pull request, not only `en.yml`; the specs check only that English is complete. Sort them with `cd spree/core && bundle exec i18n-tasks normalize`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
 ## Third-party APIs
 

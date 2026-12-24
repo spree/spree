@@ -11,6 +11,11 @@ fr:
         api_version_removed: 'L''API %{version} a été supprimée dans Spree 6. Utilisez l''API v3 : la Store API (/api/v3/store) pour les boutiques et les applications, ou l''Admin API (/api/v3/admin) pour le back-office. Voir https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Le canal auquel cette clé API est liée n'est pas actif.
         channel_mismatch: Le canal demandé ne correspond pas au canal auquel cette clé API est liée.
+        data_feed_busy: Trop de fichiers de flux sont en cours de téléchargement. Réessayez dans une minute.
+        data_feed_inactive: Ce flux est désactivé. Activez-le pour générer ses fichiers.
+        data_feed_not_queued: La génération des fichiers n'a pas pu démarrer. Réessayez dans quelques minutes.
+        data_feed_not_ready: Ce flux n'a pas encore de fichier pour ce pays et cette langue. Il est généré en arrière-plan ; réessayez dans quelques minutes.
+        data_feed_server_side_key_required: Les flux de produits ne se lisent qu'avec une clé publique côté serveur.
         guest_checkout_not_allowed: Vous devez être connecté pour finaliser la commande.
         invalid_buyer_ip: X-Spree-Buyer-IP doit être une seule adresse IPv4 ou IPv6, par exemple 203.0.113.7.
         invalid_position: new_position doit être un nombre entier

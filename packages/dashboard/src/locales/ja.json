@@ -656,18 +656,34 @@
       "empty": "メンバーはまだいません",
       "messages": {
         "added": "メンバーを追加しました",
-        "removed": "メンバーを削除しました"
+        "removed": "メンバーを削除しました",
+        "role_changed": "ロールを変更しました"
       },
       "remove_action": "メンバーを削除",
       "remove_confirm": {
         "message": "{{email}}はこの会社のために購入できなくなります。顧客アカウントには影響しません。",
         "title": "このメンバーを削除しますか？"
       },
-      "roles_enterprise_help": "ここで追加したメンバーは、この会社のために購入し、名簿を管理できます。役割・承認フロー・支出上限は Spree Enterprise で使えます。",
-      "roles_enterprise_title": "役割と承認は Enterprise の機能です",
       "title": "メンバー",
       "columns": {
-        "member": "メンバー"
+        "member": "メンバー",
+        "role": "ロール"
+      },
+      "change_role_action": "ロールを変更",
+      "change_role_description": "{{email}} がストアでこの会社のためにできることを選択します。",
+      "change_role_title": "ロールを変更",
+      "last_manager_confirm": {
+        "message": "{{email}} は、この会社のメンバーをストアで管理できる唯一のメンバーです。削除後は、スタッフまたは上位の会社の管理者のみが管理できます。",
+        "title": "メンバーを管理できる最後の人を削除しますか？"
+      },
+      "last_manager_warning": "このメンバーは、この会社のメンバーをストアで管理できる唯一の人です。この変更後は、スタッフまたは上位の会社の管理者のみが管理できます。",
+      "no_manager_notice": "この会社のメンバーをストアで管理できるメンバーがいません。上位の会社の管理者が管理している場合を除き、誰かに管理者ロールを付与してください。"
+    },
+    "company_roles": {
+      "load_failed": "ロールを読み込めませんでした。",
+      "names": {
+        "admin": "管理者",
+        "buyer": "購入者"
       }
     },
     "components": {
@@ -921,6 +937,53 @@
           "remove_description": "これらの顧客から外すタグを選んでください。",
           "remove_title": "タグを外す"
         }
+      }
+    },
+    "data_feeds": {
+      "description": "Google Merchant Center などのショッピングサービスが読み取るカタログファイルです。マーケットと言語ごとに 1 つ作成されます。",
+      "details_title": "詳細",
+      "edit_title": "商品フィードを編集",
+      "enable": "有効にする",
+      "files": {
+        "copy_address_aria": "{{market}}、{{language}} のアドレスをコピー",
+        "empty": "ファイルはまだありません",
+        "empty_generating": "ファイルを生成しています。数分かかることがあります。",
+        "empty_inactive": "このフィードはオフになっているため、ファイルがありません。",
+        "generated_at": "最終生成",
+        "items": "アイテム数",
+        "market": "マーケットと言語",
+        "title": "ファイル"
+      },
+      "inactive": "無効",
+      "load_failed": "この商品フィードを読み込めませんでした",
+      "manage": "ファイルを表示",
+      "messages": {
+        "regenerate_failed": "フィードを再生成できませんでした",
+        "regenerating": "新しいファイルを生成しています",
+        "updated": "商品フィードを更新しました",
+        "enabled": "商品フィードを有効にしました"
+      },
+      "not_enabled": "未設定",
+      "regenerate": "今すぐ再生成",
+      "state_help": {
+        "generation_failed": "前回の生成に失敗しました。以前のファイルがある場合は、このアドレスで引き続き利用できます。",
+        "storefront_url_missing": "ファイル内のリンクにはストアフロントの URL が必要です。ストアフロントの設定で入力してから、フィードを再生成してください。"
+      },
+      "states": {
+        "generating": "生成中",
+        "generation_failed": "失敗",
+        "pending": "未生成",
+        "ready": "準備完了",
+        "storefront_url_missing": "ストアフロントの URL なし"
+      },
+      "storefront_url_notice": {
+        "link": "ストアフロントの設定",
+        "text": "ストアフロントの URL を入力するまで、このフィードにアドレスはありません。"
+      },
+      "title": "商品フィード",
+      "turn_off_confirm": {
+        "title": "{{name}}をオフにしますか？",
+        "confirm": "オフにする"
       }
     },
     "delivery_methods": {
@@ -1639,6 +1702,10 @@
           "label": "またはメールで招待",
           "help": "まだ顧客でない人にはメールで招待が届きます。",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "管理者は会社とそのメンバーを管理し、会社のすべての注文を閲覧できます。購入者は会社のために購入します。",
+          "label": "ロール"
         }
       },
       "country": {
@@ -1794,6 +1861,14 @@
       },
       "customer_id": {
         "label": "顧客"
+      },
+      "data_feed": {
+        "active": {
+          "help": "フィードをオフにすると、ファイルが削除されます。"
+        },
+        "slug": {
+          "help": "各ファイルのアドレスの末尾部分です。変更した場合は、新しいアドレスをショッピングサービスに登録してください。"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -4943,6 +5018,7 @@
             "collection": "コレクション",
             "company": "会社",
             "company_invitation": "会社への招待",
+            "company_membership": "会社のメンバーシップ",
             "custom": "カスタム",
             "customer": "顧客",
             "data_request": "データの請求",
@@ -5160,6 +5236,52 @@
             "connect": "接続",
             "change": "変更",
             "help": "お客様が買い物をする場所です。Spree はメールやダッシュボードからここにリンクし、Store API の呼び出しを許可します。"
+          },
+          "sync": {
+            "title": "ストアフロント同期",
+            "description": "ストアフロントはページをキャッシュに保存して高速に表示します。ストアフロント同期は、商品・コレクション・カテゴリー・販売者・ストア情報を変更するたびにそのキャッシュをクリアし、変更をすぐにお客様に表示します。",
+            "status": {
+              "off": "オフ",
+              "needs_update": "更新が必要",
+              "paused": "一時停止中",
+              "checking": "確認中…",
+              "unknown": "未確認",
+              "working": "動作中",
+              "key_missing": "動作していません",
+              "key_mismatch": "動作していません",
+              "unsupported": "非対応",
+              "unreachable": "動作していません"
+            },
+            "help": {
+              "off": "オンにすると変更がすぐに表示されます。それまでは、キャッシュの有効期限が切れたときに表示されます。",
+              "needs_update": "ストアフロントのアドレス、または受け取る変更が変わりました。キャッシュのクリアを続けるには同期を更新してください。",
+              "paused": "ストアフロント同期は一時停止中のため、変更はキャッシュの有効期限が切れたときにのみ表示されます。",
+              "unknown": "ストアフロントが応答するか確認してください。",
+              "key_missing": "ストアフロントにまだ同期キーが設定されていません。ストアフロントの環境変数に SPREE_WEBHOOK_SECRET として追加し、再デプロイしてから再確認してください。",
+              "key_mismatch": "ストアフロントに別の同期キーが設定されています。環境変数の SPREE_WEBHOOK_SECRET を現在のキーに変更し、再デプロイしてから再確認してください。",
+              "unsupported": "このストアフロントはストアフロント同期に対応していません。Spree Next.js ストアフロントは対応しています。",
+              "unreachable": "Spree からストアフロントに接続できませんでした。オンラインであることを確認してから再確認してください。"
+            },
+            "key": {
+              "label": "同期キー",
+              "help": "一度だけ表示されます。今すぐコピーし、ストアフロントの環境変数に SPREE_WEBHOOK_SECRET として追加して再デプロイしてください。"
+            },
+            "actions": {
+              "turn_on": "オンにする",
+              "update": "更新",
+              "resume": "再開",
+              "check": "再確認",
+              "new_key": "新しいキーを発行"
+            },
+            "errors": {
+              "turn_on_failed": "ストアフロント同期をオンにできませんでした。",
+              "check_failed": "ストアフロント同期を確認できませんでした。",
+              "new_key_failed": "新しい同期キーを作成できませんでした。"
+            },
+            "new_key_confirm": {
+              "title": "新しい同期キーを発行しますか？",
+              "message": "現在のキーは使えなくなります。新しいキーは一度だけ表示されます。ストアフロントに SPREE_WEBHOOK_SECRET として設定し、再デプロイしてください。"
+            }
           }
         }
       },
@@ -6332,6 +6454,7 @@
         "markets": "販売先の国とその通貨",
         "payment_methods": "決済プロバイダー、手動の決済方法、支払いを確定するタイミング",
         "policies": "利用規約・プライバシー・返品・配送の文書",
+        "product_feeds": "ショッピングサービス向けのカタログファイル",
         "product_types": "新しい商品の初期値を入れるテンプレート",
         "reasons": "返品・返金・クレームで選べる理由",
         "roles": "スタッフに割り当てる権限のセット",
@@ -6374,6 +6497,7 @@
         "markets": "マーケット",
         "payment_methods": "決済",
         "policies": "ポリシー",
+        "product_feeds": "商品フィード",
         "product_types": "商品タイプ",
         "profile": "プロフィール",
         "reasons": "返品と理由",

@@ -21,6 +21,14 @@ RSpec.describe 'the upgrade manifest' do
       expect(described_class.find_step('migrate_capture_methods')).to be_present
     end
 
+    # A step is run, and told apart from a completed release's steps, by its id
+    # alone, so a repeated one could not be run from the dashboard.
+    it 'names every step with an id of its own' do
+      ids = described_class.steps.pluck('id')
+
+      expect(ids.tally.select { |_, count| count > 1 }).to be_empty
+    end
+
     it 'returns nothing for an unknown id' do
       expect(described_class.find_step('no_such_step')).to be_nil
     end

@@ -35,7 +35,7 @@ Most records announce their own lifecycle:
 | `<resource>.updated` | It changes |
 | `<resource>.deleted` | It's removed |
 
-Those exist for orders, carts, products, variants, customers, payments, fulfillments, returns, media, price changes and more.
+Those exist for orders, carts, products, variants, categories, collections, customers, sellers, payments, fulfillments, returns, media, price changes and more.
 
 Adding a product to a category or collection, or taking it out, publishes `product_category.created` / `.deleted` and `product_collection.created` / `.deleted`. A price list does the same with `price_list_product.created` / `.deleted`, and a catalog's assortment with `catalog_product.created` / `.deleted` — one event per product in each case.
 
@@ -46,6 +46,8 @@ A product leaves a price list when it is removed from the list, when the product
 A catalog that owns a price list keeps that list and its assortment in step, and announces each addition once, as `catalog_product.created`. Adding a product to the catalog carries it into the owned list silently. Adding a product to the owned list, or pricing a product there for the first time, also adds it to the catalog's assortment and publishes `catalog_product.created` instead of `price_list_product.created`. Removing a product from the catalog takes it out of the owned list and publishes only `catalog_product.deleted`.
 
 A price list also announces what it charges, one event per variant, currency and quantity tier. It publishes `price_list_price.created` when it prices a variant it had no amount for, `price_list_price.updated` when that amount changes, and `price_list_price.deleted` when the amount is cleared. Writing the same amount again publishes nothing. A catalog's own price list publishes these events too.
+
+A variant's regular price, the one outside any price list, publishes `price.created`, `price.updated` and `price.deleted`. A bulk price edit publishes them too, one event per price that changed. On `price.updated` and `price.deleted`, a bulk edit also puts the amounts the price had before in the event's `metadata`, as `previous_amount` and `previous_compare_at_amount`.
 
 On top of that, meaningful business moments get their own events:
 

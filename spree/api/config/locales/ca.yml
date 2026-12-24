@@ -11,6 +11,11 @@ ca:
         api_version_removed: 'L''API %{version} es va eliminar a Spree 6. Utilitzeu l''API v3: la Store API (/api/v3/store) per a botigues i aplicacions, o l''Admin API (/api/v3/admin) per al back office. Vegeu https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: El canal al qual està vinculada aquesta clau d'API no està actiu.
         channel_mismatch: El canal sol·licitat no coincideix amb el canal al qual està vinculada aquesta clau d'API.
+        data_feed_busy: Ara mateix s'estan baixant massa fitxers de feeds. Torneu-ho a provar d'aquí a un minut.
+        data_feed_inactive: Aquest feed està desactivat. Activeu-lo per generar-ne els fitxers.
+        data_feed_not_queued: No s'ha pogut iniciar la generació dels fitxers. Torneu-ho a provar d'aquí a uns minuts.
+        data_feed_not_ready: Aquest feed encara no té cap fitxer per a aquest país i idioma. Es genera en segon pla; torneu-ho a provar d'aquí a uns minuts.
+        data_feed_server_side_key_required: Els feeds de productes només es llegeixen amb una clau publicable del costat del servidor.
         guest_checkout_not_allowed: Heu d'iniciar la sessió per completar la compra.
         invalid_buyer_ip: X-Spree-Buyer-IP ha de ser una única adreça IPv4 o IPv6, com ara 203.0.113.7.
         invalid_position: new_position ha de ser un nombre enter

@@ -11,6 +11,11 @@ sk:
         api_version_removed: 'API %{version} bolo v Spree 6 odstránené. Použite API v3: Store API (/api/v3/store) pre obchody a aplikácie alebo Admin API (/api/v3/admin) pre administráciu. Pozrite https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Kanál, ku ktorému je tento API kľúč priradený, nie je aktívny.
         channel_mismatch: Požadovaný kanál sa nezhoduje s kanálom, ku ktorému je tento API kľúč priradený.
+        data_feed_busy: Práve sa sťahuje príliš veľa súborov feedov. Skúste to znova o minútu.
+        data_feed_inactive: Tento feed je vypnutý. Zapnite ho, aby sa vygenerovali jeho súbory.
+        data_feed_not_queued: Generovanie súborov sa nepodarilo spustiť. Skúste to znova o niekoľko minút.
+        data_feed_not_ready: Tento feed zatiaľ nemá súbor pre túto krajinu a jazyk. Generuje sa na pozadí; skúste to znova o niekoľko minút.
+        data_feed_server_side_key_required: Produktové feedy možno čítať iba pomocou verejného kľúča na strane servera.
         guest_checkout_not_allowed: Na dokončenie objednávky musíte byť prihlásený.
         invalid_buyer_ip: X-Spree-Buyer-IP musí byť jedna adresa IPv4 alebo IPv6, napríklad 203.0.113.7.
         invalid_position: new_position musí byť celé číslo

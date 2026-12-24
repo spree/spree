@@ -57,6 +57,17 @@ RSpec.describe Spree::RefreshToken, type: :model do
       expect(token.reload.ip_address).to eq('203.0.113.7')
       expect(token.user_agent).to eq('Mozilla/5.0 Firefox/131.0')
     end
+
+    # A sign-in checked the old password, and the change committed before
+    # its session was created: the revocation had nothing to delete yet.
+    it 'refuses a session for a password changed since it was checked' do
+      authenticated = Spree.customer_class.find(user.id)
+      user.update!(password: 'N3w-passw0rd!secret', password_confirmation: 'N3w-passw0rd!secret')
+
+      expect { described_class.create_for(authenticated, audience: 'store_api') }.
+        to raise_error(described_class::CredentialsChanged)
+      expect(described_class.where(user: user)).to be_empty
+    end
   end
 
   describe '#expired?' do
