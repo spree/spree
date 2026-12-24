@@ -106,9 +106,11 @@ RSpec.configure do |config|
   # its own before(:each). Reset them on the way out too, so no group set up
   # in before(:all) inherits what an earlier example left behind: a leaked
   # German locale made the sample-data seed fail to validate the store's
-  # English name.
+  # English name. A store's translation fallbacks stay set the same way, and
+  # made an untranslated Polish permalink read as the English one.
   config.after(:each) do
     I18n.locale = I18n.default_locale
+    Mobility.store_based_fallbacks = nil
     Spree::Current.reset
   end
 

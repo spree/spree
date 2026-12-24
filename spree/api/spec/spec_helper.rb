@@ -110,6 +110,7 @@ RSpec.configure do |config|
   # English name.
   config.after(:each) do
     I18n.locale = I18n.default_locale
+    Mobility.store_based_fallbacks = nil
     Spree::Current.reset
   end
 
