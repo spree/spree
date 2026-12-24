@@ -36,10 +36,14 @@ module Spree
         agent_profile_url.present? && @purchase.cart_id.present? && orders.all?(&:completed_at?)
       end
 
+      # @return [String] the cart's prefixed id, which opens nothing alone
+      def cart_id
+        Spree::Cart.prefixed_id_for(@purchase.cart_id)
+      end
+
       # The id the agent holds for the checkout. After a handoff the cart's
-      # token is the buyer's, so the prefixed id stands alone and opens nothing.
+      # token is the buyer's, so the prefixed id stands alone.
       def id
-        cart_id = Spree::Cart.prefixed_id_for(@purchase.cart_id)
         handed_off? ? cart_id : "#{cart_id}.#{@purchase.token}"
       end
 

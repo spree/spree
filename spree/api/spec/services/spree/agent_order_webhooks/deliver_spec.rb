@@ -16,7 +16,7 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     { ucp: { version: '2026-08-25', capabilities: { 'dev.ucp.shopping.order' => [capability] } } }
   end
   let(:checkout_id) { Spree::Cart.prefixed_id_for(order.cart_id) }
-  let(:ucp_order) { { id: checkout_id, line_items: [] }.to_json }
+  let(:ucp_order) { { id: checkout_id, checkout_id: checkout_id, line_items: [] }.to_json }
 
   let(:fetched) { result(200, profile.to_json) }
   let(:built) { result(200, ucp_order) }
@@ -36,7 +36,7 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     Spree::GuardedFetch::Result.new(status: status, body: body, error: error)
   end
 
-  it 'asks the storefront for the UCP order and posts it to the agent as it came', :aggregate_failures do
+  it 'asks the storefront for the UCP order and posts it to the agent', :aggregate_failures do
     deliver
 
     expect(Spree::GuardedFetch).to have_received(:post).with('https://shop.example/mcp/orders', anything) do |_url, options|
@@ -46,6 +46,20 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
       expect(options[:allow_internal]).to be(true)
     end
     expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, hash_including(body: ucp_order))
+  end
+
+  it "puts the agent's own id on the order and never sends the storefront its token", :aggregate_failures do
+    Spree::Order.where(id: order.id).update_all(agent_handed_off_at: nil, token: 'secret-token')
+    deliver
+
+    expect(Spree::GuardedFetch).to have_received(:post).with('https://shop.example/mcp/orders', anything) do |_url, options|
+      expect(JSON.parse(options[:body])).to include('id' => checkout_id)
+      expect(options[:body]).not_to include('secret-token')
+    end
+    expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything) do |_url, options|
+      agent_id = "#{checkout_id}.secret-token"
+      expect(JSON.parse(options[:body])).to eq('id' => agent_id, 'checkout_id' => agent_id, 'line_items' => [])
+    end
   end
 
   it "signs the post with the store's key and names the store's profile", :aggregate_failures do
@@ -72,6 +86,46 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     2.times { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
 
     expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).once
+  end
+
+  it 'sends an unchanged purchase to an agent that moved to another address' do
+    moved_url = 'https://agent.example/moved'
+    moved = result(200, profile.to_json.gsub(webhook_url, moved_url))
+    allow(Spree::GuardedFetch).to receive(:get).with(profile_url, anything).and_return(fetched, moved)
+    allow(Spree::GuardedFetch).to receive(:post).with(moved_url, anything).and_return(accepted)
+
+    2.times { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
+
+    expect(Spree::GuardedFetch).to have_received(:post).with(moved_url, anything).once
+  end
+
+  it 'posts nothing once its claim has run out' do
+    allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do
+      travel described_class::CLAIM_TTL + 1.second
+      built
+    end
+
+    expect { deliver }.to raise_error(described_class::Busy)
+    expect(Spree::GuardedFetch).not_to have_received(:post).with(webhook_url, anything)
+  end
+
+  it 'sends the current order again when its claim ran out during the post' do
+    report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
+    stalled = true
+    allow(Spree::GuardedFetch).to receive(:post).with(webhook_url, anything) do
+      if stalled
+        stalled = false
+        travel described_class::CLAIM_TTL + 1.second
+        # Another worker takes over and sends the order before this post lands.
+        report.call
+      end
+      accepted
+    end
+
+    expect(&report).to raise_error(described_class::Busy)
+    report.call
+
+    expect(Spree::GuardedFetch).to have_received(:post).with(webhook_url, anything).exactly(3).times
   end
 
   it 'sends it again after a failure' do

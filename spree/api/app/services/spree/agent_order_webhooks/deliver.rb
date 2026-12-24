@@ -60,18 +60,26 @@ module Spree
         @snapshot = Snapshot.new(current_purchase)
         return unless @snapshot.reportable?
 
-        request = { id: @snapshot.id, permalink_url: storefront_url, order: @snapshot.order }.to_json
-        digest = Digest::SHA256.hexdigest(request)
-        return if Rails.cache.read(sent_key) == digest
-
         webhook_url = agent_webhook_url
         return if webhook_url.nil?
 
+        # The token in the agent's own id opens the order, buyer included, so
+        # the storefront is sent the cart's id without it.
+        request = { id: @snapshot.cart_id, permalink_url: storefront_url, order: @snapshot.order }.to_json
+        # An agent that moves to another address has been sent nothing there.
+        digest = Digest::SHA256.hexdigest([webhook_url, @snapshot.id, request].to_json)
+        return if Rails.cache.read(sent_key) == digest
+
         body = ucp_order(request)
+        ensure_claimed
         # The agent may take a post whose answer never arrives, so until this one
         # is answered nothing is known to be the last it has.
         Rails.cache.delete(sent_key)
         post_to_agent(webhook_url, body, digest)
+        # Past the claim, another delivery may have sent a newer order before
+        # this one arrived. Tried again, so the agent ends with the current one.
+        Rails.cache.delete(sent_key) if claim_expired?
+        ensure_claimed
         Rails.cache.write(sent_key, digest, expires_in: SENT_CACHE)
       end
 
@@ -79,12 +87,22 @@ module Spree
       # what the others sent, and an older order could arrive after a newer one.
       def one_at_a_time
         token = SecureRandom.hex(16)
+        @claimed_until = CLAIM_TTL.from_now
         claimed = Rails.cache.write(claim_key, token, unless_exist: true, expires_in: CLAIM_TTL)
         raise Busy, 'Another delivery of this purchase is under way' unless claimed
 
         yield
       ensure
         Rails.cache.delete(claim_key) if claimed && Rails.cache.read(claim_key) == token
+      end
+
+      # A worker can stall for longer than its claim is kept.
+      def claim_expired?
+        Time.current >= @claimed_until
+      end
+
+      def ensure_claimed
+        raise Busy, 'The claim on this purchase ran out' if claim_expired?
       end
 
       def current_purchase
@@ -106,7 +124,7 @@ module Spree
         url && https_url(url)
       end
 
-      # @return [String] the UCP order, as the storefront wrote it
+      # @return [String] the UCP order the storefront wrote, under the agent's own id
       def ucp_order(request)
         result = Spree::GuardedFetch.post(
           "#{storefront_url}/mcp/orders",
@@ -115,9 +133,10 @@ module Spree
         raise Failed, "The storefront's /mcp/orders failed (#{result.error || result.status})" unless result.success?
 
         # The store signs this answer, so it must at least be the order asked for.
-        raise Failed, "The storefront's /mcp/orders answered with no UCP order" unless parse(result.body, 'The storefront')['id'] == @snapshot.id
+        order = parse(result.body, 'The storefront')
+        raise Failed, "The storefront's /mcp/orders answered with no UCP order" unless order['id'] == @snapshot.cart_id
 
-        result.body
+        JSON.generate(order.merge('id' => @snapshot.id, 'checkout_id' => @snapshot.id))
       end
 
       def post_to_agent(url, body, digest)

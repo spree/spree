@@ -73,7 +73,7 @@ The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storef
 
 ## Report orders to agents
 
-Your Spree API tells an agent when an order that began in it changes. Before it does, it posts the order to `/mcp/orders` on your storefront URL setting, and `serveUcpOrder` answers with the same order as a UCP order. The API signs that answer and posts it to the agent. Without this route, no order updates are sent.
+Your Spree API tells an agent when an order that began in it changes. Before it does, it posts the order to `/mcp/orders` on your storefront URL setting, and `serveUcpOrder` answers with the same order as a UCP order. The API puts the agent's own checkout id on that answer, signs it and posts it to the agent. Without this route, no order updates are sent.
 
 ```ts
 // app/mcp/orders/route.ts (Next.js)
