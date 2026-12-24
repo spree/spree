@@ -139,15 +139,18 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     end
   end
 
-  it 'leaves the claim of the delivery that took over from it' do
-    allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do
-      travel described_class::CLAIM_TTL + 1.second
-      Rails.cache.write(['spree/agent_order_webhooks', store.id, order.prefixed_id, 'claim'], true, expires_in: 2.minutes)
-      built
-    end
+  { 'ran out' => 121, 'was dropped early by the cache' => 0 }.each do |description, seconds|
+    it "leaves the claim of the delivery that took over when its own #{description}" do
+      claim_key = ['spree/agent_order_webhooks', store.id, order.prefixed_id, 'claim']
+      allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do
+        travel seconds.seconds
+        Rails.cache.write(claim_key, 'another delivery', expires_in: 2.minutes)
+        result(500)
+      end
 
-    2.times { expect { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }.to raise_error(described_class::Busy) }
-    expect(Spree::GuardedFetch).to have_received(:post).with('https://shop.example/mcp/orders', anything).once
+      expect { deliver }.to raise_error(described_class::Failed)
+      expect(Rails.cache.read(claim_key)).to eq('another delivery')
+    end
   end
 
   it 'sends it again after a failure' do
