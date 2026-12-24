@@ -197,6 +197,16 @@ describe Spree::PaymentMethod, type: :model do
             to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.purchase_not_payable'))
         end
 
+        it 'reads the sellers of every item together' do
+          tables = []
+          record = ->(*, payload) { tables << payload[:sql][/FROM ["`](spree_variants|spree_products)["`]/, 1] unless payload[:cached] }
+          purchase = Spree::Cart.find(cart.id)
+          ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { purchase.agent_payable? }
+
+          expect(purchase.line_items.size).to be > 1
+          expect(tables.compact).to contain_exactly('spree_variants', 'spree_products')
+        end
+
         it 'offers its payment methods without their handlers' do
           offered = cart.payment_methods.find { |method| method.id == payment_method.id }
 

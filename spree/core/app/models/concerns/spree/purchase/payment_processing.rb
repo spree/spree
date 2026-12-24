@@ -52,7 +52,7 @@ module Spree
       #
       # @return [Boolean]
       def agent_payable?
-        line_items.map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
+        line_items_with_variants(variant: :product).map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
       end
 
       # Free checkouts have no money to collect.
