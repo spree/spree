@@ -276,7 +276,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
     end
 
     context 'with a key that may only read products' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_products]).plaintext_token } }
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[read_products]).plaintext_token } }
 
       it 'refuses to delete the export' do
         product_export
@@ -387,7 +387,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       end
 
       context 'with an orders key filtering through the customer' do
-        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['read_orders']) }
+        let(:secret_api_key) { create_api_key(name: 'Scoped key', store: store, scopes: ['read_orders']) }
 
         it 'drops the filter the orders list would ignore' do
           post :create, params: {

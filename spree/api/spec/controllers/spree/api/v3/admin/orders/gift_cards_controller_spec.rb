@@ -159,7 +159,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
 
   describe 'permission enforcement' do
     context 'with a key holding only write_orders' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_orders]).plaintext_token } }
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[write_orders]).plaintext_token } }
 
       it 'forbids applying a gift card' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -171,7 +171,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'with a key holding only write_gift_cards' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_gift_cards]).plaintext_token } }
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[write_gift_cards]).plaintext_token } }
 
       it 'forbids applying a gift card' do
         post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
@@ -183,7 +183,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
 
     context 'with a key holding write_orders and write_gift_cards' do
       let(:headers) do
-        { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_orders write_gift_cards]).plaintext_token }
+        { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[write_orders write_gift_cards]).plaintext_token }
       end
 
       it 'applies the gift card and returns its full code' do
@@ -195,8 +195,11 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
     end
 
     context 'as a staff member who may edit orders but not gift cards' do
-      let(:role) { create(:role, name: 'order_desk', permissions: %w[write_orders]) }
-      let(:staff) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: role) } }
+      let(:staff) do
+        Spree.admin_user_class.create!(email: 'order-desk@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(user: user, role: Spree::Role.create!(name: 'order_desk', permissions: %w[write_orders], resource: store))
+        end
+      end
       let(:headers) do
         { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
       end

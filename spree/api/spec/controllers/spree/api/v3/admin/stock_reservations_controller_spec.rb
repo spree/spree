@@ -49,12 +49,12 @@ RSpec.describe Spree::Api::V3::Admin::StockReservationsController, type: :contro
   end
 
   describe 'filtering through an order' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
-    let(:bob_order) { create(:order_with_line_items, store: store) }
-    let!(:bob_reservation) { create(:stock_reservation, order: bob_order, expires_at: 5.minutes.from_now) }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
+    let(:bob_order) { spree_orders(:other_draft) }
+    let!(:bob_reservation) { reserve(spree_line_items(:other_draft)) }
 
     before do
-      order.update_column(:email, 'alice@example.com')
+      spree_orders(:draft).update_column(:email, 'alice@example.com')
       bob_order.update_column(:email, 'bob@example.com')
     end
 

@@ -22,7 +22,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
   before { request.headers.merge!(headers) }
 
   describe 'payments' do
-    before { create(:payment, order: nil, cart: nil, order_group: group, amount: 50) }
+    before { create_payment(order_group: group, amount: 50) }
 
     it 'are included for a caller who may read payments' do
       get :show, params: { id: group.prefixed_id }
@@ -31,7 +31,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
     end
 
     context 'with a key that reads orders but not payments' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_orders]).plaintext_token } }
+      let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: %w[read_orders]).plaintext_token } }
 
       it 'are left out' do
         get :show, params: { id: group.prefixed_id }

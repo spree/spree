@@ -150,7 +150,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DeliveriesController, type: :contr
   end
 
   describe 'permission enforcement' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
     let(:params) { { order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, tracking_number: '1Z879E930346834440' } }
 
     context 'with a key holding only write_orders' do

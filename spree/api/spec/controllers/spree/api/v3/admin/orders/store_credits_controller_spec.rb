@@ -167,8 +167,11 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
   end
 
   describe 'staff permission enforcement' do
-    let(:role) { create(:role, name: 'order_desk', permissions: %w[write_orders]) }
-    let(:staff) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: role) } }
+    let(:staff) do
+      Spree.admin_user_class.create!(email: 'order-desk@example.com', password: 'secret123').tap do |user|
+        Spree::RoleUser.create!(user: user, role: Spree::Role.create!(name: 'order_desk', permissions: %w[write_orders], resource: store))
+      end
+    end
     let(:headers) do
       { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
     end

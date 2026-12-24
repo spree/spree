@@ -20,8 +20,10 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
   before { request.headers.merge!(headers) }
 
   describe 'filtering through the seller' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
-    let!(:other_payout) { create(:seller_payout, seller: create(:seller, :approved, store: store), amount: 10, currency: 'USD') }
+    let(:headers) { { 'x-spree-api-key' => create_api_key(name: 'Scoped key', store: store, scopes: scopes).plaintext_token } }
+    let!(:other_payout) do
+      Spree::SellerPayout.create!(provider: 'Spree::PayoutProvider::System', seller: spree_sellers(:northwind), amount: 10, currency: 'USD')
+    end
     let(:ids) { json_response['data'].pluck('id') }
 
     before do
