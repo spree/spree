@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Api::AgentDiscovery do
   subject(:problem) { described_class.new(store).check.problem }
 
-  let(:store) { build_stubbed(:store, preferred_storefront_url: 'https://shop.example.com') }
+  let(:store) { Spree::Store.new(preferred_storefront_url: 'https://shop.example.com') }
   let(:endpoint) { 'https://shop.example.com/mcp' }
   let(:profile_body) { { ucp: { services: { 'dev.ucp.shopping' => [{ transport: 'mcp', endpoint: endpoint }] } } }.to_json }
   let(:profile) { answer(200, profile_body) }

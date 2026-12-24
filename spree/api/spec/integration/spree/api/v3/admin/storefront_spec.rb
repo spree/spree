@@ -5,7 +5,9 @@ require 'swagger_helper'
 RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let(:store) { create(:store) }
+  use_record_fixtures :catalog
+
+  let(:store) { spree_stores(:other) }
   let(:Authorization) { '' }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:storefront) { Spree::Api::Storefront.new(store) }
@@ -20,7 +22,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
   end
 
   def scoped_key(*scopes)
-    create(:api_key, :secret, store: store, scopes: scopes).plaintext_token
+    create_api_key(name: "Key with #{scopes.size} scopes", store: store, scopes: scopes).plaintext_token
   end
 
   path '/api/v3/admin/storefront' do
@@ -238,7 +240,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       patch '/api/v3/admin/storefront', params: { storefront_url: url }, headers: { 'x-spree-api-key' => key }, as: :json
     end
 
-    before { create(:allowed_origin, store: store, origin: 'https://shop.example.com') }
+    before { store.allowed_origins.create!(origin: 'https://shop.example.com') }
 
     it 'names the permission missing, for an address already allowed' do
       update_storefront(scoped_key('write_settings'))
@@ -258,7 +260,9 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
     it "keeps the saved endpoint's status when a move is refused" do
       storefront.turn_on_sync!
-      create(:webhook_delivery, webhook_endpoint: storefront.endpoint, success: true, response_code: 200, delivered_at: Time.current)
+      storefront.endpoint.webhook_deliveries.create!(
+        event_name: 'product.updated', payload: { event: 'product.updated' }, success: true, response_code: 200, delivered_at: Time.current
+      )
 
       update_storefront(secret_api_key.plaintext_token, 'http://127.0.0.1:3001')
 
@@ -276,7 +280,7 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
 
     it 'resumes an endpoint in place whatever it was sent before' do
       storefront.turn_on_sync!
-      create(:webhook_delivery, webhook_endpoint: storefront.endpoint, event_name: 'order.placed', delivered_at: nil)
+      storefront.endpoint.webhook_deliveries.create!(event_name: 'order.placed', payload: { event: 'order.placed' })
       storefront.endpoint.disable!(notify: false)
       reads = Spree::WebhookEndpoint.permissions_to_receive(storefront.endpoint.subscriptions)
       expect(reads).not_to include('read_orders')

@@ -45,7 +45,7 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
 
         before do
           allow_any_instance_of(Spree::Store).to receive(:preferred_storefront_url).and_return('https://shop.example.com')
-          create(:bogus_payment_method, store: store, name: 'Card')
+          Spree::Gateway::Bogus.create!(name: 'Card', store: store)
           allow(Spree::GuardedFetch).to receive(:get).and_return(Spree::GuardedFetch::Result.new(status: 404, body: ''))
         end
 
@@ -70,7 +70,7 @@ RSpec.describe 'Admin Agentic Shopping API', type: :request, swagger_doc: 'api-r
       end
 
       response '403', 'missing scope' do
-        let(:'x-spree-api-key') { create(:api_key, :secret, store: store, scopes: ['read_products']).plaintext_token }
+        let(:'x-spree-api-key') { create_api_key(name: 'Catalog sync', store: store, scopes: ['read_products']).plaintext_token }
         let(:Authorization) { '' }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
