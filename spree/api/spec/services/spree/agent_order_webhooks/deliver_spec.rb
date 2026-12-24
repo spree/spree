@@ -110,10 +110,11 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
   end
 
   {
-    'answered' => [202, described_class::Busy],
-    'left without an answer' => [nil, described_class::Failed]
-  }.each do |description, (status, error)|
-    it "sends the current order again when its claim ran out during a post that is #{description}" do
+    'its claim ran out during a post that is answered' => [121, 202, described_class::Busy],
+    'its claim ran out during a post left without an answer' => [121, nil, described_class::Failed],
+    'the cache dropped its claim during a post left without an answer' => [0, nil, described_class::Failed]
+  }.each do |description, (seconds, status, error)|
+    it "sends the current order again when #{description}" do
       report = -> { described_class.call(purchase: order, event_id: 'evt-1', occurred_at: 1) }
       totals = []
       allow(Spree::GuardedFetch).to receive(:post).with('https://shop.example/mcp/orders', anything) do |_url, options|
@@ -125,7 +126,8 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
         next accepted unless stalled
 
         stalled = false
-        travel described_class::CLAIM_TTL + 1.second
+        travel seconds.seconds
+        Rails.cache.delete(['spree/agent_order_webhooks', store.id, order.prefixed_id, 'claim'])
         # Another worker sends a newer order before this post lands.
         Spree::Order.where(id: order.id).update_all(total: 5)
         report.call
