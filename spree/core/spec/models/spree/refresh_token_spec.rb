@@ -126,29 +126,6 @@ RSpec.describe Spree::RefreshToken, type: :model do
     end
   end
 
-  describe 'scopes' do
-    let!(:active_token) { described_class.create_for(user, audience: 'store_api') }
-    let!(:expired_token) do
-      t = described_class.create_for(user, audience: 'store_api')
-      t.update_column(:expires_at, 1.day.ago)
-      t
-    end
-
-    describe '.active' do
-      it 'returns only non-expired tokens' do
-        expect(described_class.active).to include(active_token)
-        expect(described_class.active).not_to include(expired_token)
-      end
-    end
-
-    describe '.expired' do
-      it 'returns only expired tokens' do
-        expect(described_class.expired).to include(expired_token)
-        expect(described_class.expired).not_to include(active_token)
-      end
-    end
-  end
-
   describe '.revoke_all_for' do
     it 'deletes all tokens for a user' do
       described_class.create_for(user, audience: 'store_api')

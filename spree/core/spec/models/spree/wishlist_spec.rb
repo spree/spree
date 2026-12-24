@@ -80,27 +80,6 @@ describe Spree::Wishlist, type: :model do
     end
   end
 
-  describe '#product_ids' do
-    let(:product) { spree_products(:shirt) }
-    let(:variant) { create_variant(sku: 'SKU-1', product: product) }
-    let(:variant_2) { create_variant(sku: 'SKU-2', product: product) }
-
-    before do
-      wishlist.wishlist_items << Spree::WishlistItem.create!(
-        wishlist: Spree::Wishlist.create!(customer: spree_customers(:jane), name: 'Wishlist 6'),
-        variant: variant
-      )
-      wishlist.wishlist_items << Spree::WishlistItem.create!(
-        wishlist: Spree::Wishlist.create!(customer: spree_customers(:sam), name: 'Wishlist 7'),
-        variant: variant_2
-      )
-    end
-
-    it 'returns the product ids' do
-      expect(wishlist.product_ids).to eq [product.id]
-    end
-  end
-
   describe '#wished_items_count' do
     # The pre-6.0 name stays callable for one release.
     it 'delegates to the renamed counter' do

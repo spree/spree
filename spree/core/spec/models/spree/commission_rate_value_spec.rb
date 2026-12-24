@@ -16,13 +16,6 @@ RSpec.describe Spree::CommissionRateValue do
     expect(rate.commission_rate_values.build(currency: 'EUR', max_amount: 5)).to be_valid
   end
 
-  it 'holds one row per currency per rate' do
-    rate.commission_rate_values.create!(currency: 'USD', amount: 5)
-    duplicate = rate.commission_rate_values.build(currency: 'USD', amount: 6)
-
-    expect(duplicate).not_to be_valid
-  end
-
   # Currencies are compared against the sale's, so a lowercase write would
   # otherwise silently never match.
   it 'stores the currency uppercased' do

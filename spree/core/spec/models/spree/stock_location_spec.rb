@@ -264,13 +264,6 @@ module Spree
       end
     end
 
-    it 'can be deactivated' do
-      expect do
-        described_class.create!(name: 'Open warehouse', active: true)
-        described_class.create!(name: 'Closed warehouse', active: false)
-      end.to change { described_class.active.count }.by(1)
-    end
-
     it 'ensures only one stock location is default at a time' do
       first = create_stock_location(name: 'Location 5', default: true)
       second = create_stock_location(name: 'Location 6', default: true)

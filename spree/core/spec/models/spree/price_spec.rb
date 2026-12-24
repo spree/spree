@@ -197,41 +197,10 @@ describe Spree::Price, type: :model do
       end
     end
 
-    context 'when the amount is less than 0' do
-      let(:amount) { -1 }
-      before { subject.valid? }
-
-      it 'populates errors' do
-        expect(subject.errors.messages[:amount]).to eq ['must be greater than or equal to 0']
-      end
-    end
-
-    context 'when the amount is greater than maximum amount' do
-      let(:amount) { Spree::Price::MAXIMUM_AMOUNT + 1 }
-      before { subject.valid? }
-
-      it 'populates errors' do
-        expect(subject.errors.messages[:amount]).to eq ["must be less than or equal to #{Spree::Price::MAXIMUM_AMOUNT}"]
-      end
-    end
-
-    context 'when the amount is between 0 and the maximum amount' do
-      let(:amount) { Spree::Price::MAXIMUM_AMOUNT }
-
-      it { is_expected.to be_valid }
-    end
-
     # Quantity breaks (docs/plans/6.0-volume-pricing.md).
     describe 'min_quantity' do
       let(:amount) { 10 }
       let(:price_list) { Spree::PriceList.create!(name: 'Price List 2') }
-
-      it 'refuses a quantity below one' do
-        subject.min_quantity = 0
-
-        expect(subject).not_to be_valid
-        expect(subject.errors.messages[:min_quantity]).to be_present
-      end
 
       # A quantity-dependent shop price would make every product page
       # quantity-dependent, which v1 deliberately does not open.

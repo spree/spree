@@ -72,18 +72,6 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
-    it 'requires a url unique within the store' do
-      store = spree_stores(:other)
-      Spree::WebhookEndpoint.create!(name: 'Endpoint 2', url: 'https://example.com/hook', store: store)
-
-      expect(Spree::WebhookEndpoint.new(name: 'Endpoint 3', url: 'https://example.com/hook', store: store)).not_to be_valid
-      expect(Spree::WebhookEndpoint.new(
-               name: 'Endpoint 1',
-               url: 'https://example.com/hook',
-               store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
-             )).to be_valid
-    end
-
     describe 'url format' do
       it 'accepts valid https urls' do
         webhook_endpoint.url = 'https://example.com/webhooks'

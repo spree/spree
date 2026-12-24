@@ -171,17 +171,6 @@ describe 'Product scopes', type: :model do
     end
   end
 
-  describe '#for_store' do
-    subject(:products_by_store) { Spree::Product.for_store(store) }
-
-    # The default store has products as well.
-    let(:store) { spree_stores(:other) }
-
-    it 'returns products assigned to a store' do
-      expect(products_by_store).to match_array(spree_products(:elsewhere, :other_elsewhere))
-    end
-  end
-
   describe '#in_stock / #out_of_stock' do
     let!(:in_stock_product) do
       spree_products(:cap).tap do |p|

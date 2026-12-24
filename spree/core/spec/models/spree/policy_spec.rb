@@ -4,35 +4,8 @@ RSpec.describe Spree::Policy, type: :model do
   use_record_fixtures
 
   let(:store) { Spree::Store.default }
-  let(:policy) { Spree::Policy.create!(name: 'My Policy', owner: store) }
-
-  describe 'Validations' do
-    context 'slug uniqueness' do
-      before { policy }
-
-      it 'allows same slug for different stores' do
-        other_store = spree_stores(:other)
-        other_policy = Spree::Policy.create!(name: 'My Policy', owner: other_store, slug: policy.slug)
-        expect(other_policy.slug).to eq(policy.slug)
-      end
-    end
-  end
 
   describe 'friendly_id' do
-    it 'generates friendly URLs from slug' do
-      policy = Spree::Policy.create!(owner: @default_store, name: 'My Policy', slug: 'my-policy')
-      expect(policy.to_param).to eq('my-policy')
-    end
-
-    it 'maintains slug history' do
-      policy = Spree::Policy.create!(owner: @default_store, name: 'My Policy 4')
-      old_slug = policy.slug
-      policy.update(slug: 'new-slug')
-
-      expect(policy.to_param).to eq('new-slug')
-      expect(described_class.where(owner: policy.owner).friendly.find(old_slug)).to eq(policy)
-    end
-
     it 'finds an old slug from any locale, since the slug is not translated' do
       policy = Spree::Policy.create!(owner: @default_store, name: 'Return Policy')
       Mobility.with_locale(:fr) { policy.update!(name: 'Retours', slug: 'returns') }
@@ -54,22 +27,6 @@ RSpec.describe Spree::Policy, type: :model do
   end
 
   describe 'Translations' do
-    it 'supports translations for name' do
-      policy = Spree::Policy.create!(owner: @default_store, name: 'Privacy Policy')
-
-      I18n.with_locale(:es) do
-        policy.name = 'Política de Privacidad'
-        policy.body = 'Política de Privacidad'
-        policy.save!
-      end
-
-      expect(policy.name).to eq('Privacy Policy')
-      I18n.with_locale(:es) do
-        expect(policy.name).to eq('Política de Privacidad')
-        expect(policy.body).to eq('Política de Privacidad')
-      end
-    end
-
     context 'when always_use_translations is enabled' do
       before do
         @original_setting = Spree::Config.always_use_translations

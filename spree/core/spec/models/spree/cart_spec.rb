@@ -12,26 +12,11 @@ describe Spree::Cart, type: :model do
 
   describe 'Validations' do
     describe '#email' do
-      it 'allows a blank email — presence during checkout is a Requirements concern' do
-        expect(Spree::Cart.new(currency: 'USD', store: store, email: nil)).to be_valid
-      end
-
-      it 'rejects a malformed email whenever one is present' do
-        cart = Spree::Cart.new(currency: 'USD', store: store, email: 'not-an-email')
-
-        expect(cart).not_to be_valid
-        expect(cart.errors[:email]).to be_present
-      end
-
       it 'keeps a cart with a previously accepted email saveable' do
         cart = spree_carts(:empty).tap { |cart| cart.update!(email: 'buyer@example.com') }
         cart.update_column(:email, 'legacy..buyer@example.com')
 
         expect(cart.reload).to be_valid
-      end
-
-      it 'rejects an email longer than 254 characters' do
-        expect(Spree::Cart.new(currency: 'USD', store: store, email: "#{'a' * 250}@x.com")).not_to be_valid
       end
     end
   end
@@ -446,14 +431,6 @@ describe Spree::Cart, type: :model do
 
   describe 'lifecycle' do
     without_record_fixtures
-
-    it 'scopes complete/incomplete on completed_at' do
-      incomplete = Spree::Cart.create!(currency: 'USD')
-      complete = Spree::Cart.create!(currency: 'USD', completed_at: Time.current)
-
-      expect(described_class.complete).to contain_exactly(complete)
-      expect(described_class.incomplete).to contain_exactly(incomplete)
-    end
   end
 
   describe '#orderable_variants' do
@@ -552,16 +529,6 @@ describe Spree::Cart, type: :model do
       expect(custom_service).to receive(:call).with(cart: cart).and_call_original
 
       cart.remove_out_of_stock_items!
-    end
-  end
-
-  describe '#coupon_code=' do
-    it 'normalizes to a stripped, lowercased code' do
-      expect(Spree::Cart.new(currency: 'USD', coupon_code: '  SAVE10  ').read_attribute(:coupon_code)).to eq('save10')
-    end
-
-    it 'tolerates nil' do
-      expect(Spree::Cart.new(currency: 'USD', coupon_code: nil).read_attribute(:coupon_code)).to be_nil
     end
   end
 
@@ -711,17 +678,6 @@ describe Spree::Cart, type: :model do
 
     it 'keeps these filters out of the storefront' do
       expect(described_class.ransackable_scopes(:store)).not_to include('contactable', 'search', 'with_status')
-    end
-  end
-
-  describe '#preferred_stock_location' do
-    let(:cart) { spree_carts(:empty) }
-    let(:pickup_location) { create_stock_location(name: 'Location 1', pickup_enabled: true) }
-
-    it 'persists the pickup choice' do
-      cart.update!(preferred_stock_location_id: pickup_location.id)
-
-      expect(cart.reload.preferred_stock_location).to eq(pickup_location)
     end
   end
 

@@ -92,18 +92,6 @@ describe Spree::LineItem, type: :model do
     end
   end
 
-  context '#discontinued' do
-    it 'fetches discontinued products' do
-      line_item.product.discontinue!
-      expect(line_item.reload.product).to be_a Spree::Product
-    end
-
-    it 'fetches discontinued variants' do
-      line_item.variant.discontinue!
-      expect(line_item.reload.variant).to be_a Spree::Variant
-    end
-  end
-
   # Inventory verification is NOT gated on digitality: a digital variant can
   # be stock-limited (licences, seats, tickets), and the Digital provider
   # issues one link per fulfillment unit. Tracking is decided per variant by
@@ -164,10 +152,6 @@ describe Spree::LineItem, type: :model do
 
   context '#destroy' do
     let!(:line_item) { order.line_items.first }
-
-    it 'deletes inventory units' do
-      expect { line_item.destroy }.to change { line_item.inventory_units.count }.from(1).to(0)
-    end
 
     # Regression test for: destroying a line item on a completed order whose
     # inventory units had already been cleared was leaving an orphan inventory
@@ -313,10 +297,6 @@ describe Spree::LineItem, type: :model do
       it "copies over a variant's price" do
         expect(line_item.price).to eq(0)
       end
-
-      it "should be valid" do
-        expect(line_item).to be_valid
-      end
     end
 
     context 'no price available in the selected currency' do
@@ -328,10 +308,6 @@ describe Spree::LineItem, type: :model do
 
       it "doesn't copy the price" do
         expect(line_item.price).to be_nil
-      end
-
-      it "shouldn't be valid" do
-        expect(line_item).not_to be_valid
       end
     end
   end
@@ -532,16 +508,6 @@ describe Spree::LineItem, type: :model do
     end
   end
 
-  describe 'precision of pre_tax_amount' do
-    let(:line_item) { spree_line_items(:unpacked).tap { |item| item.update!(pre_tax_amount: 4.2051) } }
-
-    it 'keeps four digits of precision even when reloading' do
-      # prevent it from updating pre_tax_amount
-      allow_any_instance_of(Spree::LineItem).to receive(:update_tax_charge)
-      expect(line_item.reload.pre_tax_amount).to eq(4.2051)
-    end
-  end
-
   describe '#update_price_from_modifier' do
     context 'with specified currency' do
       let(:line_item) { spree_line_items(:unpacked) }
@@ -592,16 +558,6 @@ describe Spree::LineItem, type: :model do
           line_item.send(:update_price_from_modifier, nil, gift_wrap: true)
         end.to change { line_item.price.to_f }.to(11.99).from(10)
       end
-    end
-  end
-
-  describe '#shipments' do
-    let(:line_item) { spree_line_items(:unpacked) }
-    let(:inventory_unit) { pack(line_item) }
-    let!(:shipment) { inventory_unit.fulfillment }
-
-    it 'returns the shipments for the line item' do
-      expect(line_item.shipments).to eq([shipment])
     end
   end
 

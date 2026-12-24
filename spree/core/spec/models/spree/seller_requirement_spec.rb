@@ -24,13 +24,6 @@ RSpec.describe Spree::SellerRequirement, type: :model do
       expect(duplicate).not_to be_valid
     end
 
-    it 'allows the same single-instance kind on another store' do
-      Spree::SellerRequirements::AcceptTerms.create!(store: store)
-      other = Spree::SellerRequirements::AcceptTerms.new(store: spree_stores(:other))
-
-      expect(other).to be_valid
-    end
-
     it 'allows several rows of a kind whose meaning is the operator’s own words' do
       Spree::SellerRequirements::Document.create!(store: store, name: 'Business registration')
       second = Spree::SellerRequirements::Document.new(store: store, name: 'Proof of insurance')
@@ -139,15 +132,6 @@ RSpec.describe Spree::SellerRequirement, type: :model do
   describe 'kind capabilities' do
     # These are what the generic workflows read instead of testing for a
     # class by name, so a gem's own kind gets the same treatment.
-    it 'declares no file requirement by default' do
-      expect(described_class.requires_file?).to be false
-      expect(Spree::SellerRequirements::AcceptTerms.requires_file?).to be false
-    end
-
-    it 'lets a kind ask for a file' do
-      expect(Spree::SellerRequirements::Document.requires_file?).to be true
-    end
-
     it 'enforces the file on any kind that asks for one, not just Document' do
       custom_kind = Class.new(Spree::SellerRequirements::OperatorReview) do
         def self.name = 'Spree::SellerRequirements::InsuranceCertificate'

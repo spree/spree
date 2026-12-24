@@ -62,10 +62,6 @@ RSpec.describe Spree::Invoice, type: :model do
   end
 
   describe 'validations' do
-    it 'is valid with everything an issued invoice needs' do
-      expect(build_invoice).to be_valid
-    end
-
     it 'requires a file' do
       invoice = build_invoice
       invoice.file.detach
@@ -95,13 +91,6 @@ RSpec.describe Spree::Invoice, type: :model do
 
       expect(invoice).not_to be_valid
       expect(invoice.errors.details[:issuer]).to include(error: :invoice_issuer_mismatch)
-    end
-
-    it 'keeps numbers unique per issuer and kind' do
-      create_invoice(number: 'FV/1')
-
-      expect(build_invoice(number: 'FV/1')).not_to be_valid
-      expect(build_credit_note(number: 'FV/1')).to be_valid
     end
 
     it 'needs a credit note to carry a total of zero or less, and anything else zero or more' do

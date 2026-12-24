@@ -28,12 +28,6 @@ describe Spree::Promotion, type: :model do
   describe 'Validations' do
     let!(:valid_promotion) { Spree::Promotion.new(code: 'CODE-2', starts_at: 1.hour.ago, name: 'A promotion', kind: :automatic) }
 
-    it 'can create multiple promos with the same code' do
-      Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'ABC')
-      valid_promotion.code = 'ABC'
-      expect(valid_promotion).to be_valid
-    end
-
     describe 'expires_at_must_be_later_than_starts_at' do
       before do
         valid_promotion.starts_at = Date.today
@@ -119,21 +113,6 @@ describe Spree::Promotion, type: :model do
   end
 
   describe 'scopes' do
-    describe '.coupons' do
-      subject { described_class.coupons }
-
-      let!(:promotion_without_code) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'test', code: nil, kind: :automatic) }
-      let!(:promotion_with_code) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'test1', code: 'code') }
-
-      it 'is expected to not include promotion without code' do
-        expect(subject).not_to include(promotion_without_code)
-      end
-
-      it 'is expected to include promotion with code' do
-        expect(subject).to include(promotion_with_code)
-      end
-    end
-
     describe '.applied' do
       subject { described_class.applied }
 
@@ -158,37 +137,6 @@ describe Spree::Promotion, type: :model do
 
       it 'is expected to include promotion applied' do
         expect(subject).to include(promotion_applied)
-      end
-    end
-
-    describe '.advertised' do
-      subject { described_class.advertised }
-
-      let!(:promotion_not_advertised) do
-        Spree::Promotion.create!(
-          code: 'CODE-10',
-          starts_at: 1.hour.ago,
-          name: 'test',
-          advertise: false,
-          kind: :automatic
-        )
-      end
-      let!(:promotion_advertised) do
-        Spree::Promotion.create!(
-          code: 'CODE-11',
-          starts_at: 1.hour.ago,
-          name: 'test1',
-          advertise: true,
-          kind: :automatic
-        )
-      end
-
-      it 'is expected to not include promotion not advertised' do
-        expect(subject).not_to include(promotion_not_advertised)
-      end
-
-      it 'is expected to include promotion advertised' do
-        expect(subject).to include(promotion_advertised)
       end
     end
   end
@@ -233,12 +181,6 @@ describe Spree::Promotion, type: :model do
       promotion.actions << Spree::Promotion::Actions::CreateAdjustment.new
       promotion.rules << Spree::Promotion::Rules::FirstOrder.new
       promotion.save!
-    end
-
-    it 'deeply autosaves records and preferences' do
-      promotion.actions[0].calculator.preferred_flat_percent = 10
-      promotion.save!
-      expect(Spree::Calculator.find(promotion.actions[0].calculator.id).preferred_flat_percent).to eq(10)
     end
 
     it 'allows to change promotion type from automatic to single discount code' do

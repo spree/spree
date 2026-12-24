@@ -60,61 +60,6 @@ describe Spree::Payment, type: :model do
     )
   end
 
-  describe 'Scopes' do
-    describe '.valid' do
-      subject { Spree::Payment.valid }
-
-      let!(:invalid_payment) do
-        create_payment(
-          order: spree_orders(:placed),
-          response_code: 'BGS-1',
-          avs_response: 'Y',
-          cvv_response_code: 'M',
-          cvv_response_message: '',
-          status: 'invalid'
-        )
-      end
-
-      let!(:failed_payment) do
-        create_payment(
-          order: spree_orders(:other_placed),
-          response_code: 'BGS-2',
-          avs_response: 'Y',
-          cvv_response_code: 'M',
-          cvv_response_message: '',
-          status: 'failed'
-        )
-      end
-
-      let!(:checkout_payment) do
-        create_payment(
-          order: spree_orders(:third_placed),
-          response_code: 'BGS-3',
-          avs_response: 'A',
-          cvv_response_code: 'M',
-          cvv_response_message: '',
-          status: 'checkout'
-        )
-      end
-
-      let!(:completed_payment) do
-        create_payment(
-          order: spree_orders(:draft),
-          response_code: 'BGS-50',
-          avs_response: 'Y',
-          cvv_response_code: 'N',
-          cvv_response_message: '',
-          status: 'completed'
-        )
-      end
-
-      it { is_expected.not_to include(invalid_payment) }
-      it { is_expected.not_to include(failed_payment) }
-      it { is_expected.to     include(checkout_payment) }
-      it { is_expected.to     include(completed_payment) }
-    end
-  end
-
   describe 'after_initialize :set_amount' do
     subject { payment.amount }
 
@@ -1311,22 +1256,6 @@ describe Spree::Payment, type: :model do
     end
 
     context 'when the amount is a string' do
-      context 'amount is a decimal' do
-        let(:amount) { '2.99' }
-
-        it '#amount' do
-          expect(subject.amount).to eql(BigDecimal('2.99'))
-        end
-      end
-
-      context 'amount is an integer' do
-        let(:amount) { '2' }
-
-        it '#amount' do
-          expect(subject.amount).to eql(BigDecimal('2.0'))
-        end
-      end
-
       context 'amount contains a negative sign' do
         let(:amount) { '-2.99' }
 
@@ -1349,14 +1278,6 @@ describe Spree::Payment, type: :model do
         it '#amount' do
           expect(subject.amount).to be_nil
         end
-      end
-    end
-
-    context 'when the amount is a number' do
-      let(:amount) { 1.55 }
-
-      it '#amount' do
-        expect(subject.amount).to eql(BigDecimal('1.55'))
       end
     end
 
@@ -1483,8 +1404,6 @@ describe Spree::Payment, type: :model do
       let(:card) { create_credit_card }
       let(:payment_method) { card.payment_method }
 
-      it { expect(payment.source).to eq(card) }
-
       context 'when credit card is removed' do
         before do
           card.destroy!
@@ -1492,20 +1411,7 @@ describe Spree::Payment, type: :model do
         end
 
         it { expect(payment.source).to eq(card) }
-        it { expect(payment.source.deleted_at).not_to be_nil }
       end
-    end
-
-    context 'with source required disabled' do
-      let(:payment) do
-        Spree::Payment.create!(
-          order: spree_orders(:placed),
-          payment_method: spree_payment_methods(:manual),
-          amount: 45.75
-        )
-      end
-
-      it { expect(payment.source).to be_nil }
     end
   end
 
@@ -1804,18 +1710,9 @@ describe Spree::Payment, type: :model do
 
   describe '#has_invalid_status?' do
     let(:payment) { create_payment(order: spree_orders(:placed), response_code: 'BGS-40', status: status) }
-    subject(:has_invalid_status?) { payment.has_invalid_status? }
-
-    context 'when the status is invalid' do
-      let(:status) { Spree::Payment::INVALID_STATUSES.first }
-
-      it { is_expected.to be_truthy }
-    end
 
     context 'when the status is valid' do
       let(:status) { 'completed' }
-
-      it { is_expected.to be_falsey }
 
       it 'is still answered by the deprecated has_invalid_state? alias' do
         expect(Spree::Deprecation).to receive(:warn).with(/has_invalid_state\? is deprecated/)

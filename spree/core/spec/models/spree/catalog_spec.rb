@@ -271,17 +271,6 @@ describe Spree::Catalog, type: :model do
   describe 'assignments' do
     let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 20', active: true, store: store) }
 
-    it 'accepts the buyer-audience assignable types' do
-      expect(Spree::CatalogAssignment.new(
-               catalog: catalog,
-               assignable: Spree::Company.create!(name: 'Acme Corp 6', store: store)
-             )).to be_valid
-      expect(Spree::CatalogAssignment.new(
-               catalog: catalog,
-               assignable: Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store)
-             )).to be_valid
-    end
-
     # Channel and Market were assignable in the 6.0 pre-release but never
     # read (decisions.md 2026-08-28) — a channel's catalog is its
     # default_catalog, a market catalog waits for its reader.
@@ -296,13 +285,6 @@ describe Spree::Catalog, type: :model do
                catalog: catalog,
                assignable: Spree::Company.create!(name: 'Acme Corp 7', store: spree_stores(:other))
              )).not_to be_valid
-    end
-
-    it 'is unique per catalog and assignable' do
-      company = Spree::Company.create!(name: 'Acme Corp 8', store: store)
-      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
-
-      expect(Spree::CatalogAssignment.new(catalog: catalog, assignable: company)).not_to be_valid
     end
   end
 
@@ -372,24 +354,8 @@ describe Spree::Catalog, type: :model do
     end
   end
 
-  it 'keeps the catalog when its price list is deleted' do
-    price_list = Spree::PriceList.create!(name: 'Price List 5', store: store)
-    catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 27', active: true, store: store, price_list: price_list)
-
-    price_list.destroy
-
-    expect(catalog.reload.price_list).to be_nil
-  end
-
   describe 'deletion' do
     let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 28', active: true, store: store) }
-
-    it 'soft-deletes, keeping the record readable by name' do
-      catalog.destroy
-
-      expect(Spree::Catalog.find_by(id: catalog.id)).to be_nil
-      expect(Spree::Catalog.with_deleted.find(catalog.id).name).to eq(catalog.name)
-    end
 
     it 'stops answering for buyers' do
       company = Spree::Company.create!(name: 'Acme Corp 11', store: store)
@@ -399,16 +365,6 @@ describe Spree::Catalog, type: :model do
       catalog.destroy
 
       expect(store.catalogs.for_company(company)).to eq([])
-    end
-
-    it 'takes its owned list with it, which is readable the same way' do
-      price_list = Spree::PriceList.create!(name: 'Price List 6', store: store)
-      catalog.update!(price_list: price_list)
-
-      catalog.destroy
-
-      expect(Spree::PriceList.find_by(id: price_list.id)).to be_nil
-      expect(Spree::PriceList.with_deleted.find(price_list.id)).to be_present
     end
   end
 

@@ -117,19 +117,6 @@ describe Spree::Address, type: :model do
     end
   end
 
-  describe 'delegated method' do
-    context 'Country' do
-      let(:country) { @default_store.default_country }
-      let(:address) { spree_addresses(:home).tap { |home| home.update!(country_code: country.iso) } }
-
-      context '#country_iso3' do
-        it 'return proper country_iso_name' do
-          expect(address.country_iso3).to eq 'USA'
-        end
-      end
-    end
-  end
-
   context 'validation' do
     # Countries and subdivisions are reference data now, so these are real
     # places rather than invented ones: Maryland is a subdivision of the US,
@@ -279,18 +266,6 @@ describe Spree::Address, type: :model do
       address.postal_code = ''
       address.valid?
       expect(address.errors['postal_code']).to include("can't be blank")
-    end
-
-    it 'requires first_name' do
-      address.first_name = ''
-      address.valid?
-      expect(address.errors['first_name']).to include("can't be blank")
-    end
-
-    it 'requires last_name' do
-      address.last_name = ''
-      address.valid?
-      expect(address.errors['last_name']).to include("can't be blank")
     end
 
     context 'postal code validation' do

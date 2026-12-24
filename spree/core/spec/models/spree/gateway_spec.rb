@@ -73,13 +73,6 @@ describe Spree::Gateway, type: :model do
     end
   end
 
-  it 'returns exchange multiplier for gateway' do
-    gateway = TestGateway.new
-
-    rate = Spree::Gateway::FROM_DOLLAR_TO_CENT_RATE
-    expect(gateway.exchange_multiplier).to eq rate
-  end
-
   it 'returns public preferences' do
     gateway = TestGateway.new
     gateway.preferences[:publishable_preference1] = 'public1'

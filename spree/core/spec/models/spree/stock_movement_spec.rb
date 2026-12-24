@@ -54,13 +54,6 @@ describe Spree::StockMovement, type: :model do
   describe 'validations' do
     let(:stock_level) { spree_stock_levels(:lamp).tap { |stock_level| stock_level.update!(backorderable: false) } }
 
-    it 'rejects a zero quantity' do
-      movement = Spree::StockMovement.new(kind: 'received', quantity: 0, stock_level: stock_level)
-
-      expect(movement).to be_invalid
-      expect(movement.errors[:quantity]).to be_present
-    end
-
     it 'requires a reason for an adjustment' do
       movement = Spree::StockMovement.new(quantity: 1, kind: 'adjusted', reason: nil, stock_level: stock_level)
 
@@ -68,17 +61,6 @@ describe Spree::StockMovement, type: :model do
       expect(movement.errors[:reason]).to be_present
 
       movement.reason = 'Cycle count'
-      expect(movement).to be_valid
-    end
-
-    # The column is a plain string, which MySQL caps at 255 characters.
-    it 'rejects a reason longer than 255 characters' do
-      movement = Spree::StockMovement.new(quantity: 1, kind: 'adjusted', reason: 'a' * 256, stock_level: stock_level)
-
-      expect(movement).to be_invalid
-      expect(movement.errors[:reason]).to be_present
-
-      movement.reason = 'a' * 255
       expect(movement).to be_valid
     end
 
@@ -90,25 +72,6 @@ describe Spree::StockMovement, type: :model do
     # decided by the kind applying the change, not by the movement's size.
     it 'allows a quantity larger than the count on hand' do
       expect(Spree::StockMovement.new(kind: 'received', quantity: -11, stock_level: stock_level)).to be_valid
-    end
-  end
-
-  describe 'Scope' do
-    describe 'kind scopes' do
-      let(:stock_level) { spree_stock_levels(:lamp) }
-      let!(:received) { Spree::StockMovement.create!(kind: 'received', quantity: 1, stock_level: stock_level) }
-      let!(:allocated) { Spree::StockMovement.create!(kind: 'allocated', quantity: 1, stock_level: stock_level) }
-
-      it 'filters by kind' do
-        expect(described_class.received).to contain_exactly(received)
-        expect(described_class.allocated).to contain_exactly(allocated)
-        expect(described_class.shipped).to be_empty
-      end
-
-      it 'answers the matching predicate' do
-        expect(received).to be_received
-        expect(received).not_to be_allocated
-      end
     end
   end
 

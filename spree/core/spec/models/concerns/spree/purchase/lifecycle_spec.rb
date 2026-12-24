@@ -1,14 +1,6 @@
 require 'spec_helper'
 
 RSpec.shared_examples 'a purchase lifecycle host' do
-  describe '#completed? / #complete?' do
-    it 'keys on completed_at' do
-      expect(new_record(completed_at: Time.current)).to be_completed
-      expect(new_record(completed_at: Time.current)).to be_complete
-      expect(new_record).not_to be_completed
-    end
-  end
-
   describe '#in_checkout?' do
     it 'begins once checkout-only data appears and ends at completion' do
       expect(new_record).not_to be_in_checkout

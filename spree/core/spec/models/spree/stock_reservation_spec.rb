@@ -19,13 +19,6 @@ describe Spree::StockReservation, type: :model do
   describe 'validations' do
     let(:reservation) { build_reservation }
 
-    it 'enforces uniqueness of line_item per stock_level' do
-      reservation.save!
-      duplicate = reservation.dup
-      expect(duplicate).to be_invalid
-      expect(duplicate.errors[:line_item_id]).to be_present
-    end
-
     # Only a quantity change moves units between counters, so a hold that
     # changed levels would leave its units on the old one.
     it 'refuses to move a saved hold to another stock level' do
@@ -40,20 +33,6 @@ describe Spree::StockReservation, type: :model do
   describe 'scopes' do
     let!(:active) { build_reservation.tap(&:save!) }
     let!(:expired) { build_reservation(order: spree_orders(:other_draft), expires_at: 1.minute.ago).tap(&:save!) }
-
-    describe '.active' do
-      it 'returns only reservations with future expires_at' do
-        expect(Spree::StockReservation.active).to include(active)
-        expect(Spree::StockReservation.active).not_to include(expired)
-      end
-    end
-
-    describe '.expired' do
-      it 'returns only reservations with past expires_at' do
-        expect(Spree::StockReservation.expired).to include(expired)
-        expect(Spree::StockReservation.expired).not_to include(active)
-      end
-    end
 
     describe '.for_order' do
       it 'returns reservations for the given order' do

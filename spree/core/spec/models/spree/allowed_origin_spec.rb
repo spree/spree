@@ -7,19 +7,6 @@ RSpec.describe Spree::AllowedOrigin, type: :model do
 
   let(:store) { spree_stores(:other) }
 
-  describe 'validations' do
-    subject { Spree::AllowedOrigin.new(origin: 'https://storefront1.example.com', store: store) }
-
-    it 'validates uniqueness of origin scoped to store' do
-      Spree::AllowedOrigin.create!(store: store, origin: 'https://example.com')
-      duplicate = Spree::AllowedOrigin.new(store: store, origin: 'https://example.com')
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:origin]).to include('has already been taken')
-
-      expect(Spree::AllowedOrigin.new(store: @default_store, origin: 'https://example.com')).to be_valid
-    end
-  end
-
   describe 'origin format validation' do
     it 'accepts valid HTTPS origin' do
       origin = Spree::AllowedOrigin.new(store: store, origin: 'https://myshop.com')

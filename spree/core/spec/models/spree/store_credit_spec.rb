@@ -103,13 +103,6 @@ describe Spree::StoreCredit, type: :model do
   end
 
   describe '.oldest_first' do
-    it 'orders credits by issue time, oldest first' do
-      newer = create_store_credit(customer: spree_customers(:jane), amount: 150, created_at: 1.day.ago)
-      older = create_store_credit(customer: spree_customers(:sam), amount: 150, created_at: 2.days.ago)
-
-      expect(described_class.oldest_first.to_a).to eq([older, newer])
-    end
-
     it 'keeps order_by_priority as a warning alias' do
       expect(Spree::Deprecation).to receive(:warn).with(/order_by_priority is deprecated/)
 

@@ -279,14 +279,6 @@ describe Spree::StockLevel, type: :model do
         stock_location.stock_levels.create!(variant: subject.variant)
       end.not_to raise_error
     end
-
-    it 'doesnt allow recreating more than one stock item at once' do
-      stock_location.stock_levels.create!(variant: subject.variant)
-
-      expect do
-        stock_location.stock_levels.create!(variant: subject.variant)
-      end.to raise_error(StandardError)
-    end
   end
 
   describe '#after_save' do

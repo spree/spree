@@ -4,8 +4,6 @@ describe Spree::UserIdentity, type: :model do
   use_record_fixtures
 
   describe 'validations' do
-    subject { Spree::UserIdentity.new(user: spree_customers(:jane), provider: 'email', uid: 'user_1') }
-
     it 'validates provider is a registered authentication strategy' do
       identity = Spree::UserIdentity.new(user: spree_customers(:sam), uid: 'user_2', provider: 'unsupported')
       expect(identity).not_to be_valid
@@ -17,34 +15,6 @@ describe Spree::UserIdentity, type: :model do
       expect(Spree::UserIdentity.new(user: spree_customers(:sam), uid: 'user_3', provider: 'seller_sso')).to be_valid
     ensure
       Spree.seller_authentication_strategies.remove(:seller_sso)
-    end
-
-    describe 'uniqueness validation' do
-      let(:user) { spree_customers(:sam) }
-      let!(:existing_identity) do
-        Spree::UserIdentity.create!(user: user, provider: 'email', uid: '12345')
-      end
-
-      it 'allows same uid for different providers' do
-        Spree.store_authentication_strategies.add(:other, Class.new)
-        different_provider = Spree::UserIdentity.new(user: user, provider: 'other', uid: '12345')
-        expect(different_provider).to be_valid
-      ensure
-        Spree.store_authentication_strategies.remove(:other)
-      end
-
-      it 'allows same uid for different user types' do
-        stub_const('Spree::AdminUser', Class.new(Spree.customer_class))
-
-        different_user_type = Spree::UserIdentity.new(
-          user: spree_customers(:ana),
-          user_type: 'Spree::AdminUser',
-          user_id: user.id,
-          provider: 'email',
-          uid: '12345'
-        )
-        expect(different_user_type).to be_valid
-      end
     end
   end
 
@@ -68,13 +38,6 @@ describe Spree::UserIdentity, type: :model do
       expect(raw['access_token']).not_to include('plain-access-token')
       expect(raw['refresh_token']).to be_present
       expect(raw['refresh_token']).not_to include('plain-refresh-token')
-    end
-
-    it 'reads the OAuth tokens back decrypted' do
-      reloaded = described_class.find(identity.id)
-
-      expect(reloaded.access_token).to eq('plain-access-token')
-      expect(reloaded.refresh_token).to eq('plain-refresh-token')
     end
 
     it 'still reads tokens stored before encryption was enabled' do

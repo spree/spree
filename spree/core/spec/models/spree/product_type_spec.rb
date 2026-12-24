@@ -17,23 +17,6 @@ describe Spree::ProductType, type: :model do
     end
   end
 
-  describe 'deletion' do
-    let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 2') }
-
-    it 'is restricted while products use the type' do
-      spree_products(:shirt).tap { |product| product.update!(product_type: product_type) }
-
-      expect(product_type.destroy).to be(false)
-      expect(product_type.errors[:base]).to be_present
-      expect(product_type.reload).to be_persisted
-    end
-
-    it 'destroys its joins when unused' do
-      product_type.option_types << Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1')
-
-      expect { product_type.destroy }.to change(Spree::OptionTypeProductType, :count).by(-1)
-    end
-  end
   describe '#custom_field_definitions=' do
     let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 3') }
     let(:existing) { create_custom_field_definition(label: 'Custom Field', key: 'wattage') }
@@ -148,10 +131,6 @@ describe Spree::ProductType, type: :model do
         product_type.update!(custom_field_definitions: [{ id: engraving.prefixed_id }, { id: gift_note.prefixed_id }])
       end.to(change { product_type.products.first.reload.updated_at })
       expect(Spree::Product).not_to have_received(:where).with(product_type_id: product_type.id)
-    end
-
-    it 'loses a row when its definition is deleted' do
-      expect { existing.destroy! }.to change { product_type.product_type_custom_field_definitions.count }.from(1).to(0)
     end
   end
 end

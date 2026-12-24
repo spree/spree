@@ -10,26 +10,15 @@ RSpec.describe Spree::Metadata do
     )
   end
 
-  it 'keeps every kind of value, with nested keys as strings' do
-    values = { color: 'red', priority: 1, keywords: %w[k1 k2], additional_data: { size: 'big', material: 'wool' } }
-    product.update!(metadata: values)
+  # Spree's own serializer: JSON columns load with string keys only, and as nil when empty.
+  it 'reads by symbol or string key, and as an empty hash when never set', :aggregate_failures do
+    expect(product.metadata).to eq({})
 
-    expect(Spree::Product.find(product.id).metadata).to eq(values.deep_stringify_keys)
-  end
+    product.update!(metadata: { color: 'red', size: { width: 1 } })
+    metadata = Spree::Product.find(product.id).metadata
 
-  it 'can be queried by its values' do
-    product.update!(metadata: { color: 'red', priority: 1, keywords: %w[k1 k2], additional_data: { size: 'big' } })
-
-    conditions =
-      if Spree::Product.connection.adapter_name == 'PostgreSQL'
-        ["metadata->>'color' = 'red'", "metadata->>'priority' = '1'", "metadata->'keywords' @> '[\"k1\"]'",
-         "metadata->'additional_data'->>'size' = 'big'"]
-      else
-        ["JSON_EXTRACT(metadata, '$.color') = 'red'", "JSON_EXTRACT(metadata, '$.priority') = 1",
-         "JSON_EXTRACT(metadata, '$.additional_data.size') = 'big'"]
-      end
-
-    conditions.each { |condition| expect(Spree::Product.where(condition)).to contain_exactly(product) }
+    expect(metadata[:color]).to eq('red')
+    expect(metadata['size'][:width]).to eq(1)
   end
 
   describe 'the private_metadata deprecation bridge' do

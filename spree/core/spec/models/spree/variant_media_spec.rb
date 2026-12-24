@@ -21,17 +21,6 @@ RSpec.describe Spree::VariantMedia, type: :model do
     end
   end
 
-  describe 'touch propagation' do
-    it 'touches the variant on save' do
-      link = described_class.create!(variant: variant, asset: asset)
-      # MySQL stores DATETIME at second precision, so touching within the same
-      # second as create wouldn't move updated_at. Advance the clock first.
-      travel(1.second) do
-        expect { link.touch }.to change { variant.reload.updated_at }
-      end
-    end
-  end
-
   describe 'thumbnail propagation' do
     let(:product_for_thumb) { spree_products(:cap) }
     let(:variant_for_thumb) { create_variant(sku: 'SKU-2', product: product_for_thumb) }

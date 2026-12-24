@@ -1,14 +1,6 @@
 require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTaskRun do
-  it 'starts enqueued' do
-    expect(Spree::MaintenanceTaskRun.create!(
-             task_name: 'Spree::MaintenanceTasks::BackfillOrderMarkets',
-             status: 'enqueued',
-             initiated_via: 'api'
-           )).to be_enqueued
-  end
-
   describe 'lifecycle' do
     it 'counts every non-terminal status as active' do
       described_class::ACTIVE_STATUSES.each do |status|

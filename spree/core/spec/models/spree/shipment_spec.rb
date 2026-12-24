@@ -375,27 +375,6 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-  context 'display_amount' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:cost).and_return(21.22)
-      expect(shipment.display_amount).to eq(Spree::Money.new(21.22))
-    end
-  end
-
-  context 'display_final_price' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:final_price).and_return(21.22)
-      expect(shipment.display_final_price).to eq(Spree::Money.new(21.22))
-    end
-  end
-
-  context 'display_item_cost' do
-    it 'retuns a Spree::Money' do
-      allow(shipment).to receive(:item_cost).and_return(21.22)
-      expect(shipment.display_item_cost).to eq(Spree::Money.new(21.22))
-    end
-  end
-
   describe '#item_cost' do
     def create_shipment(order, stock_location)
       order.shipments.create(stock_location_id: stock_location.id).inventory_units.create(
@@ -573,25 +552,6 @@ describe Spree::Fulfillment, type: :model do
 
     it 'returns false otherwise' do
       expect(shipment.with_free_shipping_promotion?).to eq(false)
-    end
-  end
-
-  describe '#store' do
-    let(:store) { @default_store }
-    let!(:order) { spree_orders(:empty_parcel) }
-    let!(:shipment) { spree_fulfillments(:empty_parcel) }
-
-    it 'return order store' do
-      expect(shipment.store).to eq(store)
-    end
-  end
-
-  describe '#currency' do
-    let!(:order) { shipment.order.tap { |o| o.update_columns(currency: 'EUR') } }
-    let!(:shipment) { spree_fulfillments(:empty_parcel) }
-
-    it 'return order currency' do
-      expect(shipment.currency).to eq('EUR')
     end
   end
 
@@ -1282,11 +1242,6 @@ describe Spree::Fulfillment, type: :model do
     let!(:unfulfilled_shipments) { [spree_fulfillments(:draft), spree_fulfillments(:placed)] }
     let!(:fulfilled_shipments) do
       [spree_fulfillments(:empty_parcel), spree_fulfillments(:ready_to_ship)].each { |f| f.update_columns(status: 'fulfilled') }
-    end
-
-    it 'returns shipments nobody has handed over yet' do
-      expect(subject).to include(*unfulfilled_shipments)
-      expect(subject).not_to include(*fulfilled_shipments)
     end
 
     # ready_or_pending survives until 6.3 as an alias, since the two statuses

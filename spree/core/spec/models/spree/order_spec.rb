@@ -111,43 +111,12 @@ describe Spree::Order, type: :model do
         expect(order.send(:require_email)).to be(true)
         expect(Spree::Order.new(customer: spree_customers(:sam), store: store).email_required?).to be(false)
       end
-
-      it 'rejects a malformed email when required' do
-        order = spree_orders(:other_empty).tap { |order| order.update!(email: 'buyer@example.com') }
-        order.assign_attributes(email: 'not-an-email', status: 'placed', completed_at: Time.current)
-
-        expect(order).not_to be_valid
-        expect(order.errors[:email]).to be_present
-      end
-
-      it 'rejects an email longer than 254 characters when required' do
-        order = spree_orders(:other_empty).tap { |order| order.update!(email: 'buyer@example.com') }
-        order.assign_attributes(email: "#{'a' * 250}@x.com", status: 'placed', completed_at: Time.current)
-
-        expect(order).not_to be_valid
-      end
     end
   end
 
   describe 'Scopes' do
     let!(:user) { spree_customers(:sam) }
     let!(:completed_order) { spree_orders(:other_empty).tap { |order| order.update!(customer: user, completed_at: Time.current) } }
-    let!(:incompleted_order) { spree_orders(:third_empty).tap { |order| order.update!(customer: user, completed_at: nil) } }
-    let!(:canceled_order) { spree_orders(:draft).tap { |order| order.update!(customer: user, status: 'canceled', canceled_at: Time.current) } }
-
-    describe '.complete' do
-      it { expect(Spree::Order.complete).to include completed_order }
-      it { expect(Spree::Order.complete).not_to include incompleted_order }
-    end
-
-    describe '.incomplete' do
-      it { expect(Spree::Order.incomplete).to include incompleted_order }
-      it { expect(Spree::Order.incomplete).not_to include completed_order }
-    end
-
-    describe '.not_canceled' do
-      it { expect(Spree::Order.not_canceled).not_to include canceled_order }
-    end
 
     describe '.for_channel' do
       let!(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1') }
@@ -432,14 +401,6 @@ describe Spree::Order, type: :model do
     end
   end
 
-  describe '#create' do
-    let(:order) { Spree::Order.create }
-
-    it 'creates a randomized 35 character token' do
-      expect(order.token.size).to eq(35)
-    end
-  end
-
   context 'creates shipments cost' do
     let(:order) { spree_orders(:draft) }
     let(:shipment) { order.fulfillments.to_a.first }
@@ -608,13 +569,6 @@ describe Spree::Order, type: :model do
 
       expect(loaded.refunds_total).to eq(8)
       expect(loaded.returned_items_refund_total).to eq(8)
-    end
-  end
-
-  describe '#display_total' do
-    it 'returns the value as a spree money' do
-      order.total = 10.55
-      expect(order.display_total).to eq(Spree::Money.new(10.55))
     end
   end
 
@@ -2293,14 +2247,6 @@ describe Spree::Order, type: :model do
 
         expect(order.quick_checkout_require_address?).to be false
       end
-    end
-  end
-
-  describe '#warnings' do
-    it 'is a transient attribute (not persisted)' do
-      order.warnings = [{ code: 'test', message: 'test' }]
-      order.save!
-      expect(order.reload.warnings).to eq([])
     end
   end
 

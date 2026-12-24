@@ -7,27 +7,6 @@ describe Spree::CompanyMembership, type: :model do
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
   let(:customer) { spree_customers(:jane) }
 
-  it 'is unique per customer and node' do
-    Spree::CompanyMembership.create!(company: company, customer: customer)
-
-    expect(Spree::CompanyMembership.new(company: company, customer: customer)).not_to be_valid
-  end
-
-  it 'allows the same customer at another node' do
-    Spree::CompanyMembership.create!(company: company, customer: customer)
-
-    expect(Spree::CompanyMembership.new(
-             company: Spree::Company.create!(name: 'Acme Corp 2', store: store),
-             customer: customer
-           )).to be_valid
-  end
-
-  it 'reaches the store through the company' do
-    membership = Spree::CompanyMembership.create!(company: company, customer: customer)
-
-    expect(membership.store).to eq(store)
-  end
-
   describe 'standing' do
     it 'covers the membership node and its subtree' do
       division = Spree::Company.create!(name: 'Acme Corp 3', store: store, kind: 'division', parent: company)

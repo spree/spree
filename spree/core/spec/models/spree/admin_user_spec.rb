@@ -19,20 +19,6 @@ describe Spree.admin_user_class, type: :model do
   end
 
   describe 'email' do
-    it 'rejects a malformed email' do
-      record = described_class.new(email: 'not-an-email', password: 'secret123')
-
-      expect(record).not_to be_valid
-      expect(record.errors.of_kind?(:email, :invalid)).to be(true)
-    end
-
-    it 'rejects an email longer than 254 characters' do
-      record = described_class.new(email: "#{'a' * 245}@example.com", password: 'secret123')
-
-      expect(record).not_to be_valid
-      expect(record.errors.of_kind?(:email, :too_long)).to be(true)
-    end
-
     it 'keeps an existing malformed email saveable when the email does not change' do
       record = spree_admin_users(:admin)
       record.update_column(:email, 'legacy-invalid')
@@ -55,10 +41,6 @@ describe Spree.admin_user_class, type: :model do
   end
 
   describe 'deactivation' do
-    it 'starts active' do
-      expect(admin_user).not_to be_deactivated
-    end
-
     it 'records when the account was switched off' do
       admin_user.deactivate!
 

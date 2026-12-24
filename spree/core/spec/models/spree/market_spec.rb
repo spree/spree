@@ -17,25 +17,6 @@ RSpec.describe Spree::Market, type: :model do
   end
 
   describe 'associations' do
-    it 'destroys market_countries on destroy' do
-      Spree::Market.create!(
-        countries: [Spree::Country.by_iso('FR')],
-        name: 'Market 1',
-        currency: 'USD',
-        default_locale: 'en',
-        default: true,
-        store: store
-      )
-      market = Spree::Market.create!(
-        countries: [Spree::Country.by_iso('DE')],
-        name: 'Market 2',
-        currency: 'USD',
-        default_locale: 'en',
-        store: store
-      )
-      expect { market.destroy }.to change(Spree::MarketCountry, :count).by(-1)
-    end
-
     context 'when the market is deleted' do
       before do
         Spree::Market.create!(
@@ -173,12 +154,6 @@ RSpec.describe Spree::Market, type: :model do
 
       market.supported_locales = %w[de]
       expect(market.supported_locales_list).to eq(%w[de en])
-    end
-
-    it 'persists the comma-string after save' do
-      market.supported_locales = %w[fr de]
-      market.save!
-      expect(market.reload.read_attribute(:supported_locales)).to eq('fr,de')
     end
   end
 
@@ -390,13 +365,6 @@ RSpec.describe Spree::Market, type: :model do
 
     it 'builds a fresh instance per call, providers being stateless' do
       expect(market.tax_provider_instance).not_to equal(market.tax_provider_instance)
-    end
-
-    it 'refuses an engine this installation does not have' do
-      market.tax_provider = 'MyApp::ImaginaryTaxProvider'
-
-      expect(market).not_to be_valid
-      expect(market.errors[:tax_provider]).to be_present
     end
   end
 

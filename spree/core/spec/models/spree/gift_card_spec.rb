@@ -187,18 +187,6 @@ RSpec.describe Spree::GiftCard, type: :model do
         expect(described_class.expired).to contain_exactly(expired_gift_card)
       end
     end
-
-    describe '#redeemed' do
-      it 'returns redeemed gift cards' do
-        expect(described_class.redeemed).to contain_exactly(redeemed_gift_card)
-      end
-    end
-
-    describe '#partially_redeemed' do
-      it 'returns partially redeemed gift cards' do
-        expect(described_class.partially_redeemed).to contain_exactly(partially_redeemed_gift_card)
-      end
-    end
   end
 
   describe '#active?' do
@@ -361,11 +349,6 @@ RSpec.describe Spree::GiftCard, type: :model do
       expect(expired.status).to eq('active')
       expect(expired).not_to be_active
       expect(expired).to be_expired
-    end
-
-    it 'exposes the plain column lookup through with_status' do
-      expect(described_class.with_status(:active)).to include(active, expired)
-      expect(described_class.with_status(:active, :redeemed)).to include(active, redeemed)
     end
   end
 

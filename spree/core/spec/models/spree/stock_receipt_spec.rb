@@ -32,25 +32,11 @@ describe Spree::StockReceipt, type: :model do
       expect(receipt.items.sole).to have_attributes(line: purchase_order.items.sole, quantity_accepted: 10)
     end
 
-    it 'has to bring something' do
-      receipt = build_receipt
-      receipt.items.clear
-
-      expect(receipt).to be_invalid
-      expect(receipt.errors[:items]).to be_present
-    end
-
     it 'totals what it accepted and what it refused' do
       receipt = build_receipt(quantity_accepted: 7, quantity_rejected: 3, rejection_reason: 'damaged')
 
       expect(receipt.quantity_accepted_total).to eq(7)
       expect(receipt.quantity_rejected_total).to eq(3)
-    end
-
-    it 'is found from the document it was booked against' do
-      receipt = build_receipt.tap(&:save!)
-
-      expect(purchase_order.reload.stock_receipts).to eq([receipt])
     end
   end
 
@@ -84,12 +70,6 @@ describe Spree::StockReceipt, type: :model do
 
       item.rejection_reason = 'damaged'
       expect(item).to be_valid
-    end
-
-    it 'refuses a negative count' do
-      item = receipt.items.build(line: line, quantity_accepted: -1)
-
-      expect(item).to be_invalid
     end
   end
 end

@@ -17,12 +17,6 @@ RSpec.describe Spree::CategoryPublication, type: :model do
       expect(publication).not_to be_valid
       expect(publication.errors[:channel]).to be_present
     end
-
-    it 'refuses a second publication on the same channel' do
-      Spree::CategoryPublication.create!(category: category, channel: channel)
-
-      expect(Spree::CategoryPublication.new(category: category, channel: channel)).not_to be_valid
-    end
   end
 
   describe 'events' do

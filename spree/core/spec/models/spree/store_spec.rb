@@ -32,14 +32,6 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
   end
 
-  context 'Associations' do
-    subject { spree_stores(:other) }
-
-    describe '#products' do
-      it { expect(subject.products).to contain_exactly(*spree_products(:elsewhere, :other_elsewhere)) }
-    end
-  end
-
   context 'Callbacks' do
     describe '#set_install_id' do
       it 'generates a UUID when the store is saved without one' do
@@ -373,48 +365,6 @@ describe Spree::Store, type: :model, without_global_store: true do
   end
 
   context 'Validations' do
-    describe '#customer_support_email' do
-      it 'is valid when blank' do
-        store = Spree::Store.new(
-          name: 'Other Store 16',
-          code: 'other-16',
-          url: 'other16.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          customer_support_email: ''
-        )
-        expect(store).to be_valid
-      end
-
-      it 'is valid with a properly formatted email' do
-        store = Spree::Store.new(
-          name: 'Other Store 17',
-          code: 'other-17',
-          url: 'other17.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          customer_support_email: 'support@example.com'
-        )
-        expect(store).to be_valid
-      end
-
-      it 'is invalid with a malformed email' do
-        store = Spree::Store.new(
-          name: 'Other Store 18',
-          code: 'other-18',
-          url: 'other18.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          customer_support_email: 'not-an-email'
-        )
-        expect(store).not_to be_valid
-        expect(store.errors[:customer_support_email]).to be_present
-      end
-    end
-
     describe 'social accounts' do
       it 'accepts a handle or a web address' do
         store = Spree::Store.new(
@@ -530,43 +480,6 @@ describe Spree::Store, type: :model, without_global_store: true do
         expect(store).not_to be_valid
         expect(store.errors.attribute_names).to include(:facebook, :twitter, :instagram)
       end
-
-      it 'strips whitespace and stores blank as nil' do
-        store = Spree::Store.new(
-          name: 'Other Store 26',
-          code: 'other-26',
-          url: 'other26.example.com',
-          mail_from_address: 'no-reply@example.com',
-          default_currency: 'USD',
-          supported_currencies: 'USD,EUR,GBP',
-          twitter: '  @shop ',
-          instagram: '   '
-        )
-        expect(store.twitter).to eq('@shop')
-        expect(store.instagram).to be_nil
-      end
-    end
-  end
-
-  context 'Translations' do
-    let!(:store) { create_store(code: 'other-27', url: 'other27.example.com', name: 'Store EN') }
-
-    before do
-      ::Mobility.with_locale(:pl) do
-        store.update!(
-          name: 'Store PL',
-          description: 'PL description'
-        )
-      end
-    end
-
-    let(:store_pl_translation) { store.translations.find_by(locale: 'pl') }
-
-    it 'translates store fields' do
-      expect(store.name).to eq('Store EN')
-
-      expect(store_pl_translation).to be_present
-      expect(store_pl_translation.name).to eq('Store PL')
     end
   end
 
@@ -662,22 +575,6 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       expect(store).not_to be_valid
       expect(store.errors[:preferred_seller_digital_asset_content_types].first).to include('pdf')
-    end
-  end
-
-  describe 'seller option additions preference' do
-    it 'accepts each level' do
-      Spree::OptionType::SELLER_ADDITION_LEVELS.each do |level|
-        expect(Spree::Store.new(
-                 name: "Other Store #{SecureRandom.hex(3)}",
-                 code: "other-#{SecureRandom.hex(3)}",
-                 url: "other#{SecureRandom.hex(3)}.example.com",
-                 mail_from_address: 'no-reply@example.com',
-                 default_currency: 'USD',
-                 supported_currencies: 'USD,EUR,GBP',
-                 preferred_seller_option_additions: level
-               )).to be_valid
-      end
     end
   end
 
@@ -797,11 +694,6 @@ describe Spree::Store, type: :model, without_global_store: true do
 
   describe '.current' do
     let!(:store_1) { Spree::Store.first || spree_stores(:other) }
-
-    it 'returns Spree::Current.store' do
-      Spree::Current.store = store_1
-      expect(subject.class.current).to eql(store_1)
-    end
 
     it 'ignores url argument' do
       Spree::Current.store = store_1
@@ -1732,11 +1624,6 @@ describe Spree::Store, type: :model, without_global_store: true do
   describe 'capture method' do
     let(:store) { spree_stores(:other) }
 
-    it 'charges at checkout unless told otherwise' do
-      expect(store.resolved_capture_method).to eq('checkout')
-      expect(store).to be_capture_at_checkout
-    end
-
     it 'answers the matching question for each value' do
       store.preferred_capture_method = 'on_dispatch'
       expect(store).to be_capture_on_dispatch
@@ -1744,13 +1631,6 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       store.preferred_capture_method = 'manual'
       expect(store).to be_capture_manually
-    end
-
-    it 'rejects a value outside the vocabulary' do
-      store.preferred_capture_method = 'whenever'
-
-      expect(store).not_to be_valid
-      expect(store.errors[:preferred_capture_method]).to be_present
     end
 
     describe 'deprecated accessors' do

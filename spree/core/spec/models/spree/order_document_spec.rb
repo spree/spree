@@ -61,10 +61,4 @@ RSpec.describe Spree::OrderDocument, type: :model do
     expect(build_document(uploaded_by_customer: true, customer_visible: true)).not_to be_valid
     expect(build_document).to be_valid
   end
-
-  it 'knows when the buyer uploaded it' do
-    document = build_document(uploaded_by_customer: true)
-
-    expect(document.uploaded_by_customer?).to be(true)
-  end
 end

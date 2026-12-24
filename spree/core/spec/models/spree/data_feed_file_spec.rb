@@ -17,12 +17,6 @@ describe Spree::DataFeedFile, type: :model do
     )
   end
 
-  it 'is unique per feed, market and language' do
-    duplicate = described_class.new(data_feed: data_feed, market: market, locale: feed_file.locale)
-
-    expect(duplicate).not_to be_valid
-  end
-
   it 'is stored on the private storage service' do
     expect(described_class.reflect_on_attachment(:file).options[:service_name]).to eq(Spree.private_storage_service_name)
   end

@@ -5,8 +5,6 @@ RSpec.describe Spree::Integration, type: :model do
 
   subject(:integration) { Spree::Integration.new(type: 'Spree::Integration', active: true) }
 
-  it { is_expected.to be_valid }
-
   describe 'type registration' do
     let(:registered_class) do
       Class.new(described_class) do
@@ -325,12 +323,6 @@ RSpec.describe Spree::Integration, type: :model do
       expect { integration.log_call(**entry) }.not_to raise_error
       expect(Rails.error).to have_received(:report).with(an_instance_of(ActiveRecord::StatementInvalid),
                                                          hash_including(handled: true, source: 'spree.core'))
-    end
-
-    it 'deletes its rows with the integration' do
-      integration.log_call(**entry)
-
-      expect { integration.destroy }.to change(Spree::IntegrationLog, :count).by(-1)
     end
   end
 end

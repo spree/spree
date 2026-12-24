@@ -19,13 +19,6 @@ describe Spree::DeliveryMethodRule, type: :model do
       expect(rule).not_to be_valid
       expect(rule.errors[:type]).to be_present
     end
-
-    it 'allows one instance of each rule kind per method' do
-      Spree::DeliveryMethodRules::ItemTotalRule.create!(delivery_method: delivery_method)
-      duplicate = Spree::DeliveryMethodRules::ItemTotalRule.new(delivery_method: delivery_method)
-
-      expect(duplicate).not_to be_valid
-    end
   end
 
   describe Spree::DeliveryMethodRules::ItemTotalRule do

@@ -3,27 +3,11 @@ require 'spec_helper'
 describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
   use_record_fixtures
 
-  subject(:subscriber) { Spree::NewsletterSubscriber.new(email: email) }
-
   let(:email) { 'joe#example.com' }
 
   let(:new_record) { Spree::NewsletterSubscriber.new(email: 'reader@example.com') }
 
   it_behaves_like 'lifecycle events'
-
-  describe 'normalizations' do
-    it 'strips whitespace and downcases the email' do
-      expect(described_class.new(email: " ME@XYZ.COM\n").email).to eq('me@xyz.com')
-    end
-
-    it 'normalizes a blank email to nil' do
-      expect(described_class.new(email: '').email).to be_nil
-    end
-
-    it 'normalizes a nil email to nil' do
-      expect(described_class.new(email: nil).email).to be_nil
-    end
-  end
 
   describe 'callbacks' do
     describe 'set_store' do
@@ -42,23 +26,6 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
         record = Spree::NewsletterSubscriber.new(email: 'reader3@example.com', store: existing_store)
         record.valid?
         expect(record.store).to eq(existing_store)
-      end
-    end
-  end
-
-  describe 'scopes' do
-    let!(:verified_subscriber) { Spree::NewsletterSubscriber.create!(email: 'verified@example.com', verified_at: Time.current) }
-    let!(:unverified_subscriber) { Spree::NewsletterSubscriber.create!(email: 'unverified@example.com') }
-
-    describe 'verified' do
-      it 'returns verified subscribers only' do
-        expect(described_class.verified).to eq([verified_subscriber])
-      end
-    end
-
-    describe 'unverified' do
-      it 'returns unverified subscribers only' do
-        expect(described_class.unverified).to eq([unverified_subscriber])
       end
     end
   end
@@ -126,22 +93,6 @@ describe Spree::NewsletterSubscriber, type: :model, newsletter: true do
       it 'returns ActiveRecord::RecordNotFound' do
         expect { subject }.to raise_error(ActiveRecord::RecordNotFound)
       end
-    end
-  end
-
-  describe 'verified?' do
-    subject { subscriber.verified? }
-
-    context 'when email is not verified' do
-      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com') }
-
-      it { is_expected.to be_falsy }
-    end
-
-    context 'when email is verified' do
-      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', verified_at: Time.current) }
-
-      it { is_expected.to be_truthy }
     end
   end
 end

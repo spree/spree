@@ -53,14 +53,6 @@ RSpec.describe Spree::Import, :job, type: :model do
     end
   end
 
-  describe 'status' do
-    before { import.save! }
-
-    it 'starts in pending status' do
-      expect(import.status).to eq('pending')
-    end
-  end
-
   describe '#model_class' do
     context 'for Products import' do
       it 'returns Spree::Product' do

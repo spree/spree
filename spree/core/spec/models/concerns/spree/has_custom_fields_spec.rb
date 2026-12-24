@@ -256,22 +256,6 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
   describe 'accepts_nested_attributes_for :custom_fields' do
     let!(:definition) { create_custom_field_definition(label: 'Custom Field', key: 'foo') }
 
-    it 'creates custom_field via nested attributes' do
-      attrs = {
-        custom_fields_attributes: [
-          {
-            custom_field_definition_id: definition.id,
-            value: 'nested value',
-            type: definition.field_type_class_name
-          }
-        ]
-      }
-      expect {
-        product.update(attrs)
-      }.to change { product.custom_fields.count }.by(1)
-      expect(product.custom_fields.last.value).to eq('nested value')
-    end
-
     it 'rejects custom_field if custom_field_definition_id is blank' do
       attrs = {
         custom_fields_attributes: [

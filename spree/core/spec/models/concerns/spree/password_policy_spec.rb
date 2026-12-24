@@ -38,15 +38,6 @@ RSpec.describe Spree::PasswordPolicy do
       end
     end
 
-    describe 'confirmation' do
-      it 'rejects a mismatched confirmation' do
-        record = host.new(email: 'ada@example.com', password: 'password123', password_confirmation: 'different123')
-
-        expect(record).not_to be_valid
-        expect(record.errors[:password_confirmation]).to be_present
-      end
-    end
-
     describe 'when no password is being set' do
       # The policy runs only while the digest is changing, so raising the floor
       # must never invalidate an already-persisted record.

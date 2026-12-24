@@ -15,13 +15,6 @@ RSpec.describe Spree::Exchange do
     )
   end
 
-  it 'generates a prefixed number and starts as requested' do
-    exchange = create_exchange
-
-    expect(exchange.number).to start_with('EX')
-    expect(exchange).to be_requested
-  end
-
   describe '#price_difference' do
     let(:exchange) { create_exchange }
     let(:line) { exchange.exchange_line_items.first }

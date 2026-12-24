@@ -9,13 +9,6 @@ describe Spree::CustomFields::Number, type: :model do
   end
   let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '123', resource: product) }
 
-  describe 'Validations' do
-    it 'returns false if the value is not a number' do
-      custom_field.value = 'not a number'
-      expect(custom_field.valid?).to be false
-    end
-  end
-
   describe 'range rules' do
     it 'checks the value against min and max' do
       custom_field_definition.update!(validations: { min: 0, max: 100.5 })

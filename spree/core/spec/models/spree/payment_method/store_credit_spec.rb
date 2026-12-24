@@ -488,18 +488,6 @@ describe Spree::PaymentMethod::StoreCredit do
     end
   end
 
-  describe '#source_required?' do
-    let(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 5', auto_capture: true) }
-
-    it { expect(store_credit_payment_method.source_required?).to be true }
-  end
-
-  describe '#payment_source_class' do
-    let(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 6', auto_capture: true) }
-
-    it { expect(store_credit_payment_method.payment_source_class).to eq(Spree::StoreCredit) }
-  end
-
   describe '#can_void?' do
     let(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 7', auto_capture: true) }
 

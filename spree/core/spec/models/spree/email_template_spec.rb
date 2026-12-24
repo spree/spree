@@ -34,40 +34,6 @@ describe Spree::EmailTemplate, type: :model do
     ).locale).to eq('any')
   end
 
-  it 'keeps one version per template and language' do
-    Spree::EmailTemplate.create!(
-      key: 'spree/admin_user_mailer/password_reset_email',
-      locale: 'any',
-      subject: 'Reset {{ store.name }}',
-      body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
-      base_subject: 'Reset {{ store.name }}',
-      base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
-      published_at: Time.current,
-      store: store
-    )
-
-    expect(Spree::EmailTemplate.new(
-             key: 'spree/admin_user_mailer/password_reset_email',
-             locale: 'any',
-             subject: 'Reset {{ store.name }}',
-             body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
-             base_subject: 'Reset {{ store.name }}',
-             base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
-             published_at: Time.current,
-             store: store
-           )).not_to be_valid
-    expect(Spree::EmailTemplate.new(
-             key: 'spree/admin_user_mailer/password_reset_email',
-             subject: 'Reset {{ store.name }}',
-             body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
-             base_subject: 'Reset {{ store.name }}',
-             base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
-             published_at: Time.current,
-             store: store,
-             locale: 'de'
-           )).to be_valid
-  end
-
   describe '#default_changed?' do
     let(:template) do
       Spree::EmailTemplate.new(

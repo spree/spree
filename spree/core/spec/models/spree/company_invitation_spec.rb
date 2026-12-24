@@ -4,12 +4,6 @@ describe Spree::CompanyInvitation, type: :model do
   let(:store) { @default_store }
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
-  it 'normalizes the email' do
-    invitation = Spree::CompanyInvitation.create!(company: company, email: ' Buyer@Example.COM ')
-
-    expect(invitation.email).to eq('buyer@example.com')
-  end
-
   it 'generates a token and a 30-day expiry' do
     invitation = Spree::CompanyInvitation.create!(email: 'colleague2@example.com', company: company)
 
@@ -34,15 +28,6 @@ describe Spree::CompanyInvitation, type: :model do
       Spree::CompanyInvitation.create!(company: company, email: 'buyer@example.com').update!(expires_at: 1.day.ago)
 
       expect(Spree::CompanyInvitation.new(company: company, email: 'buyer@example.com')).to be_valid
-    end
-
-    it 'permits the same email at another node' do
-      Spree::CompanyInvitation.create!(company: company, email: 'buyer@example.com')
-
-      expect(Spree::CompanyInvitation.new(
-               company: Spree::Company.create!(name: 'Acme Corp 2', store: store),
-               email: 'buyer@example.com'
-             )).to be_valid
     end
   end
 

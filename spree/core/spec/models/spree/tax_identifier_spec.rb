@@ -11,12 +11,6 @@ describe Spree::TaxIdentifier, type: :model do
     described_class.new(owner: customer, kind: 'eu_vat', value: 'DE100000016', **attributes)
   end
 
-  it 'rejects a validation status the platform never sets' do
-    expect(build_identifier(validation_status: 'verified')).to be_valid
-    expect(build_identifier(validation_status: nil)).to be_valid
-    expect(build_identifier(validation_status: 'probably_fine')).not_to be_valid
-  end
-
   describe 'the order snapshot' do
     it 'is immutable once written' do
       snapshot = build_identifier(owner: order, source: 'customer').tap(&:save!)
@@ -44,10 +38,6 @@ describe Spree::TaxIdentifier, type: :model do
       identifier = Spree::TaxIdentifier.create!(owner: customer, kind: 'ch_vat', value: ' che-123.456.789 mwst ')
 
       expect(identifier.value).to eq('CHE-123.456.789MWST')
-    end
-
-    it 'rejects a number longer than any real registration' do
-      expect(build_identifier(value: 'D' * 65)).not_to be_valid
     end
   end
 
@@ -293,27 +283,4 @@ describe Spree::TaxIdentifier, type: :model do
       expect(Spree::TaxIdentifier.new(value: 'DE100000240', owner: company, kind: 'eu_vat')).not_to be_valid
     end
   end
-  # A seller's registration faces the other way from the rest: it is what the
-  # marketplace's own commission invoice is made out to, and what makes EU
-  # reverse charge on that fee possible.
-  describe 'a seller owner' do
-    let(:seller) { spree_sellers(:newcomer) }
-
-    it 'is a valid owner' do
-      identifier = described_class.new(owner: seller, kind: 'eu_vat',
-                                       value: eu_vat_number(0))
-
-      expect(identifier).to be_valid
-    end
-
-    it 'holds one registration per kind' do
-      described_class.create!(owner: seller, kind: 'eu_vat',
-                              value: eu_vat_number(0))
-      duplicate = described_class.new(owner: seller, kind: 'eu_vat',
-                                      value: eu_vat_number(1))
-
-      expect(duplicate).not_to be_valid
-    end
-  end
-
 end

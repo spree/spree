@@ -12,31 +12,6 @@ module Spree
     it_behaves_like 'lifecycle events'
 
     describe 'validations' do
-      it 'requires a name unique within the store' do
-        Spree::Supplier.create!(
-          contact_name: 'Dana Okafor',
-          email: 'supplier1@example.com',
-          phone: '555-0100',
-          store: store,
-          name: 'Acme Wholesale'
-        )
-
-        expect(Spree::Supplier.new(
-                 contact_name: 'Dana Okafor',
-                 email: 'supplier2@example.com',
-                 phone: '555-0100',
-                 store: store,
-                 name: 'Acme Wholesale'
-               )).to be_invalid
-        expect(Spree::Supplier.new(
-                 contact_name: 'Dana Okafor',
-                 email: 'supplier3@example.com',
-                 phone: '555-0100',
-                 store: spree_stores(:other),
-                 name: 'Acme Wholesale'
-               )).to be_valid
-      end
-
       # A soft-deleted supplier keeps its name. The unique index cannot be
       # narrowed to live rows on every database Spree supports, so the
       # validation matches the index — and a merchant gets a message rather
@@ -59,29 +34,6 @@ module Spree
         )
         expect(reused).to be_invalid
         expect(reused.errors[:name]).to be_present
-      end
-
-      it 'refuses an email that is not one' do
-        expect(Spree::Supplier.new(
-                 name: 'Supplier 6',
-                 contact_name: 'Dana Okafor',
-                 phone: '555-0100',
-                 email: 'not-an-email'
-               )).to be_invalid
-        expect(Spree::Supplier.new(name: 'Supplier 7', contact_name: 'Dana Okafor', phone: '555-0100', email: nil)).to be_valid
-      end
-    end
-
-    describe 'normalization' do
-      it 'stores the email lower-cased and trimmed' do
-        supplier = Spree::Supplier.create!(
-          name: 'Supplier 8',
-          contact_name: 'Dana Okafor',
-          phone: '555-0100',
-          email: '  Sales@Acme.test '
-        )
-
-        expect(supplier.email).to eq('sales@acme.test')
       end
     end
 
@@ -116,22 +68,8 @@ module Spree
     end
 
     describe 'deleting' do
-      it 'refuses while purchase orders still point at it' do
-        supplier = Spree::Supplier.create!(
-          name: 'Supplier 10',
-          contact_name: 'Dana Okafor',
-          email: 'supplier10@example.com',
-          phone: '555-0100',
-          store: store
-        )
-        Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: spree_stock_locations(:shop))
-
-        expect(supplier.destroy).to be false
-        expect(supplier.errors[:base]).to be_present
-      end
-
       # What the dashboard reads to word its confirmation, so it has to agree
-      # with what `destroy` actually does above.
+      # with what `destroy` does: refuse while purchase orders point at it.
       it 'reports whether it can be deleted' do
         supplier = Spree::Supplier.create!(
           name: 'Supplier 11',

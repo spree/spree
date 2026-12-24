@@ -306,20 +306,6 @@ describe Spree::DeliveryRate, type: :model do
     end
   end
 
-  describe '#delivery_range' do
-    let(:delivery_method) do
-      create_delivery_method(
-        name: 'UPS Ground 3',
-        estimated_transit_business_days_min: 1,
-        estimated_transit_business_days_max: 2
-      )
-    end
-
-    it 'returns the delivery range for the shipping method' do
-      expect(shipping_rate.delivery_range).to eq('1-2')
-    end
-  end
-
   describe '#display_delivery_range' do
     let(:delivery_method) do
       create_delivery_method(

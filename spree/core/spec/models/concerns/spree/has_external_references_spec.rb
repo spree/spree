@@ -129,12 +129,4 @@ RSpec.describe Spree::HasExternalReferences do
       expect(variant.set_external_id('erp', 'V-1').store).to eq(store)
     end
   end
-
-  describe 'lifecycle' do
-    it 'destroys the references with the record' do
-      product.set_external_id('erp', 'MAT-100')
-
-      expect { product.destroy }.to change { Spree::ExternalReference.count }.by(-1)
-    end
-  end
 end

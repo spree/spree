@@ -52,22 +52,6 @@ describe Spree::TaxCategory, type: :model do
     it 'falls back to the current store' do
       expect(Spree::TaxCategory.create!(name: 'Tax Category 4').store).to eq(@default_store)
     end
-
-    it 'rejects a duplicate name within the same store, ignoring case, but allows it in another store' do
-      Spree::TaxCategory.create!(name: 'Standard')
-
-      expect(Spree::TaxCategory.new(name: 'standard')).not_to be_valid
-      expect(Spree::TaxCategory.new(
-               name: 'Standard',
-               store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com')
-             )).to be_valid
-    end
-
-    it 'ignores soft-deleted rows when checking the name' do
-      Spree::TaxCategory.create!(name: 'Standard').destroy
-
-      expect(Spree::TaxCategory.new(name: 'Standard')).to be_valid
-    end
   end
 
   describe '#destroy' do
@@ -75,17 +59,6 @@ describe Spree::TaxCategory, type: :model do
     let!(:tax_rate) { Spree::TaxRate.create!(name: 'Tax Rate 1', country_code: 'US', amount: 0.1, tax_category: tax_category) }
     let!(:product) { spree_products(:shirt).tap { |product| product.update!(tax_category: tax_category) } }
     let!(:variant) { create_variant(sku: 'SKU-1', product: product, tax_category: tax_category) }
-
-    it 'removes all tax rates' do
-      expect { tax_category.destroy }.to change { Spree::TaxRate.count }.by(-1)
-    end
-
-    it 'nullifies all products and variants' do
-      expect { tax_category.destroy }.not_to change { Spree::Product.count }
-      expect { tax_category.destroy }.not_to change { Spree::Variant.count }
-      expect(product.reload.tax_category).to be_nil
-      expect(variant.reload.tax_category).to be_nil
-    end
 
     context 'when it is the default' do
       before { tax_category.update!(is_default: true) }

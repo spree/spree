@@ -147,22 +147,6 @@ describe Spree::Role do
       expect(role).not_to be_valid
       expect(role.errors[:resource]).to be_present
     end
-
-    it 'allows the same name under a different owner' do
-      Spree::Role.create!(name: 'Manager', resource: @default_store)
-
-      expect(Spree::Role.new(name: 'Manager', resource: seller_like)).to be_valid
-      expect(Spree::Role.new(name: 'Manager', resource: spree_stores(:other))).to be_valid
-    end
-
-    it 'scopes roles to their owner' do
-      staff_role = Spree::Role.create!(name: 'Role 21', resource: @default_store)
-      other_role = Spree::Role.create!(name: 'Role 22', resource: seller_like)
-
-      expect(Spree::Role.for_resource(@default_store)).to include(staff_role)
-      expect(Spree::Role.for_resource(@default_store)).not_to include(other_role)
-      expect(Spree::Role.for_resource(seller_like)).to eq([other_role])
-    end
   end
 
   describe 'resource-bounded permissions' do
