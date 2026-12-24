@@ -119,6 +119,13 @@ RSpec.describe Spree::AgentOrderWebhooks::Deliver do
     expect(totals).to eq(%w[110.00 5.00])
   end
 
+  it 'delivers nothing without a claim, even when the one it lost to has just ended' do
+    allow(Rails.cache).to receive(:write).with(array_including('claim'), anything, anything).and_return(false)
+
+    expect { deliver }.to raise_error(described_class::Busy)
+    expect(Spree::GuardedFetch).not_to have_received(:post)
+  end
+
   context 'when the profile lists several versions of the capability' do
     let(:profile) do
       older = { version: '2026-01-23', config: { webhook_url: 'https://agent.example/older' } }

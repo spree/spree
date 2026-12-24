@@ -124,6 +124,13 @@ describe('serveUcpOrder', () => {
     [{ id: 'cart_abc', permalink_url: 'https://shop.example.test' }],
     [{ id: 1, permalink_url: 'https://shop.example.test', order: ORDER }],
     [{ id: 'cart_abc', order: ORDER }],
+    [
+      {
+        id: 'cart_abc',
+        permalink_url: 'https://shop.example.test',
+        order: { ...ORDER, items: [{ ...LINE, name: { toString: 0 } }] },
+      },
+    ],
   ])('refuses %j', async (body) => {
     expect((await post(body)).status).toBe(400)
   })

@@ -38,7 +38,12 @@ export async function serveUcpOrder(request: Request): Promise<Response> {
     return apiError(400, 'invalid_request', 'Send an id, a permalink_url and an order.')
   }
 
-  return Response.json(
-    ucp.order(payload.order, { id: payload.id, permalinkUrl: payload.permalink_url }),
-  )
+  try {
+    return Response.json(
+      ucp.order(payload.order, { id: payload.id, permalinkUrl: payload.permalink_url }),
+    )
+  } catch {
+    // Only a value the Store API never sends, such as an object for a name.
+    return apiError(400, 'invalid_request', 'The order is not a Store API order.')
+  }
 }
