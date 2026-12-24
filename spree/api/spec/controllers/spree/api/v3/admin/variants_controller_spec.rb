@@ -15,11 +15,17 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
   describe 'GET #index' do
     subject { get :index, params: { limit: 100 }, as: :json }
 
-    it 'returns variants' do
+    it 'returns a page of variants, the default variant included', :aggregate_failures do
       subject
+
       expect(response).to have_http_status(:ok)
       expect(json_response['data']).to be_an(Array)
-      expect(json_response['data'].map { |v| v['id'] }).to include(variant.prefixed_id)
+
+      returned_ids = json_response['data'].pluck('id')
+      expect(returned_ids).to include(variant.prefixed_id)
+      expect(returned_ids).to include(product.default_variant.prefixed_id)
+
+      expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
     end
 
     # The variant picker asks for only the three fields it renders, which
@@ -68,17 +74,6 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
       # query counts would prove nothing.
       expect(rows.last).to eq(rows.first + 3)
       expect(counts.last).to eq(counts.first)
-    end
-
-    it 'includes the default variant' do
-      subject
-      returned_ids = json_response['data'].map { |v| v['id'] }
-      expect(returned_ids).to include(product.default_variant.prefixed_id)
-    end
-
-    it 'returns pagination metadata' do
-      subject
-      expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
     end
 
     context 'with search query' do

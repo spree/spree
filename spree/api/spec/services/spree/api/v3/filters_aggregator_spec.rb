@@ -36,18 +36,17 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
   describe '#call' do
     let(:result) { subject.call }
 
-    it 'returns filters array' do
+    it 'returns the filters, the sort options and the total count', :aggregate_failures do
       expect(result[:filters]).to be_an(Array)
+      expect(result[:total_count]).to eq(2)
+
+      sort_ids = result[:sort_options].pluck(:id)
+      expect(sort_ids).to eq(%w[manual best_selling price -price -available_on available_on name -name])
     end
 
-    describe 'sort options' do
+    describe 'default sort' do
       def default_sort_for(sort_order)
         described_class.new(scope: scope, currency: currency, sort_order: sort_order).call[:default_sort]
-      end
-
-      it 'returns sort_options in API format' do
-        sort_ids = result[:sort_options].map { |s| s[:id] }
-        expect(sort_ids).to eq(%w[manual best_selling price -price -available_on available_on name -name])
       end
 
       it 'converts an ascending sort_order to a field name' do
@@ -73,18 +72,19 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       end
     end
 
-    it 'returns total_count' do
-      expect(result[:total_count]).to eq(2)
-    end
-
-    describe 'price filter' do
-      it 'includes price range' do
+    describe 'price and availability filters' do
+      it 'includes the price range and the stock options', :aggregate_failures do
         price_filter = result[:filters].find { |f| f[:type] == 'price_range' }
 
         expect(price_filter).to be_present
         expect(price_filter[:min]).to be_a(Numeric)
         expect(price_filter[:max]).to be_a(Numeric)
         expect(price_filter[:currency]).to eq(currency)
+
+        availability_filter = result[:filters].find { |f| f[:type] == 'availability' }
+
+        expect(availability_filter).to be_present
+        expect(availability_filter[:options].pluck(:id)).to contain_exactly('in_stock', 'out_of_stock')
       end
 
       # The range is public; a price list's rows belong to its own audience.
@@ -100,30 +100,17 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       end
     end
 
-    describe 'availability filter' do
-      it 'includes in_stock and out_of_stock options' do
-        availability_filter = result[:filters].find { |f| f[:type] == 'availability' }
-
-        expect(availability_filter).to be_present
-        expect(availability_filter[:options].map { |o| o[:id] }).to contain_exactly('in_stock', 'out_of_stock')
-      end
-    end
-
     describe 'option type filters' do
-      it 'includes filterable option types with values' do
+      it 'includes filterable option types with their label and kind', :aggregate_failures do
         size_filter = result[:filters].find { |f| f[:name] == 'size' }
 
         expect(size_filter).to be_present
         expect(size_filter[:type]).to eq('option')
         expect(size_filter[:label]).to eq('Size')
-      end
-
-      it 'includes kind in option type filter' do
-        size_filter = result[:filters].find { |f| f[:name] == 'size' }
         expect(size_filter[:kind]).to eq('dropdown')
       end
 
-      it 'includes option values with counts' do
+      it 'includes option values with their counts and swatch fields', :aggregate_failures do
         size_filter = result[:filters].find { |f| f[:name] == 'size' }
         options = size_filter[:options]
 
@@ -131,11 +118,6 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
 
         s_option = options.find { |o| o[:label] == 'S' }
         expect(s_option[:count]).to eq(1)
-      end
-
-      it 'includes color_code and image_url in option values' do
-        size_filter = result[:filters].find { |f| f[:name] == 'size' }
-        s_option = size_filter[:options].find { |o| o[:label] == 'S' }
 
         expect(s_option).to have_key(:color_code)
         expect(s_option).to have_key(:image_url)
@@ -166,13 +148,10 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
           end
         end
 
-        it 'returns kind as color_swatch' do
+        it 'returns the swatch kind and the color code of each value', :aggregate_failures do
           color_filter = result[:filters].find { |f| f[:name] == 'color' }
           expect(color_filter[:kind]).to eq('color_swatch')
-        end
 
-        it 'returns color_code on option values' do
-          color_filter = result[:filters].find { |f| f[:name] == 'color' }
           red_option = color_filter[:options].find { |o| o[:name] == 'red' }
           expect(red_option[:color_code]).to eq('#FF0000')
         end
@@ -196,38 +175,25 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
       end
 
       context 'with default locale' do
-        it 'returns English presentation as label' do
+        it 'returns English labels for the option type and its values', :aggregate_failures do
           size_filter = result[:filters].find { |f| f[:name] == 'size' }
           labels = size_filter[:options].map { |o| o[:label] }
 
-          expect(labels).to contain_exactly('S', 'M')
-        end
-
-        it 'returns English option type label' do
-          size_filter = result[:filters].find { |f| f[:name] == 'size' }
-
           expect(size_filter[:label]).to eq('Size')
+          expect(labels).to contain_exactly('S', 'M')
         end
       end
 
       context 'with non-default locale' do
-        it 'returns translated option value labels' do
+        it 'returns translated labels for the option type and its values', :aggregate_failures do
           I18n.locale = :pl
           Spree::Current.locale = 'pl'
 
           size_filter = result[:filters].find { |f| f[:name] == 'size' }
           labels = size_filter[:options].map { |o| o[:label] }
 
-          expect(labels).to contain_exactly('Mały', 'Średni')
-        end
-
-        it 'returns translated option type label' do
-          I18n.locale = :pl
-          Spree::Current.locale = 'pl'
-
-          size_filter = result[:filters].find { |f| f[:name] == 'size' }
-
           expect(size_filter[:label]).to eq('Rozmiar')
+          expect(labels).to contain_exactly('Mały', 'Średni')
         end
       end
 
@@ -269,8 +235,7 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
         end
       end
 
-      it 'shows disjunctive counts within the same option type (Color)' do
-        # Filter by Blue — Red's count should reflect products with Red (not Blue AND Red)
+      it 'ignores the chosen Color when counting colors but applies it when counting sizes', :aggregate_failures do
         filtered_scope = scope.with_option_value_ids([blue.prefixed_id])
         aggregator = described_class.new(
           scope: filtered_scope,
@@ -280,24 +245,15 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
           scope_before_options: scope
         )
         result = aggregator.call
+
+        # Filter by Blue — Red's count should reflect products with Red (not Blue AND Red)
         color_filter = result[:filters].find { |f| f[:name] == 'color' }
         red_option = color_filter[:options].find { |o| o[:name] == 'red' }
 
         # Red count should be 1 (the red_product), not 0
         expect(red_option[:count]).to eq(1)
-      end
 
-      it 'shows conjunctive counts across different option types (Size counts filtered by Color)' do
         # Filter by Blue — Size counts should only reflect Blue products
-        filtered_scope = scope.with_option_value_ids([blue.prefixed_id])
-        aggregator = described_class.new(
-          scope: filtered_scope,
-          currency: currency,
-          category: nil,
-          option_value_ids: [blue.prefixed_id],
-          scope_before_options: scope
-        )
-        result = aggregator.call
         size_filter = result[:filters].find { |f| f[:name] == 'size' }
         s_option = size_filter[:options].find { |o| o[:name] == 'small' }
         m_option = size_filter[:options].find { |o| o[:name] == 'medium' }
@@ -309,11 +265,14 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
     end
 
     describe 'category filter' do
-      it 'includes child categories when category is provided' do
+      it 'includes child categories with their product counts when category is provided', :aggregate_failures do
         category_filter = result[:filters].find { |f| f[:type] == 'category' }
 
         expect(category_filter).to be_present
         expect(category_filter[:options].map { |t| t[:name] }).to include('Child')
+
+        child_option = category_filter[:options].find { |t| t[:name] == 'Child' }
+        expect(child_option[:count]).to eq(2)
       end
 
       it 'does not include category filter when no category provided' do
@@ -321,13 +280,6 @@ RSpec.describe Spree::Api::V3::FiltersAggregator do
         category_filter = aggregator.call[:filters].find { |f| f[:type] == 'category' }
 
         expect(category_filter).to be_nil
-      end
-
-      it 'includes product count per category' do
-        category_filter = result[:filters].find { |f| f[:type] == 'category' }
-        child_option = category_filter[:options].find { |t| t[:name] == 'Child' }
-
-        expect(child_option[:count]).to eq(2)
       end
     end
   end

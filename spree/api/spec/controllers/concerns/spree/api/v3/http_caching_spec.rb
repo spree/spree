@@ -18,25 +18,19 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
   describe 'Spree::Api::V3::HttpCaching' do
     describe 'Vary headers' do
       context 'for guest users' do
-        it 'sets Vary header for CDN caching' do
+        it 'varies on every header that changes the body', :aggregate_failures do
           get :index
 
           expect(response.headers['Vary']).to eq(
             'Accept, X-Spree-Api-Key, Authorization, X-Spree-Country, X-Spree-Currency, X-Spree-Locale, X-Spree-Channel'
           )
-        end
 
-        # Every header that changes the body must be in Vary, or a shared
-        # cache serves one market's/store's/customer's response to another.
-        %w[
-          X-Spree-Country X-Spree-Currency X-Spree-Locale X-Spree-Channel X-Spree-Api-Key Authorization
-        ].each do |header|
-          it "varies on #{header}" do
-            get :index
-
-            vary = response.headers['Vary'].split(',').map { |h| h.strip.downcase }
-            expect(vary).to include(header.downcase)
-          end
+          # Every header that changes the body must be in Vary, or a shared
+          # cache serves one market's/store's/customer's response to another.
+          vary = response.headers['Vary'].split(',').map { |h| h.strip.downcase }
+          expect(vary).to include(
+            'x-spree-country', 'x-spree-currency', 'x-spree-locale', 'x-spree-channel', 'x-spree-api-key', 'authorization'
+          )
         end
 
         it 'sets Vary on show responses too' do
@@ -51,17 +45,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           request.headers['Authorization'] = "Bearer #{jwt_token}"
         end
 
-        it 'sets Cache-Control to private, no-store' do
+        it 'keeps the response out of shared caches', :aggregate_failures do
           get :index
 
           expect(response.headers['Cache-Control']).to include('private')
           expect(response.headers['Cache-Control']).to include('no-store')
-        end
 
-        # Rails varies every negotiated response on Accept and X-Requested-With on its own.
-        it 'adds none of the guest cache headers to Vary' do
-          get :index
-
+          # Rails varies every negotiated response on Accept and X-Requested-With on its own.
           vary = response.headers['Vary'].to_s.split(',').map { |h| h.strip.downcase }
           guest_headers = Spree::Api::V3::HttpCaching::VARY_HEADERS - %w[Accept]
           expect(vary).not_to include(*guest_headers.map(&:downcase))
@@ -71,22 +61,12 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
     describe '#cache_collection' do
       context 'for guest users' do
-        it 'sets ETag header' do
+        it 'lets shared caches keep the response and revalidate it by ETag', :aggregate_failures do
           get :index
 
           expect(response.headers['ETag']).to be_present
-        end
-
-        it 'sets Cache-Control with public and max-age' do
-          get :index
-
           expect(response.headers['Cache-Control']).to include('public')
           expect(response.headers['Cache-Control']).to include('max-age=300')
-        end
-
-        it 'sets stale-while-revalidate' do
-          get :index
-
           expect(response.headers['Cache-Control']).to include('stale-while-revalidate=30')
         end
 
@@ -226,16 +206,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           request.headers['Authorization'] = "Bearer #{jwt_token}"
         end
 
-        it 'does not set ETag header' do
-          get :index
-
-          expect(response.headers['ETag']).to be_nil
-        end
-
-        it 'does not return 304' do
+        it 'answers in full, without an ETag', :aggregate_failures do
           get :index
 
           expect(response).to have_http_status(:ok)
+          expect(response.headers['ETag']).to be_nil
         end
       end
     end

@@ -21,22 +21,13 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
   end
 
   describe 'GET #index' do
-    it 'returns categories for the current store' do
+    it 'returns a page of the current store\'s categories with their public attributes', :aggregate_failures do
       get :index
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].pluck('id')).to include(category.prefixed_id, child_category.prefixed_id)
       expect(json_response['data'].pluck('id')).not_to include(other_store_category.prefixed_id)
-    end
-
-    it 'returns pagination metadata' do
-      get :index
-
       expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
-    end
-
-    it 'returns category attributes' do
-      get :index
 
       category_data = json_response['data'].find { |t| t['id'] == category.prefixed_id }
       expect(category_data).to include('name', 'permalink', 'position', 'depth')
@@ -109,21 +100,23 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
   describe 'GET #show' do
     context 'finding by permalink' do
-      it 'returns the category by permalink' do
+      it 'returns the category by permalink', :aggregate_failures do
         get :show, params: { id: category.permalink }
 
         expect(response).to have_http_status(:ok)
+        expect(json_response).to include('id', 'name', 'permalink')
         expect(json_response['id']).to eq(category.prefixed_id)
         expect(json_response['name']).to eq(category.name)
         expect(json_response['permalink']).to eq(category.permalink)
       end
 
-      it 'returns nested category by full permalink path' do
+      it 'returns a nested category, with its parent, by full permalink path', :aggregate_failures do
         get :show, params: { id: child_category.permalink }
 
         expect(response).to have_http_status(:ok)
         expect(json_response['id']).to eq(child_category.prefixed_id)
         expect(json_response['name']).to eq(child_category.name)
+        expect(json_response['parent_id']).to eq(category.prefixed_id)
       end
     end
 
@@ -168,19 +161,6 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
         expect(json_response['name']).to eq(category.name)
         expect(json_response['permalink']).to eq(category.permalink)
       end
-    end
-
-    it 'returns category attributes' do
-      get :show, params: { id: category.permalink }
-
-      expect(json_response).to include('id', 'name', 'permalink')
-    end
-
-    it 'includes parent information for child category' do
-      get :show, params: { id: child_category.permalink }
-
-      expect(response).to have_http_status(:ok)
-      expect(json_response['parent_id']).to eq(category.prefixed_id)
     end
 
     it 'does not include lft and rgt in store API' do
