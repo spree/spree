@@ -1272,10 +1272,12 @@ module Spree
 
     # Only the product's own store's locations — a new variant must not grow
     # stock items in every other store's warehouses — and of those, a seller's
-    # location only stocks what that seller sells.
+    # location only stocks what that seller sells. Skips locations whose level was
+    # built with the variant (a duplicated product, say) and is already saved.
     def create_stock_levels
       locations = product&.store ? product.store.stock_locations : StockLocation.all
-      locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq).each do |stock_location|
+      locations = locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq)
+      locations.where.not(id: stock_levels.select(:stock_location_id)).each do |stock_location|
         stock_location.propagate_variant(self)
       end
     end
