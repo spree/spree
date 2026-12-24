@@ -101,6 +101,24 @@ module Spree
         rows = names.map { |name| tables.fetch(name).table_rows }
         rows = rows.reduce({}) { |all, set| all.merge(set) { |_, a, b| a + b } }
         connection.insert_fixtures_set(rows)
+        advance_sequences(rows.keys)
+      end
+
+      # PostgreSQL does not count rows inserted with an id of their own, so the
+      # next record would get a lower id than the fixtures and Model.last would
+      # find one of those. SQLite and MySQL go on from the highest id by themselves.
+      def self.advance_sequences(table_names)
+        return unless connection.respond_to?(:pk_and_sequence_for)
+
+        @sequences ||= {}
+        calls = table_names.filter_map do |table|
+          primary_key, sequence = @sequences[table] ||= connection.pk_and_sequence_for(table) || []
+          next unless sequence
+
+          "setval(#{connection.quote(sequence.to_s)}, " \
+            "(SELECT MAX(#{connection.quote_column_name(primary_key)}) FROM #{connection.quote_table_name(table)}))"
+        end
+        connection.execute("SELECT #{calls.join(', ')}") if calls.any?
       end
 
       def self.delete(names)

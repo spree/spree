@@ -22,4 +22,12 @@ describe Spree::TestingSupport::RecordFixtures do
       expect(record.reload.slice(*totals.keys)).to eq(totals), record.to_param
     end
   end
+
+  it 'gives a new record a higher id than the fixtures' do
+    highest_id = Spree::Product.maximum(:id)
+    product = Spree::Product.create!(name: 'Teapot', store: @default_store)
+
+    expect(product.id).to be > highest_id
+    expect(Spree::Product.last).to eq(product)
+  end
 end
