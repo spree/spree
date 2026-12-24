@@ -367,6 +367,16 @@ describe('a bad signature', () => {
     expect(await refusalOf(cart({ key }))).toEqual([400, -32_600, 'algorithm_unsupported'])
   })
 
+  it('is refused for a key whose members are not text', async () => {
+    fetched.mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: `{"keys":[{"kid":"p256","kty":"EC","crv":"P-256","y":"AAAA","x":${'['.repeat(10_000)}${']'.repeat(10_000)}}]}`,
+    })
+    const params = ';tag="web-bot-auth"'
+    expect(await refusalOf(cart({ params }))).toEqual([400, -32_600, 'algorithm_unsupported'])
+  })
+
   it('is refused for a key that is not on its curve', async () => {
     fetched.mockResolvedValue(profileWith({ ...P256.jwk, x: 'AAAA' }))
     expect(await refusalOf(signed())).toEqual(INVALID)

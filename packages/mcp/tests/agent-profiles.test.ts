@@ -3,6 +3,7 @@ import {
   callerKey,
   createAgentProfiles,
   MAX_ADDRESSES_PER_CALLER,
+  MAX_OPEN_FETCHES,
 } from '../src/store/agent-profiles'
 import type { FetchResult } from '../src/store/guarded-fetch'
 import { guardedFetch } from '../src/store/guarded-fetch'
@@ -79,6 +80,25 @@ describe('read', () => {
   })
 })
 
+describe('all callers together', () => {
+  it('have a limit on fetches open at once', async () => {
+    const finish: Array<(result: FetchResult) => void> = []
+    fetched.mockImplementation(() => new Promise((resolve) => finish.push(resolve)))
+    const profiles = createAgentProfiles()
+    const open = Array.from({ length: MAX_OPEN_FETCHES }, (_, index) =>
+      profiles.read(`${URL_1}?${index}`, `198.51.100.${index}`),
+    )
+
+    expect(await profiles.read(`${URL_1}?more`, AGENT_IP)).toBeNull()
+    expect(fetched).toHaveBeenCalledTimes(MAX_OPEN_FETCHES)
+
+    for (const done of finish) done(answer({ keys: [] }))
+    await Promise.all(open)
+    fetched.mockResolvedValue(answer({ keys: [] }))
+    expect(await profiles.read(`${URL_1}?more`, AGENT_IP)).toEqual({ keys: [] })
+  })
+})
+
 describe('refresh', () => {
   it('fetches a kept profile again, once a minute for one origin', async () => {
     const profiles = createAgentProfiles()
@@ -146,6 +166,8 @@ describe('callerKey', () => {
   it('counts an IPv6 /64 as one caller, and a mapped IPv4 address as itself', () => {
     expect(callerKey('203.0.113.7')).toBe('203.0.113.7')
     expect(callerKey('::ffff:203.0.113.7')).toBe('203.0.113.7')
+    expect(callerKey('::ffff:cb00:7107')).toBe('203.0.113.7')
+    expect(callerKey('0:0:0:0:0:FFFF:cb00:7107')).toBe('203.0.113.7')
     expect(callerKey('2001:DB8:0:1::5')).toBe('2001:db8:0:1')
     expect(callerKey('2001:db8:0:1:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:0:1')
     expect(callerKey('2001:db8:0:2::5')).toBe('2001:db8:0:2')

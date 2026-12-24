@@ -323,7 +323,8 @@ function algorithmOf(key: Json): Algorithm | undefined {
   if (typeof key.kty !== 'string' || typeof key.crv !== 'string') return undefined
   const kind = `${key.kty}/${key.crv}`
   const algorithm = Object.hasOwn(ALGORITHMS, kind) ? ALGORITHMS[kind] : undefined
-  return key.alg == null || key.alg === algorithm?.jwa ? algorithm : undefined
+  if (!algorithm?.members.every((name) => typeof key[name] === 'string')) return undefined
+  return key.alg == null || key.alg === algorithm.jwa ? algorithm : undefined
 }
 
 function canVerify(key: Json): boolean {

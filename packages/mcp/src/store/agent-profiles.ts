@@ -14,6 +14,8 @@ const PROFILE_TTL_MS = 60_000
 /** A profile that could not be read is not asked for again at once. */
 const FAILURE_TTL_MS = 30_000
 const MAX_PROFILES = 100
+/** How many fetches may be open at once, for all callers together. */
+export const MAX_OPEN_FETCHES = 50
 /** The specification allows one forced refresh per origin in this time. */
 const REFRESH_INTERVAL_MS = 60_000
 const MAX_REFRESHED_ORIGINS = 1_000
@@ -24,7 +26,7 @@ const CALLER_WINDOW_MS = 60_000
 const MAX_CALLERS = 10_000
 
 export interface AgentProfiles {
-  /** The profile at an address, or null when it cannot be fetched or this caller asked for too many. */
+  /** The profile at an address, or null when it cannot be fetched, or when this caller or all together asked for too many. */
   read(address: string, callerAddress: string): Promise<Json | null>
   /**
    * The profile fetched again, for a key the kept copy does not list. One
@@ -50,11 +52,17 @@ export function createAgentProfiles(): AgentProfiles {
   // In the order they were last used, the oldest first.
   const entries = new Map<string, Entry>()
   const refreshedAt = new Map<string, number>()
-  const mayFetch = callerLimit()
+  const withinCallerLimit = callerLimit()
+  let openFetches = 0
+  const mayFetch = (callerAddress: string, key: string) =>
+    openFetches < MAX_OPEN_FETCHES && withinCallerLimit(callerAddress, key)
 
   const fetchInto = (key: string, kept?: Entry): Promise<Json | null> => {
     const now = Date.now()
-    const fetched = fetchProfile(key)
+    openFetches += 1
+    const fetched = fetchProfile(key).finally(() => {
+      openFetches -= 1
+    })
     const entry: Entry = {
       // A failed refresh must not take away the copy that worked, not even
       // from a call that waited for it.
@@ -151,17 +159,18 @@ function callerLimit(): (callerAddress: string, key: string) => boolean {
  */
 export function callerKey(address: string): string {
   if (!isIPv6(address)) return address
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)
-  if (mapped) return mapped[1]
+  // The URL parser writes every form of an address one way.
+  const canonical = new URL(`http://[${address.replace(/%.*$/, '')}]`).hostname.slice(1, -1)
+  const mapped = /^::ffff:([0-9a-f]+):([0-9a-f]+)$/.exec(canonical)
+  if (mapped) {
+    return mapped
+      .slice(1)
+      .map((group) => Number.parseInt(group, 16))
+      .flatMap((group) => [group >> 8, group & 255])
+      .join('.')
+  }
 
-  const [head, tail] = address
-    .toLowerCase()
-    .replace(/%.*$/, '')
-    .split('::')
-    .map((part) => (part ? part.split(':') : []))
+  const [head, tail] = canonical.split('::').map((part) => (part ? part.split(':') : []))
   const groups = tail ? [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail] : head
-  return groups
-    .slice(0, 4)
-    .map((group) => Number.parseInt(group, 16).toString(16))
-    .join(':')
+  return groups.slice(0, 4).join(':')
 }

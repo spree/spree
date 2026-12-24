@@ -29,16 +29,17 @@ module Spree
 
       # The public key for the Store API's store record, or nil for a store
       # that cannot sign: without Active Record encryption it has no key, and
-      # with the wrong encryption keys it cannot read the one it has.
+      # with the wrong encryption keys it cannot read the one it has. Nor can
+      # it make its first key while the database takes no writes.
       #
       # @return [Hash, nil] see {#signing_jwk}
       def published_signing_jwk
         signing_jwk
       rescue ActiveRecord::Encryption::Errors::Configuration
         nil
-      rescue ActiveRecord::Encryption::Errors::Base, OpenSSL::PKey::PKeyError, JSON::ParserError => e
+      rescue ActiveRecord::Encryption::Errors::Base, ActiveRecord::ActiveRecordError, OpenSSL::PKey::PKeyError, JSON::ParserError => e
         # Only the kind of error: a parser's message can quote the secret.
-        Rails.error.report(RuntimeError.new("The store's signing key cannot be read (#{e.class.name})"), source: 'spree.stores')
+        Rails.error.report(RuntimeError.new("The store's signing key cannot be read or created (#{e.class.name})"), source: 'spree.stores')
         nil
       end
 

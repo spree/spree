@@ -103,6 +103,14 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(Spree::Store.find(store.id).signing_key.to_pem).to eq(pem)
     end
 
+    it 'is nil while the database takes no writes to make the first key' do
+      store.update_columns(secret_preferences: nil)
+      allow_any_instance_of(Spree::Store).to receive(:update_columns).and_raise(ActiveRecord::ReadOnlyError)
+      expect(Rails.error).to receive(:report).with(an_instance_of(RuntimeError), source: 'spree.stores')
+
+      expect(Spree::Store.find(store.id).published_signing_jwk).to be_nil
+    end
+
     it 'is nil for a stored key that is damaged, and reports it without its text' do
       store.update_columns(secret_preferences: { 'signing_private_key' => 'BEGIN DAMAGED KEY' })
       reported = nil
