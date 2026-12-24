@@ -20,6 +20,13 @@ export interface StorefrontLinks {
    * for `checkoutUrl`, with the host's `orderPath`.
    */
   orderUrl(cart: CartCredentials): string | null
+  /**
+   * The link to one of the store's policies, by its slug: the storefront URL
+   * setting followed by `/policies/<slug>`, where the Spree storefront shows
+   * it. Null when that setting is missing or plain http outside local
+   * development.
+   */
+  policyUrl(slug: string): string | null
 }
 
 /**

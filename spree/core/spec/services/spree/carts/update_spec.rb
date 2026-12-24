@@ -488,6 +488,82 @@ module Spree
         end
       end
 
+      describe 'choosing deliveries' do
+        let!(:standard) { create_priced_delivery_method('Standard', 5) }
+        let!(:express) { create_priced_delivery_method('Express', 15) }
+        let(:cart) { create_cart(email: 'buyer@example.com', ship_address: create_address(address1: '6 Lovely Street', owner: user)) }
+        let(:fulfillment) { cart.fulfillments.first }
+        let(:params) { { fulfillments: [choice_of(express)] } }
+
+        before { cart.recalculate_for_address_change! }
+
+        def create_priced_delivery_method(name, amount)
+          create_delivery_method(name: name, store: store).tap { |method| method.calculator.update!(preferred_amount: amount) }
+        end
+
+        def choice_of(delivery_method)
+          rate = fulfillment.delivery_rates.find_by!(delivery_method: delivery_method)
+          { id: fulfillment.prefixed_id, selected_delivery_rate_id: rate.prefixed_id }
+        end
+
+        def chosen_methods
+          cart.reload.fulfillments.map { |parcel| parcel.selected_delivery_rate.delivery_method }
+        end
+
+        it 'selects the rate and charges for it' do
+          expect(subject).to be_success
+
+          expect(chosen_methods).to eq([express])
+          expect(cart.delivery_total).to eq(15)
+          expect(cart.total).to eq(cart.item_total + 15 + cart.adjustment_total)
+        end
+
+        it 'keeps the choice when the same request changes the items' do
+          result = described_class.call(
+            cart: cart,
+            params: params.merge(items: [{ variant_id: cart.line_items.first.variant.prefixed_id, quantity: 3 }])
+          )
+
+          expect(result).to be_success
+          expect(chosen_methods).to eq([express])
+          expect(cart.line_items.first.quantity).to eq(3)
+        end
+
+        it 'starts from the default rate when the same request ships the cart elsewhere' do
+          elsewhere = create_address(address1: '7 Lovely Street', owner: user)
+
+          expect(described_class.call(cart: cart, params: params.merge(shipping_address_id: elsewhere.prefixed_id))).to be_success
+          expect(chosen_methods).to eq([standard])
+        end
+
+        it 'refuses a rate the cart does not have, and saves nothing else' do
+          result = described_class.call(
+            cart: cart,
+            params: { customer_note: 'Ring twice', fulfillments: [choice_of(express).merge(selected_delivery_rate_id: 'dr_unknown')] }
+          )
+
+          expect(result).to be_failure
+          expect(result.error.value.details[:fulfillments]).to include(a_hash_including(error: :delivery_rate_unavailable))
+          expect(chosen_methods).to eq([standard])
+          expect(cart.customer_note).to be_blank
+        end
+
+        it "refuses another cart's fulfillment" do
+          other = create_cart(customer: nil, ship_address: create_address(address1: '8 Lovely Street'))
+          other.recalculate_for_address_change!
+          foreign = other.fulfillments.first
+          rate = foreign.delivery_rates.find_by!(delivery_method: express)
+
+          result = described_class.call(
+            cart: cart,
+            params: { fulfillments: [{ id: foreign.prefixed_id, selected_delivery_rate_id: rate.prefixed_id }] }
+          )
+
+          expect(result).to be_failure
+          expect(foreign.reload.selected_delivery_rate.delivery_method).to eq(standard)
+        end
+      end
+
       describe 'updating addresses' do
         let(:country) { Spree::Country.by_iso('US') }
         let!(:state) { Spree::State.resolve(country.iso, 'NY') }

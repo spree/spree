@@ -970,6 +970,39 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    context 'choosing deliveries' do
+      let(:fulfillment) { order.reload.fulfillments.first }
+      let(:rate) { fulfillment.delivery_rates.find_by!(selected: false) }
+
+      before do
+        express = create_delivery_method(name: 'Express')
+        order.update!(ship_address: spree_addresses(:home))
+        order.rebuild_fulfillments!
+        fulfillment.delivery_rates.find_or_create_by!(delivery_method: express) { |quote| quote.cost = 25 }
+        order.recalculate_totals!
+      end
+
+      it 'selects the rate and answers with the new totals' do
+        patch :update, params: {
+          id: order.prefixed_id, fulfillments: [{ id: fulfillment.prefixed_id, selected_delivery_rate_id: rate.prefixed_id }]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['fulfillments'].first['selected_delivery_rate_id']).to eq(rate.prefixed_id)
+        expect(json_response['delivery_total'].to_d).to eq(rate.cost)
+      end
+
+      it 'refuses a rate the cart does not have' do
+        patch :update, params: {
+          id: order.prefixed_id, fulfillments: [{ id: fulfillment.prefixed_id, selected_delivery_rate_id: 'dr_unknown' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('validation_error')
+        expect(json_response['error']['details']).to have_key('fulfillments')
+      end
+    end
+
     context 'replacing the whole list of discount codes' do
       let!(:save10) { create_promotion(code: 'SAVE10') }
       let!(:more5) { create_promotion(code: 'MORE5') }

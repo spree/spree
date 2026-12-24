@@ -30118,6 +30118,25 @@ components:
             `discount_code`; the rest still apply.
           example:
           - SAVE10
+        fulfillments:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: ful_abc123
+              selected_delivery_rate_id:
+                type: string
+                example: dr_abc123
+            required:
+            - id
+            - selected_delivery_rate_id
+          description: 'Delivery choices, saved together: each fulfillment of the
+            cart with the delivery rate to select. Fulfillments not listed keep their
+            rate. Changing the items or the address in the same request gives fulfillments
+            new ids; the choice is kept unless the cart now ships to another address.
+            A fulfillment or rate the cart no longer has refuses the whole request.'
     UpdateCompanyMemberParams:
       type: object
       properties:

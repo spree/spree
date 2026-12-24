@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { agentProfile, cartId, parseCartId } from '../src/store/ucp'
-import { apiError, type Call, callTool, handlerFor, STORE_RECORD, stubApi } from './support'
+import { apiError, type Call, callTool, handlerFor, page, STORE_RECORD, stubApi } from './support'
 
 const TOKEN = 'secretToken123'
 const ID = `cart_abc.${TOKEN}`
@@ -94,7 +94,10 @@ describe('create_cart', () => {
       ucp: {
         version: '2026-08-25',
         status: 'success',
-        capabilities: { 'dev.ucp.shopping.cart': [{ version: '2026-08-25' }] },
+        capabilities: {
+          'dev.ucp.shopping.cart': [{ version: '2026-08-25' }],
+          'dev.ucp.shopping.discount': [{ version: '2026-08-25' }],
+        },
       },
       id: ID,
       line_items: [
@@ -121,6 +124,7 @@ describe('create_cart', () => {
         { type: 'fee', amount: 140 },
         { type: 'total', amount: 5000 },
       ],
+      buyer: { email: 'buyer@example.test' },
       continue_url: LINK,
     })
     expect(asked()).toHaveLength(1)
@@ -252,17 +256,53 @@ describe('create_cart', () => {
     expect(answer.messages[0]).toMatchObject({ code: 'validation_error', content: 'No can do' })
   })
 
-  it('says which details it did not save, rather than dropping them silently', async () => {
-    const { call, asked } = setup({ 'POST /carts': cartJson() })
+  it('saves the email and the codes, and says what a cart cannot hold', async () => {
+    const { call, asked } = setup({
+      'POST /carts': cartJson(),
+      'PATCH /carts/cart_abc': cartJson(),
+    })
     const cart = await call('create_cart', {
-      cart: { line_items: LINES, buyer: { email: 'ada@example.test' } },
+      cart: {
+        line_items: LINES,
+        buyer: { email: ' ada@example.test ', first_name: 'Ada' },
+        discounts: { codes: ['SAVE10'] },
+        fulfillment: { methods: [] },
+        payment: { instruments: [] },
+      },
     })
 
-    expect(asked()[0].body).not.toHaveProperty('email')
-    expect(cart.messages).toEqual([
-      expect.objectContaining({ type: 'info', code: 'not_applied', content: expect.any(String) }),
+    expect(asked().map(({ method, body }) => [method, body])).toEqual([
+      ['POST', { items: [{ variant_id: 'variant_1', quantity: 2 }], email: 'ada@example.test' }],
+      ['PATCH', { discount_codes: ['SAVE10'] }],
     ])
-    expect(cart).not.toHaveProperty('buyer')
+    expect(cart.messages.map((message: { code: string }) => message.code)).toEqual(
+      Array(3).fill('not_applied'),
+    )
+  })
+
+  it('keeps the new cart when its codes are refused', async () => {
+    const { call } = setup({
+      'POST /carts': cartJson(),
+      'PATCH /carts/cart_abc': () =>
+        Response.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'List at most 10 discount codes',
+              details: { discount_codes: ['List at most 10 discount codes'] },
+            },
+          },
+          { status: 422 },
+        ),
+    })
+    const cart = await call('create_cart', {
+      cart: { line_items: LINES, discounts: { codes: ['A'] } },
+    })
+
+    expect(cart).toMatchObject({
+      id: ID,
+      messages: [{ code: 'validation_error', path: '$.discounts.codes' }],
+    })
   })
 })
 
@@ -420,7 +460,7 @@ describe('update_cart and update_checkout', () => {
     const answer = await call(`update_${kind}`, { id: ID, [kind]: { line_items: LINES } })
 
     expect(answer.id).toBe(ID)
-    expect(asked()).toHaveLength(1)
+    expect(asked().filter((entry) => entry.path !== '/policies')).toHaveLength(1)
     expect(asked()[0].headers.get('x-spree-token')).toBe(TOKEN)
     expect(asked()[0].body).toEqual({
       items: [{ variant_id: 'variant_1', quantity: 2 }],
@@ -523,7 +563,11 @@ describe('create_checkout and get_checkout', () => {
     expect(checkout).toMatchObject({
       ucp: {
         status: 'success',
-        capabilities: { 'dev.ucp.shopping.checkout': [{ version: '2026-08-25' }] },
+        capabilities: {
+          'dev.ucp.shopping.checkout': [{ version: '2026-08-25' }],
+          'dev.ucp.shopping.discount': [{ version: '2026-08-25' }],
+          'dev.ucp.shopping.fulfillment': [{ version: '2026-08-25' }],
+        },
         payment_handlers: {},
       },
       id: ID,
@@ -532,7 +576,6 @@ describe('create_checkout and get_checkout', () => {
       continue_url: LINK,
       messages: [{ type: 'error', code: 'buyer_handoff', severity: 'requires_buyer_input' }],
     })
-    expect(JSON.stringify(checkout)).not.toContain('buyer@example.test')
   })
 
   it('starts one from a cart, whose contents win over what is sent beside it', async () => {
@@ -542,7 +585,7 @@ describe('create_checkout and get_checkout', () => {
     })
 
     expect(checkout).toMatchObject({ id: ID, status: 'requires_escalation' })
-    expect(asked().map((entry) => entry.method)).toEqual(['GET'])
+    expect(asked().map((entry) => entry.path)).toEqual(['/carts/cart_abc', '/policies'])
   })
 
   it('answers not found for a cart id that names none', async () => {
@@ -591,6 +634,516 @@ describe('create_checkout and get_checkout', () => {
     })
     expect(checkout).not.toHaveProperty('continue_url')
     expect(asked()).toHaveLength(2)
+  })
+})
+
+const ADDRESS = {
+  id: 'addr_1',
+  first_name: 'Ada',
+  last_name: 'Lovelace',
+  address1: '1 Main Street',
+  address2: null,
+  city: 'New York',
+  postal_code: '10001',
+  state_code: 'NY',
+  country_code: 'US',
+  phone: '+12125550100',
+}
+const DESTINATION = {
+  id: 'addr_1',
+  type: 'shipping_address',
+  first_name: 'Ada',
+  last_name: 'Lovelace',
+  street_address: '1 Main Street',
+  address_locality: 'New York',
+  address_region: 'NY',
+  postal_code: '10001',
+  address_country: 'US',
+  phone_number: '+12125550100',
+}
+
+function rateJson(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    name: 'Standard',
+    cost: '5.00',
+    total: '5.40',
+    additional_tax_total: '0.40',
+    carrier: null,
+    estimated_delivery_date: null,
+    unpriced: false,
+    delivery_method: { pickup_point: false },
+    ...overrides,
+  }
+}
+
+function parcelJson(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'ful_1',
+    fulfillment_type: 'shipping',
+    items: [{ item_id: 'li_1', variant_id: 'variant_1', quantity: 2 }],
+    selected_delivery_rate_id: 'dr_1',
+    delivery_rates: [
+      rateJson('dr_1'),
+      rateJson('dr_2', {
+        name: 'Express',
+        carrier: 'UPS',
+        cost: '15.00',
+        total: '15.00',
+        additional_tax_total: '0.00',
+        estimated_delivery_date: '2026-12-28',
+      }),
+    ],
+    ...overrides,
+  }
+}
+
+const requirement = (code: string) => ({ step: 'x', field: 'x', code, message: `About ${code}` })
+const READY = { shipping_address: ADDRESS, fulfillments: [parcelJson()] }
+const update = (checkout: Record<string, unknown>) => ({
+  id: ID,
+  checkout: { line_items: LINES, ...checkout },
+})
+const shipping = (method: Record<string, unknown>) => ({
+  fulfillment: { methods: [{ type: 'shipping', ...method }] },
+})
+
+describe('what a checkout is missing', () => {
+  it.each([
+    ['email_required', 'email_required', '$.buyer.email'],
+    ['ship_address_required', 'ship_address_required', '$.fulfillment.methods[0].destinations'],
+    [
+      'ship_address_outside_market',
+      'address_undeliverable',
+      '$.fulfillment.methods[0].destinations[0]',
+    ],
+    ['delivery_method_required', 'delivery_method_required', '$.fulfillment.methods[0].groups'],
+    ['order_minimum_not_met', 'order_minimum_not_met', '$.line_items'],
+  ])('asks the agent for %s', async (missing, code, path) => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson({
+        requirements: [requirement(missing), requirement('payment_required')],
+      }),
+    })
+
+    expect(await call('get_checkout', { id: ID })).toMatchObject({
+      status: 'incomplete',
+      messages: [{ type: 'error', code, path, severity: 'recoverable' }],
+      continue_url: LINK,
+    })
+  })
+
+  it.each(['po_number_required', 'custom_field_required', 'something_an_extension_asks'])(
+    'sends the buyer to the store for %s',
+    async (code) => {
+      const { call } = setup({
+        'GET /carts/cart_abc': cartJson({
+          requirements: [requirement('email_required'), requirement(code)],
+        }),
+      })
+
+      expect(await call('get_checkout', { id: ID })).toMatchObject({
+        status: 'requires_escalation',
+        messages: [{ severity: 'recoverable' }, { code, severity: 'requires_buyer_input' }],
+      })
+    },
+  )
+
+  it('hands over a checkout that lacks only the payment', async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson({
+        ...READY,
+        requirements: [requirement('payment_required')],
+      }),
+    })
+
+    expect(await call('get_checkout', { id: ID })).toMatchObject({
+      status: 'requires_escalation',
+      messages: [{ code: 'buyer_handoff', severity: 'requires_buyer_input' }],
+    })
+  })
+})
+
+describe('the delivery of a checkout', () => {
+  it('is one shipping method, with a group per parcel and an option per rate', async () => {
+    const { call } = setup({ 'GET /carts/cart_abc': cartJson(READY) })
+    const checkout = await call('get_checkout', { id: ID })
+
+    expect(checkout.buyer).toEqual({
+      email: 'buyer@example.test',
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      phone_number: '+12125550100',
+    })
+    expect(checkout.fulfillment).toEqual({
+      methods: [
+        {
+          id: 'shipping',
+          type: 'shipping',
+          line_item_ids: ['li_1'],
+          destinations: [DESTINATION],
+          selected_destination_id: 'addr_1',
+          groups: [
+            {
+              id: 'ful_1',
+              line_item_ids: ['li_1'],
+              selected_option_id: 'dr_1',
+              options: [
+                {
+                  id: 'dr_1',
+                  title: 'Standard',
+                  totals: [
+                    { type: 'fulfillment', amount: 500 },
+                    { type: 'tax', amount: 40 },
+                    { type: 'total', amount: 540 },
+                  ],
+                },
+                {
+                  id: 'dr_2',
+                  title: 'Express',
+                  carrier: 'UPS',
+                  latest_fulfillment_time: '2026-12-28T00:00:00.000Z',
+                  totals: [
+                    { type: 'fulfillment', amount: 1500 },
+                    { type: 'total', amount: 1500 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('names the lines to ship before there is an address, and nothing for a download', async () => {
+    const { call, routes } = setup({
+      'GET /carts/cart_abc': cartJson({ requirements: [requirement('ship_address_required')] }),
+    })
+    expect((await call('get_checkout', { id: ID })).fulfillment).toEqual({
+      methods: [{ id: 'shipping', type: 'shipping', line_item_ids: ['li_1'] }],
+    })
+
+    routes['GET /carts/cart_abc'] = cartJson({
+      fulfillments: [parcelJson({ fulfillment_type: 'digital' })],
+    })
+    expect(await call('get_checkout', { id: ID })).not.toHaveProperty('fulfillment')
+  })
+
+  it.each([
+    ['a pickup point', { delivery_method: { pickup_point: true } }],
+    ['a price set later', { unpriced: true }],
+  ])('leaves out %s, which only the buyer can settle', async (_, rate) => {
+    const { call, routes } = setup({
+      'GET /carts/cart_abc': cartJson({
+        ...READY,
+        fulfillments: [parcelJson({ delivery_rates: [rateJson('dr_1', rate), rateJson('dr_2')] })],
+      }),
+    })
+    const path = '$.fulfillment.methods[0].groups[0].selected_option_id'
+    const checkout = await call('get_checkout', { id: ID })
+    expect(checkout.fulfillment.methods[0].groups[0]).toMatchObject({
+      selected_option_id: null,
+      options: [{ id: 'dr_2' }],
+    })
+    expect(checkout).toMatchObject({
+      status: 'incomplete',
+      messages: [{ code: 'delivery_method_required', severity: 'recoverable', path }],
+    })
+
+    routes['GET /carts/cart_abc'] = cartJson({
+      ...READY,
+      fulfillments: [parcelJson({ delivery_rates: [rateJson('dr_1', rate)] })],
+    })
+    expect(await call('get_checkout', { id: ID })).toMatchObject({
+      status: 'requires_escalation',
+      messages: [{ code: 'delivery_choice_required', path }],
+    })
+  })
+
+  it('saves the address, the delivery and the codes in one update', async () => {
+    const { call, asked } = setup({
+      'GET /markets/resolve': { id: 'mkt_1', currency: 'USD', supported_locales: ['en'] },
+      'PATCH /carts/cart_abc': cartJson(READY),
+      'GET /policies': page([]),
+    })
+    const checkout = await call(
+      'update_checkout',
+      update({
+        buyer: { email: 'ada@example.test', first_name: 'Ada', last_name: 'Lovelace' },
+        context: { address_country: 'DE' },
+        discounts: { codes: [] },
+        ...shipping({
+          destinations: [
+            {
+              street_address: '1 Main Street',
+              address_locality: 'New York',
+              address_region: 'New York',
+              postal_code: '10001',
+              address_country: 'us',
+              phone_number: '+12125550100',
+            },
+          ],
+          groups: [{ id: 'ful_1', selected_option_id: 'dr_2' }, { id: 'ful_2' }],
+        }),
+      }),
+    )
+
+    expect(checkout).not.toHaveProperty('ucp.messages')
+    expect(asked()).toHaveLength(3)
+    const patch = asked().find((entry) => entry.method === 'PATCH')
+    // The address decides the market; the context only guesses it.
+    expect(patch?.headers.get('x-spree-country')).toBe('US')
+    expect(patch?.body).toEqual({
+      market_id: 'mkt_1',
+      currency: 'USD',
+      items: [{ variant_id: 'variant_1', quantity: 2 }],
+      replace_items: true,
+      email: 'ada@example.test',
+      shipping_address: {
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        phone: '+12125550100',
+        address1: '1 Main Street',
+        address2: '',
+        city: 'New York',
+        postal_code: '10001',
+        state_code: '',
+        state_name: 'New York',
+        country_code: 'US',
+      },
+      fulfillments: [{ id: 'ful_1', selected_delivery_rate_id: 'dr_2' }],
+      discount_codes: [],
+    })
+  })
+
+  it('takes the selected destination, and changes nothing for one named by its id alone', async () => {
+    const { call, asked } = setup({ 'PATCH /carts/cart_abc': cartJson(READY) })
+    const second = { id: 'b', street_address: '2 Main Street', address_region: 'NY' }
+    const checkout = await call(
+      'update_checkout',
+      update(
+        shipping({
+          destinations: [{ id: 'a', street_address: '1 Main Street' }, second],
+          selected_destination_id: 'b',
+        }),
+      ),
+    )
+    expect(asked()[0].body.shipping_address).toMatchObject({
+      address1: '2 Main Street',
+      state_code: 'NY',
+      state_name: '',
+    })
+    expect(checkout.messages).toContainEqual(
+      expect.objectContaining({ code: 'not_applied', content: expect.stringContaining('one') }),
+    )
+
+    await call('update_checkout', update(shipping({ destinations: [{ id: 'addr_1' }] })))
+    expect(
+      asked()
+        .filter((entry) => entry.method === 'PATCH')
+        .at(-1)?.body,
+    ).not.toHaveProperty('shipping_address')
+  })
+
+  it.each([
+    [{ buyer: 'Ada' }, '$.buyer'],
+    [{ buyer: { email: 7 } }, '$.buyer.email'],
+    [{ discounts: { codes: 'SAVE10' } }, '$.discounts.codes'],
+    [{ fulfillment: { methods: {} } }, '$.fulfillment.methods'],
+    [shipping({ type: 'pickup' }), '$.fulfillment.methods[0].type'],
+    [{ fulfillment: { methods: [{}, {}] } }, '$.fulfillment.methods'],
+    [
+      shipping({ destinations: [{ address_locality: 7 }] }),
+      '$.fulfillment.methods[0].destinations[0].address_locality',
+    ],
+    [shipping({ groups: [{ selected_option_id: 'dr_1' }] }), '$.fulfillment.methods[0].groups[0]'],
+  ])('refuses %j without calling the store', async (details, path) => {
+    const { call, asked } = setup()
+    const answer = await call('update_checkout', update(details))
+
+    expect(answer).toMatchObject({
+      ucp: { status: 'error' },
+      messages: [{ code: 'invalid', severity: 'recoverable', path }],
+    })
+    expect(asked()).toHaveLength(0)
+  })
+
+  it.each([
+    ['email', '$.buyer.email'],
+    ['ship_address.postal_code', '$.fulfillment.methods[0].destinations[0].postal_code'],
+    ['ship_address.address1', '$.fulfillment.methods[0].destinations[0].street_address'],
+    ['fulfillments', '$.fulfillment.methods[0].groups'],
+  ])('says where %s was refused', async (field, path) => {
+    const error = { code: 'validation_error', message: 'No good', details: { [field]: ['no'] } }
+    const { call } = setup({
+      'PATCH /carts/cart_abc': () => Response.json({ error }, { status: 422 }),
+    })
+
+    expect((await call('update_checkout', update({}))).messages).toEqual([
+      {
+        type: 'error',
+        code: 'validation_error',
+        content: 'No good',
+        severity: 'recoverable',
+        path,
+      },
+    ])
+  })
+})
+
+describe('discount codes', () => {
+  it('shows what is applied, and names a refused code where it was sent', async () => {
+    const { call } = setup({
+      'PATCH /carts/cart_abc': cartJson({
+        discounts: [
+          { name: 'Ten off', code: 'save10', amount: '-10.00' },
+          { name: 'Winter sale', code: null, amount: '-5.00' },
+          { name: 'Free gift', code: null, amount: '0.00' },
+        ],
+        warnings: [
+          { code: 'coupon_code_expired', message: 'Expired', discount_code: 'old' },
+          { code: 'coupon_code_not_found', message: 'Unknown', discount_code: 'nope' },
+          { code: 'discount_code_not_kept', message: 'Not kept', discount_code: 'big' },
+        ],
+      }),
+    })
+    const codes = ['SAVE10', 'OLD', 'NOPE', 'BIG']
+    const cart = await call('update_cart', {
+      id: ID,
+      cart: { line_items: LINES, discounts: { codes } },
+    })
+
+    expect(cart.discounts).toEqual({
+      codes,
+      applied: [
+        { title: 'Ten off', amount: 1000, code: 'save10' },
+        { title: 'Winter sale', amount: 500, automatic: true },
+      ],
+    })
+    expect(cart.messages).toEqual([
+      {
+        type: 'warning',
+        code: 'discount_code_expired',
+        content: 'Expired',
+        path: '$.discounts.codes[1]',
+      },
+      {
+        type: 'warning',
+        code: 'discount_code_invalid',
+        content: 'Unknown',
+        path: '$.discounts.codes[2]',
+      },
+      {
+        type: 'warning',
+        code: 'discount_code_combination_disallowed',
+        content: 'Not kept',
+        path: '$.discounts.codes[3]',
+      },
+    ])
+  })
+
+  it('lists the codes a cart holds, with one that waits for the cart to qualify', async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson({
+        coupon_code: 'BIG',
+        discounts: [{ name: 'Ten off', code: 'save10', amount: '-10.00' }],
+      }),
+    })
+
+    expect((await call('get_cart', { id: ID })).discounts.codes).toEqual(['save10', 'BIG'])
+  })
+})
+
+describe('a checkout started from a cart', () => {
+  const details = {
+    cart_id: ID,
+    buyer: { email: 'ada@example.test' },
+    discounts: { codes: ['SAVE10'] },
+    ...shipping({ destinations: [{ street_address: '1 Main Street' }] }),
+  }
+
+  it('adds what the cart does not have', async () => {
+    const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson({ email: null }),
+      'PATCH /carts/cart_abc': cartJson(READY),
+    })
+    await call('create_checkout', { checkout: details })
+
+    expect(asked()).toHaveLength(3)
+    expect(asked()[1].body).toMatchObject({
+      email: 'ada@example.test',
+      discount_codes: ['SAVE10'],
+      shipping_address: { address1: '1 Main Street' },
+    })
+  })
+
+  it("keeps the cart's own buyer and codes", async () => {
+    const { call, asked } = setup({
+      'GET /carts/cart_abc': cartJson({ coupon_code: 'own' }),
+      'PATCH /carts/cart_abc': cartJson(READY),
+    })
+    await call('create_checkout', { checkout: details })
+
+    expect(Object.keys(asked()[1].body)).toEqual(['shipping_address'])
+  })
+
+  it('is still a checkout when the address is refused', async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson(),
+      'PATCH /carts/cart_abc': () => apiError(422, 'validation_error', 'Not sold there'),
+    })
+    const checkout = await call('create_checkout', { checkout: details })
+
+    expect(checkout).toMatchObject({ id: ID, ucp: { status: 'success' } })
+    expect(checkout.messages).toContainEqual(expect.objectContaining({ content: 'Not sold there' }))
+  })
+})
+
+describe('the links of a checkout', () => {
+  const policy = (name: string, slug: string, body: string | null = 'Text') => ({
+    name,
+    slug,
+    body,
+  })
+
+  it("are the store's written policies", async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson(),
+      'GET /policies': page([
+        policy('Privacy Policy', 'privacy-policy'),
+        policy('Returns Policy', 'returns-policy'),
+        policy('Shipping Policy', 'shipping-policy', null),
+        policy('Cookies', 'cookie-notice'),
+      ]),
+    })
+
+    expect((await call('get_checkout', { id: ID })).links).toEqual([
+      {
+        type: 'privacy_policy',
+        url: 'https://shop.example.test/policies/privacy-policy',
+        title: 'Privacy Policy',
+      },
+      {
+        type: 'refund_policy',
+        url: 'https://shop.example.test/policies/returns-policy',
+        title: 'Returns Policy',
+      },
+      {
+        type: 'cookie_notice',
+        url: 'https://shop.example.test/policies/cookie-notice',
+        title: 'Cookies',
+      },
+    ])
+  })
+
+  it('are left out when they cannot be read, and never cost the checkout', async () => {
+    const { call } = setup({
+      'GET /carts/cart_abc': cartJson(),
+      'GET /policies': () => apiError(500, 'oops', 'Boom'),
+    })
+
+    expect(await call('get_checkout', { id: ID })).toMatchObject({ id: ID, links: [] })
   })
 })
 

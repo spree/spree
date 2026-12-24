@@ -149,7 +149,48 @@ An assistant sends the variants it wants under `cart` or `checkout`:
 - Totals are whole numbers of the currency's minor unit, one row per kind: subtotal, discount, fulfillment, tax, fee and total. A discount is negative. A `tax` row is tax added on top of your prices; tax the prices include is not listed.
 - When something changes, such as a line that sold out, the answer carries a warning that names it.
 - `cancel_checkout` needs a unique key in `meta["idempotency-key"]`, as UCP requires.
-- The shopper's email, address, delivery choice and discount codes are not taken from the assistant yet. When it sends them, the answer says that they were not saved.
+- A detail left out of an update stays as it is. Only `line_items` is always the whole list.
+- `payment` is not taken. When an assistant sends it, the answer says that it was not saved.
+
+#### The shopper's details
+
+A checkout also takes who the shopper is, where the order goes and how it is delivered:
+
+```json
+{
+  "id": "cart_86Rf07xd4z.…",
+  "checkout": {
+    "line_items": [{ "item": { "id": "variant_86Rf07xd4z" }, "quantity": 2 }],
+    "buyer": { "email": "ada@example.com", "first_name": "Ada", "last_name": "Lovelace", "phone_number": "+12125550100" },
+    "fulfillment": {
+      "methods": [{
+        "type": "shipping",
+        "destinations": [{
+          "street_address": "350 Fifth Avenue",
+          "address_locality": "New York",
+          "address_region": "NY",
+          "postal_code": "10118",
+          "address_country": "US"
+        }]
+      }]
+    }
+  }
+}
+```
+
+- Your store saves the shopper's name and phone number with the shipping address, so they are saved only when an address is sent.
+- The country of the address decides the market. `context.address_country` is used until there is an address.
+- A checkout ships to one address. The answer lists its parcels as `groups`, each with the delivery options you offer there and their prices. Your store picks one at first, and the assistant changes it by sending the group's `id` with a `selected_option_id`.
+- The ids of groups and options change when the items or the address change, so an assistant always uses the ones in the latest answer. An old id is refused, and nothing in that update is saved.
+- A delivery whose price you set later, or one collected at a pickup point the shopper picks on a map, is not offered to assistants. The shopper chooses those on your storefront.
+
+#### Discount codes
+
+`discounts.codes`, on a cart or a checkout, is the whole list of codes: a code left out is taken off, and an empty list takes them all off. The answer lists every discount in `discounts.applied`, including the ones your store gives without a code. A code that cannot be used stays in `codes`, with a warning that says why.
+
+#### Policy links
+
+A checkout's `links` are the [policies](/user/settings/policies) you have written, each with the address of its page on your storefront: your storefront URL followed by `/policies/<slug>`. A policy with no text is left out.
 
 The id an assistant gets contains the cart's secret token, so whoever holds it can read and change the cart. A cart's prefixed id alone (`cart_…`) opens nothing.
 
@@ -159,8 +200,8 @@ A checkout's `status` tells the assistant what to do next:
 
 | Status | Meaning |
 | --- | --- |
-| `incomplete` | The checkout has no items yet, or your store has no checkout page to send the shopper to |
-| `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url` |
+| `incomplete` | Something the assistant can still send is missing: items, the email, the address or a delivery option. Each message names the field in `path`. A store with no checkout page to send the shopper to also answers this |
+| `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url`. Only paying is left, or your store asks for something only the shopper can give, such as a purchase order number |
 | `complete_in_progress` | The shopper has checked out and your store is still placing the order, such as one divided between sellers. The assistant reads it again in a moment |
 | `completed` | The order is placed. `get_order` reads it |
 | `canceled` | The checkout was canceled |

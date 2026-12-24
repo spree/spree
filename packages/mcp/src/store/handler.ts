@@ -14,6 +14,7 @@ import {
   type CartCredentials,
   type CheckoutPath,
   type OrderPath,
+  policyLink,
   storefrontLink,
 } from './storefront-link'
 import { checkTools, defaultStoreTools } from './tools/define'
@@ -225,6 +226,7 @@ export function createStoreMcpHandler<Context = undefined>(
     const links: StorefrontLinks = {
       checkoutUrl: (cart) => link('checkoutPath', cart),
       orderUrl: (cart) => link('orderPath', cart),
+      policyUrl: (slug) => policyLink(storefrontUrl, slug),
     }
     const server = () => buildServer(storeFor, name, tools, context, deadline, links)
     let response: Response
