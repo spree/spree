@@ -108,6 +108,76 @@ RSpec.describe Spree::Products::Duplicator do
         expect(copy.allocated_count).to eq(0)
       end
     end
+
+    context 'when a location stocks every variant' do
+      let!(:propagating) { Spree::StockLocation.create!(name: 'Propagating', store: store, propagate_all_variants: true) }
+      let!(:manual) { Spree::StockLocation.create!(name: 'Manual', store: store, propagate_all_variants: false) }
+      let(:source) { Spree::Product.create!(name: 'Teapot', store: store, prices: [{ currency: 'USD', amount: 10 }]) }
+
+      def stock(variant, location, backorderable:)
+        location.stock_level_or_create(variant).
+          update!(count_on_hand: 7, allocated_count: 3, backorderable: backorderable)
+      end
+
+      def copied_levels(variant)
+        variant.reload.stock_levels.where(stock_location: [propagating, manual]).
+          pluck(:stock_location_id, :count_on_hand, :allocated_count, :backorderable)
+      end
+
+      it 'gives the copy one empty level per location, keeping backorderable' do
+        stock(source.default_variant, propagating, backorderable: true)
+        stock(source.default_variant, manual, backorderable: true)
+
+        result = described_class.call(product: source.reload)
+
+        expect(result).to be_success
+        expect(copied_levels(result.value.default_variant)).
+          to contain_exactly([propagating.id, 0, 0, true], [manual.id, 0, 0, true])
+      end
+
+      it 'still stocks the copy at a location the source has no level at' do
+        source
+        added_later = Spree::StockLocation.create!(name: 'Added later', store: store, propagate_all_variants: true)
+
+        result = described_class.call(product: source.reload)
+
+        expect(result).to be_success
+        expect(added_later.stock_levels.where(variant: result.value.default_variant).count).to eq(1)
+      end
+
+      it 'copies the levels of every variant' do
+        size = Spree::OptionType.create!(name: 'teapot-size', label: 'Size')
+        [['Small', true], ['Large', false]].each do |name, backorderable|
+          value = size.option_values.create!(name: name.downcase, label: name)
+          variant = source.variants.create!(sku: "TEAPOT-#{name}", option_values: [value])
+          stock(variant, propagating, backorderable: backorderable)
+          stock(variant, manual, backorderable: backorderable)
+        end
+
+        result = described_class.call(product: source.reload)
+
+        expect(result).to be_success
+        small, large = %w[Small Large].map { |name| result.value.variants.find_by!(sku: "COPY OF TEAPOT-#{name}") }
+        expect(copied_levels(small)).to contain_exactly([propagating.id, 0, 0, true], [manual.id, 0, 0, true])
+        expect(copied_levels(large)).to contain_exactly([propagating.id, 0, 0, false], [manual.id, 0, 0, false])
+      end
+
+      it "copies a seller's levels and leaves other sellers' locations alone" do
+        seller, other_seller = %w[Potter Weaver].map { |name| Spree::Seller.create!(name: name, store: store, status: 'approved') }
+        own, foreign = [seller, other_seller].map do |owner|
+          Spree::StockLocation.create!(name: 'Workshop', store: store, seller: owner, propagate_all_variants: true)
+        end
+        source.update!(seller: seller)
+        stock(source.default_variant, own, backorderable: true)
+
+        result = described_class.call(product: source.reload)
+
+        expect(result).to be_success
+        copy = result.value.default_variant
+        expect(own.stock_levels.where(variant: copy).pluck(:count_on_hand, :allocated_count, :backorderable)).to eq([[0, 0, true]])
+        expect(foreign.stock_levels.where(variant: copy)).to be_empty
+      end
+    end
   end
 
   describe 'image duplication' do

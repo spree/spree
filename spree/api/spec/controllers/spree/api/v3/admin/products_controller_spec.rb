@@ -1882,6 +1882,17 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(response).to have_http_status(:created)
       expect(json_response['name']).to include('COPY OF')
     end
+
+    it 'clones a product stocked at a location that stocks every variant' do
+      location = Spree::StockLocation.create!(name: 'Propagating', store: store, propagate_all_variants: true)
+      location.stock_level_or_create(product.default_variant).update!(count_on_hand: 7, backorderable: true)
+
+      subject
+
+      expect(response).to have_http_status(:created)
+      copy = Spree::Product.find_by_prefix_id!(json_response['id'])
+      expect(location.stock_levels.where(variant: copy.default_variant).pluck(:count_on_hand, :backorderable)).to eq([[0, true]])
+    end
   end
 
   describe 'POST #bulk_status_update' do

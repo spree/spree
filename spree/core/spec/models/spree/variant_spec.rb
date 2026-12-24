@@ -120,6 +120,16 @@ describe Spree::Variant, type: :model do
       expect(location.stock_levels.where(variant_id: variant.id)).to be_empty
     end
 
+    it 'keeps the stock a new variant is given at a location that stocks every variant' do
+      location = Spree::StockLocation.create!(name: 'Propagating', store: product.store, propagate_all_variants: true)
+
+      variant = product.variants.create!(
+        sku: 'OWN-STOCK', stock_levels_attributes: [{ stock_location_id: location.prefixed_id, count_on_hand: 5 }]
+      )
+
+      expect(location.stock_levels.where(variant: variant).pluck(:count_on_hand)).to eq([5])
+    end
+
     context 'stock location has disable propagate all variants' do
       before { Spree::StockLocation.update_all propagate_all_variants: false }
 
