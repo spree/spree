@@ -195,6 +195,27 @@ Move each rule your class added to where Spree 6 expects it:
 - **Row-level restrictions**, such as a support agent who sees only one market's orders. Scope the records in the controller that reads them.
 - **Record-state rules**, such as "a completed order cannot be deleted". Put them on the model, so they also bind secret API keys.
 
+### Spree's test factories are deprecated
+
+Spree's own specs no longer use Factory Bot. They read shared records from fixtures, which are inserted once per spec file instead of once per test, and create the rest with `create!`. Spree's factories still ship and work until 7.0, and loading them now logs a deprecation warning. Factories you wrote for your own models are not affected.
+
+To use the same records in your specs, load them in `spec/spec_helper.rb`, after Spree's `store` helper:
+
+```ruby spec/spec_helper.rb
+require 'spree/testing_support/store'
+require 'spree/testing_support/record_fixtures'
+```
+
+```ruby spec/models/my_app/gift_wrapping_spec.rb
+RSpec.describe MyApp::GiftWrapping do
+  use_record_fixtures
+
+  it 'wraps every item of an order' do
+    expect(described_class.new(spree_orders(:placed)).items_count).to eq(1)
+  end
+end
+```
+
 ## Deprecated in 6.2
 
 Everything below keeps working until the release named. Ruby methods print a deprecation warning.
@@ -207,3 +228,4 @@ Everything below keeps working until the release named. Ruby methods print a dep
 | `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |
 | `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
 | `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| Spree's factories (`spree/testing_support/factories`) and those of the provider gems | `spree/testing_support/record_fixtures`, or factories of your own. See [Spree's test factories are deprecated](#sprees-test-factories-are-deprecated). | 7.0 |
