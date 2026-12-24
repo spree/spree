@@ -25,7 +25,7 @@ module Spree
           # store's names the storefront, which serves this document as its own.
           def show
             resource = Spree::Api::Oauth.resource_identifier(params[:resource_key], request.base_url)
-            return head :not_found if resource.blank?
+            return head :not_found if resource.blank? || issuer.blank?
 
             document = Spree::OauthProtectedResource.new(
               resource: resource,
@@ -51,10 +51,10 @@ module Spree
           end
 
           # The issuer the authorization server's own metadata names and every
-          # authorization response carries. The request's origin is only a
-          # fallback for an installation with no host configured.
+          # authorization response carries. Without one, the origin this
+          # installation answers on, never a host that only the request names.
           def issuer
-            ::Doorkeeper.config.issuer.presence || request.base_url
+            ::Doorkeeper.config.issuer.presence || Spree::Api::Oauth.answering_origin(request.base_url)
           end
         end
       end
