@@ -290,8 +290,9 @@ RSpec.describe 'Spree::Claims workflows' do
     context 'on a seller order that has already earned', events: true do
       include ActiveJob::TestHelper
 
-      let(:seller) { create(:seller, :approved, store: store) }
-      let(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 2) }
+      let(:seller) { spree_sellers(:northwind) }
+
+      before { order.update!(seller: seller) }
 
       before { Spree::SellerTransfers::Create.call(order: order) }
 

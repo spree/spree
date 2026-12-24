@@ -164,6 +164,18 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
       before { earn(order.total - 1.8) }
 
+      def sibling(number, amount, status: 'completed')
+        create_refund(
+          payment: create_payment(order: spree_orders(%i[other_placed third_placed][number - 2]),
+                                  response_code: "BGS-#{number}"),
+          transaction_id: ("refund-#{number}" if status == 'completed'),
+          reason: Spree::RefundReason.create!(name: "Goodwill #{number}"),
+          amount: amount,
+          status: status,
+          originator: return_record
+        )
+      end
+
       it 'charges the lines at their own rate and the rest at the order’s ratio' do
         expected = 16.2 + (22 * ratio).round(2)
 
@@ -173,8 +185,8 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       # Paid over two payments, one settlement must cost the seller what it
       # would have as one refund, in whichever order the rows are heard.
       it 'takes the same whether it was paid as one refund or several' do
-        first = create(:refund, amount: 20, originator: return_record)
-        second = create(:refund, amount: 20, originator: return_record)
+        first = sibling(2, 20)
+        second = sibling(3, 20)
 
         described_class.call(order: order, amount: 20, refund: second)
         described_class.call(order: order, amount: 20, refund: first)
@@ -185,8 +197,8 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       # A sibling still waiting on the provider, or one that then failed,
       # gave nothing back, so it must not use up the named lines.
       it 'ignores a sibling refund that has not been clawed back' do
-        create(:refund, :requested, amount: 20, originator: return_record)
-        completed = create(:refund, amount: 18, originator: return_record)
+        sibling(2, 20, status: 'requested')
+        completed = sibling(3, 18)
 
         expect(described_class.call(order: order, amount: 18, refund: completed).value.amount).to eq(-16.2)
       end
@@ -196,8 +208,8 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       # line, and money past it is charged at the order's ratio.
       it 'counts a sibling that took nothing back against the lines' do
         Spree::CommissionLine.for_line_items.where(line_item: line_item).update_all(total: 18)
-        first = create(:refund, amount: 18, originator: return_record)
-        second = create(:refund, amount: 22, originator: return_record)
+        first = sibling(2, 18)
+        second = sibling(3, 22)
 
         described_class.call(order: order, amount: 18, refund: first)
         described_class.call(order: order, amount: 22, refund: second)
@@ -425,7 +437,7 @@ RSpec.describe Spree::SellerTransfers::Reverse do
   # A return, claim or exchange can give the money back as store credit,
   # which writes no refund. The seller must give their share back all the same.
   describe 'when the money went back as store credit' do
-    let(:credit) { create(:store_credit, refunded_order: order, amount: 30) }
+    let(:credit) { create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 30) }
 
     it 'takes back the seller’s share, keyed on the credit' do
       earn(80)

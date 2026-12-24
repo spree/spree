@@ -130,7 +130,7 @@ RSpec.describe Spree::SellerTransfers::Create do
   describe 'when store credit was already issued against the order' do
     let(:order) { shipped_order }
 
-    before { create(:store_credit, refunded_order: order, amount: 30) }
+    before { create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 30) }
 
     # 30 back on a 100 order that earns 88: the seller's share is 26.40.
     it 'takes the seller’s share of it off what they earned' do
@@ -156,10 +156,19 @@ RSpec.describe Spree::SellerTransfers::Create do
   # shipping: the reversal found no earning then, so it is taken here.
   describe 'when a return was already refunded to the card' do
     let(:order) { shipped_order }
-    let(:payment) { create(:payment, order: order, amount: 100, status: 'completed') }
+    # The fixture's own payment, grown to the total the helper wrote.
+    let(:payment) { order.payments.completed.sole.tap { |payment| payment.update_columns(amount: 100) } }
 
     it 'takes the seller’s share of it off what they earned' do
-      refund = create(:refund, payment: payment, amount: 30, originator: create(:return, order: order, store: store))
+      # Announced but not received, so the order's ratio answers rather than the line's.
+      line_item = order.line_items.sole
+      return_record = Spree::Return.create!(
+        store: store, order: order, stock_location: spree_stock_locations(:warehouse),
+        status: 'received', approved_at: 1.day.ago, received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(fulfillment_item: order.fulfillment_items.first, line_item: line_item,
+                                                      variant: line_item.variant, quantity: 1, received_quantity: 0)]
+      )
+      refund = create_refund(transaction_id: 'refund-1', payment: payment, amount: 30, originator: return_record)
 
       described_class.call(order: order)
 
@@ -170,7 +179,7 @@ RSpec.describe Spree::SellerTransfers::Create do
     # An order edit lowers the total the earning is worked out from, so its
     # refund is already accounted for.
     it 'leaves a refund that paid back no goods alone' do
-      create(:refund, payment: payment, amount: 30)
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 30)
 
       described_class.call(order: order)
 

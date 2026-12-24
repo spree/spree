@@ -93,7 +93,7 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
   # refund, so the credit is what the seller's clawback hangs off.
   describe 'store credit issued against the order' do
     it "reverses the seller's earning for it" do
-      credit = create(:store_credit, refunded_order: order, amount: 40)
+      credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 40)
 
       deliver('store_credit.created', credit)
 
@@ -101,15 +101,16 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
     end
 
     it 'leaves credit that settles no order alone' do
-      deliver('store_credit.created', create(:store_credit))
+      deliver('store_credit.created', create_store_credit(store: store, customer: spree_customers(:jane), amount: 40))
 
       expect(workflow).not_to have_received(:call)
     end
 
     it "leaves credit on the operator's own order alone" do
-      first_party = create(:order, store: store)
+      first_party = spree_orders(:other_empty)
+      credit = create_store_credit(store: store, customer: first_party.customer, refunded_order: first_party, amount: 40)
 
-      deliver('store_credit.created', create(:store_credit, refunded_order: first_party))
+      deliver('store_credit.created', credit)
 
       expect(workflow).not_to have_received(:call)
     end
