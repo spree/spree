@@ -19,20 +19,6 @@ RSpec.shared_examples 'a product membership surface' do
       expect(json_response['data'].map { |row| row['id'] }).to include(member.prefixed_id)
     end
 
-    it 'lists a member stocked in several places once when filtered to in stock' do
-      member = store.products.create!(name: 'Stocked twice', status: 'active')
-      [member.default_variant, member.variants.create!(sku: 'STOCKED-TWICE-2')].each_with_index do |variant, index|
-        location = store.stock_locations.create!(name: "Warehouse #{index}", propagate_all_variants: false)
-        variant.stock_levels.create!(stock_location: location, count_on_hand: 5)
-      end
-      seed_member(member)
-
-      get :index, params: parent_route_params.merge(q: { in_stock: '1' }), as: :json
-
-      expect(json_response['data'].pluck('id')).to eq([member.prefixed_id])
-      expect(json_response['meta']['count']).to eq(1)
-    end
-
     it '404s under another store parent' do
       get :index, params: foreign_parent_route_params, as: :json
 

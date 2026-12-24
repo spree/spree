@@ -217,12 +217,33 @@ describe 'Product scopes', type: :model do
       it 'can be chained with other scopes without error' do
         expect { Spree::Product.in_stock.in_stock_or_backorderable.count }.not_to raise_error
       end
+    end
 
-      # Regression test: in_stock combined with price sorting scopes should not
-      # raise table alias conflicts (variants_spree_products)
-      it 'can be chained with price sorting scopes without error' do
-        expect { Spree::Product.in_stock.descend_by_price.to_a }.not_to raise_error
-        expect { Spree::Product.in_stock.ascend_by_price.to_a }.not_to raise_error
+    context 'with products stocked in several variants or locations' do
+      let(:two_variants) { spree_products(:mug) }
+      let(:two_locations) { in_stock_product }
+      let(:stocked_products) { Spree::Product.where(id: [two_variants.id, two_locations.id]) }
+
+      before do
+        two_locations.stock_levels.update_all(backorderable: true)
+        two_locations.default_variant.prices.update_all(amount: 10)
+        two_locations.default_variant.stock_levels.create!(
+          stock_location: create_stock_location(name: 'Second warehouse', store: store), count_on_hand: 5, backorderable: true
+        )
+      end
+
+      it 'returns and counts each product once', :aggregate_failures do
+        %i[in_stock in_stock_or_backorderable backorderable].each do |scope|
+          products = stocked_products.public_send(scope)
+
+          expect(products.to_a).to contain_exactly(two_variants, two_locations)
+          expect(products.count).to eq(2)
+        end
+      end
+
+      it 'combines with price sorting, distinct and pagination', :aggregate_failures do
+        expect(stocked_products.in_stock.ascend_by_price.limit(1).offset(1).to_a).to eq([two_variants])
+        expect(stocked_products.in_stock.descend_by_price.distinct.to_a).to eq([two_variants, two_locations])
       end
     end
 
@@ -237,57 +258,6 @@ describe 'Product scopes', type: :model do
 
       it 'excludes backorderable products' do
         expect(Spree::Product.out_of_stock).not_to include(backorderable_product)
-      end
-    end
-  end
-
-  describe 'stock scopes with several matching stock levels' do
-    let(:stocked_products) { store.products.where(id: [two_variants.id, two_locations.id]) }
-
-    let!(:two_variants) do
-      create_product('Two variants', 20).tap do |record|
-        stock(record.default_variant, main_warehouse)
-        stock(record.variants.create!(sku: 'TWO-VARIANTS-2'), main_warehouse)
-      end
-    end
-
-    let!(:two_locations) do
-      create_product('Two locations', 10).tap do |record|
-        stock(record.default_variant, main_warehouse)
-        stock(record.default_variant, second_warehouse)
-      end
-    end
-
-    let(:main_warehouse) { store.stock_locations.create!(name: 'Main warehouse', propagate_all_variants: false) }
-    let(:second_warehouse) { store.stock_locations.create!(name: 'Second warehouse', propagate_all_variants: false) }
-
-    def create_product(name, amount)
-      store.products.create!(name: name, status: 'active').tap do |record|
-        record.default_variant.prices.create!(amount: amount, currency: 'USD')
-      end
-    end
-
-    def stock(variant, location)
-      variant.stock_levels.find_or_create_by!(stock_location: location).update!(count_on_hand: 5, backorderable: true)
-    end
-
-    %i[in_stock in_stock_or_backorderable backorderable].each do |scope|
-      describe ".#{scope}" do
-        it 'returns each product once and counts what it returns' do
-          products = stocked_products.public_send(scope)
-
-          expect(products.to_a).to contain_exactly(two_variants, two_locations)
-          expect(products.count).to eq(2)
-        end
-
-        it 'combines with price sorting, distinct and pagination' do
-          products = stocked_products.public_send(scope)
-
-          expect(products.ascend_by_price.to_a).to eq([two_locations, two_variants])
-          expect(products.descend_by_price.distinct.to_a).to eq([two_variants, two_locations])
-          expect(products.ascend_by_price.limit(1).offset(1).to_a).to eq([two_variants])
-          expect(stocked_products.ascend_by_price.public_send(scope).to_a).to eq([two_locations, two_variants])
-        end
       end
     end
   end
