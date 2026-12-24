@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::OptionValue, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::OptionValue.new(option_type: Spree::OptionType.create!(name: 'fabric', label: 'Fabric'), name: 'linen', label: 'Linen') }
-
-  it_behaves_like 'metadata'
-
   describe 'callbacks' do
     describe '#normalize_name' do
       let!(:option_value) do

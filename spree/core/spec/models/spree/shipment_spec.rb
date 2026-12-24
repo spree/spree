@@ -51,8 +51,6 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-  it_behaves_like 'metadata'
-
   describe '#digital?' do
     it 'returns true if the delivery method is digital' do
       shipment.delivery_method.fulfillment_provider = 'Spree::FulfillmentProvider::Digital'

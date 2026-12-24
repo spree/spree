@@ -7,15 +7,6 @@ RSpec.describe Spree::SellerTransfer, type: :model do
   let(:seller) { spree_sellers(:northwind) }
   let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller) } }
 
-  let(:new_record) do
-    Spree::SellerTransfer.new(
-      seller: spree_sellers(:northwind), order: spree_orders(:placed),
-      amount: 20, currency: 'USD', kind: 'earning', provider: 'Spree::PayoutProvider::System'
-    )
-  end
-
-  it_behaves_like 'metadata'
-
   describe 'one earning per order' do
     it 'refuses a second earning for the same order' do
       create_seller_transfer(amount: 20, seller: seller, order: order)

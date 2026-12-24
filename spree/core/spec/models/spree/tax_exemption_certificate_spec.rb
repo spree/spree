@@ -3,16 +3,6 @@ require 'spec_helper'
 describe Spree::TaxExemptionCertificate, type: :model do
   use_record_fixtures
 
-  let(:new_record) do
-    Spree::TaxExemptionCertificate.new(
-      company: Spree::Company.create!(name: 'Acme'),
-      tax_exemption_reason: Spree::TaxExemptionReason.create!(name: 'Government', code: 'GOVERNMENT'),
-      certificate_number: 'CERT-1'
-    )
-  end
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
   let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 

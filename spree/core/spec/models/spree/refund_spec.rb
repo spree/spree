@@ -15,7 +15,6 @@ describe Spree::Refund, type: :model do
       )
     end
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
   end
 

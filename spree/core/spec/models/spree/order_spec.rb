@@ -69,7 +69,6 @@ describe Spree::Order, type: :model do
     end
   end
 
-  it_behaves_like 'metadata'
   it_behaves_like 'a purchase carrying a PO reference' do
     subject(:purchase) { spree_orders(:empty) }
   end

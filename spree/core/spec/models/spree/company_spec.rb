@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::Company, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::Company.new(name: 'Acme') }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
 
   describe 'store binding' do

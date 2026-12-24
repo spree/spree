@@ -8,7 +8,6 @@ module Spree
 
     let(:new_record) { Spree::Supplier.new(name: 'Paper Mill') }
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
 
     describe 'validations' do

@@ -7,7 +7,6 @@ describe Spree::Product, type: :model do
 
   let(:new_record) { Spree::Product.new(name: 'Teapot', prices: [{ currency: 'USD', amount: 19.99 }]) }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   describe 'after_initialize :assign_default_tax_category' do

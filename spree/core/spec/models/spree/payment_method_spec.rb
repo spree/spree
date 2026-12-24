@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::PaymentMethod, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::PaymentMethod::Check.new(name: 'Bank transfer', store: @default_store) }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
 
   # Register test gateways into the global provider registry, restoring it

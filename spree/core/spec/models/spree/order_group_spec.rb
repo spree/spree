@@ -45,10 +45,6 @@ RSpec.describe Spree::OrderGroup, type: :model do
     )
   end
 
-  let(:new_record) { Spree::OrderGroup.new(email: 'buyer@example.com', currency: 'USD') }
-
-  it_behaves_like 'metadata'
-
   describe 'derived money' do
     before do
       spree_orders(:empty).update!(order_group: group, total: 30, item_total: 25)

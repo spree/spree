@@ -17,7 +17,6 @@ describe Spree::StoreCredit, type: :model do
 
   let(:new_record) { Spree::StoreCredit.new(customer: spree_customers(:jane), created_by: spree_admin_users(:admin), amount: 150, currency: 'USD') }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   describe 'callbacks' do

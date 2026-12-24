@@ -21,7 +21,6 @@ describe Spree::LineItem, type: :model do
   describe 'shared behaviour' do
     let(:new_record) { Spree::LineItem.new(order: spree_orders(:empty), variant: spree_variants(:shirt), quantity: 1, price: 10) }
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
   end
 

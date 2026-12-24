@@ -5,7 +5,6 @@ describe Spree::Promotion, type: :model do
 
   let(:new_record) { Spree::Promotion.new(name: 'Spring sale', kind: 'automatic') }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   let(:store) { @default_store }

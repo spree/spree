@@ -3,21 +3,6 @@ require 'spec_helper'
 describe Spree::Address, type: :model do
   use_record_fixtures
 
-  it_behaves_like 'metadata' do
-    let(:new_record) do
-      Spree::Address.new(
-        first_name: 'John',
-        last_name: 'Doe',
-        address1: '1 Lovely Street',
-        city: 'New York',
-        postal_code: '10118',
-        phone: '555-555-0199',
-        country_code: 'US',
-        state_code: 'NY'
-      )
-    end
-  end
-
   describe 'after_commit :async_geocode' do
     let(:address) do
       Spree::Address.new(

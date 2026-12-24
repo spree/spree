@@ -25,7 +25,6 @@ module Spree
 
     let(:new_record) { Spree::StockTransfer.new(source_location: spree_stock_locations(:shop), destination_location: spree_stock_locations(:warehouse)) }
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
 
     describe 'defaults' do

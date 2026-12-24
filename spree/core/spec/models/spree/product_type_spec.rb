@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::ProductType, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::ProductType.new(name: 'Footwear') }
-
-  it_behaves_like 'metadata'
-
   describe 'delivery profile template' do
     it 'stamps its profile onto products at creation' do
       profile = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1')

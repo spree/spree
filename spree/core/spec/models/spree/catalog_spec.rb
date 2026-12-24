@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::Catalog, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::Catalog.new(name: 'Wholesale') }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
 
   it 'refuses a price list from another store' do

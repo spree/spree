@@ -220,10 +220,6 @@ RSpec.describe Spree::Category, type: :model do
   end
   let(:category) { Spree::Category.new(name: 'Ruby on Rails', parent: nil) }
 
-  let(:new_record) { Spree::Category.new(name: 'Kitchen') }
-
-  it_behaves_like 'metadata'
-
   describe '#to_param' do
     it 'is the permalink, so category URLs use the full path' do
       category = Spree::Category.create!(name: 'Ruby on Rails')

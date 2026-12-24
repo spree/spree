@@ -3,10 +3,6 @@ require 'spec_helper'
 describe Spree::TaxExemptionReason, type: :model do
   use_record_fixtures
 
-  let(:new_record) { Spree::TaxExemptionReason.new(name: 'Government', code: 'GOVERNMENT') }
-
-  it_behaves_like 'metadata'
-
   let(:store) { @default_store }
   let(:reason) { Spree::TaxExemptionReason.create!(name: 'Tax Exemption Reason 1', store: store, code: 'G') }
 

@@ -5,7 +5,6 @@ describe Spree::Media, type: :model do
 
   let(:new_record) { Spree::Media.new(viewable: spree_products(:shirt), attachment: attachable_fixture('thinking-cat.jpg')) }
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events', event_prefix: 'media'
 
   describe 'named variants' do

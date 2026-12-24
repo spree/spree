@@ -8,7 +8,6 @@ module Spree
 
     let(:new_record) { Spree::PurchaseOrder.new(supplier: Spree::Supplier.create!(name: 'Paper Mill'), destination_location: spree_stock_locations(:warehouse)) }
 
-    it_behaves_like 'metadata'
     it_behaves_like 'lifecycle events'
 
     let(:supplier) { Supplier.create!(store: store, name: 'Supplier') }

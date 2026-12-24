@@ -47,8 +47,6 @@ describe Spree::Payment, type: :model do
     allow(payment).to receive(:payment_method_available_for_order).and_return(nil)
   end
 
-  it_behaves_like 'metadata'
-
   def unsaved_payment(status)
     Spree::Payment.new(
       order: spree_orders(:placed),

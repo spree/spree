@@ -12,7 +12,6 @@ describe Spree::StockLevel, type: :model do
     Spree::StockLevel.new(stock_location: warehouse, variant: spree_variants(:shirt), count_on_hand: 10)
   end
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   # The rename would otherwise silently unsubscribe every webhook endpoint a

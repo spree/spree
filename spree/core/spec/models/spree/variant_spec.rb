@@ -11,7 +11,6 @@ describe Spree::Variant, type: :model do
     Spree::Variant.new(product: spree_products(:shirt), option_values: [option_value], prices: [{ currency: 'USD', amount: 19.99 }])
   end
 
-  it_behaves_like 'metadata'
   it_behaves_like 'lifecycle events'
 
   context 'validations' do

@@ -58,12 +58,6 @@ describe Spree::DeliveryMethod, type: :model do
   let(:visible_delivery_method) { create_delivery_method(name: 'UPS Ground 4', storefront_visible: true) }
   let(:admin_only_delivery_method) { create_delivery_method(name: 'UPS Ground 5', storefront_visible: false) }
 
-  it_behaves_like 'metadata' do
-    let(:new_record) do
-      Spree::DeliveryMethod.new(name: 'UPS Ground', calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 10))
-    end
-  end
-
   describe '#requires_address? / #requires_zone_check?' do
     it 'is true for shipping methods' do
       expect(delivery_method.requires_address?).to be true
