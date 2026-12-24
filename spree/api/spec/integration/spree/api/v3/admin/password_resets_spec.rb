@@ -5,7 +5,14 @@ require 'swagger_helper'
 RSpec.describe 'Admin Password Resets API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:existing_admin) { create(:admin_user, email: 'admin@example.com', password: 'password123') }
+  let!(:existing_admin) do
+    Spree.admin_user_class.create!(
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'admin@example.com',
+      password: 'password123'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
 
   path '/api/v3/admin/auth/password_resets' do
     post 'Request password reset' do

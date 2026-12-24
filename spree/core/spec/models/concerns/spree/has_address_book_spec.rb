@@ -4,6 +4,8 @@ require 'spec_helper'
 # bill_address_id, a company node default_bill_address_id — so the flags are
 # exercised against both to prove the concern, not one owner's columns.
 RSpec.describe Spree::HasAddressBook do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   shared_examples 'an address book owner' do
@@ -62,17 +64,41 @@ RSpec.describe Spree::HasAddressBook do
   end
 
   context 'a customer' do
-    let(:owner) { create(:user) }
-    let(:address) { create(:address, owner: owner) }
-    let(:other_address) { create(:address, owner: owner) }
+    let(:owner) { spree_customers(:jane) }
+    let(:address) { create_address(address1: '1 Lovely Street', owner: owner) }
+    let(:other_address) { create_address(address1: '2 Lovely Street', owner: owner) }
 
     it_behaves_like 'an address book owner'
   end
 
   context 'a company node' do
-    let(:owner) { create(:company, store: store) }
-    let(:address) { create(:company_address, owner: owner) }
-    let(:other_address) { create(:company_address, owner: owner) }
+    let(:owner) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let(:address) do
+      Spree::Address.create!(
+        address1: '3 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 3',
+        owner: owner
+      )
+    end
+    let(:other_address) do
+      Spree::Address.create!(
+        address1: '4 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        label: 'Site 4',
+        owner: owner
+      )
+    end
 
     it_behaves_like 'an address book owner'
   end

@@ -4,16 +4,23 @@ require 'spec_helper'
 # the internal provider, so this walks the merchant's path — configure a rate
 # through the API, then observe the tax it produces on a real cart.
 RSpec.describe 'Admin tax configuration', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Admin authenticated'
 
   let(:country) { Spree::Country.by_iso('DE') }
-  let(:address) { create(:address, country: country, state: nil, state_name: 'Berlin') }
-  let(:tax_category) { create(:tax_category) }
+  let(:address) do
+    create_address(address1: '1 Lovely Street', country_code: country.iso, state_code: nil, state_name: 'Berlin')
+  end
+  let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
 
   let(:cart) do
-    create(:cart_with_line_items, line_items_count: 1, store: store,
-                                  ship_address: address, bill_address: address).tap do |cart|
-      cart.line_items.first.update!(tax_category: tax_category)
+    spree_carts(:filled).tap do |cart|
+      cart.update!(ship_address: address, bill_address: address)
+      line_item = cart.line_items.first
+      # A line takes the tax category of its variant each time it is saved.
+      line_item.variant.update!(tax_category: tax_category)
+      line_item.save!
     end
   end
 
@@ -21,7 +28,9 @@ RSpec.describe 'Admin tax configuration', type: :request do
   before { store.default_market.update!(countries: [country], tax_inclusive: true) }
 
   # The publishable key the storefront reads with.
-  let(:store_headers) { { 'x-spree-api-key' => create(:api_key, :publishable, store: store).token } }
+  let(:store_headers) do
+    { 'x-spree-api-key' => create_api_key(name: 'API key 1', key_type: 'publishable', store: store).token }
+  end
 
   it 'configures a rate and produces the tax it describes' do
     post '/api/v3/admin/tax_rates',

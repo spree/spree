@@ -6,7 +6,7 @@ RSpec.describe 'Admin Claim Reasons API', type: :request, swagger_doc: 'api-refe
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:reason) { create(:claim_reason, store: store, name: 'Arrived damaged') }
+  let!(:reason) { Spree::ClaimReason.create!(store: store, name: 'Arrived damaged') }
 
   path '/api/v3/admin/claim_reasons' do
     get 'List claim reasons' do

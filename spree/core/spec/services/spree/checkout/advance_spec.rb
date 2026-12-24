@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Checkout::Advance do
+    use_record_fixtures
+
     subject { described_class.call(order: cart) }
 
     let(:store) { @default_store }
-    let(:cart) { create(:cart_ready_for_delivery, store: store) }
+    let(:cart) { spree_carts(:ready_for_delivery) }
 
     it 'recalculates the cart and returns success' do
       expect(subject).to be_success
@@ -21,8 +23,18 @@ module Spree
     end
 
     it 'proposes fulfillments for a pure-pickup cart with no shipping address' do
-      pickup_location = create(:stock_location, pickup_enabled: true, pickup_stock_policy: 'any', store: store)
-      create(:pickup_delivery_method, store: store)
+      pickup_location = create_stock_location(
+        name: 'Location 1',
+        pickup_enabled: true,
+        pickup_stock_policy: 'any',
+        store: store
+      )
+      create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+        store: store
+      )
 
       cart.fulfillments.destroy_all
       cart.update!(ship_address: nil, preferred_stock_location_id: pickup_location.id)
@@ -34,7 +46,7 @@ module Spree
 
     context 'with shipping method selection' do
       let!(:other_method) do
-        create(:delivery_method).tap do |delivery_method|
+        spree_delivery_methods(:ups).tap do |delivery_method|
           delivery_method.calculator.preferred_amount = 33
           delivery_method.calculator.save!
         end

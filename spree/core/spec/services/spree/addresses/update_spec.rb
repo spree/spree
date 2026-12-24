@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Addresses::Update do
+  use_record_fixtures
+
   subject { described_class }
 
-  let(:user) { create(:user) }
-  let(:country) { create(:country) }
-  let(:state) { create(:state, country: country) }
-  let!(:address) { create(:address, customer: user) }
+  let(:user) { spree_customers(:jane) }
+  let(:country) { Spree::Country.by_iso('FR') }
+  let(:state) { country.states.first }
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: user) }
   let(:result) { subject.call(address: address, address_params: new_address_params, order: order) }
   let(:value) { result.value }
   let(:order) { nil }
@@ -61,7 +63,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user only sets the address as default shipping' do
           let(:result) { subject.call(address: address, address_params: {}, order: order, default_shipping: true) }
-          let!(:previous_address) { create(:address, customer: user) }
+          let!(:previous_address) { create_address(address1: '2 Lovely Street', owner: user) }
 
           before { user.reload.update(ship_address: previous_address) }
 
@@ -74,7 +76,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user only sets the address as default billing' do
           let(:result) { subject.call(address: address, address_params: {}, order: order, default_billing: true) }
-          let!(:previous_address) { create(:address, customer: user) }
+          let!(:previous_address) { create_address(address1: '3 Lovely Street', owner: user) }
 
           before { user.reload.update(bill_address: previous_address) }
 
@@ -98,7 +100,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user sets address as default shipping' do
           let(:result) { subject.call(address: address, address_params: new_address_params, order: order, default_shipping: true) }
-          let!(:previous_address) { create(:address, customer: user) }
+          let!(:previous_address) { create_address(address1: '4 Lovely Street', owner: user) }
 
           before { user.reload.update(ship_address: previous_address) }
 
@@ -111,7 +113,7 @@ RSpec.describe Spree::Addresses::Update do
 
         context 'when user sets address as default billing' do
           let(:result) { subject.call(address: address, address_params: new_address_params, order: order, default_billing: true) }
-          let!(:previous_address) { create(:address, customer: user) }
+          let!(:previous_address) { create_address(address1: '5 Lovely Street', owner: user) }
 
           before { user.reload.update(bill_address: previous_address) }
 
@@ -123,7 +125,7 @@ RSpec.describe Spree::Addresses::Update do
         end
 
         context 'when order is passed' do
-          let(:order) { create(:order, customer: user, state: 'delivery', ship_address: address, bill_address: address) }
+          let(:order) { spree_orders(:other_empty).tap { |order| order.update!(customer: user, ship_address: address, bill_address: address) } }
 
           it 'updates order to address state' do
             expect { result }.not_to raise_error
@@ -134,7 +136,7 @@ RSpec.describe Spree::Addresses::Update do
       end
 
       context 'when address is uneditable' do
-        let!(:completed_order) { create(:completed_order_with_totals, customer: user, ship_address: address, bill_address: address) }
+        let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, ship_address: address, bill_address: address) } }
 
         context 'when there have been created same address with new params' do
           let!(:same_address) { user.addresses.create(new_address_params.merge(country_code: country.iso, state_code: state.abbr)) }
@@ -177,7 +179,7 @@ RSpec.describe Spree::Addresses::Update do
           end
 
           context 'when the old address was set as default billing' do
-            let(:other_address) { create(:address, customer: user) }
+            let(:other_address) { create_address(address1: '6 Lovely Street', owner: user) }
 
             before { user.update!(bill_address: address, ship_address: other_address) }
 
@@ -192,7 +194,7 @@ RSpec.describe Spree::Addresses::Update do
           end
 
           context 'when the old address was set as default shipping' do
-            let(:other_address) { create(:address, customer: user) }
+            let(:other_address) { create_address(address1: '7 Lovely Street', owner: user) }
 
             before { user.update!(bill_address: other_address, ship_address: address) }
 
@@ -247,7 +249,7 @@ RSpec.describe Spree::Addresses::Update do
         end
 
         context 'when order with deleted address is passed' do
-          let(:order) { create(:order, customer: user, state: 'delivery', ship_address: address, bill_address: address) }
+          let(:order) { spree_orders(:other_empty).tap { |order| order.update!(customer: user, ship_address: address, bill_address: address) } }
 
           it 'updates order to address state' do
             expect { result }.not_to raise_error
@@ -265,7 +267,7 @@ RSpec.describe Spree::Addresses::Update do
         end
 
         context 'when a separate incomplete order shares the address' do
-          let!(:incomplete_order) { create(:order, customer: user, ship_address: address, bill_address: address) }
+          let!(:incomplete_order) { spree_orders(:empty).tap { |order| order.update!(customer: user, ship_address: address, bill_address: address) } }
 
           it 'repoints the incomplete order to the new address and moves it to the address step' do
             result
@@ -283,7 +285,9 @@ RSpec.describe Spree::Addresses::Update do
           end
 
           it "does not repoint another user's order sharing the address" do
-            other_order = create(:order, customer: create(:user), ship_address: address, bill_address: address, state: 'delivery')
+            other_order = spree_orders(:other_empty).tap do |order|
+              order.update!(customer: spree_customers(:sam), ship_address: address, bill_address: address)
+            end
 
             result
 
@@ -309,13 +313,19 @@ RSpec.describe Spree::Addresses::Update do
       end
 
       context 'when a guest cart shares an immutable address' do
-        let(:address) { create(:address) }
+        let(:address) { spree_addresses(:home) }
         let!(:completed_guest_order) do
-          create(:order, customer: nil, email: 'guest-complete@example.com', completed_at: Time.current,
-                         ship_address: address, bill_address: address)
+          spree_orders(:empty).tap do |order|
+            order.update!(
+              customer: nil, email: 'guest-complete@example.com', completed_at: Time.current, ship_address: address,
+              bill_address: address
+            )
+          end
         end
         let!(:guest_cart) do
-          create(:order, customer: nil, email: 'guest-cart@example.com', ship_address: address, bill_address: address)
+          spree_orders(:other_empty).tap do |order|
+            order.update!(customer: nil, email: 'guest-cart@example.com', ship_address: address, bill_address: address)
+          end
         end
 
         it 'repoints the guest cart to the copy and keeps the completed order on the original' do
@@ -348,7 +358,7 @@ RSpec.describe Spree::Addresses::Update do
       end
 
       context 'when the address is uneditable' do
-        let!(:completed_order) { create(:completed_order_with_totals, customer: user, ship_address: address, bill_address: address) }
+        let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user, ship_address: address, bill_address: address) } }
 
         it 'returns a failure and leaves the original address intact' do
           expect { result }.not_to change(Spree::Address, :count)
@@ -362,8 +372,20 @@ RSpec.describe Spree::Addresses::Update do
   # node's book reported success while its default pointer never moved.
   describe 'a company book entry' do
     let(:store) { @default_store }
-    let(:company) { create(:company, store: store) }
-    let!(:entry) { create(:company_address, owner: company, label: 'HQ') }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let!(:entry) do
+      Spree::Address.create!(
+        address1: '8 Lovely Street',
+        city: 'New York',
+        country_code: 'US',
+        state_code: 'NY',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        owner: company,
+        label: 'HQ'
+      )
+    end
 
     it 'promotes the entry to the node default' do
       result = Spree.address_update_service.call(
@@ -376,13 +398,37 @@ RSpec.describe Spree::Addresses::Update do
 
     context 'when a placed order used the entry and the edit matches an older one' do
       let!(:warehouse) do
-        create(:company_address, owner: company, label: 'WH', address1: '1 Warehouse Road', created_at: 2.days.ago)
+        Spree::Address.create!(
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: company,
+          label: 'WH',
+          address1: '1 Warehouse Road',
+          created_at: 2.days.ago
+        )
       end
-      let!(:dock) { create(:company_address, owner: company, label: 'Dock', created_at: 1.minute.from_now) }
+      let!(:dock) do
+        Spree::Address.create!(
+          address1: '10 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          owner: company,
+          label: 'Dock',
+          created_at: 1.minute.from_now
+        )
+      end
 
       before do
         company.update!(default_bill_address: entry, default_ship_address: entry)
-        create(:completed_order_with_totals).update_column(:bill_address_id, entry.id)
+        spree_orders(:placed).update_column(:bill_address_id, entry.id)
       end
 
       it 'hands the defaults to the matched entry, not the newest one' do

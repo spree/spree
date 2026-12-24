@@ -7,9 +7,7 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   path '/api/v3/seller/team' do
     get 'List team members' do
@@ -118,7 +116,7 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:colleague) do
-          create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+          Spree.admin_user_class.create!(email: 'colleague@acme.test', password: 'secret123').tap { |user| seller.add_user(user) }
         end
         let(:id) { colleague.prefixed_id }
 
@@ -137,9 +135,11 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
 
       response '403', 'the member is an owner, or holds more than the caller' do
         let(:manager_role) do
-          create(:role, name: 'Manager', resource: seller, permissions: %w[write_seller_team write_products])
+          Spree::Role.create!(name: 'Manager', resource: seller, permissions: %w[write_seller_team write_products])
         end
-        let(:manager) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, manager_role) } }
+        let(:manager) do
+          Spree.admin_user_class.create!(email: 'manager@acme.test', password: 'secret123').tap { |user| seller.add_user(user, manager_role) }
+        end
         let(:Authorization) do
           "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(manager, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)}"
         end
@@ -154,7 +154,7 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
       response '404', 'not a member of this seller' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:id) { create(:admin_user, :without_admin_role).prefixed_id }
+        let(:id) { Spree.admin_user_class.create!(email: 'stranger@example.com', password: 'secret123').prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

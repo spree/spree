@@ -13,7 +13,6 @@ end
 
 require 'rspec/rails'
 
-require 'spree/testing_support/factories'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 
@@ -32,8 +31,6 @@ RSpec.configure do |config|
   config.mock_with :rspec
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
-
-  config.include FactoryBot::Syntax::Methods
 
   config.before { SPREE_OTEL_TEST_EXPORTER.reset }
 

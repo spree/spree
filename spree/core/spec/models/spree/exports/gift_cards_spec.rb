@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::GiftCards, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin_user) { create(:admin_user) }
+  let(:admin_user) { spree_admin_users(:admin) }
   let(:export) { described_class.new(store: store, user: admin_user) }
 
   describe '#records_to_export' do
     context 'when search_params is nil' do
-      let!(:gift_card_1) { create(:gift_card, store: store) }
-      let!(:gift_card_2) { create(:gift_card, store: store) }
+      let!(:gift_card_1) { Spree::GiftCard.create!(amount: 10, store: store) }
+      let!(:gift_card_2) { Spree::GiftCard.create!(amount: 10, store: store) }
 
       it 'includes all gift cards for the store' do
         expect(export.records_to_export).to include(gift_card_1)
@@ -17,8 +19,8 @@ RSpec.describe Spree::Exports::GiftCards, type: :model do
     end
 
     context 'when search_params filters by status' do
-      let!(:active_gift_card) { create(:gift_card, store: store) }
-      let!(:redeemed_gift_card) { create(:gift_card, :redeemed, store: store) }
+      let!(:active_gift_card) { Spree::GiftCard.create!(amount: 10, store: store) }
+      let!(:redeemed_gift_card) { Spree::GiftCard.create!(store: store, amount: 10, amount_used: 10, status: :redeemed, redeemed_at: Time.current) }
       let(:export) { described_class.new(store: store, user: admin_user, search_params: { active: true }) }
 
       it 'includes only active gift cards' do
@@ -54,10 +56,11 @@ RSpec.describe Spree::Exports::GiftCards, type: :model do
 
     context 'when custom_fields exist' do
       let!(:custom_field_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::GiftCard',
-               namespace: 'custom',
-               key: 'purchase_location')
+        create_custom_field_definition(
+          label: 'Custom Field',
+          resource_type: 'Spree::GiftCard',
+          key: 'purchase_location'
+        )
       end
 
       it 'includes custom_field headers' do

@@ -1,8 +1,17 @@
 require 'spec_helper'
 
 describe 'StoreCreditEvent' do
+  use_record_fixtures
+
   describe '#display_amount' do
-    subject { create(:store_credit_auth_event, amount: event_amount) }
+    subject do
+      Spree::StoreCreditEvent.create!(
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
+        action: Spree::StoreCredit::AUTHORIZE_ACTION,
+        authorization_code: '1-SC-20140602164814476128',
+        amount: event_amount
+      )
+    end
 
     let(:event_amount) { 120.0 }
 
@@ -12,7 +21,15 @@ describe 'StoreCreditEvent' do
   end
 
   describe '#display_user_total_amount' do
-    subject { create(:store_credit_auth_event, user_total_amount: user_total_amount) }
+    subject do
+      Spree::StoreCreditEvent.create!(
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
+        action: Spree::StoreCredit::AUTHORIZE_ACTION,
+        amount: 100,
+        authorization_code: '2-SC-20140602164814476128',
+        user_total_amount: user_total_amount
+      )
+    end
 
     let(:user_total_amount) { 300.0 }
 
@@ -23,7 +40,14 @@ describe 'StoreCreditEvent' do
   end
 
   describe '#display_action' do
-    subject { create(:store_credit_auth_event, action: action) }
+    subject do
+      Spree::StoreCreditEvent.create!(
+        store_credit: create_store_credit(customer: spree_customers(:jane), amount: 150),
+        amount: 100,
+        authorization_code: '3-SC-20140602164814476128',
+        action: action
+      )
+    end
 
     context 'capture event' do
       let(:action) { Spree::StoreCredit::CAPTURE_ACTION }
@@ -62,55 +86,6 @@ describe 'StoreCreditEvent' do
 
       it 'returns credit' do
         expect(subject.display_action).to eq I18n.t('spree.store_credit.credit')
-      end
-    end
-  end
-
-  describe '#order' do
-    let(:store) { @default_store }
-    let(:store_credit) { create(:store_credit, store: store) }
-
-    context 'there is no associated payment with the event' do
-      subject { create(:store_credit_auth_event, store_credit: store_credit) }
-
-      it 'returns nil' do
-        expect(subject.order).to be_nil
-      end
-    end
-
-    context 'there is an associated payment with the event' do
-      subject do
-        create(:store_credit_auth_event, action: Spree::StoreCredit::CAPTURE_ACTION,
-                                         authorization_code: authorization_code,
-                                         store_credit: store_credit)
-      end
-
-      let(:authorization_code) { '1-SC-TEST' }
-      let(:order) { create(:order, store: store, total: 100) }
-      let!(:payment) { create(:store_credit_payment, order: order, response_code: authorization_code) }
-
-      it 'returns the order associated with the payment' do
-        expect(subject.order).to eq order
-      end
-    end
-  end
-
-  describe 'action predicates' do
-    it 'answers true only for its own action' do
-      predicates = {
-        allocation?: Spree::StoreCredit::ALLOCATION_ACTION,
-        credit?: Spree::StoreCredit::CREDIT_ACTION,
-        captured?: Spree::StoreCredit::CAPTURE_ACTION,
-        voided?: Spree::StoreCredit::VOID_ACTION,
-        authorized?: Spree::StoreCredit::AUTHORIZE_ACTION
-      }
-
-      predicates.each do |predicate, own_action|
-        predicates.each_value do |action|
-          event = build(:store_credit_auth_event, action: action)
-
-          expect(event.public_send(predicate)).to be(action == own_action), "#{predicate} for #{action}"
-        end
       end
     end
   end

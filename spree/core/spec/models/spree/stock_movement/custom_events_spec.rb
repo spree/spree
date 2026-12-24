@@ -3,14 +3,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::StockMovement::CustomEvents do
-  let(:stock_location) { create(:stock_location) }
-  let(:product) { create(:product) }
-  let(:variant) { product.default_variant }
-  let!(:stock_level) do
-    item = variant.stock_levels.first || create(:stock_level, variant: variant, stock_location: stock_location)
-    item.update!(backorderable: false)
-    item
-  end
+  use_record_fixtures
+
+  let!(:stock_level) { spree_stock_levels(:shirt).tap { |stock_level| stock_level.update!(backorderable: false) } }
 
   before do
     allow(Spree::Events).to receive(:enabled?).and_return(true)

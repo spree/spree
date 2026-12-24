@@ -2,13 +2,15 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::UpsertItems do
-    let(:store) { create(:store) }
-    let(:user) { create(:user, store: store) }
-    let(:order) { create(:order, customer: user, store: store) }
-    let(:variant) { create(:variant, product: create(:product, store: store)) }
-    let(:variant2) { create(:variant, product: create(:product, store: store)) }
+    use_record_fixtures
 
-    let(:stock_location) { create(:stock_location, store: store) }
+    let(:store) { spree_stores(:other) }
+    let(:user) { create_customer(email: 'customer1@example.com', store: store) }
+    let(:order) { Spree::Order.create!(email: 'buyer@example.com', customer: user, store: store) }
+    let(:variant) { create_variant(sku: 'SKU-1', product: spree_products(:elsewhere)) }
+    let(:variant2) { create_variant(sku: 'SKU-2', product: spree_products(:other_elsewhere)) }
+
+    let(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
 
     before do
       [variant, variant2].each do |v|
@@ -53,7 +55,7 @@ module Spree
       end
 
       context 'upserting existing line items' do
-        let!(:existing_line_item) { create(:line_item, order: order, variant: variant, quantity: 5) }
+        let!(:existing_line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
 
         let(:items) do
           [{ variant_id: variant.prefixed_id, quantity: 2 }]
@@ -68,7 +70,7 @@ module Spree
       # The resolver may now answer differently from the price the line was
       # sold at; after placement only the quantity moves.
       context 'raising the quantity of a line on a placed order' do
-        let(:order) { create(:completed_order_with_totals, store: store) }
+        let(:order) { spree_orders(:placed) }
         let(:line_item) { order.line_items.first }
         let(:items) { [{ variant_id: line_item.variant.prefixed_id, quantity: 3 }] }
 
@@ -82,7 +84,7 @@ module Spree
       end
 
       context 'mix of new and existing line items' do
-        let!(:existing_line_item) { create(:line_item, order: order, variant: variant, quantity: 5) }
+        let!(:existing_line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
 
         let(:items) do
           [
@@ -129,7 +131,7 @@ module Spree
       # Zero is how an edited order says "this row is gone", so a whole order
       # can be submitted in one request rather than a delete per removed row.
       context 'with quantity zero on an existing line item' do
-        let!(:existing_line_item) { create(:line_item, order: order, variant: variant, quantity: 5) }
+        let!(:existing_line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
         let(:items) { [{ variant_id: variant.prefixed_id, quantity: 0 }] }
 
         it 'removes the line item' do
@@ -139,8 +141,8 @@ module Spree
       end
 
       context 'removing one line item while changing another' do
-        let!(:kept) { create(:line_item, order: order, variant: variant2, quantity: 1) }
-        let!(:removed) { create(:line_item, order: order, variant: variant, quantity: 5) }
+        let!(:kept) { Spree::LineItem.create!(price: 10, order: order, variant: variant2, quantity: 1) }
+        let!(:removed) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 5) }
 
         let(:items) do
           [
@@ -159,7 +161,7 @@ module Spree
       # An upsert only touches what it is given — the screen sends every row,
       # so an omitted variant is not an instruction to delete it.
       context 'with a line item omitted from the payload' do
-        let!(:untouched) { create(:line_item, order: order, variant: variant2, quantity: 2) }
+        let!(:untouched) { Spree::LineItem.create!(price: 10, order: order, variant: variant2, quantity: 2) }
         let(:items) { [{ variant_id: variant.prefixed_id, quantity: 1 }] }
 
         it 'leaves it alone' do
@@ -180,7 +182,15 @@ module Spree
       end
 
       context 'merging metadata on existing line item' do
-        let!(:existing_line_item) { create(:line_item, order: order, variant: variant, quantity: 1, metadata: { 'existing' => 'val' }) }
+        let!(:existing_line_item) do
+          Spree::LineItem.create!(
+            price: 10,
+            order: order,
+            variant: variant,
+            quantity: 1,
+            metadata: { 'existing' => 'val' }
+          )
+        end
 
         let(:items) do
           [{ variant_id: variant.prefixed_id, quantity: 2, metadata: { 'new_key' => 'new_val' } }]
@@ -222,7 +232,7 @@ module Spree
       end
 
       context 'with variant not available in order currency' do
-        let(:order) { create(:order, customer: user, store: store, currency: 'GBP') }
+        let(:order) { Spree::Order.create!(email: 'buyer@example.com', customer: user, store: store, currency: 'GBP') }
         let(:items) { [{ variant_id: variant.prefixed_id, quantity: 1 }] }
 
         it 'returns failure with descriptive message' do
@@ -232,8 +242,7 @@ module Spree
       end
 
       context 'with variant from another store' do
-        let(:other_store) { create(:store) }
-        let(:other_variant) { create(:variant, product: create(:product, store: other_store)) }
+        let(:other_variant) { spree_variants(:shirt) }
 
         before do
           other_variant.stock_levels.first.update!(count_on_hand: 10)
@@ -290,7 +299,7 @@ module Spree
       end
 
       context 'does not touch unrelated existing line items' do
-        let!(:unrelated_line_item) { create(:line_item, order: order, variant: variant, quantity: 3) }
+        let!(:unrelated_line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 3) }
 
         let(:items) do
           [{ variant_id: variant2.prefixed_id, quantity: 1 }]
@@ -317,8 +326,13 @@ module Spree
 
         context 'editing quantity on a negotiated line without a price key' do
           let!(:line_item) do
-            create(:line_item, order: order, variant: variant, quantity: 2,
-                               price: 7.2, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE)
+            Spree::LineItem.create!(
+              order: order,
+              variant: variant,
+              quantity: 2,
+              price: 7.2,
+              price_source: Spree::LineItem::MANUAL_PRICE_SOURCE
+            )
           end
           let(:items) { [{ variant_id: variant.prefixed_id, quantity: 5 }] }
 
@@ -332,8 +346,13 @@ module Spree
 
         context 'reverting with an explicit nil price' do
           let!(:line_item) do
-            create(:line_item, order: order, variant: variant, quantity: 2,
-                               price: 7.2, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE)
+            Spree::LineItem.create!(
+              order: order,
+              variant: variant,
+              quantity: 2,
+              price: 7.2,
+              price_source: Spree::LineItem::MANUAL_PRICE_SOURCE
+            )
           end
           let(:items) { [{ variant_id: variant.prefixed_id, quantity: 2, price: nil }] }
 
@@ -370,7 +389,7 @@ module Spree
         end
 
         context 'on a placed order' do
-          let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 2) }
+          let!(:line_item) { Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 2) }
           let(:items) { [{ variant_id: variant.prefixed_id, quantity: 2, price: '7.20' }] }
 
           before { order.update_columns(status: 'placed', completed_at: Time.current) }

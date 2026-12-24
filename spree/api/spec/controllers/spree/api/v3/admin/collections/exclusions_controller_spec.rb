@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:collection) { create(:collection, store: store) }
-  let!(:product) { create(:product, store: store) }
-  let(:other_store) { create(:store) }
+  let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+  let!(:product) { spree_products(:shirt) }
+  let(:other_store) { spree_stores(:other) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:exclusion) { create(:collection_exclusion, collection: collection, product: product) }
+    let!(:exclusion) { Spree::CollectionExclusion.create!(collection: collection, product: product) }
 
     it 'lists the excluded products' do
       get :index, params: { collection_id: collection.prefixed_id }, as: :json
@@ -25,19 +27,27 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :
       subject { get :index, params: { collection_id: collection.prefixed_id, expand: 'product' }, as: :json }
 
       let!(:more_exclusions) do
-        create_list(:product, 2, store: store).map { |excluded| create(:collection_exclusion, collection: collection, product: excluded) }
+        [spree_products(:cap), spree_products(:belt)].map do |excluded|
+          Spree::CollectionExclusion.create!(
+            collection: collection,
+            product: excluded
+          )
+        end
       end
     end
 
     it "returns not found for another store's collection" do
-      get :index, params: { collection_id: create(:collection, store: other_store).prefixed_id }, as: :json
+      get :index, params: { collection_id: Spree::Collection.create!(
+        name: 'Collection 2',
+        store: other_store
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
   end
 
   describe 'POST #create' do
-    before { create(:product_collection, :rule, collection: collection, product: product) }
+    before { Spree::ProductCollection.create!(source: 'rule', collection: collection, product: product) }
 
     it 'excludes the product and removes the membership the rules made' do
       post :create, params: { collection_id: collection.prefixed_id, product_id: product.prefixed_id }, as: :json
@@ -58,7 +68,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :
     end
 
     it "returns not found for another store's product" do
-      foreign = create(:product, store: other_store)
+      foreign = spree_products(:elsewhere)
 
       post :create, params: { collection_id: collection.prefixed_id, product_id: foreign.prefixed_id }, as: :json
 
@@ -67,7 +77,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :
     end
 
     it 'refuses excluding the same product twice' do
-      create(:collection_exclusion, collection: collection, product: product)
+      Spree::CollectionExclusion.create!(collection: collection, product: product)
 
       post :create, params: { collection_id: collection.prefixed_id, product_id: product.prefixed_id }, as: :json
 
@@ -76,7 +86,7 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :
   end
 
   describe 'DELETE #destroy' do
-    let!(:exclusion) { create(:collection_exclusion, collection: collection, product: product) }
+    let!(:exclusion) { Spree::CollectionExclusion.create!(collection: collection, product: product) }
 
     it 'lifts the exclusion' do
       delete :destroy, params: { collection_id: collection.prefixed_id, id: exclusion.prefixed_id }, as: :json

@@ -1,10 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order_with_line_items, store: store) }
-  let(:payment_method) { create(:bogus_payment_method) }
-  let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }
+  let(:order) { spree_orders(:draft) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let(:payment_session) do
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      external_data: { 'client_secret' => 'bogus_secret_1' },
+      status: 'pending',
+      currency: 'USD',
+      order: order,
+      payment_method: payment_method,
+      amount: order.total
+    )
+  end
 
   before do
     order.shipments.each { |s| s.update_column(:state, 'ready') }
@@ -55,9 +67,9 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
       )
     end
     context 'when the payment method belongs to another store' do
-      let(:other_store) { create(:store) }
-      let(:payment_method) { create(:bogus_payment_method, store: other_store) }
-      let(:order) { create(:order_with_line_items, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: other_store) }
+      let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: other_store, total: 10) }
 
       it 'handles the webhook in that store' do
         handled_in = nil
@@ -237,8 +249,13 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
       let(:return_workflow) { Spree.payment_session_return_payment_workflow }
 
       before do
-        create(:payment, order: order, payment_method: payment_method, response_code: payment_session.external_id,
-                         amount: order.total, status: 'completed')
+        create_payment(
+          order: order,
+          payment_method: payment_method,
+          response_code: payment_session.external_id,
+          amount: order.total,
+          status: 'completed'
+        )
         allow_any_instance_of(Spree::Payments::HandleWebhook).to receive(:call).and_return(failed)
         allow(Rails.error).to receive(:report)
       end
@@ -342,9 +359,14 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
       end
 
       it 'does not measure the window from another method\'s payment with the same identifier' do
-        other_method = create(:credit_card_payment_method, store: store)
-        create(:payment, order: order, payment_method: other_method, response_code: payment_session.external_id,
-                         amount: 1, created_at: 2.hours.ago)
+        other_method = Spree::Gateway::Bogus.create!(name: 'Another Card', store: store)
+        create_payment(
+          order: order,
+          payment_method: other_method,
+          response_code: payment_session.external_id,
+          amount: 1,
+          created_at: 2.hours.ago
+        )
 
         expect { perform_job }.to have_enqueued_job(described_class)
         expect(Rails.error).not_to have_received(:report)

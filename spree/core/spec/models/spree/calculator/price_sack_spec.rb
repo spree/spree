@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Calculator::PriceSack, type: :model do
+  use_record_fixtures
+
   let(:calculator) do
     calculator = Spree::Calculator::PriceSack.new
     calculator.preferred_minimal_amount = 5
@@ -8,8 +10,8 @@ describe Spree::Calculator::PriceSack, type: :model do
     calculator.preferred_discount_amount = 1
     calculator
   end
-  let(:order) { create(:order) }
-  let(:shipment) { create(:fulfillment) }
+  let(:order) { spree_orders(:empty) }
+  let(:shipment) { spree_fulfillments(:empty_parcel) }
 
   before { allow(shipment).to receive_messages amount: 10 }
 

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
+  use_record_fixtures
+
   subject { described_class.new(row) }
 
   let(:store) { Spree::Store.default }
-  let(:import) { create(:customer_import, store: store) }
-  let(:row) { create(:import_row, import: import, data: row_data.to_json) }
+  let(:import) { Spree::Imports::Customers.create!(store: store, user: spree_admin_users(:admin), attachment: attachable_fixture('files/customers_import.csv')) }
+  let(:row) { Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json) }
   let(:csv_row_headers) { Spree::ImportSchemas::Customers.new.headers }
 
   before do
@@ -18,7 +20,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
 
   context "when only another store's customer has the email" do
     let(:row_data) { csv_row_hash('email' => 'jane.smith@example.com', 'first_name' => 'Jane') }
-    let!(:other) { create(:user, email: 'jane.smith@example.com', store: create(:store), first_name: 'Other') }
+    let!(:other) { create_customer(email: 'jane.smith@example.com', store: spree_stores(:other), first_name: 'Other') }
 
     it "creates a customer in the import's store and leaves the other alone" do
       user = subject.process!
@@ -119,9 +121,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
   end
 
   context 'when updating an existing customer' do
-    let!(:existing_user) do
-      create(:user, email: 'jane.smith@example.com', first_name: 'Old', last_name: 'Name')
-    end
+    let!(:existing_user) { create_customer(email: 'jane.smith@example.com', first_name: 'Old', last_name: 'Name') }
 
     let(:row_data) do
       csv_row_hash(
@@ -154,7 +154,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     %w[yes true 1 y].each do |truthy_value|
       it "parses '#{truthy_value}' as true" do
         row_data = csv_row_hash('email' => 'test@example.com', 'accepts_email_marketing' => truthy_value)
-        row = create(:import_row, import: import, data: row_data.to_json)
+        row = Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json)
         user = described_class.new(row).process!
 
         expect(user.accepts_email_marketing).to be true
@@ -164,7 +164,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     %w[no false 0 n].each do |falsy_value|
       it "parses '#{falsy_value}' as false" do
         row_data = csv_row_hash('email' => "test-#{falsy_value}@example.com", 'accepts_email_marketing' => falsy_value)
-        row = create(:import_row, import: import, data: row_data.to_json)
+        row = Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.to_json)
         user = described_class.new(row).process!
 
         expect(user.accepts_email_marketing).to be false
@@ -174,8 +174,12 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
 
   context 'with custom field columns' do
     let!(:tier_definition) do
-      create(:custom_field_definition, namespace: 'custom', key: 'loyalty_tier', label: 'Loyalty tier',
-                                       resource_type: Spree.customer_class.name, store: store)
+      create_custom_field_definition(
+        key: 'loyalty_tier',
+        label: 'Loyalty tier',
+        resource_type: Spree.customer_class.name,
+        store: store
+      )
     end
     let(:row_data) do
       csv_row_hash('email' => 'tiered@example.com').merge(
@@ -198,7 +202,7 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     end
 
     it 'replaces the value an existing customer has' do
-      existing = create(:user, email: 'tiered@example.com')
+      existing = create_customer(email: 'tiered@example.com')
       existing.set_custom_field(tier_definition, 'Silver')
 
       subject.process!
@@ -207,9 +211,9 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     end
 
     it 'leaves the value alone when the cell is empty, like the other columns' do
-      existing = create(:user, email: 'tiered@example.com')
+      existing = create_customer(email: 'tiered@example.com')
       existing.set_custom_field(tier_definition, 'Silver')
-      empty_row = create(:import_row, import: import, data: row_data.merge('custom_field.custom.loyalty_tier' => '').to_json)
+      empty_row = Spree::ImportRow.create!(import: import, row_number: 1, data: row_data.merge('custom_field.custom.loyalty_tier' => '').to_json)
 
       described_class.new(empty_row).process!
 

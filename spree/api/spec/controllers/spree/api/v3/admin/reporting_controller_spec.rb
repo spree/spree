@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -9,7 +11,9 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
 
   describe 'POST #query' do
     it 'hydrates enumerated dimensions with labels' do
-      create(:completed_order_with_totals, store: store, completed_at: 2.days.ago).update_columns(payment_status: 'partially_paid')
+      placed = spree_orders(:placed)
+      placed.update_columns(completed_at: 2.days.ago, payment_status: 'partially_paid')
+      store.orders.where.not(id: placed).update_all(completed_at: 1.year.ago)
 
       post :query, params: { metrics: %w[orders], dimensions: %w[payment_status] }, as: :json
 
@@ -36,8 +40,11 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
     end
 
     context 'with completed orders' do
-      let!(:order1) { create(:completed_order_with_totals, store: store, completed_at: 5.days.ago) }
-      let!(:order2) { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
+      let!(:order1) { spree_orders(:placed).tap { |order| order.update!(completed_at: 5.days.ago) } }
+      let!(:order2) { spree_orders(:other_placed).tap { |order| order.update!(completed_at: 2.days.ago) } }
+
+      # The other fixture orders fall outside both periods.
+      before { store.orders.where.not(id: [order1, order2]).update_all(completed_at: 1.year.ago) }
 
       it 'computes totals with money display strings and nil growth without baseline' do
         subject
@@ -82,7 +89,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
       end
 
       it 'sends a plain dimension with no value as null' do
-        promotion = create(:promotion, store: store)
+        promotion = Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store)
         Spree::Discount.create!(order: order1, line_item: order1.line_items.first, promotion: promotion,
                                 kind: 'promotion', label: promotion.name, amount: -5, code: nil)
 
@@ -92,8 +99,8 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
       end
 
       it 'filters by channel' do
-        channel = create(:channel, store: store)
-        create(:completed_order_with_totals, store: store, channel: channel, completed_at: 3.days.ago)
+        channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+        spree_orders(:third_placed).tap { |order| order.update!(channel: channel, completed_at: 3.days.ago) }
 
         post :query, params: {
           metrics: %w[orders],
@@ -107,7 +114,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
       # missing from it would be dropped and the caller would get unfiltered
       # rows back with no error at all.
       it 'applies metric filters sent by a client' do
-        create(:completed_order_with_totals, store: store, completed_at: 3.days.ago)
+        spree_orders(:third_placed).tap { |order| order.update!(completed_at: 3.days.ago) }
 
         post :query, params: {
           metrics: %w[units_sold],
@@ -121,7 +128,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
       end
 
       it 'returns 404 for a channel filter from another store' do
-        foreign_channel = create(:channel, store: create(:store))
+        foreign_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: spree_stores(:other))
 
         post :query, params: {
           metrics: %w[orders],
@@ -164,7 +171,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
 
   describe 'secret key member scopes' do
     let(:headers) { { 'x-spree-api-key' => reports_key.plaintext_token } }
-    let(:reports_key) { create(:api_key, :secret, store: store, scopes: %w[read_reports]) }
+    let(:reports_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_reports]) }
 
     it 'allows order-data queries with read_reports alone' do
       post :query, params: { metrics: %w[total_sales orders] }, as: :json
@@ -179,7 +186,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
     end
 
     it 'allows members once the key carries their scope' do
-      key = create(:api_key, :secret, store: store, scopes: %w[read_reports read_products])
+      key = create_api_key(name: 'API key 2', store: store, scopes: %w[read_reports read_products])
       request.headers['x-spree-api-key'] = key.plaintext_token
 
       post :query, params: { metrics: %w[net_sales], dimensions: %w[product] }, as: :json
@@ -230,7 +237,7 @@ RSpec.describe Spree::Api::V3::Admin::ReportingController, type: :controller do
     end
 
     it 'omits members a secret key cannot reference' do
-      key = create(:api_key, :secret, store: store, scopes: %w[read_reports])
+      key = create_api_key(name: 'API key 3', store: store, scopes: %w[read_reports])
       request.headers['x-spree-api-key'] = key.plaintext_token
       request.headers['Authorization'] = nil
 

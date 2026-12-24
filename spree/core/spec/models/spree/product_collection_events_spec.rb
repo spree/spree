@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ProductCollection, 'lifecycle events', events: true do
+  use_record_fixtures :catalog
+
   include ActiveJob::TestHelper
 
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
-  let!(:first) { create(:collection, store: store, automatic: false) }
-  let!(:second) { create(:collection, store: store, automatic: false) }
+  let(:product) { spree_products(:shirt) }
+  let!(:first) { Spree::Collection.create!(name: 'Collection 1', store: store, automatic: false) }
+  let!(:second) { Spree::Collection.create!(name: 'Collection 2', store: store, automatic: false) }
 
   before { Spree::Events.reset! }
   after { Spree::Events.reset! }

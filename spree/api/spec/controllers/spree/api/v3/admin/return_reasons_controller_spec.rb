@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ReturnReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:reason) { create(:return_reason, name: 'Wrong size') }
+  let!(:reason) { Spree::ReturnReason.create!(name: 'Wrong size') }
 
   before { request.headers.merge!(headers) }
 
@@ -18,7 +20,7 @@ RSpec.describe Spree::Api::V3::Admin::ReturnReasonsController, type: :controller
     end
 
     it 'filters by active' do
-      inactive = create(:return_reason, name: 'Retired reason', active: false)
+      inactive = Spree::ReturnReason.create!(name: 'Retired reason', active: false)
 
       get :index, params: { q: { active_eq: false } }, as: :json
 
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::ReturnReasonsController, type: :controller
   # The reason lookup on create is scoped to current_store, so a reason id
   # from another store is simply not found rather than silently accepted.
   describe 'store scoping' do
-    let!(:other_store_reason) { create(:return_reason, store: create(:store), name: 'Other store reason') }
+    let!(:other_store_reason) { Spree::ReturnReason.create!(store: spree_stores(:other), name: 'Other store reason') }
 
     it 'excludes another store\'s reasons from the listing' do
       get :index, as: :json
@@ -94,7 +96,12 @@ RSpec.describe Spree::Api::V3::Admin::ReturnReasonsController, type: :controller
     end
 
     it 'refuses to delete a reason in use' do
-      return_record = create(:return, reason: reason)
+      return_record = Spree::Return.create!(
+        order: spree_orders(:shipped), store: store, stock_location: spree_stock_locations(:warehouse), reason: reason,
+        return_line_items_attributes: [{
+          fulfillment_item: spree_fulfillment_items(:shipped), line_item: spree_line_items(:shipped), quantity: 1
+        }]
+      )
 
       expect { delete :destroy, params: { id: reason.prefixed_id }, as: :json }.
         not_to change(Spree::ReturnReason, :count)

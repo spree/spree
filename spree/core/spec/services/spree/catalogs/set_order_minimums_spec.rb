@@ -2,7 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Catalogs::SetOrderMinimums do
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
   def apply(rows)
     described_class.call(catalog: catalog, order_minimums: rows)
@@ -15,7 +15,7 @@ RSpec.describe Spree::Catalogs::SetOrderMinimums do
   end
 
   it 'updates a currency already stated rather than duplicating it' do
-    create(:catalog_order_minimum, catalog: catalog, currency: 'USD', amount: 500)
+    Spree::CatalogOrderMinimum.create!(catalog: catalog, currency: 'USD', amount: 500)
 
     apply([{ currency: 'USD', amount: '750' }])
 
@@ -24,8 +24,8 @@ RSpec.describe Spree::Catalogs::SetOrderMinimums do
 
   # The set arrives whole, so a currency left out is one the merchant deleted.
   it 'lifts a minimum absent from the payload' do
-    create(:catalog_order_minimum, catalog: catalog, currency: 'USD')
-    create(:catalog_order_minimum, catalog: catalog, currency: 'EUR')
+    catalog.order_minimums.create!(currency: 'USD', amount: 500)
+    catalog.order_minimums.create!(currency: 'EUR', amount: 500)
 
     apply([{ currency: 'USD', amount: '500' }])
 
@@ -33,7 +33,7 @@ RSpec.describe Spree::Catalogs::SetOrderMinimums do
   end
 
   it 'lifts every minimum for an empty payload' do
-    create(:catalog_order_minimum, catalog: catalog, currency: 'USD')
+    catalog.order_minimums.create!(currency: 'USD', amount: 500)
 
     apply([])
 

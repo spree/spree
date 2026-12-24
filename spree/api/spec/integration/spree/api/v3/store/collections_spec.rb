@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Collections API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
-  let!(:product) { create(:product, status: 'active', store: store) }
-  let!(:other_store) { create(:store) }
-  let!(:other_collection) { create(:collection, store: other_store) }
+  let!(:collection) { Spree::Collection.create!(store: store, name: 'Summer Sale', channels: [store.default_channel]) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_collection) { Spree::Collection.create!(name: 'Collection 2', store: other_store, channels: [other_store.default_channel]) }
 
   before { Spree::ProductCollection.create!(collection: collection, product: product, position: 1, source: 'manual') }
 

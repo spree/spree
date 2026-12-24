@@ -4,7 +4,14 @@ require 'spec_helper'
 
 RSpec.describe Spree::SellerUserEmailSubscriber do
   let(:store) { @default_store }
-  let(:seller_user) { create(:admin_user, email: 'seller@example.com') }
+  let(:seller_user) do
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'seller@example.com'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
   let(:subscriber) { described_class.new }
 
   def mock_event(email:, redirect_url: nil, store_id: store.prefixed_id)

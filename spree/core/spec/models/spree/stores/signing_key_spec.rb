@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Stores::SigningKey do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
 
   describe '#signing_key' do
     it 'creates a P-256 key pair once and keeps it' do

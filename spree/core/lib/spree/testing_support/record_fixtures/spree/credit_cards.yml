@@ -1,0 +1,10 @@
+<% (Spree::TestingSupport::RecordFixtures::PAID_ORDERS + %w[ready_to_ship_pair shipped_pair ready_to_complete_cart]).each do |owner| %>
+<%= owner %>:
+  payment_method: credit_card
+  month: 12
+  year: <%= 1.year.from_now.year %>
+  cc_type: visa
+  last_digits: "1111"
+  name: Spree Commerce
+  gateway_customer_profile_id: BGS-<%= owner %>
+<% end %>

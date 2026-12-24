@@ -3,15 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Order Invoices API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let(:Authorization) { "Bearer #{seller_jwt_token}" }
   let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:order_id) { order.prefixed_id }
 
   path '/api/v3/seller/orders/{order_id}/invoices' do
@@ -32,7 +32,7 @@ RSpec.describe 'Seller Order Invoices API', type: :request, swagger_doc: 'api-re
       request_body_for
 
       response '201', 'invoice uploaded' do
-        let!(:invoice_request) { create(:invoice_request, order: order) }
+        let!(:invoice_request) { Spree::InvoiceRequest.create!(order: order, store: store, company_name: 'Acme GmbH', tax_id: 'DE123456789') }
         let(:blob) do
           ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'fv.pdf',
                                                  content_type: 'application/pdf', service_name: Spree.private_storage_service_name)
@@ -60,7 +60,7 @@ RSpec.describe 'Seller Order Invoices API', type: :request, swagger_doc: 'api-re
       end
 
       response '404', "another seller's order" do
-        let(:order_id) { create(:shipped_order, store: store, seller: create(:seller, store: store), line_items_count: 1).prefixed_id }
+        let(:order_id) { spree_orders(:other_shipped).tap { |order| order.update!(seller: spree_sellers(:northwind)) }.prefixed_id }
         let(:body) { { kind: 'invoice', number: 'S-18', issued_on: '2026-11-01', total: '1.00', file_signed_id: 'x' } }
 
         run_test!

@@ -1,10 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::OrderPresenter do
+  use_record_fixtures
+
   subject(:request) { described_class.new(order: cart, amount: amount, intent: intent).order_request.to_hash }
 
   let(:store) { @default_store }
-  let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 2, line_items_price: BigDecimal('10')) }
+  let(:cart) do
+    spree_carts(:ready_for_delivery).tap do |cart|
+      Spree::LineItem.create!(cart: cart, variant: spree_variants(:cap), quantity: 1, price: 10)
+      cart.reload.recalculate_totals!
+    end
+  end
   let(:amount) { cart.total_minus_store_credits }
   let(:intent) { 'CAPTURE' }
   let(:purchase_unit) { request['purchase_units'].first }

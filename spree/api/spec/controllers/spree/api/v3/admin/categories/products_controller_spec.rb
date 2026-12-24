@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:category) { create(:category, name: 'Clothing', store: store) }
+  let!(:category) { Spree::Category.create!(name: 'Clothing', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -14,18 +16,18 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   end
 
   describe 'GET #index' do
-    let!(:product_a) { create(:product, store: store) }
-    let!(:product_b) { create(:product, store: store) }
-    let!(:product_c) { create(:product, store: store) }
-    let!(:other_category_product) { create(:product, store: store) }
-    let!(:other_category) { create(:category, name: 'Other', store: store) }
+    let!(:product_a) { spree_products(:shirt) }
+    let!(:product_b) { spree_products(:cap) }
+    let!(:product_c) { spree_products(:belt) }
+    let!(:other_category_product) { spree_products(:scarf) }
+    let!(:other_category) { Spree::Category.create!(name: 'Other', store: store) }
 
     before do
-      create(:product_category, category: category, product: product_b, position: 1)
-      create(:product_category, category: category, product: product_a, position: 2)
-      create(:product_category, category: category, product: product_c, position: 3)
+      Spree::ProductCategory.create!(category: category, product: product_b, position: 1)
+      Spree::ProductCategory.create!(category: category, product: product_a, position: 2)
+      Spree::ProductCategory.create!(category: category, product: product_c, position: 3)
       # A product in a different category must not leak into this list.
-      create(:product_category, category: other_category, product: other_category_product, position: 1)
+      Spree::ProductCategory.create!(category: other_category, product: other_category_product, position: 1)
     end
 
     it 'lists only the category products, ordered by classification position' do
@@ -40,7 +42,7 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
     end
 
     it 'returns an empty list for a category with no products' do
-      empty = create(:category, name: 'Empty', store: store)
+      empty = Spree::Category.create!(name: 'Empty', store: store)
       get :index, params: { category_id: empty.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
@@ -51,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   it_behaves_like 'a product membership surface' do
     let(:parent_route_params) { { category_id: category.prefixed_id } }
     let(:foreign_parent_route_params) do
-      { category_id: create(:category, store: create(:store)).prefixed_id }
+      { category_id: Spree::Category.create!(name: 'Category 4', store: spree_stores(:other)).prefixed_id }
     end
 
     def seed_member(product)
@@ -64,14 +66,14 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   end
 
   describe 'PATCH #reposition' do
-    let!(:first)  { create(:product, store: store) }
-    let!(:second) { create(:product, store: store) }
-    let!(:third)  { create(:product, store: store) }
+    let!(:first)  { spree_products(:shirt) }
+    let!(:second) { spree_products(:cap) }
+    let!(:third)  { spree_products(:belt) }
 
     before do
-      create(:product_category, category: category, product: first, position: 1)
-      create(:product_category, category: category, product: second, position: 2)
-      create(:product_category, category: category, product: third, position: 3)
+      Spree::ProductCategory.create!(category: category, product: first, position: 1)
+      Spree::ProductCategory.create!(category: category, product: second, position: 2)
+      Spree::ProductCategory.create!(category: category, product: third, position: 3)
     end
 
     it 'moves a product to the requested index' do

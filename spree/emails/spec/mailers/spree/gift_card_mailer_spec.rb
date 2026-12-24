@@ -2,13 +2,16 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::GiftCardMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:line_item) { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
-  let(:gift_card) { create(:gift_card, line_item: line_item, store: store, amount: 50, expires_at: Date.new(2027, 11, 3)) }
+  let(:order) { spree_orders(:placed) }
+  let(:gift_card_product) { spree_products(:shirt).tap { |product| product.update!(gift_card: true) } }
+  let(:line_item) { Spree::LineItem.create!(order: order, variant: gift_card_product.default_variant, quantity: 1, price: 50) }
+  let(:gift_card) { Spree::GiftCard.create!(line_item: line_item, store: store, amount: 50, expires_at: Date.new(2027, 11, 3)) }
 
   subject(:message) { described_class.issued_email(gift_card) }
 
@@ -34,7 +37,7 @@ describe Spree::GiftCardMailer, type: :mailer do
   end
 
   it 'is not sent for a card staff issued' do
-    staff_card = create(:gift_card, store: store)
+    staff_card = Spree::GiftCard.create!(amount: 10, store: store)
 
     expect(described_class.issued_email(staff_card).to).to be_nil
   end

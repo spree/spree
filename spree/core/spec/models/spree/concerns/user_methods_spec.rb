@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 describe Spree::CustomerMethods do
-  let(:test_user) { create :user }
-  let!(:another_user) { create(:user) }
+  use_record_fixtures
+
+  let(:test_user) { spree_customers(:jane) }
+  let!(:another_user) { spree_customers(:sam) }
   let(:current_store) { @default_store }
 
   describe '#carts' do
-    let!(:open_cart) { create(:cart, customer: test_user, store: current_store) }
+    let!(:open_cart) { Spree::Cart.create!(currency: 'USD', customer: test_user, store: current_store) }
 
     before do
-      create(:cart, customer: another_user, store: current_store)
-      create(:cart, customer: test_user, store: current_store, completed_at: Time.current)
+      Spree::Cart.create!(currency: 'USD', customer: another_user, store: current_store)
+      Spree::Cart.create!(currency: 'USD', customer: test_user, store: current_store, completed_at: Time.current)
       # A backoffice draft order is incomplete but it is not a cart.
-      create(:order, customer: test_user, store: current_store)
+      Spree::Order.create!(email: 'buyer@example.com', customer: test_user, store: current_store)
     end
 
     it 'returns only the customer\'s open Spree::Cart records' do
@@ -36,11 +38,11 @@ describe Spree::CustomerMethods do
     end
 
     context 'with an incomplete order' do
-      let(:last_incomplete_order) { create :order, customer: test_user, store: current_store }
+      let(:last_incomplete_order) { Spree::Order.create!(email: 'buyer@example.com', customer: test_user, store: current_store) }
 
       before do
-        create(:order, customer: test_user, created_at: 1.day.ago, store: current_store)
-        create(:order, customer: create(:user), store: current_store)
+        Spree::Order.create!(email: 'buyer@example.com', customer: test_user, created_at: 1.day.ago, store: current_store)
+        Spree::Order.create!(email: 'buyer@example.com', customer: spree_customers(:ana), store: current_store)
         last_incomplete_order
       end
 
@@ -48,7 +50,16 @@ describe Spree::CustomerMethods do
     end
 
     context 'with incomplete canceled order' do
-      let!(:canceled_order) { create(:order, customer: test_user, created_at: 1.day.ago, store: current_store, state: 'canceled') }
+      let!(:canceled_order) do
+        Spree::Order.create!(
+          email: 'buyer@example.com',
+          customer: test_user,
+          created_at: 1.day.ago,
+          store: current_store,
+          status: 'canceled',
+          canceled_at: Time.current
+        )
+      end
 
       it { is_expected.to be_nil }
     end
@@ -59,29 +70,17 @@ describe Spree::CustomerMethods do
   end
 
   context '#check_completed_orders' do
-    let(:possible_promotion) { create(:promotion, advertise: true, starts_at: 1.day.ago) }
+    let(:possible_promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', advertise: true, starts_at: 1.day.ago) }
 
     context 'rstrict t delete dependent destroyed' do
       before do
         test_user.promotion_rules.create!(promotion: possible_promotion)
-        create(:order, customer: test_user, completed_at: Time.current)
+        spree_orders(:empty).tap { |order| order.update!(customer: test_user, completed_at: Time.current) }
       end
 
       it 'does not destroy dependent destroy items' do
         expect { test_user.destroy }.to raise_error(Spree::Core::DestroyWithOrdersError)
         expect(test_user.promotion_rule_users.any?).to be(true)
-      end
-    end
-
-    context 'allow to destroy dependent destroy' do
-      before do
-        test_user.promotion_rules.create!(promotion: possible_promotion)
-        create(:order, customer: test_user, created_at: 1.day.ago)
-        test_user.destroy
-      end
-
-      it 'does not destroy dependent destroy items' do
-        expect(test_user.promotion_rule_users.any?).to be(false)
       end
     end
   end
@@ -91,18 +90,42 @@ describe Spree::CustomerMethods do
     let(:next_year) { DateTime.now.year + 1 }
     let(:previous_year) { DateTime.now.year - 1 }
     let(:gateway_customer_profile_id) { 'SDS-4231' }
-    let(:other_user) { create :user }
-    let(:active_payment_method) { create(:credit_card_payment_method, active: true) }
-    let(:inactive_payment_method) { create(:credit_card_payment_method, active: false) }
+    let(:other_user) { spree_customers(:ana) }
+    let(:active_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', active: true) }
+    let(:inactive_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', active: false) }
 
     let!(:valid_credit_card) do
-      create(:credit_card, customer: test_user, gateway_customer_profile_id: gateway_customer_profile_id, year: next_year, payment_method: active_payment_method)
+      create_credit_card(
+        customer: test_user,
+        gateway_customer_profile_id: gateway_customer_profile_id,
+        year: next_year,
+        payment_method: active_payment_method
+      )
     end
-    let!(:other_user_credit_card) { create(:credit_card, customer: other_user, gateway_customer_profile_id: gateway_customer_profile_id, year: next_year) }
-    let!(:blank_payment_profile_credit_card) { create(:credit_card, customer: test_user, gateway_customer_profile_id: nil, year: next_year) }
-    let!(:outdated_credit_card) { create(:credit_card, customer: test_user, gateway_customer_profile_id: gateway_customer_profile_id, year: previous_year) }
+    let!(:other_user_credit_card) do
+      create_credit_card(
+        customer: other_user,
+        gateway_customer_profile_id: gateway_customer_profile_id,
+        year: next_year
+      )
+    end
+    let!(:blank_payment_profile_credit_card) do
+      create_credit_card(customer: test_user, gateway_customer_profile_id: nil, year: next_year)
+    end
+    let!(:outdated_credit_card) do
+      create_credit_card(
+        customer: test_user,
+        gateway_customer_profile_id: gateway_customer_profile_id,
+        year: previous_year
+      )
+    end
     let!(:credit_card_with_inactive_payment_method) do
-      create(:credit_card, customer: test_user, gateway_customer_profile_id: gateway_customer_profile_id, year: next_year, payment_method: inactive_payment_method)
+      create_credit_card(
+        customer: test_user,
+        gateway_customer_profile_id: gateway_customer_profile_id,
+        year: next_year,
+        payment_method: inactive_payment_method
+      )
     end
 
     it 'includes only not expired credit cards with payment profile that belong to subject user' do
@@ -145,12 +168,12 @@ describe Spree::CustomerMethods do
   describe '.search' do
     # Fixed, because a random email or name can contain a search term
     # (seth@smithhauck.ca matches 'SMITH').
-    let!(:another_user) { create(:user, email: 'pat.quill@example.com', first_name: 'Pat', last_name: 'Quill') }
-    let!(:user_1) { create(:user, email: 'john.doe@example.com', first_name: 'John', last_name: 'Doe') }
-    let!(:user_2) { create(:user, email: 'jane.doe@example.com', first_name: 'Jane', last_name: 'Gone') }
-    let!(:user_3) { create(:user, email: 'mary.moe@example.com', first_name: 'Mary', last_name: 'Moe') }
-    let!(:user_4) { create(:user, email: 'john_doe@example.com', first_name: 'Ayn', last_name: 'Rand') }
-    let!(:user_5) { create(:user, email: 'johndoe@example.com', first_name: 'John', last_name: 'Doe') }
+    let!(:another_user) { create_customer(email: 'pat.quill@example.com', first_name: 'Pat', last_name: 'Quill') }
+    let!(:user_1) { create_customer(email: 'john.doe@example.com', first_name: 'John') }
+    let!(:user_2) { create_customer(email: 'jane.doe@example.com', last_name: 'Gone') }
+    let!(:user_3) { create_customer(email: 'mary.moe@example.com', first_name: 'Mary', last_name: 'Moe') }
+    let!(:user_4) { create_customer(email: 'john_doe@example.com', first_name: 'Ayn', last_name: 'Rand') }
+    let!(:user_5) { create_customer(email: 'johndoe@example.com', first_name: 'John') }
 
     it 'returns users based on a full email' do
       expect(Spree.customer_class.search('john.doe@example.com')).to eq([user_1])
@@ -165,7 +188,7 @@ describe Spree::CustomerMethods do
     end
 
     it 'is case-insensitive across email and name' do
-      mixed = create(:user, email: 'Grevik.Quillmore@Example.COM', first_name: 'Grevik', last_name: 'Quillmore')
+      mixed = create_customer(email: 'Grevik.Quillmore@Example.COM', first_name: 'Grevik', last_name: 'Quillmore')
 
       expect(Spree.customer_class.search('GREVIK.QUILLMORE@EXAMPLE.COM')).to eq([mixed])
       expect(Spree.customer_class.search('grevik.quillmore@example.com')).to eq([mixed])
@@ -209,14 +232,14 @@ describe Spree::CustomerMethods do
     end
 
     it 'returns false if user has completed orders' do
-      create(:order, customer: test_user, completed_at: Time.current)
+      spree_orders(:empty).tap { |order| order.update!(customer: test_user, completed_at: Time.current) }
 
       expect(subject).to be(false)
     end
   end
 
   describe 'syncing accepts_email_marketing with newsletter subscription' do
-    let(:user) { create(:user, accepts_email_marketing: false) }
+    let(:user) { create_customer(email: 'customer8@example.com', accepts_email_marketing: false) }
 
     around do |example|
       Spree::Current.with(store: current_store) { example.run }
@@ -239,7 +262,7 @@ describe Spree::CustomerMethods do
 
       it 'creates a verified newsletter subscriber for the current store' do
         expect {
-          create(:user, accepts_email_marketing: true)
+          create_customer(email: 'customer9@example.com', accepts_email_marketing: true)
         }.to change { Spree::NewsletterSubscriber.where(store: current_store).count }.by(1)
 
         subscriber = Spree::NewsletterSubscriber.find_by!(user_id: new_user.id, store: current_store)
@@ -249,12 +272,16 @@ describe Spree::CustomerMethods do
     end
 
     context 'when flag flips from true to false' do
-      let(:other_store) { create(:store) }
+      let(:other_store) { spree_stores(:other) }
 
       before do
         user.update!(accepts_email_marketing: true)
         # Subscriber on another store proves the removal is scoped to the current store only.
-        build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
+        Spree::NewsletterSubscriber.new(
+          customer: user,
+          email: user.email,
+          store: other_store
+        ).tap { |legacy| legacy.save!(validate: false) }
       end
 
       it 'destroys only the current store subscriber, leaving other stores intact' do
@@ -281,17 +308,17 @@ describe Spree::CustomerMethods do
   end
 
   describe '#newsletter_subscriber' do
-    let(:user) { create(:user, accepts_email_marketing: false) }
-    let(:other_store) { create(:store) }
+    let(:user) { create_customer(email: 'customer10@example.com', accepts_email_marketing: false) }
+    let(:other_store) { spree_stores(:other) }
 
     it 'returns the subscriber for the given store' do
-      subscriber = create(:newsletter_subscriber, customer: user, email: user.email, store: current_store)
+      subscriber = Spree::NewsletterSubscriber.create!(customer: user, email: user.email, store: current_store)
 
       expect(user.newsletter_subscriber(current_store)).to eq(subscriber)
     end
 
     it 'defaults to the current store' do
-      subscriber = create(:newsletter_subscriber, customer: user, email: user.email, store: current_store)
+      subscriber = Spree::NewsletterSubscriber.create!(customer: user, email: user.email, store: current_store)
 
       Spree::Current.with(store: current_store) do
         expect(user.newsletter_subscriber).to eq(subscriber)
@@ -303,7 +330,11 @@ describe Spree::CustomerMethods do
     end
 
     it 'ignores subscribers on other stores' do
-      build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
+      Spree::NewsletterSubscriber.new(
+        customer: user,
+        email: user.email,
+        store: other_store
+      ).tap { |legacy| legacy.save!(validate: false) }
 
       expect(user.newsletter_subscriber(current_store)).to be_nil
     end

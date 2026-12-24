@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Orders::AddItem do
+    use_record_fixtures
+
     subject { described_class }
 
-    let(:order) { create(:completed_order_with_totals, line_items_count: 1, line_items_price: 10) }
-    let(:variant) { create(:variant, price: 20) }
+    let(:order) { spree_orders(:placed) }
+    let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
     describe '#call' do
       it 'adds a line item to the placed order and re-sums its totals' do
@@ -48,7 +50,7 @@ module Spree
 
       context 'when the order has been paid in full' do
         before do
-          create(:payment, amount: order.total, order: order, status: 'completed')
+          create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
           order.update_statuses!
         end
 

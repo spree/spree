@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Tax::ResolveExemptions do
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
 
   it 'resolves nothing for a consumer sale' do
     result = described_class.call(order: order)
@@ -12,23 +14,29 @@ describe Spree::Tax::ResolveExemptions do
 
   context 'for a business customer' do
     let(:store) { @default_store }
-    let(:company) { create(:company, store: store) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
     # The purchase points at a division; certificates resolve through its
     # legal entity — the parent company node.
-    let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-    let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
-    let(:berlin) { create(:state, country: germany, abbr: 'BE', name: 'Berlin') }
+    let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
+    let(:germany) { Spree::Country.by_iso('DE') }
+    let(:berlin) { Spree::State.new(abbr: 'BE', name: 'Berlin', country_code: germany.iso) }
 
     before do
       order.update!(company: division,
-                    ship_address: create(:address, country: germany, state: berlin),
-                    bill_address: create(:address, country: germany, state: berlin))
+                    ship_address: create_address(address1: '1 Lovely Street', country_code: germany.iso, state_code: berlin.abbr),
+                    bill_address: create_address(address1: '2 Lovely Street', country_code: germany.iso, state_code: berlin.abbr))
     end
 
     it 'turns an active certificate into a claim' do
-      create(:tax_exemption_certificate, :verified, company: company,
-                                                    reason_code: 'resale', certificate_number: 'DE-RESALE-1',
-                                                    country_code: germany&.iso, state_code: berlin&.abbr)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'DE-RESALE-1',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company,
+        country_code: germany.iso,
+        state_code: berlin.abbr
+      )
 
       exemption = described_class.call(order: order.reload).value.sole
 
@@ -40,8 +48,15 @@ describe Spree::Tax::ResolveExemptions do
     end
 
     it 'returns one entry per certificate' do
-      create(:tax_exemption_certificate, :verified, company: company, reason_code: 'resale')
-      create(:tax_exemption_certificate, :verified, company: company, reason_code: 'government')
+      { 'RESALE' => 'Resale', 'GOVERNMENT' => 'Government' }.each do |code, name|
+        Spree::TaxExemptionCertificate.create!(
+          certificate_number: "DE-#{code}",
+          tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: code, name: name),
+          status: 'verified',
+          verified_at: Time.current,
+          company: company
+        )
+      end
 
       expect(described_class.call(order: order.reload).value.map(&:reason_code)).
         to contain_exactly('RESALE', 'GOVERNMENT')
@@ -49,50 +64,107 @@ describe Spree::Tax::ResolveExemptions do
 
     # Recorded before reasons existed and not yet linked by the upgrade step.
     it 'claims with the old code of a certificate not linked to a reason' do
-      certificate = create(:tax_exemption_certificate, :verified, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-1',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
       certificate.update_columns(tax_exemption_reason_id: nil, reason_code: 'G')
 
       expect(described_class.call(order: order.reload).value.sole).to have_attributes(reason_code: 'G', reason_name: nil)
     end
 
     it 'skips a certificate whose reason is gone, rather than failing' do
-      certificate = create(:tax_exemption_certificate, :verified, company: company)
+      certificate = Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-2',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
       certificate.update_columns(tax_exemption_reason_id: certificate.tax_exemption_reason_id.to_i + 1_000, reason_code: nil)
 
       expect(described_class.call(order: order.reload).value).to eq([])
     end
 
     it 'ignores a certificate awaiting verification' do
-      create(:tax_exemption_certificate, company: company)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-3',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        company: company
+      )
 
       expect(described_class.call(order: order.reload).value).to eq([])
     end
 
     it 'ignores one whose date has passed' do
-      create(:tax_exemption_certificate, :expired, company: company)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-4',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        expires_at: 1.day.ago,
+        company: company
+      )
 
       expect(described_class.call(order: order.reload).value).to eq([])
     end
 
     # The sale is taxed at the counter, so that is the jurisdiction a certificate must cover.
     it "claims with the counter's certificate when the customer collects the order" do
-      bavaria = create(:state, country: germany, abbr: 'BY', name: 'Bavaria')
-      counter = create(:stock_location, pickup_enabled: true, address1: 'Marienplatz 1', city: 'Munich',
-                                        country_code: 'DE', state_code: bavaria.abbr, zipcode: '80331')
+      bavaria = Spree::State.new(abbr: 'BY', name: 'Bavaria', country_code: germany.iso)
+      counter = create_stock_location(
+        name: 'Location 1',
+        pickup_enabled: true,
+        address1: 'Marienplatz 1',
+        city: 'Munich',
+        country_code: 'DE',
+        state_code: bavaria.abbr,
+        zipcode: '80331'
+      )
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id)
-      create(:tax_exemption_certificate, :verified, company: company, certificate_number: 'DE-BY-1',
-                                                    country_code: 'DE', state_code: 'BY')
-      create(:tax_exemption_certificate, :verified, company: company, certificate_number: 'DE-BE-1',
-                                                    country_code: 'DE', state_code: 'BE')
+      Spree::TaxExemptionCertificate.create!(
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company,
+        certificate_number: 'DE-BY-1',
+        country_code: 'DE',
+        state_code: 'BY'
+      )
+      Spree::TaxExemptionCertificate.create!(
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company,
+        certificate_number: 'DE-BE-1',
+        country_code: 'DE',
+        state_code: 'BE'
+      )
 
       expect(described_class.call(order: order.reload).value.map(&:certificate_number)).to eq(['DE-BY-1'])
     end
 
     it 'ignores one held for another jurisdiction' do
-      create(:tax_exemption_certificate, :verified, company: company, country_code: create(:country, iso: 'FR')&.iso)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-7',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company,
+        country_code: Spree::Country.by_iso('FR')&.iso
+      )
 
       expect(described_class.call(order: order.reload).value).to eq([])
     end
@@ -100,7 +172,13 @@ describe Spree::Tax::ResolveExemptions do
     # Tax needs a destination before an exemption can be scoped to one.
     it 'resolves nothing before the buyer gives an address' do
       order.update!(ship_address: nil, bill_address: nil)
-      create(:tax_exemption_certificate, :verified, company: company)
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: 'CERT-8',
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      )
 
       expect(described_class.call(order: order.reload).value).to eq([])
     end

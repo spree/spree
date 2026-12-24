@@ -4,6 +4,8 @@ require 'spec_helper'
 # constant aliases stay real classes (AR-safe), and every resurrected service/job,
 # the taxons queue, and the method bridges warn through Spree::Deprecation.
 RSpec.describe 'Taxon -> Category deprecation aliases' do
+  use_record_fixtures
+
   describe 'constant aliases resolve to the canonical class' do
     # Each alias warns once, when its file first loads, so another spec may
     # already have loaded it.
@@ -19,8 +21,8 @@ RSpec.describe 'Taxon -> Category deprecation aliases' do
 
   describe Spree::Taxons::AddProducts do
     it 'warns and delegates to Spree::Categories::AddProducts (adds the products)' do
-      category = create(:category)
-      product = create(:product)
+      category = Spree::Category.create!(name: 'Category 1')
+      product = spree_products(:shirt)
 
       expect(Spree::Deprecation).to receive(:warn).with(/Spree::Categories::AddProducts/)
       described_class.call(taxons: [category], products: [product])
@@ -31,9 +33,9 @@ RSpec.describe 'Taxon -> Category deprecation aliases' do
 
   describe Spree::Taxons::RemoveProducts do
     it 'warns and delegates to Spree::Categories::RemoveProducts (removes the products)' do
-      category = create(:category)
-      product = create(:product)
-      create(:product_category, category: category, product: product)
+      category = Spree::Category.create!(name: 'Category 2')
+      product = spree_products(:shirt)
+      Spree::ProductCategory.create!(category: category, product: product)
 
       expect(Spree::Deprecation).to receive(:warn).with(/Spree::Categories::RemoveProducts/)
       described_class.call(taxons: [category], products: [product])
@@ -53,7 +55,7 @@ RSpec.describe 'Taxon -> Category deprecation aliases' do
 
   describe Spree::Products::AutoMatchTaxons do
     it 'warns and delegates to the renamed AutoMatchCollections service' do
-      product = create(:product)
+      product = spree_products(:shirt)
 
       expect(Spree::Deprecation).to receive(:warn).with(/AutoMatchCollections/)
       result = described_class.call(product: product)
@@ -66,7 +68,7 @@ RSpec.describe 'Taxon -> Category deprecation aliases' do
     it 'is a subclass of the renamed job and warns on perform' do
       expect(described_class.superclass).to eq(Spree::Products::AutoMatchCollectionsJob)
 
-      product = create(:product)
+      product = spree_products(:shirt)
       expect(Spree::Deprecation).to receive(:warn).with(/AutoMatchCollectionsJob/)
 
       expect { described_class.new.perform(product.id) }.not_to raise_error
@@ -82,25 +84,28 @@ RSpec.describe 'Taxon -> Category deprecation aliases' do
 
   describe 'method bridges' do
     it 'Spree::Product#taxons warns and returns #categories' do
-      product = create(:product)
+      product = spree_products(:shirt)
       expect(Spree::Deprecation).to receive(:warn).with(/#categories/)
       expect(product.taxons).to eq(product.categories)
     end
 
     it 'Spree::Product#main_taxon warns and returns #primary_category' do
-      product = create(:product)
+      product = spree_products(:shirt)
       expect(Spree::Deprecation).to receive(:warn).with(/#primary_category/)
       expect(product.main_taxon).to eq(product.primary_category)
     end
 
     it 'Spree::ProductCategory#taxon warns and returns #category' do
-      product_category = create(:product_category)
+      product_category = Spree::ProductCategory.create!(
+        product: spree_products(:shirt),
+        category: Spree::Category.create!(name: 'Category 3')
+      )
       expect(Spree::Deprecation).to receive(:warn).with(/#category/)
       expect(product_category.taxon).to eq(product_category.category)
     end
 
     it 'Spree::Store#taxons warns and returns #categories' do
-      store = create(:store)
+      store = spree_stores(:other)
       expect(Spree::Deprecation).to receive(:warn).with(/#categories/)
       expect(store.taxons).to eq(store.categories)
     end

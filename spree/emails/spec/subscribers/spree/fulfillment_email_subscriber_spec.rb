@@ -3,8 +3,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::FulfillmentEmailSubscriber do
-  let(:store) { create(:store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:order) do
+    spree_orders(:placed).tap do |order|
+      order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id)
+    end
+  end
   let(:fulfillment) { order.fulfillments.first }
   let(:subscriber) { described_class.new }
 
@@ -99,21 +105,40 @@ RSpec.describe Spree::FulfillmentEmailSubscriber do
     end
 
     it 'does not send for an order the customer collected in store' do
-      select_delivery_method(create(:pickup_delivery_method))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       expect(Spree::FulfillmentMailer).not_to receive(:delivered_email)
 
       subscriber.call(mock_event(fulfillment))
     end
 
     it 'does not send for a digital fulfillment' do
-      select_delivery_method(create(:digital_delivery_method))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Download',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+          delivery_profile: Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: @default_store),
+          calculator: Spree::Calculator::Shipping::DigitalDelivery.new
+        )
+      )
       expect(Spree::FulfillmentMailer).not_to receive(:delivered_email)
 
       subscriber.call(mock_event(fulfillment))
     end
 
     it 'sends for a parcel delivered to a pickup point' do
-      select_delivery_method(create(:pickup_point_delivery_method))
+      select_delivery_method(
+        create_delivery_method(
+          name: 'Parcel locker 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::PickupPoint',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        )
+      )
       expect(Spree::FulfillmentMailer).to receive(:delivered_email).with(fulfillment.id).and_return(double(deliver_later: true))
 
       subscriber.call(mock_event(fulfillment))
@@ -122,7 +147,11 @@ RSpec.describe Spree::FulfillmentEmailSubscriber do
 
   # The whole path, from the workflow a carrier or staff member triggers.
   describe 'marking a fulfillment delivered', events: true do
-    let(:order) { create(:shipped_order, store: store) }
+    let(:order) do
+      spree_orders(:shipped).tap do |order|
+        order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id)
+      end
+    end
 
     it 'emails the customer' do
       perform_enqueued_jobs do

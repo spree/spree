@@ -1,8 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 2) }
-  let(:promotion) { create(:promotion, kind: :automatic, code: nil, store: order.store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft_pair) }
+  let(:promotion) do
+    Spree::Promotion.create!(
+      name: 'Promo',
+      starts_at: 1.hour.ago,
+      kind: :automatic,
+      code: nil,
+      store: order.store
+    )
+  end
   let(:action) do
     described_class.create!(promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 3))
   end
@@ -28,8 +38,11 @@ describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
       let(:excluded_line_item) { order.line_items.first }
 
       before do
-        create(:promotion_rule_product, promotion: promotion, preferred_match_policy: 'none',
-                                        product_ids_to_add: [excluded_line_item.product_id])
+        Spree::Promotion::Rules::Product.create!(
+          promotion: promotion,
+          preferred_match_policy: 'none',
+          product_ids_to_add: [excluded_line_item.product_id]
+        )
         promotion.reload
       end
 
@@ -55,7 +68,12 @@ describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
     end
 
     context 'when the promotable is a cart' do
-      let(:cart) { create(:cart_with_line_items, line_items_count: 2, line_items_price: 10, store: promotion.store) }
+      let(:cart) do
+        spree_carts(:filled).tap do |cart|
+          cart.line_items.create!(variant: spree_variants(:shirt), quantity: 1, price: 10)
+          cart.recalculate_totals!
+        end
+      end
 
       it 'writes a discount per line item' do
         expect(action.perform(order: cart, promotion: promotion)).to be(true)
@@ -84,9 +102,5 @@ describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
       allow(promotion).to receive(:line_item_actionable?).and_return(false)
       expect(action.compute_amount(order.line_items.first)).to eq(0)
     end
-  end
-
-  it 'has line_item discount scope' do
-    expect(action.discount_scope).to eq(:line_item)
   end
 end

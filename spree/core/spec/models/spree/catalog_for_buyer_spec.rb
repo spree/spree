@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Catalog, '.for_buyer' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:user, store: store) }
-  let(:company) { create(:company, store: store) }
-  let!(:catalog) { create(:catalog, store: store, minimum_order_quantity: 48) }
+  let(:customer) { spree_customers(:jane) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, minimum_order_quantity: 48) }
 
   before do
-    create(:company_membership, company: company, customer: customer)
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    Spree::CompanyMembership.create!(company: company, customer: customer)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
     Spree::Current.reset_catalog_memos
   end
 
@@ -24,12 +26,12 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   end
 
   it 'resolves nothing for a customer with no standing' do
-    expect(described_class.for_buyer(store: store, customer: create(:user))).to be_empty
+    expect(described_class.for_buyer(store: store, customer: spree_customers(:sam))).to be_empty
   end
 
   # Guessing would put one business's agreement on another's purchase.
   it 'refuses to guess between two memberships' do
-    create(:company_membership, company: create(:company, store: store), customer: customer)
+    Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 2', store: store), customer: customer)
 
     expect(described_class.for_buyer(store: store, customer: customer)).to be_empty
   end
@@ -37,10 +39,13 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   # A membership carried over from an older multi-store install must not
   # reach here.
   it 'ignores a membership at a company in another store' do
-    other_customer = create(:user)
-    other_company = create(:company, store: create(:store))
-    build(:company_membership, company: other_company, customer: other_customer,
-                               role: other_company.buyer_role).tap { |legacy| legacy.save!(validate: false) }
+    other_customer = spree_customers(:sam)
+    other_company = Spree::Company.create!(name: 'Acme Corp 3', store: spree_stores(:other))
+    Spree::CompanyMembership.new(
+      company: other_company,
+      customer: other_customer,
+      role: other_company.buyer_role
+    ).tap { |legacy| legacy.save!(validate: false) }
 
     expect(described_class.for_buyer(store: store, customer: other_customer)).to be_empty
   end
@@ -88,11 +93,11 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   # The same collision one level up: the catalog memo is keyed on an id too,
   # so a non-customer must not reach it in either order.
   it 'keeps a non-customer out of the catalog memo in either order' do
-    group = create(:customer_group, store: store)
-    grouped = create(:user)
+    group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
+    grouped = spree_customers(:sam)
     grouped.customer_groups << group
-    group_catalog = create(:catalog, store: store)
-    create(:catalog_assignment, catalog: group_catalog, assignable: group)
+    group_catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store)
+    Spree::CatalogAssignment.create!(catalog: group_catalog, assignable: group)
     Spree::Current.store = store
     impostor = Struct.new(:id).new(grouped.id)
 

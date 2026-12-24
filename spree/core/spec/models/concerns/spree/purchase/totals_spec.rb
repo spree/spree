@@ -53,37 +53,72 @@ RSpec.shared_examples 'a purchase totals host' do
 end
 
 RSpec.describe Spree::Purchase::Totals do
+  use_record_fixtures
+
   let(:store) { @default_store }
+
+  def add_line_items(record, line_items_count: 1, line_items_price: 10)
+    spree_variants(:shirt, :cap).first(line_items_count).each do |variant|
+      record.line_items.create!(variant: variant, quantity: 1, price: line_items_price)
+    end
+    record
+  end
 
   context 'included in Spree::Cart' do
     def new_record(**attributes)
-      build(:cart, store: @default_store, **attributes)
+      Spree::Cart.new(store: @default_store, currency: 'USD', **attributes)
     end
 
     def new_record_with_line_items(**attributes)
-      create(:cart_with_line_items, store: @default_store, **attributes)
+      add_line_items(spree_carts(:empty), **attributes)
     end
 
     def create_fulfillment(record)
-      create(:fulfillment, cart: record, order: nil)
+      Spree::Fulfillment.create!(cart: record, stock_location: spree_stock_locations(:warehouse), cost: 100)
     end
 
     def create_fulfillment_discount(record, fulfillment)
-      create(:discount, order: nil, cart: record, line_item: nil, fulfillment: fulfillment, amount: -4, kind: 'promotion')
+      Spree::Discount.create!(
+        label: 'Discount',
+        order: nil,
+        cart: record,
+        line_item: nil,
+        fulfillment: fulfillment,
+        amount: -4,
+        kind: 'promotion'
+      )
     end
 
     it_behaves_like 'a purchase totals host'
   end
 
   describe '#refresh_payment_total!' do
-    let(:order) { create(:completed_order_with_totals, store: store) }
-    let(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+    let(:order) { spree_orders(:placed) }
+    let(:payment) { create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed') }
 
     it 'nets out completed and empty refunds only' do
-      create(:refund, payment: payment, amount: 5)
-      create(:refund, payment: payment, amount: 3).update_column(:status, nil)
-      create(:refund, :requested, payment: payment, amount: 2)
-      create(:refund, :failed, payment: payment, amount: 1)
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 5)
+      create_refund(
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        payment: payment,
+        amount: 3
+      ).update_column(:status, nil)
+      create_refund(
+        transaction_id: 'refund-3',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        status: 'requested',
+        payment: payment,
+        amount: 2
+      )
+      create_refund(
+        transaction_id: 'refund-4',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+        status: 'failed',
+        failure_reason: 'Refused by the provider',
+        payment: payment,
+        amount: 1
+      )
 
       order.refresh_payment_total!
 
@@ -93,19 +128,27 @@ RSpec.describe Spree::Purchase::Totals do
 
   context 'included in Spree::Order' do
     def new_record(**attributes)
-      build(:order, store: @default_store, **attributes)
+      Spree::Order.new(store: @default_store, currency: 'USD', **attributes)
     end
 
     def new_record_with_line_items(**attributes)
-      create(:order_with_line_items, store: @default_store, **attributes)
+      add_line_items(spree_orders(:empty), **attributes)
     end
 
     def create_fulfillment(record)
-      create(:fulfillment, order: record)
+      Spree::Fulfillment.create!(order: record, stock_location: spree_stock_locations(:warehouse), cost: 100)
     end
 
     def create_fulfillment_discount(record, fulfillment)
-      create(:discount, order: record, cart: nil, line_item: nil, fulfillment: fulfillment, amount: -4, kind: 'promotion')
+      Spree::Discount.create!(
+        label: 'Discount',
+        order: record,
+        cart: nil,
+        line_item: nil,
+        fulfillment: fulfillment,
+        amount: -4,
+        kind: 'promotion'
+      )
     end
 
     it_behaves_like 'a purchase totals host'

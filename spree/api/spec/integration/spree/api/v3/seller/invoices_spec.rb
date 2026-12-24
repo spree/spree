@@ -3,20 +3,44 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Invoices API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # Invoices are a subject of the `orders` permission.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let(:Authorization) { "Bearer #{seller_jwt_token}" }
   let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
-  let!(:invoice) { create(:invoice, order: order) }
-  let!(:commission_invoice) { create(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store)) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
+  let!(:invoice) { create_invoice }
+  let!(:commission_invoice) do
+    entity = Spree::BusinessEntity.create!(
+      store: store, name: 'Acme Trading GmbH', registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118')
+    )
+    payout = Spree::SellerPayout.create!(currency: 'USD', amount: 20, provider: 'Spree::PayoutProvider::System', seller: seller, store: store)
+    create_invoice(order: nil, seller_payout: payout, issuer: entity, number: 'COM-2026-0001')
+  end
   let!(:other_sellers_invoice) do
-    create(:invoice, order: create(:shipped_order, store: store, seller: create(:seller, store: store), line_items_count: 1))
+    other_order = spree_orders(:other_shipped).tap { |order| order.update!(seller: spree_sellers(:newcomer)) }
+    create_invoice(order: other_order, issuer: other_order.seller)
+  end
+  # Validation would refuse it: the seller issues the invoices of their own orders.
+  let(:store_invoice) do
+    Spree::Invoice.new(invoice_attributes.merge(issuer: store)).tap { |invoice| invoice.save!(validate: false) }
+  end
+
+  def invoice_attributes
+    {
+      order: order, issuer: seller, store: store, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
+      issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    }
+  end
+
+  def create_invoice(**attributes)
+    Spree::Invoice.create!(invoice_attributes.merge(attributes))
   end
 
   path '/api/v3/seller/invoices' do
@@ -91,11 +115,7 @@ RSpec.describe 'Seller Invoices API', type: :request, swagger_doc: 'api-referenc
       end
 
       response '404', 'an invoice the store issued on the seller\'s order' do
-        let(:id) do
-          store_invoice = build(:invoice, order: order, issuer: store)
-          store_invoice.save!(validate: false)
-          store_invoice.prefixed_id
-        end
+        let(:id) { store_invoice.prefixed_id }
 
         run_test!
       end
@@ -128,11 +148,7 @@ RSpec.describe 'Seller Invoices API', type: :request, swagger_doc: 'api-referenc
       end
 
       response '200', "the store's invoice on the seller's own order" do
-        let(:id) do
-          store_invoice = build(:invoice, order: order, issuer: store)
-          store_invoice.save!(validate: false)
-          store_invoice.prefixed_id
-        end
+        let(:id) { store_invoice.prefixed_id }
 
         run_test!
       end

@@ -6,14 +6,19 @@ require 'spec_helper'
 RSpec.describe 'Store password reset token in the log', type: :request, events: true do
   include_context 'API v3 Store'
 
-  let!(:customer) { create(:user, email: 'customer@example.com') }
+  let!(:customer) { create_customer(email: 'customer@example.com') }
   let(:reset_token) { 'live-reset-token-value' }
   let(:log) { StringIO.new }
   let(:logger) { ActiveSupport::Logger.new(log).tap { |l| l.level = :debug } }
 
   before do
     allow(Spree::Api::Config).to receive(:webhooks_enabled).and_return(true)
-    create(:webhook_endpoint, store: store, subscriptions: ['customer.password_reset_requested'])
+    Spree::WebhookEndpoint.create!(
+      name: 'Endpoint 1',
+      url: 'https://example.com/webhooks/1',
+      store: store,
+      subscriptions: ['customer.password_reset_requested']
+    )
     stub_request(:post, Spree::WebhookEndpoint.last.url).to_return(status: 200, body: '{}')
     allow_any_instance_of(Spree.customer_class).to receive(:generate_token_for).and_call_original
     allow_any_instance_of(Spree.customer_class).to receive(:generate_token_for).with(:password_reset).and_return(reset_token)

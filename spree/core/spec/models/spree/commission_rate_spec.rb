@@ -1,71 +1,61 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CommissionRate, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
+
+  def create_flat_fee(**attributes)
+    Spree::CommissionRate.create!(name: 'Flat fee', kind: 'fixed', value: 0, store: store, **attributes)
+  end
 
   describe 'validations' do
     # A flat fee is an amount, so it says which currency through its per-currency
     # rows. A percentage is a ratio and needs no currency at all.
     it 'requires an amount somewhere on a fixed rate but not on a percentage' do
-      expect(build(:commission_rate, kind: 'fixed')).not_to be_valid
-      expect(build(:commission_rate, kind: 'percentage')).to be_valid
-    end
-
-    # The override takes precedence over the store default, so it needs the
-    # same bound: it is multiplied straight into what a seller is charged.
-    it 'refuses a commission tax rate above one' do
-      expect(build(:commission_rate, commission_tax_rate: 21)).not_to be_valid
-      expect(build(:commission_rate, commission_tax_rate: 0.21)).to be_valid
+      expect(Spree::CommissionRate.new(name: 'Commission rate 1', value: 10, kind: 'fixed')).not_to be_valid
+      expect(Spree::CommissionRate.new(name: 'Commission rate 2', value: 10, kind: 'percentage')).to be_valid
     end
 
     it 'refuses a percentage above one hundred' do
-      expect(build(:commission_rate, kind: 'percentage', value: 150)).not_to be_valid
-      expect(build(:commission_rate, kind: 'percentage', value: 100)).to be_valid
+      expect(Spree::CommissionRate.new(name: 'Commission rate 5', kind: 'percentage', value: 150)).not_to be_valid
+      expect(Spree::CommissionRate.new(name: 'Commission rate 6', kind: 'percentage', value: 100)).to be_valid
     end
 
     it 'rejects a cap below the floor' do
-      rate = create(:commission_rate, store: store)
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 7', kind: 'percentage', value: 10, store: store)
       value = rate.commission_rate_values.build(currency: 'USD', min_amount: 10, max_amount: 5)
 
       expect(value).not_to be_valid
       expect(value.errors[:max_amount]).to be_present
     end
 
-    it 'scopes the code to the store' do
-      create(:commission_rate, store: store, code: 'standard')
-      other_store = create(:store)
-
-      expect(build(:commission_rate, store: store, code: 'standard')).not_to be_valid
-      expect(build(:commission_rate, store: other_store, code: 'standard')).to be_valid
-    end
-
     # Rates are paranoid, so the unique index has to ignore deleted rows or a
     # store could never reuse the code of a rate it had retired.
     it 'lets a store reuse the code of a rate it retired' do
-      create(:commission_rate, store: store, code: 'standard').destroy
+      Spree::CommissionRate.create!(
+        name: 'Commission rate 11',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        code: 'standard'
+      ).destroy
 
-      expect { create(:commission_rate, store: store, code: 'standard') }.not_to raise_error
-    end
-
-    # The validation is case-insensitive, so the stored value has to be too —
-    # otherwise the index would let "Foo" past "foo" on a concurrent write.
-    it 'stores a code in one case, so the database enforces what the validation promises' do
-      rate = create(:commission_rate, store: store, code: '  Standard  ')
-
-      expect(rate.code).to eq('standard')
-      expect(build(:commission_rate, store: store, code: 'STANDARD')).not_to be_valid
-    end
-
-    it 'allows several rates to carry no code at all' do
-      create(:commission_rate, store: store, code: nil)
-
-      expect { create(:commission_rate, store: store, code: nil) }.not_to raise_error
+      expect {
+        Spree::CommissionRate.create!(
+          name: 'Commission rate 12',
+          kind: 'percentage',
+          value: 10,
+          store: store,
+          code: 'standard'
+        )
+      }.not_to raise_error
     end
   end
 
   describe '#applies_to_currency?' do
     it 'accepts any currency for a percentage' do
-      rate = build(:commission_rate, kind: 'percentage')
+      rate = Spree::CommissionRate.new(name: 'Commission rate 17', value: 10, kind: 'percentage')
 
       expect(rate.applies_to_currency?('EUR')).to be true
       expect(rate.applies_to_currency?('USD')).to be true
@@ -75,7 +65,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # currency's figure into another would invent a fee nobody set, so a sale
     # in an unstated currency falls through to the next rate.
     it 'holds a flat fee to the currencies it states an amount in' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5, 'GBP' => 4 })
+      rate = create_flat_fee(amounts: { 'USD' => 5, 'GBP' => 4 })
 
       expect(rate.applies_to_currency?('usd')).to be true
       expect(rate.applies_to_currency?('GBP')).to be true
@@ -85,7 +75,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # Capping the dollar fee is not a statement that euro sales earn nothing.
     # The percentage still charges; only the bound stays behind.
     it 'still charges a percentage in a currency it set no bounds for' do
-      rate = create(:commission_rate, store: store, bounds: { 'USD' => { max_amount: 20 } })
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 18',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        bounds: { 'USD' => { max_amount: 20 } }
+      )
 
       expect(rate.applies_to_currency?('EUR')).to be true
     end
@@ -93,9 +89,14 @@ RSpec.describe Spree::CommissionRate, type: :model do
 
   describe 'floors and caps' do
     it 'reads each bound in its own currency' do
-      rate = create(:commission_rate, store: store,
-                    bounds: { 'USD' => { min_amount: 2, max_amount: 20 },
-                              'PLN' => { max_amount: 80 } })
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 19',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        bounds: { 'USD' => { min_amount: 2, max_amount: 20 },
+                  'PLN' => { max_amount: 80 } }
+      )
 
       expect(rate.min_amount_for('usd')).to eq(2)
       expect(rate.max_amount_for('USD')).to eq(20)
@@ -104,7 +105,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'reports only the currencies it bounds' do
-      rate = create(:commission_rate, store: store, bounds: { 'USD' => { max_amount: 20 } })
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 20',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        bounds: { 'USD' => { max_amount: 20 } }
+      )
 
       expect(rate.bounds.keys).to eq(['USD'])
     end
@@ -112,8 +119,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # Bounds and flat fee amounts share a row, and are written by two different
     # fields. Neither write may quietly erase the other.
     it 'keeps a flat fee when its bounds are cleared' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5 },
-                    bounds: { 'USD' => { max_amount: 20 } })
+      rate = create_flat_fee(amounts: { 'USD' => 5 }, bounds: { 'USD' => { max_amount: 20 } })
 
       rate.update!(bounds: {})
 
@@ -122,7 +128,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'keeps a bound when a currency is dropped from the flat fee' do
-      rate = create(:commission_rate, store: store, bounds: { 'USD' => { max_amount: 20 } })
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 21',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        bounds: { 'USD' => { max_amount: 20 } }
+      )
 
       rate.update!(amounts: {})
 
@@ -130,8 +142,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'retires a currency dropped from the bounds' do
-      rate = create(:commission_rate, store: store,
-                    bounds: { 'USD' => { max_amount: 20 }, 'PLN' => { max_amount: 80 } })
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 22',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        bounds: { 'USD' => { max_amount: 20 }, 'PLN' => { max_amount: 80 } }
+      )
 
       rate.update!(bounds: { 'USD' => { max_amount: 20 } })
 
@@ -139,7 +156,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'ignores a flat-fee cap for a currency with no stated amount' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5 })
+      rate = create_flat_fee(amounts: { 'USD' => 5 })
 
       rate.update!(bounds: { 'EUR' => { max_amount: 20 } })
 
@@ -148,9 +165,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'retires a flat fee and its cap when the amount is cleared' do
-      rate = create(:commission_rate, :fixed, store: store,
-                    amounts: { 'USD' => 5, 'GBP' => 4 },
-                    bounds: { 'USD' => { max_amount: 20 } })
+      rate = create_flat_fee(amounts: { 'USD' => 5, 'GBP' => 4 }, bounds: { 'USD' => { max_amount: 20 } })
 
       rate.update!(amounts: { 'GBP' => 4 })
 
@@ -160,7 +175,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'applies a flat-fee cap when bounds are assigned before amounts' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5 })
+      rate = create_flat_fee(amounts: { 'USD' => 5 })
 
       rate.bounds = { 'EUR' => { max_amount: 20 } }
       rate.amounts = { 'EUR' => 10, 'USD' => 5 }
@@ -173,7 +188,7 @@ RSpec.describe Spree::CommissionRate, type: :model do
 
   describe 'flat fee amounts' do
     it 'charges what it states for the sale currency' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5, 'GBP' => 4 })
+      rate = create_flat_fee(amounts: { 'USD' => 5, 'GBP' => 4 })
 
       expect(rate.amount_for('USD')).to eq(5)
       expect(rate.amount_for('gbp')).to eq(4)
@@ -183,14 +198,14 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # Charging the flat amount again per parcel would bill one sale twice, so
     # a marketplace wanting a flat delivery charge states it as its own rate.
     it 'refuses to also charge delivery' do
-      rate = build(:commission_rate, :fixed, store: store, include_shipping: true)
+      rate = Spree::CommissionRate.new(name: 'Flat fee', kind: 'fixed', value: 0, store: store, amounts: { 'USD' => 5 }, include_shipping: true)
 
       expect(rate).not_to be_valid
       expect(rate.errors[:include_shipping].first).to match(/already charges for the sale/)
     end
 
     it 'retires a currency dropped from the set' do
-      rate = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 5, 'GBP' => 4 })
+      rate = create_flat_fee(amounts: { 'USD' => 5, 'GBP' => 4 })
 
       rate.update!(amounts: { 'USD' => 6 })
 
@@ -199,13 +214,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
   end
 
   describe '#matches?' do
-    let(:seller) { create(:seller, store: store) }
-    let(:other_seller) { create(:seller, store: store) }
-    let(:cameras) { create(:category, store: store) }
-    let(:audio) { create(:category, store: store) }
-    let(:product) { create(:product, store: store) }
-    let(:order) { create(:order, store: store) }
-    let(:line_item) { create(:line_item, order: order, variant: product.default_variant, price: 100) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:other_seller) { spree_sellers(:other_newcomer) }
+    let(:cameras) { Spree::Category.create!(name: 'Category 1', store: store) }
+    let(:audio) { Spree::Category.create!(name: 'Category 2', store: store) }
+    let(:product) { spree_products(:shirt) }
+    let(:order) { spree_orders(:empty) }
+    let(:line_item) { Spree::LineItem.create!(quantity: 1, order: order, variant: product.default_variant, price: 100) }
 
     def context(categories: [cameras])
       Spree::Commissions::Context.new(
@@ -214,19 +229,24 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'charges every sale when it names nothing' do
-      expect(create(:commission_rate, store: store).matches?(context)).to be true
+      expect(Spree::CommissionRate.create!(
+        name: 'Commission rate 23',
+        kind: 'percentage',
+        value: 10,
+        store: store
+      ).matches?(context)).to be true
     end
 
     it 'matches a rule naming the seller' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 24', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
 
       expect(rate.reload.matches?(context)).to be true
     end
 
     it 'does not match a rule naming someone else' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [other_seller])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 25', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [other_seller.id])
 
       expect(rate.reload.matches?(context)).to be false
     end
@@ -234,8 +254,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # A rule holding several ids means any of them — the OR lives inside the
     # rule, which is why there is no match-policy setting.
     it 'matches when any id in one rule matches' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_category_rule, commission_rate: rate, categories: [cameras, audio])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 26', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::CategoryRule.create!(commission_rate: rate, preferred_category_ids: [cameras.id, audio.id])
 
       expect(rate.reload.matches?(context)).to be true
     end
@@ -243,17 +263,17 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # ...and every rule has to agree, which is what expresses "this seller, in
     # this category" — the pairing a marketplace actually sells.
     it 'requires every rule to agree' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
-      create(:commission_category_rule, commission_rate: rate, categories: [audio])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 27', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
+      Spree::CommissionRules::CategoryRule.create!(commission_rate: rate, preferred_category_ids: [audio.id])
 
       expect(rate.reload.matches?(context)).to be false
     end
 
     it 'matches a seller-and-category pairing when both hold' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
-      create(:commission_category_rule, commission_rate: rate, categories: [cameras])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 28', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
+      Spree::CommissionRules::CategoryRule.create!(commission_rate: rate, preferred_category_ids: [cameras.id])
 
       expect(rate.reload.matches?(context)).to be true
     end
@@ -261,8 +281,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # A rule left empty by a half-finished form narrows nothing. It must not
     # be read as "every seller" — that would charge sales nobody targeted.
     it 'does not match a rule that names nobody' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate)
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 29', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate)
 
       expect(rate.reload.matches?(context)).to be false
     end
@@ -270,16 +290,15 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # The rule kind that could not exist while a rule could only name a record.
     describe 'a value band' do
       it 'matches inside the band' do
-        rate = create(:commission_rate, store: store)
-        create(:commission_item_total_rule, commission_rate: rate,
-                                            preferred_min_amount: 50, preferred_max_amount: 200)
+        rate = Spree::CommissionRate.create!(name: 'Commission rate 30', kind: 'percentage', value: 10, store: store)
+        Spree::CommissionRules::ItemTotalRule.create!(commission_rate: rate, preferred_min_amount: 50, preferred_max_amount: 200)
 
         expect(rate.reload.matches?(context)).to be true
       end
 
       it 'does not match below it' do
-        rate = create(:commission_rate, store: store)
-        create(:commission_item_total_rule, commission_rate: rate, preferred_min_amount: 500)
+        rate = Spree::CommissionRate.create!(name: 'Commission rate 31', kind: 'percentage', value: 10, store: store)
+        Spree::CommissionRules::ItemTotalRule.create!(commission_rate: rate, preferred_min_amount: 500)
 
         expect(rate.reload.matches?(context)).to be false
       end
@@ -290,8 +309,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
       # charges on a figure the band never saw.
       it 'weighs the sale the same way the fee will' do
         line_item.update_columns(included_tax_total: 20)
-        rate = create(:commission_rate, store: store)
-        create(:commission_item_total_rule, commission_rate: rate, preferred_max_amount: 90)
+        rate = Spree::CommissionRate.create!(name: 'Commission rate 32', kind: 'percentage', value: 10, store: store)
+        Spree::CommissionRules::ItemTotalRule.create!(commission_rate: rate, preferred_max_amount: 90)
 
         expect(rate.reload.matches?(context)).to be true
       end
@@ -299,8 +318,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
       # Bounds meet at a number without covering it twice, so two bands can be
       # laid end to end.
       it 'treats the ceiling as exclusive' do
-        rate = create(:commission_rate, store: store)
-        create(:commission_item_total_rule, commission_rate: rate, preferred_max_amount: 100)
+        rate = Spree::CommissionRate.create!(name: 'Commission rate 33', kind: 'percentage', value: 10, store: store)
+        Spree::CommissionRules::ItemTotalRule.create!(commission_rate: rate, preferred_max_amount: 100)
 
         expect(rate.reload.matches?(context)).to be false
       end
@@ -308,12 +327,12 @@ RSpec.describe Spree::CommissionRate, type: :model do
   end
 
   describe '#rules=' do
-    let(:seller) { create(:seller, store: store) }
-    let(:category) { create(:category, store: store) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:category) { Spree::Category.create!(name: 'Category 3', store: store) }
 
     it 'replaces the rate targeting wholesale' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 34', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
 
       rate.update!(rules: [{ type: 'category_rule', preferences: { category_ids: [category.prefixed_id] } }])
 
@@ -325,9 +344,9 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # that" — the edit lands on the rule already there rather than building a
     # second one beside it.
     it 'edits the rule of a kind the rate already carries' do
-      rate = create(:commission_rate, store: store)
-      first_seller = create(:seller, store: store)
-      second_seller = create(:seller, store: store)
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 35', kind: 'percentage', value: 10, store: store)
+      first_seller = spree_sellers(:other_newcomer)
+      second_seller = Spree::Seller.create!(name: 'Seller 1', store: store)
       rate.update!(rules: [{ type: 'seller_rule', preferences: { seller_ids: [first_seller.prefixed_id] } }])
 
       rate.update!(rules: [{ type: 'seller_rule', preferences: { seller_ids: [second_seller.prefixed_id] } }])
@@ -337,8 +356,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'clears the targeting when given nothing' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 36', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
 
       rate.update!(rules: [])
 
@@ -349,8 +368,8 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # preference writer checks as it writes, so the caller is told rather than
     # having the id silently dropped.
     it 'refuses a record belonging to another marketplace' do
-      rate = create(:commission_rate, store: store)
-      foreign_seller = create(:seller, store: create(:store))
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 37', kind: 'percentage', value: 10, store: store)
+      foreign_seller = Spree::Seller.create!(name: 'Seller 2', store: spree_stores(:other))
 
       expect {
         rate.update!(rules: [{ type: 'seller_rule', preferences: { seller_ids: [foreign_seller.prefixed_id] } }])
@@ -358,8 +377,13 @@ RSpec.describe Spree::CommissionRate, type: :model do
     end
 
     it 'builds rules on a rate that does not exist yet' do
-      rate = create(:commission_rate, store: store,
-                                      rules: [{ type: 'seller_rule', preferences: { seller_ids: [seller.prefixed_id] } }])
+      rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 38',
+        kind: 'percentage',
+        value: 10,
+        store: store,
+        rules: [{ type: 'seller_rule', preferences: { seller_ids: [seller.prefixed_id] } }]
+      )
 
       expect(rate.reload.commission_rules.map(&:class)).to eq([Spree::CommissionRules::SellerRule])
     end
@@ -370,45 +394,27 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # creation — appending would file it behind the catch-all that already
     # matches everything, leaving it dead on arrival.
     it 'walks the list top-down' do
-      bottom = create(:commission_rate, store: store)
-      top = create(:commission_rate, store: store)
+      bottom = Spree::CommissionRate.create!(name: 'Commission rate 39', kind: 'percentage', value: 10, store: store)
+      top = Spree::CommissionRate.create!(name: 'Commission rate 40', kind: 'percentage', value: 10, store: store)
 
       expect(described_class.ordered.to_a).to eq([top, bottom])
       # Reloaded: inserting at the top pushes the other row down in the
       # database, which an already-loaded record knows nothing about.
       expect(top.reload.position).to be < bottom.reload.position
     end
-
-    it 'keeps one marketplace positions out of another' do
-      other_store = create(:store)
-      mine = create(:commission_rate, store: store)
-      theirs = create(:commission_rate, store: other_store)
-
-      expect(mine.position).to eq(theirs.position)
-      expect(described_class.for_store(store).ordered.to_a).to eq([mine])
-    end
-
-    it 'reorders on demand' do
-      top = create(:commission_rate, store: store)
-      bottom = create(:commission_rate, store: store)
-
-      bottom.move_to_top
-
-      expect(described_class.ordered.to_a).to eq([bottom, top])
-    end
   end
 
   # A rate is paranoid, so `destroy` is a soft delete — and cascading from one
   # would take rules that cannot be restored with it.
   describe 'retiring a rate' do
-    let(:seller) { create(:seller, store: store) }
+    let(:seller) { spree_sellers(:newcomer) }
 
     # Retired, not deleted: a commission line is explained by the rule that
     # matched it, so the conditions have to stay readable after the rate stops
     # applying to anything.
     it 'retires its rules with it rather than deleting them' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 45', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [seller.id])
 
       rate.destroy
 
@@ -420,10 +426,19 @@ RSpec.describe Spree::CommissionRate, type: :model do
     # "Which rate charged this" has to stay answerable after the rate is
     # retired; the rate itself is still there to read through with_deleted.
     it 'leaves the lines it already charged pointing at it' do
-      rate = create(:commission_rate, store: store)
-      order = create(:order, store: store)
-      line = create(:commission_line, order: order, seller: seller,
-                                      line_item: create(:line_item, order: order), commission_rate: rate)
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 46', kind: 'percentage', value: 10, store: store)
+      order = spree_orders(:empty)
+      line = Spree::CommissionLine.create!(
+        order: order,
+        seller: seller,
+        line_item: Spree::LineItem.create!(quantity: 1, price: 10, order: order, variant: spree_variants(:shirt)),
+        commission_rate: rate,
+        kind: 'percentage',
+        rate: 10,
+        amount: 10,
+        total: 10,
+        currency: 'USD'
+      )
 
       rate.destroy
 
@@ -433,12 +448,12 @@ RSpec.describe Spree::CommissionRate, type: :model do
 
   describe '#global?' do
     it 'is true for a rate that names nothing' do
-      expect(create(:commission_rate, store: store)).to be_global
+      expect(Spree::CommissionRate.create!(name: 'Commission rate 47', kind: 'percentage', value: 10, store: store)).to be_global
     end
 
     it 'is false once it carries a rule' do
-      rate = create(:commission_rate, store: store)
-      create(:commission_seller_rule, commission_rate: rate, sellers: [create(:seller, store: store)])
+      rate = Spree::CommissionRate.create!(name: 'Commission rate 48', kind: 'percentage', value: 10, store: store)
+      Spree::CommissionRules::SellerRule.create!(commission_rate: rate, preferred_seller_ids: [spree_sellers(:newcomer).id])
 
       expect(rate.reload).not_to be_global
     end

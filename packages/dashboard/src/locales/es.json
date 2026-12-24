@@ -5,7 +5,7 @@
       "link": "Añádelos en Entidades comerciales"
     },
     "data_feeds": {
-      "description": "Su catálogo en archivos que leen servicios de compras como Google Merchant Center, uno por mercado e idioma.",
+      "description": "Su catálogo en archivos que leen servicios de compras como Google Merchant Center y ChatGPT.",
       "details_title": "Detalles",
       "edit_title": "Editar feed de productos",
       "enable": "Habilitar",
@@ -14,6 +14,7 @@
         "empty": "Aún no hay archivos",
         "empty_generating": "Generando archivos. Esto puede tardar unos minutos.",
         "empty_inactive": "Este feed está desactivado, por lo que no tiene archivos.",
+        "empty_no_market": "Elija un mercado para este feed y obtenga su archivo.",
         "generated_at": "Última generación",
         "items": "Artículos",
         "market": "Mercado e idioma",
@@ -1829,6 +1830,10 @@
       "data_feed": {
         "active": {
           "help": "Al desactivar un feed se eliminan sus archivos."
+        },
+        "market_id": {
+          "help": "El feed incluye los productos y precios de este mercado. Si lo cambia, registre la nueva dirección en el servicio de compras.",
+          "label": "Mercado"
         },
         "slug": {
           "help": "La última parte de la dirección de cada archivo. Si la cambia, registre las nuevas direcciones en el servicio de compras."

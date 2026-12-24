@@ -1,14 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CSV::CouponCodePresenter, type: :model do
-  let(:promotion) { create(:promotion, name: 'Summer Sale') }
-  let(:order) { create(:order, number: 'R123456') }
+  use_record_fixtures
+
+  let(:promotion) { Spree::Promotion.create!(code: 'CODE-1', starts_at: 1.hour.ago, name: 'Summer Sale') }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(number: 'R123456') } }
   let(:coupon_code) do
-    create(:coupon_code,
-           code: 'summer20',
-           state: :used,
-           promotion: promotion,
-           order: order)
+    Spree::CouponCode.create!(code: 'summer20', state: :used, promotion: promotion, order: order)
   end
   let(:presenter) { described_class.new(coupon_code) }
 
@@ -26,7 +24,7 @@ RSpec.describe Spree::CSV::CouponCodePresenter, type: :model do
     end
 
     context 'when coupon code is unused' do
-      let(:coupon_code) { create(:coupon_code, state: :unused, promotion: promotion) }
+      let(:coupon_code) { Spree::CouponCode.create!(code: 'PROMO2', state: :unused, promotion: promotion) }
 
       it 'returns nil for order number' do
         expect(subject[1]).to eq('unused')

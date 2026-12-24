@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Collections::AddProducts do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
-    let!(:collection) { create(:collection, store: store) }
-    let!(:products) { create_list(:product, 2) }
+    let!(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap)] }
 
     def events_named(name)
       published = []
@@ -28,7 +30,7 @@ module Spree
     end
 
     it 'turns a rule membership into a hand-pick in place' do
-      create(:product_collection, :rule, collection: collection, product: products.first, position: 1)
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: products.first, position: 1)
 
       described_class.call(collections: [collection], products: [products.first])
 
@@ -36,7 +38,7 @@ module Spree
     end
 
     it 'lifts an exclusion, since adding is the later act' do
-      create(:collection_exclusion, collection: collection, product: products.first)
+      Spree::CollectionExclusion.create!(collection: collection, product: products.first)
 
       described_class.call(collections: [collection], products: [products.first])
 

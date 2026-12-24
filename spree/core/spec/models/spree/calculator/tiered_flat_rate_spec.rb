@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Calculator::TieredFlatRate, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::TieredFlatRate.new }
 
   describe '#valid?' do
@@ -46,7 +48,7 @@ describe Spree::Calculator::TieredFlatRate, type: :model do
   describe '#compute' do
     subject { calculator.compute(line_item) }
 
-    let(:line_item) { create(:line_item) }
+    let(:line_item) { spree_line_items(:unpacked) }
 
     before do
       calculator.preferred_base_amount = 10

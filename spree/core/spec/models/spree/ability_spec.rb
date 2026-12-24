@@ -3,8 +3,17 @@ require 'cancan/matchers'
 require 'spree/testing_support/ability_helpers'
 
 describe Spree::Ability, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { build(:user) }
+  let(:user) do
+    Spree.customer_class.new(
+      email: 'customer1@example.com',
+      password: 'secret123',
+      first_name: 'Jane',
+      last_name: 'Doe'
+    )
+  end
   let(:ability) { Spree::Ability.new(user) }
   let(:token) { nil }
 
@@ -12,7 +21,7 @@ describe Spree::Ability, type: :model do
     let(:resource) { Object.new }
 
     context 'with admin user' do
-      let(:user) { create(:admin_user) }
+      let(:user) { spree_admin_users(:admin) }
 
       it_behaves_like 'access granted'
       it_behaves_like 'index allowed'
@@ -22,12 +31,12 @@ describe Spree::Ability, type: :model do
   context 'for admin protected resources' do
     let(:resource) { Object.new }
     let(:resource_product) { store.products.new }
-    let(:resource_user) { create(:user) }
-    let(:resource_order) { create(:order, customer: resource_user) }
+    let(:resource_user) { spree_customers(:jane) }
+    let(:resource_order) { spree_orders(:empty).tap { |order| order.update!(customer: resource_user) } }
 
     context 'with admin user' do
       context 'admin user role' do
-        let(:user) { create(:admin_user) }
+        let(:user) { spree_admin_users(:admin) }
 
         it 'is able to admin' do
           expect(ability).to be_able_to :admin, resource
@@ -68,12 +77,12 @@ describe Spree::Ability, type: :model do
   end
 
   describe 'staff permissions from catalog keys' do
-    let(:admin) { create(:admin_user, :without_admin_role) }
+    let(:admin) { Spree.admin_user_class.create!(email: 'staff@example.com', password: 'secret123') }
     let(:staff_ability) { Spree::Ability.new(admin, store: store) }
 
     context 'with a role granting a read key' do
       before do
-        admin.role_users.create!(role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'viewer', permissions: %w[read_orders], resource: store))
       end
 
       it 'grants read and admin on the resource subjects' do
@@ -93,7 +102,7 @@ describe Spree::Ability, type: :model do
 
     context 'with a role granting a write key' do
       before do
-        admin.role_users.create!(role: create(:role, name: 'manager', permissions: %w[write_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'manager', permissions: %w[write_orders], resource: store))
       end
 
       it 'grants manage on the resource subjects' do
@@ -108,8 +117,8 @@ describe Spree::Ability, type: :model do
 
     context 'with multiple roles' do
       before do
-        admin.role_users.create!(role: create(:role, name: 'support', permissions: %w[read_orders], resource: store))
-        admin.role_users.create!(role: create(:role, name: 'merch', permissions: %w[write_products], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'support', permissions: %w[read_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'merch', permissions: %w[write_products], resource: store))
       end
 
       it 'combines keys from all roles' do
@@ -121,7 +130,7 @@ describe Spree::Ability, type: :model do
 
     context 'with a role granting no keys' do
       before do
-        admin.role_users.create!(role: create(:role, name: 'empty', resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'empty', resource: store))
       end
 
       it 'grants only the staff baseline' do
@@ -133,13 +142,35 @@ describe Spree::Ability, type: :model do
       end
 
       it "reads only this store's markets and channels" do
-        other_store = create(:store)
+        other_store = spree_stores(:other)
 
-        expect(staff_ability).to be_able_to :read, build(:market, store: store)
-        expect(staff_ability).to be_able_to :read, build(:channel, store: store)
-        expect(staff_ability).not_to be_able_to :update, build(:market, store: store)
-        expect(staff_ability).not_to be_able_to :read, build(:market, store: other_store)
-        expect(staff_ability).not_to be_able_to :read, build(:channel, store: other_store)
+        expect(staff_ability).to be_able_to :read, Spree::Market.new(
+          countries: [Spree::Country.by_iso('FR')],
+          name: 'Market 1',
+          currency: 'USD',
+          default_locale: 'en',
+          store: store
+        )
+        expect(staff_ability).to be_able_to :read, Spree::Channel.new(name: 'Channel 1', code: 'channel-1', store: store)
+        expect(staff_ability).not_to be_able_to :update, Spree::Market.new(
+          countries: [Spree::Country.by_iso('DE')],
+          name: 'Market 2',
+          currency: 'USD',
+          default_locale: 'en',
+          store: store
+        )
+        expect(staff_ability).not_to be_able_to :read, Spree::Market.new(
+          countries: [Spree::Country.by_iso('IT')],
+          name: 'Market 3',
+          currency: 'USD',
+          default_locale: 'en',
+          store: other_store
+        )
+        expect(staff_ability).not_to be_able_to :read, Spree::Channel.new(
+          name: 'Channel 2',
+          code: 'channel-2',
+          store: other_store
+        )
       end
     end
 
@@ -174,8 +205,12 @@ describe Spree::Ability, type: :model do
 
     context 'with overlapping keys across roles' do
       before do
-        admin.role_users.create!(role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
-        admin.role_users.create!(role: create(:role, name: 'manager', permissions: %w[write_orders read_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'viewer', permissions: %w[read_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(
+          name: 'manager',
+          permissions: %w[write_orders read_orders],
+          resource: store
+        ))
       end
 
       it 'deduplicates into one expanded key set' do
@@ -185,11 +220,15 @@ describe Spree::Ability, type: :model do
     end
 
     context 'with roles held on different stores' do
-      let(:store_b) { create(:store) }
+      let(:store_b) { spree_stores(:other) }
 
       before do
-        admin.role_users.create!(role: create(:role, name: 'a_orders', permissions: %w[write_orders], resource: store))
-        admin.role_users.create!(role: create(:role, name: 'b_products', permissions: %w[write_products], resource: store_b))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'a_orders', permissions: %w[write_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(
+          name: 'b_products',
+          permissions: %w[write_products],
+          resource: store_b
+        ))
       end
 
       it 'activates only the current store assignments' do
@@ -208,18 +247,22 @@ describe Spree::Ability, type: :model do
     end
 
     context 'with carts' do
-      let(:seller) { create(:seller, :approved, store: store) }
+      let(:seller) { spree_sellers(:northwind) }
 
       it 'lets staff who read orders read them' do
-        admin.role_users.create!(role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'viewer', permissions: %w[read_orders], resource: store))
 
         expect(staff_ability).to be_able_to :read, Spree::Cart.new
       end
 
       it 'withholds them from a seller, whatever orders keys the seller holds' do
-        seller.add_user(admin, create(:role, name: 'Seller orders', resource: seller, permissions: %w[read_orders write_orders]))
+        seller.add_user(admin, Spree::Role.create!(
+                                 name: 'Seller orders',
+                                 resource: seller,
+                                 permissions: %w[read_orders write_orders]
+                               ))
         seller_ability = Spree::Ability.new(admin, store: store, resource: seller)
-        create(:cart, store: store)
+        spree_carts(:empty)
 
         expect(seller_ability).to be_able_to :manage, Spree::Order.new
         expect(seller_ability).not_to be_able_to :read, Spree::Cart.new
@@ -231,7 +274,7 @@ describe Spree::Ability, type: :model do
     # model lands: what matters is that the role is owned by something other
     # than the store, on the store's own turf.
     context 'with a role held on a non-store resource' do
-      let(:panel) { create(:customer_group) }
+      let(:panel) { Spree::CustomerGroup.create!(name: 'Customer Group 1') }
 
       before do
         # Open orders to the stand-in's audience, as the catalog opens it to
@@ -240,7 +283,7 @@ describe Spree::Ability, type: :model do
           :orders, group: :orders, audiences: %i[customer_group], resources: -> { [Spree::Order] }
         )
         admin.role_users.create!(
-          role: create(:role, name: 'panel_orders', permissions: %w[write_orders], resource: panel)
+          role: Spree::Role.create!(name: 'panel_orders', permissions: %w[write_orders], resource: panel)
         )
       end
 
@@ -272,7 +315,7 @@ describe Spree::Ability, type: :model do
       end
 
       it 'reads only the store it operates under' do
-        other_store = create(:store)
+        other_store = spree_stores(:other)
         panel_ability = Spree::Ability.new(admin, store: store, resource: panel)
 
         expect(panel_ability).to be_able_to :read, store
@@ -289,11 +332,11 @@ describe Spree::Ability, type: :model do
     end
 
     context 'as admin on one store and limited staff on another' do
-      let(:store_b) { create(:store) }
+      let(:store_b) { spree_stores(:other) }
 
       before do
         admin.role_users.create!(role: Spree::Role.default_admin_role(store))
-        admin.role_users.create!(role: create(:role, name: 'b_viewer', permissions: %w[read_orders], resource: store_b))
+        admin.role_users.create!(role: Spree::Role.create!(name: 'b_viewer', permissions: %w[read_orders], resource: store_b))
       end
 
       it 'does not leak admin authority into the limited store' do
@@ -323,7 +366,7 @@ describe Spree::Ability, type: :model do
 
       it 'grants nothing in the store admin' do
         admin.role_users.create!(
-          role: create(:role, name: 'seller_catalog', permissions: %w[write_products], resource: seller_like)
+          role: Spree::Role.create!(name: 'seller_catalog', permissions: %w[write_products], resource: seller_like)
         )
 
         expect(staff_ability).not_to be_able_to :manage, store.products.new
@@ -341,7 +384,7 @@ describe Spree::Ability, type: :model do
 
     context 'with stale keys the catalog no longer knows' do
       before do
-        role = create(:role, name: 'stale', permissions: %w[read_orders])
+        role = Spree::Role.create!(resource: @default_store, name: 'stale', permissions: %w[read_orders])
         role.update_column(:permissions, %w[read_orders write_bogus])
         admin.role_users.create!(role: role)
       end
@@ -366,7 +409,7 @@ describe Spree::Ability, type: :model do
     end
 
     it 'grants nothing to customers holding no roles' do
-      customer = create(:user)
+      customer = spree_customers(:jane)
       shared_ability = Spree::Ability.new(customer, store: store)
 
       expect(shared_ability).not_to be_able_to :manage, Spree::Order.new
@@ -374,9 +417,9 @@ describe Spree::Ability, type: :model do
     end
 
     it 'resolves staff roles for persisted customers' do
-      manager = create(:user)
+      manager = spree_customers(:jane)
       manager.role_users.create!(
-        role: create(:role, name: 'shared_manager', permissions: %w[write_orders], resource: store)
+        role: Spree::Role.create!(name: 'shared_manager', permissions: %w[write_orders], resource: store)
       )
       shared_ability = Spree::Ability.new(manager, store: store)
 
@@ -386,7 +429,7 @@ describe Spree::Ability, type: :model do
 
   context 'as a customer or guest principal' do
     it 'has no rules at all — the Store API authorizes by ownership scoping' do
-      customer_ability = Spree::Ability.new(create(:user))
+      customer_ability = Spree::Ability.new(spree_customers(:jane))
       guest_ability = Spree::Ability.new(nil)
 
       [customer_ability, guest_ability].each do |ability|

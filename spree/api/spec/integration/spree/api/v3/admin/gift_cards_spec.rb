@@ -6,8 +6,8 @@ RSpec.describe 'Admin Gift Cards API', type: :request, swagger_doc: 'api-referen
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:gift_card) { create(:gift_card, store: store, amount: 50, currency: 'USD') }
-  let!(:other_card) { create(:gift_card, store: store, amount: 25, currency: 'USD') }
+  let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, currency: 'USD') }
+  let!(:other_card) { Spree::GiftCard.create!(store: store, amount: 25, currency: 'USD') }
 
   path '/api/v3/admin/gift_cards' do
     get 'List gift cards' do
@@ -195,7 +195,7 @@ RSpec.describe 'Admin Gift Cards API', type: :request, swagger_doc: 'api-referen
 
       response '422', 'redeemed gift card cannot be deleted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:redeemed_gift_card) { create(:gift_card, :redeemed, store: store, amount: 100) }
+        let(:redeemed_gift_card) { Spree::GiftCard.create!(store: store, amount: 100, amount_used: 100, status: 'redeemed', redeemed_at: Time.current) }
         let(:id) { redeemed_gift_card.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'

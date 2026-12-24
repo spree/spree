@@ -2,9 +2,11 @@ require 'spec_helper'
 
 module Spree
   describe StockLocations::StockItems::Create do
+    use_record_fixtures :catalog
+
     subject { described_class }
 
-    let!(:stock_location) { create(:stock_location_with_items) }
+    let!(:stock_location) { spree_stock_locations(:shop) }
 
     it 'warns that it has been renamed' do
       expect(Spree::Deprecation).to receive(:warn).with(/StockLevels::Create/)
@@ -19,7 +21,7 @@ module Spree
       stock_location.stock_levels.unscope(:where).delete_all
 
       expect { subject.call(stock_location: stock_location) }.
-        to change { stock_location.stock_levels.count }.from(0).to(Spree::Variant.count)
+        to change { stock_location.stock_levels.count }.from(0).to(Spree::Variant.where(product: @default_store.products).count)
     end
   end
 end

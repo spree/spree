@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin'
 
   let!(:admin_role) { Spree::Role.default_admin_role }
-  let(:staff_role) { create(:role, name: 'staff') }
+  let(:staff_role) { Spree::Role.create!(resource: @default_store, name: 'staff') }
 
   before { request.headers.merge!(headers) }
 
@@ -15,7 +17,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
     # a secret API key (which has no human inviter) is the strictest principal
     # to assert the guard against.
     context 'authenticated via a secret API key (no human identity)' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['write_staff']) }
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_staff']) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'forbids inviting straight into the admin role' do
@@ -28,9 +30,9 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
     end
 
     context 'authenticated as a non-admin staff JWT' do
-      let(:inviter_role) { create(:role, name: 'team_manager', permissions: %w[write_staff]) }
+      let(:inviter_role) { Spree::Role.create!(resource: @default_store, name: 'team_manager', permissions: %w[write_staff]) }
       let(:staff_admin) do
-        create(:admin_user, :without_admin_role).tap { |u| create(:role_user, user: u, role: inviter_role) }
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap { |u| Spree::RoleUser.create!(user: u, role: inviter_role) }
       end
       let(:headers) do
         api_key_headers.merge('Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff_admin, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}")
@@ -63,7 +65,11 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
       end
 
       it 'forbids inviting into a role whose permissions exceed its own' do
-        owner_role = create(:role, name: 'owner', permissions: Spree.permissions.grantable_keys(:store))
+        owner_role = Spree::Role.create!(
+          resource: @default_store,
+          name: 'owner',
+          permissions: Spree.permissions.grantable_keys(:store)
+        )
 
         expect {
           post :create, params: { email: 'attacker@evil.com', role_id: owner_role.prefixed_id }, as: :json
@@ -89,7 +95,10 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
       # on this store — the invitation is rejected as invalid rather than
       # unauthorized, since it is not a privilege question but a nonsensical one.
       it 'refuses inviting store staff into a role owned by another resource' do
-        seller_role = create(:role, name: 'seller_manager', resource: create(:customer_group))
+        seller_role = Spree::Role.create!(
+          name: 'seller_manager',
+          resource: Spree::CustomerGroup.create!(name: 'Customer Group 1')
+        )
 
         expect {
           post :create, params: { email: 'seller@example.com', role_id: seller_role.prefixed_id }, as: :json
@@ -101,9 +110,16 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
   end
 
   describe 'GET #index' do
-    let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['read_staff']) }
+    let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_staff']) }
     let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
-    let!(:invitation) { create(:invitation, resource: store, role: admin_role) }
+    let!(:invitation) do
+      Spree::Invitation.create!(
+        email: 'invitee1@example.com',
+        inviter: spree_admin_users(:admin),
+        resource: store,
+        role: admin_role
+      )
+    end
 
     # The token creates the account and grants the role, so a read-only
     # principal must never see it.
@@ -119,7 +135,14 @@ RSpec.describe Spree::Api::V3::Admin::InvitationsController, type: :controller d
 
   describe 'PATCH #resend' do
     let(:headers) { bearer_headers }
-    let!(:invitation) { create(:invitation, resource: store, role: staff_role, email: 'late@example.com') }
+    let!(:invitation) do
+      Spree::Invitation.create!(
+        inviter: spree_admin_users(:admin),
+        resource: store,
+        role: staff_role,
+        email: 'late@example.com'
+      )
+    end
 
     it 'sends the invitation again and starts its 14 days over' do
       invitation.update_column(:expires_at, 1.hour.from_now)

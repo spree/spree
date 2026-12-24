@@ -1,11 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ShippingLabels::StoreFile do
+  use_record_fixtures
+
   subject(:service) { described_class.new }
 
   let(:store) { @default_store }
-  let(:fulfillment) { create(:order_ready_to_ship, store: store).fulfillments.first }
-  let(:label) { create(:shipping_label, owner: fulfillment, metadata: { 'file_url' => 'https://carrier.example/label.pdf' }) }
+  let(:fulfillment) { spree_orders(:ready_to_ship).fulfillments.first }
+  let(:label) do
+    Spree::ShippingLabel.create!(
+      source: 'purchased',
+      status: 'purchased',
+      carrier: 'ups',
+      service: 'Ground',
+      tracking_number: '1Z879E93034681',
+      external_id: 'shp_1',
+      cost: 7.25,
+      currency: 'USD',
+      format: 'pdf',
+      owner: fulfillment,
+      metadata: { 'file_url' => 'https://carrier.example/label.pdf' }
+    )
+  end
 
   def http_response(code, body)
     Net::HTTPResponse::CODE_TO_OBJ[code].new('1.1', code, 'x').tap do |response|
@@ -43,7 +59,8 @@ RSpec.describe Spree::ShippingLabels::StoreFile do
   end
 
   it 'is a no-op once the file is stored' do
-    stored = create(:shipping_label, :with_file, owner: fulfillment)
+    stored = label
+    stored.file.attach(io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf')
     expect(SsrfFilter).not_to receive(:get)
 
     expect(service.call(shipping_label: stored)).to be_success

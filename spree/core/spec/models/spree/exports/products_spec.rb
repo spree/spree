@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::Products, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:export) { described_class.new(store: store) }
 
   describe '#scope' do
-    let!(:archived_product) { create(:product, status: 'archived') }
-    let!(:test_product) { create(:product, name: 'test') }
+    let!(:archived_product) { spree_products(:shirt).tap { |product| product.update!(status: 'archived') } }
+    let!(:test_product) { spree_products(:cap).tap { |product| product.update!(name: 'test') } }
 
     context 'when search_params is nil' do
       it 'excludes archived products' do
@@ -26,9 +28,9 @@ RSpec.describe Spree::Exports::Products, type: :model do
   end
 
   describe '#generate' do
-    let(:seller) { create(:seller, :approved, store: store) }
-    let(:product) { create(:product, store: store, seller: seller) }
-    let(:seller_location) { create(:stock_location, store: store, seller: seller, name: 'Seller Shed') }
+    let(:seller) { spree_sellers(:northwind) }
+    let(:product) { spree_products(:shirt).tap { |product| product.update!(seller: seller) } }
+    let(:seller_location) { create_stock_location(store: store, seller: seller, name: 'Seller Shed') }
 
     before do
       product.default_variant.update!(sku: 'SHED-MUG', track_inventory: true)
@@ -56,7 +58,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     it "leaves out a seller's inactive locations, which their import refuses" do
-      closed = create(:stock_location, store: store, seller: seller, name: 'Closed Shed', active: false)
+      closed = create_stock_location(store: store, seller: seller, name: 'Closed Shed', active: false)
       product.default_variant.set_stock(3, false, closed)
       export = described_class.new(store: store, seller: seller)
       export.save!
@@ -67,9 +69,14 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     it 'filters a seller export only on custom fields the seller can see' do
-      hidden = create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal',
-                                                key: 'margin', field_type: 'Spree::CustomFields::ShortText',
-                                                searchable: true, storefront_visible: false)
+      hidden = create_custom_field_definition(
+        label: 'Custom Field',
+        store: store,
+        namespace: 'internal',
+        key: 'margin',
+        searchable: true,
+        storefront_visible: false
+      )
       product.set_custom_field(hidden, 'low')
       export = described_class.new(store: store, seller: seller, search_params: { "cf_#{hidden.filter_key}_eq" => 'nope' }.to_json)
 
@@ -77,7 +84,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     it "writes the product's gallery images so a re-import keeps them" do
-      media = create(:media, viewable: product)
+      media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
       export = described_class.new(store: store)
       export.save!
       export.generate
@@ -90,11 +97,11 @@ RSpec.describe Spree::Exports::Products, type: :model do
   # The job runs in the locale of whatever asked for the export — a request in
   # the store's own language, or the application's default.
   describe "#generate for a store whose default locale is not the application's" do
-    let(:dutch_store) { create(:store) }
+    let(:dutch_store) { spree_stores(:other) }
 
-    before do
+    let!(:product) do
       dutch_store.default_market.update!(default_locale: 'nl', supported_locales: 'nl,en')
-      create(:product, store: dutch_store.reload, name: 'Fiets', description: 'Een stadsfiets')
+      create_product(sku: 'PRODUCT-1', store: dutch_store.reload, name: 'Fiets', description: 'Een stadsfiets')
     end
 
     %i[nl en].each do |job_locale|
@@ -104,14 +111,16 @@ RSpec.describe Spree::Exports::Products, type: :model do
         I18n.with_locale(job_locale) { export.generate }
 
         rows = CSV.parse(export.attachment.download, headers: true)
-        expect(rows.map { |row| row.values_at('name', 'description') }).to eq [['Fiets', 'Een stadsfiets']]
+        expect(rows.map { |row| row.values_at('name', 'description') }).to contain_exactly(
+          ['Fiets', 'Een stadsfiets'], *spree_products(:elsewhere, :other_elsewhere).map { |other| [other.name, other.description] }
+        )
       end
     end
 
     # The admin filtered a list shown in English; the export holds the rows
     # that list showed, written in the store's own language.
     it 'selects rows by a translated filter in the locale it was asked for in' do
-      dutch_store.products.first.translations.create!(locale: 'en', name: 'Bicycle')
+      product.translations.create!(locale: 'en', name: 'Bicycle')
       export = described_class.new(store: dutch_store, search_params: { name_cont: 'Bicycle' })
       export.save!
       I18n.with_locale(:en) { export.generate }
@@ -184,7 +193,7 @@ RSpec.describe Spree::Exports::Products, type: :model do
     end
 
     context 'when custom_fields exist' do
-      let!(:custom_field_definition) { create(:custom_field_definition, resource_type: 'Spree::Product', namespace: 'custom', key: 'field1') }
+      let!(:custom_field_definition) { create_custom_field_definition(label: 'Custom Field', key: 'field1') }
 
       it 'includes custom_field headers' do
         expect(export.csv_headers).to eq(base_headers + ['custom_field.custom.field1'])

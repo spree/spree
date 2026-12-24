@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 RSpec.describe 'spree:maintenance_tasks rake tasks' do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   before(:all) do
@@ -17,7 +19,7 @@ RSpec.describe 'spree:maintenance_tasks rake tasks' do
 
   describe 'perform' do
     it 'runs the task and records a CLI-initiated run' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
       order.update_columns(market_id: nil)
 
       run_task('spree:maintenance_tasks:perform', 'Spree::MaintenanceTasks::Upgrade::BackfillOrderMarkets')
@@ -29,7 +31,7 @@ RSpec.describe 'spree:maintenance_tasks rake tasks' do
     end
 
     it 'honors DRY_RUN' do
-      order = create(:order, store: store)
+      order = spree_orders(:empty)
       order.update_columns(market_id: nil)
       ENV['DRY_RUN'] = '1'
 

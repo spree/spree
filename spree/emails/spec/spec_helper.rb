@@ -42,9 +42,8 @@ require 'ffaker'
 
 Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
 
-
 require 'spree/testing_support/emails'
-require 'spree/testing_support/factories'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
@@ -83,7 +82,6 @@ RSpec.configure do |config|
     ActionMailer::Base.default_url_options = {}
   end
 
-  config.include FactoryBot::Syntax::Methods
   config.include Spree::TestingSupport::Preferences
   config.include Spree::TestingSupport::Kernel
 

@@ -3,13 +3,20 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Documents API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
   let(:order_id) { order.prefixed_id }
-  let!(:document) { create(:order_document, order: order) }
+  let!(:document) do
+    Spree::OrderDocument.create!(
+      order: order, store: store, label: 'Signed purchase order', customer_visible: false,
+      file: { io: StringIO.new("%PDF-1.4\n%doc\n%%EOF\n"), filename: 'po.pdf', content_type: 'application/pdf' }
+    )
+  end
 
   path '/api/v3/admin/orders/{order_id}/documents' do
     parameter name: :order_id, in: :path, type: :string, required: true

@@ -5,13 +5,18 @@ require 'spec_helper'
 # rule, the Admin API honours it, and so must the assistant — otherwise a
 # seller asks the assistant and sees the whole store.
 RSpec.describe 'assistant authorization' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin)) }
 
-  let!(:visible) { create(:product, store: store, name: 'Visible Product', status: 'active') }
-  let!(:hidden) { create(:product, store: store, name: 'Hidden Product', status: 'active') }
+  let!(:visible) { spree_products(:shirt).tap { |product| product.update!(name: 'Visible Product', status: 'active') } }
+  let!(:hidden) { spree_products(:cap).tap { |product| product.update!(name: 'Hidden Product', status: 'active') } }
+
+  # Leaves only these two products in the store.
+  before { Spree::Product.where.not(id: [visible, hidden]).update_all(store_id: spree_stores(:other).id) }
 
   # Stands in for a host app's record-level rule. Declared on the real ability
   # class rather than injected into the context, because a dispatched tool

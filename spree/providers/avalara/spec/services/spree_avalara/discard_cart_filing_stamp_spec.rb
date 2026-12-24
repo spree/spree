@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::DiscardCartFilingStamp do
-  let(:store) { create(:store) }
-  let(:cart) { create(:cart, store: store) }
-  let(:order) { create(:order, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:cart) { Spree::Cart.create!(currency: 'USD', store: store) }
+  let(:order) { Spree::Order.create!(email: 'buyer@example.com', store: store) }
 
   it 'runs wherever a cart is copied onto an order' do
     expect(Spree.cart_copiers).to include(described_class)
@@ -29,7 +31,7 @@ RSpec.describe SpreeAvalara::DiscardCartFilingStamp do
   end
 
   it 'covers checkout' do
-    ready_cart = create(:cart_ready_to_complete, store: @default_store)
+    ready_cart = spree_carts(:ready_to_complete)
     ready_cart.update_column(:metadata, { 'avalara_company_code' => 'SOMEONE-ELSE', 'avalara_transaction_id' => '5', 'gift' => 'yes' })
 
     result = Spree::Carts::Complete.call(cart: ready_cart.reload)
@@ -42,7 +44,7 @@ RSpec.describe SpreeAvalara::DiscardCartFilingStamp do
   # The draft order a quote or a buyer's request is built from is a copy of a
   # shopper's cart too.
   it 'covers the draft order built from a cart' do
-    create(:line_item, cart: cart, order: nil)
+    Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, cart: cart, order: nil)
     cart.update_column(:metadata, { 'avalara_company_code' => 'SOMEONE-ELSE', 'gift' => 'yes' })
 
     draft = Spree::Orders::CreateFromCart.call(cart: cart.reload).value

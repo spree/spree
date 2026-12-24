@@ -1,9 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::StockLevels::BulkUpsert do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant) }
-  let(:location) { store.stock_locations.first || create(:stock_location, store: store) }
+  let(:variant) { spree_variants(:large_mug) }
+  let(:location) do
+    store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
+  end
 
   def level_for(variant, location, count)
     Spree::StockLevel.find_or_create_by!(variant: variant, stock_location: location) do |level|
@@ -66,7 +70,7 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
     end
 
     it 'fails naming the row a record refused, and writes no row' do
-      first = level_for(create(:variant), location, 5)
+      first = level_for(spree_variants(:large_hoodie), location, 5)
       level = level_for(variant, location, 5)
 
       count_before = first.count_on_hand
@@ -89,11 +93,18 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
   # it: a row reaching `find_or_initialize_by` unscoped writes to whichever
   # shelf the id names, including another merchant's.
   describe 'a row naming another store' do
-    let(:other_store) { create(:store, code: "other-#{SecureRandom.hex(4)}") }
+    let(:other_store) { spree_stores(:other) }
 
     it 'leaves their shelf alone' do
-      theirs = create(:product, store: other_store).variants.first || create(:variant, product: create(:product, store: other_store))
-      their_location = create(:stock_location, store: other_store)
+      theirs = create_product(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        store: other_store
+      ).variants.first || create_variant(
+        sku: 'SKU-2',
+        product: create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
+      )
+      their_location = create_stock_location(name: 'Location 2', store: other_store)
       their_level = level_for(theirs, their_location, 7)
 
       result = described_class.call(store: store, rows: [
@@ -107,7 +118,14 @@ RSpec.describe Spree::StockLevels::BulkUpsert do
 
     it 'applies the rows that are ours and skips the rest' do
       ours = level_for(variant, location, 1)
-      theirs = create(:product, store: other_store).variants.first || create(:variant, product: create(:product, store: other_store))
+      theirs = create_product(
+        name: 'Product 3',
+        sku: 'PRODUCT-3',
+        store: other_store
+      ).variants.first || create_variant(
+        sku: 'SKU-4',
+        product: create_product(name: 'Product 4', sku: 'PRODUCT-4', store: other_store)
+      )
 
       result = described_class.call(store: store, rows: [
         { variant_id: variant.prefixed_id, stock_location_id: location.prefixed_id, count_on_hand: 20 },

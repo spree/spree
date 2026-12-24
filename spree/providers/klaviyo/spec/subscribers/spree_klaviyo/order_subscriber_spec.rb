@@ -1,15 +1,34 @@
 require 'spec_helper'
 
 RSpec.describe SpreeKlaviyo::OrderSubscriber do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let(:order) { spree_orders(:placed_pair) }
 
   def handle(name, record, metadata: {})
     described_class.new.call(spree_event(name, { id: record.prefixed_id }, metadata: metadata))
   end
 
+  # A split checkout: one order per seller.
+  def split_purchase(cart: nil)
+    group = Spree::OrderGroup.create!(store: store, customer: spree_customers(:jane), currency: 'USD', cart: cart)
+    { other_placed: :northwind, third_placed: :lakeside }.each do |order, seller|
+      spree_orders(order).update!(order_group: group, seller: spree_sellers(seller), customer: group.customer)
+    end
+    group
+  end
+
   context 'with an active Klaviyo integration' do
-    let!(:integration) { create(:klaviyo_integration, :active, store: store) }
+    # Activation calls Klaviyo, so an active integration is saved as inactive
+    # and switched on without the connection check.
+    let!(:integration) do
+      Spree::Integrations::Klaviyo.create!(
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store
+      ).tap { |record| record.update_column(:active, true) }
+    end
 
     describe 'order.placed' do
       it 'imports the profile, sends Placed Order and one Ordered Product per line' do
@@ -26,15 +45,15 @@ RSpec.describe SpreeKlaviyo::OrderSubscriber do
       end
 
       it 'sends nothing for a child order of a split checkout' do
-        group = create(:order_group, :with_parcels, store: store)
+        group = split_purchase
 
         expect { handle('order.placed', group.orders.first) }.not_to enqueue_a_klaviyo_job
       end
     end
 
     describe 'order_group.completed' do
-      let(:cart) { create(:cart, store: store) }
-      let(:group) { create(:order_group, :with_parcels, store: store, cart: cart) }
+      let(:cart) { spree_carts(:empty) }
+      let(:group) { split_purchase(cart: cart) }
 
       it "imports the profile from the cart and sends the group's Placed Order and every line" do
         expect { handle('order_group.completed', group) }.
@@ -54,7 +73,12 @@ RSpec.describe SpreeKlaviyo::OrderSubscriber do
   end
 
   it 'enqueues nothing without an active Klaviyo integration' do
-    create(:klaviyo_integration, store: store, active: false)
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: store,
+      active: false
+    )
 
     expect { handle('order.placed', order) }.not_to enqueue_a_klaviyo_job
     expect { handle('order.canceled', order) }.not_to enqueue_a_klaviyo_job

@@ -3,13 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Staff API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:admin_role) { Spree::Role.default_admin_role }
 
-  # The shared `admin_user` factory creates a RoleUser via its `after_create`
-  # callback, but the resource defaults to `Spree::Current.store`, which may
+  # The shared `admin_user` already holds a role, but its resource defaults to `Spree::Current.store`, which may
   # not be set during request specs. We explicitly create the staff member
   # and pin the role assignment to `store` so the staff list returns it.
   let!(:staff_member) do
@@ -77,10 +78,22 @@ RSpec.describe 'Admin Staff API', type: :request, swagger_doc: 'api-reference/ad
       response '200', 'staff member found with sessions and inviter' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:expand) { 'inviter,sessions' }
-        let(:inviter) { create(:admin_user, first_name: 'Ada', last_name: 'Inviter') }
+        let(:inviter) do
+          Spree.admin_user_class.create!(
+            email: "admin#{SecureRandom.hex(3)}@example.com",
+            password: 'secret123',
+            first_name: 'Ada',
+            last_name: 'Inviter'
+          ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+        end
 
         before do
-          create(:invitation, resource: store, inviter: inviter).
+          Spree::Invitation.create!(
+            role: Spree::Role.create!(name: "Role #{SecureRandom.hex(3)}", resource: @default_store),
+            email: "invitee#{SecureRandom.hex(3)}@example.com",
+            resource: store,
+            inviter: inviter
+          ).
             update_columns(invitee_type: staff_member.class.polymorphic_name, invitee_id: staff_member.id, status: 'accepted')
           Spree::RefreshToken.create_for(staff_member, audience: 'admin_api',
                                                        request_env: { ip_address: '203.0.113.7', user_agent: 'Mozilla/5.0 Firefox/131.0' })
@@ -141,7 +154,7 @@ RSpec.describe 'Admin Staff API', type: :request, swagger_doc: 'api-reference/ad
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         # The store must keep an admin, so another one stays behind.
-        before { create(:admin_user).role_users.find_or_create_by!(role: admin_role) }
+        before { spree_admin_users(:admin).role_users.find_or_create_by!(role: admin_role) }
 
         run_test! do |response|
           # Account still exists; only the per-store RoleUser is gone.

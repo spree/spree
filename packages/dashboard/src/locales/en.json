@@ -940,7 +940,7 @@
       }
     },
     "data_feeds": {
-      "description": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
+      "description": "Your catalog as files that shopping services such as Google Merchant Center and ChatGPT read.",
       "details_title": "Details",
       "edit_title": "Edit product feed",
       "enable": "Enable",
@@ -949,6 +949,7 @@
         "empty": "No files yet",
         "empty_generating": "Generating files. This can take a few minutes.",
         "empty_inactive": "This feed is turned off, so it has no files.",
+        "empty_no_market": "Choose a market for this feed to get its file.",
         "generated_at": "Last generated",
         "items": "Items",
         "market": "Market and language",
@@ -1865,6 +1866,10 @@
       "data_feed": {
         "active": {
           "help": "Turning a feed off deletes its files."
+        },
+        "market_id": {
+          "help": "The feed lists this market's products and prices. If you change it, register the new address with the shopping service.",
+          "label": "Market"
         },
         "slug": {
           "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."

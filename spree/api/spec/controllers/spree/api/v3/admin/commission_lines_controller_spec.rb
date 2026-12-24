@@ -1,18 +1,38 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CommissionLinesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-  let(:order) { create(:order, store: store) }
-  let(:line_item) { create(:line_item, order: order) }
-  let(:commission_rate) { create(:commission_rate, store: store, name: 'Standard commission') }
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
+  let(:order) { spree_orders(:empty) }
+  let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: order) }
+  let(:commission_rate) do
+    Spree::CommissionRate.create!(
+      kind: 'percentage',
+      value: 10,
+      store: store,
+      name: 'Standard commission'
+    )
+  end
   let!(:commission_line) do
-    create(:commission_line, order: order, seller: seller, line_item: line_item,
-                             commission_rate: commission_rate,
-                             amount: 10, tax_amount: 2.1, total: 12.1, currency: 'USD')
+    Spree::CommissionLine.create!(
+      order: order, seller: seller, line_item: line_item, commission_rate: commission_rate,
+      kind: 'percentage', rate: 10, amount: 10, tax_amount: 2.1, total: 12.1, currency: 'USD'
+    )
+  end
+
+  let(:other_store_line) do
+    other_store = spree_stores(:other)
+    Spree::CommissionLine.create!(
+      order: Spree::Order.create!(email: 'buyer@example.com', store: other_store),
+      seller: Spree::Seller.create!(name: 'Elsewhere Audio', store: other_store),
+      line_item: spree_line_items(:unpacked),
+      kind: 'percentage', rate: 10, amount: 10, total: 10, currency: 'USD'
+    )
   end
 
   before { request.headers.merge!(headers) }
@@ -47,33 +67,23 @@ RSpec.describe Spree::Api::V3::Admin::CommissionLinesController, type: :controll
 
       expect(json_response['data'].map { |row| row['id'] }).to eq([commission_line.prefixed_id])
 
-      get :index, params: { q: { order_id_eq: create(:order, store: store).prefixed_id } }, as: :json
+      get :index, params: { q: { order_id_eq: spree_orders(:other_empty).prefixed_id } }, as: :json
 
       expect(json_response['data']).to be_empty
     end
 
     it "hides another marketplace's commission" do
-      other_store = create(:store)
-      other = create(:commission_line,
-                     order: create(:order, store: other_store),
-                     seller: create(:seller, store: other_store),
-                     line_item: create(:line_item))
+      other_store_line
 
       get :index, as: :json
 
-      expect(json_response['data'].map { |row| row['id'] }).not_to include(other.prefixed_id)
+      expect(json_response['data'].pluck('id')).not_to include(other_store_line.prefixed_id)
     end
   end
 
   describe 'GET #show' do
     it 'refuses a line from another store' do
-      other_store = create(:store)
-      other = create(:commission_line,
-                     order: create(:order, store: other_store),
-                     seller: create(:seller, store: other_store),
-                     line_item: create(:line_item))
-
-      get :show, params: { id: other.prefixed_id }, as: :json
+      get :show, params: { id: other_store_line.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end

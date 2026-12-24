@@ -16,7 +16,17 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
       market.update!(name: 'North America', currency: 'USD', default_locale: 'en', supported_locales: 'en,es')
     end
   end
-  let!(:eu_market) { create(:market, name: 'Europe', store: store, countries: [germany, france], currency: 'EUR', default_locale: 'de', supported_locales: 'de,en,fr', tax_inclusive: true) }
+  let!(:eu_market) do
+    create_market(
+      name: 'Europe',
+      store: store,
+      countries: [germany, france],
+      currency: 'EUR',
+      default_locale: 'de',
+      supported_locales: 'de,en,fr',
+      tax_inclusive: true
+    )
+  end
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -99,7 +109,7 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
     end
 
     it 'returns 404 for a country not in any market' do
-      create(:country, iso: 'JP', name: 'Japan')
+      Spree::Country.by_iso('JP')
       get :resolve, params: { country: 'JP' }
 
       expect(response).to have_http_status(:not_found)

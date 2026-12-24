@@ -1,0 +1,12 @@
+<% (Spree::TestingSupport::RecordFixtures::PRODUCTS + Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS + Spree::TestingSupport::RecordFixtures::GOODS + %w[elsewhere other_elsewhere large_mug large_hoodie large_jacket large_blanket]).each do |variant| %>
+<%= variant %>:
+  variant: <%= variant %>
+  amount: 19.99
+  currency: USD
+<% end %>
+
+# The one variant that does not cost 19.99.
+large_poster:
+  variant: large_poster
+  amount: 10
+  currency: USD

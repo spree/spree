@@ -13,9 +13,11 @@ class ExtensionFieldsSpecWarrantySerializer
 end
 
 RSpec.describe Spree::Api::ExtensionFields do
+  use_record_fixtures
+
   let(:registry) { described_class.new }
   let(:store) { @default_store }
-  let(:product) { create(:product, name: 'Widget', store: store) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Widget') } }
   let(:params) { { store: store, currency: 'USD' } }
 
   before { allow(Spree.api).to receive(:extension_fields).and_return(registry) }
@@ -111,7 +113,7 @@ RSpec.describe Spree::Api::ExtensionFields do
       end
 
       it 'is shown on every item of a list' do
-        other = create(:product, name: 'Gadget', store: store)
+        other = spree_products(:cap).tap { |product| product.update!(name: 'Gadget') }
         rows = Spree.api.admin_product_serializer.new([product, other], params: params.merge(expand: ['warranty'])).to_h
 
         expect(rows.map { |row| row['warranty']['months'] }).to eq([6, 6])

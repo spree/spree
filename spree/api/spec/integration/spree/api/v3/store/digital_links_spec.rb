@@ -3,13 +3,19 @@
 require 'swagger_helper'
 
 RSpec.describe 'Digital Links API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:product) { create(:product) }
-  let(:order) { create(:order_with_line_items, store: store, customer: user, line_items_attributes: [{ variant: product.default_variant, quantity: 1 }]) }
+  let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: user) } }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
 
   path '/api/v3/store/customers/me/digital_links' do
     get 'List my digital links' do
@@ -23,7 +29,7 @@ RSpec.describe 'Digital Links API', type: :request, swagger_doc: 'api-reference/
       filter_parameters_for
 
       response '200', 'digital links listed' do
-        let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
 

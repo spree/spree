@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ExportSubscriber do
+  use_record_fixtures
+
   describe '.subscription_patterns' do
     it 'subscribes to export.created event' do
       expect(described_class.subscription_patterns).to include('export.created')
@@ -17,9 +19,9 @@ RSpec.describe Spree::ExportSubscriber do
 
   describe '#generate_export_async' do
     let(:store) { @default_store }
-    let(:user) { create(:admin_user) }
+    let(:user) { spree_admin_users(:admin) }
     let(:subscriber) { described_class.new }
-    let(:export) { create(:export, store: store, user: user) }
+    let(:export) { Spree::Export.create!(type: 'Spree::Exports::Products', format: 'csv', store: store, user: user) }
 
     it 'passes prefixed ID to job' do
       event = Spree::Event.new(

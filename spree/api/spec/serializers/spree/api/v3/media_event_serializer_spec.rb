@@ -3,9 +3,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::MediaEventSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product) }
-  let(:asset) { create(:media, viewable: product.default_variant) }
+  let(:product) { spree_products(:shirt) }
+  let(:asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product.default_variant) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(asset, params: base_params).to_h }

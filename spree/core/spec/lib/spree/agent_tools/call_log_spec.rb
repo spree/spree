@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::AgentTools::CallLog do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, granted_scopes: %w[read_products]) }
   let(:cache) { ActiveSupport::Cache::MemoryStore.new }
   let(:call_log) { described_class.new(context, surface: 'mcp', client: 'Claude', conversation: 'chat-1') }

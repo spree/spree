@@ -940,7 +940,7 @@
       }
     },
     "data_feeds": {
-      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center lesen, eine pro Markt und Sprache.",
+      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center und ChatGPT lesen.",
       "details_title": "Details",
       "edit_title": "Produkt-Feed bearbeiten",
       "enable": "Aktivieren",
@@ -949,6 +949,7 @@
         "empty": "Noch keine Dateien",
         "empty_generating": "Dateien werden erzeugt. Das kann einige Minuten dauern.",
         "empty_inactive": "Dieser Feed ist deaktiviert und hat daher keine Dateien.",
+        "empty_no_market": "Wählen Sie einen Markt für diesen Feed, um seine Datei zu erhalten.",
         "generated_at": "Zuletzt erzeugt",
         "items": "Artikel",
         "market": "Markt und Sprache",
@@ -1865,6 +1866,10 @@
       "data_feed": {
         "active": {
           "help": "Wenn Sie einen Feed deaktivieren, werden seine Dateien gelöscht."
+        },
+        "market_id": {
+          "help": "Der Feed enthält die Produkte und Preise dieses Marktes. Wenn Sie ihn ändern, registrieren Sie die neue Adresse beim Shopping-Dienst.",
+          "label": "Markt"
         },
         "slug": {
           "help": "Der letzte Teil der Adresse jeder Datei. Wenn Sie ihn ändern, registrieren Sie die neuen Adressen beim Shopping-Dienst."

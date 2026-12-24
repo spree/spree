@@ -1,15 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Mcp::Documents do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:order) { spree_orders(:placed) }
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
   # Bytes no text encoding accepts, as a real PDF's compressed streams are.
   let(:pdf) { "%PDF-1.4\n\xFF\xFE\x00\xC3\x28 binary\n%%EOF\n".b }
 
   # A file is fetched from the Admin API's own download endpoint, so the
   # context carries the credential a real request would.
   def context_for(scopes, store: self.store)
-    key = create(:api_key, :secret, store: store, scopes: scopes)
+    key = create_api_key(name: "API key #{SecureRandom.hex(3)}", store: store, scopes: scopes)
 
     Spree::AgentTools::Context.new(
       store: store, api_key: key, granted_scopes: scopes,
@@ -17,13 +20,28 @@ RSpec.describe Spree::Mcp::Documents do
     )
   end
 
-  def invoice_with(bytes)
-    create(:invoice, order: order,
-                     file: { io: StringIO.new(bytes), filename: 'FV-2026-0042.pdf', content_type: 'application/pdf' })
+  def invoice_with(bytes, owner = { order: order })
+    Spree::Invoice.create!(
+      **owner,
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: "INV-#{SecureRandom.hex(3)}",
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new(bytes), filename: 'FV-2026-0042.pdf', content_type: 'application/pdf' }
+    )
   end
 
   def document_with(bytes, filename:, content_type:)
-    create(:order_document, order: order, file: { io: StringIO.new(bytes), filename: filename, content_type: content_type })
+    Spree::OrderDocument.create!(
+      order: order,
+      store: store,
+      label: 'Signed purchase order',
+      file: { io: StringIO.new(bytes), filename: filename, content_type: content_type }
+    )
   end
 
   def invoice_uri(invoice)
@@ -42,7 +60,7 @@ RSpec.describe Spree::Mcp::Documents do
   # told the shape of the address and finds the id with a search.
   describe 'what is offered' do
     it 'lists no file' do
-      create(:invoice, order: order)
+      invoice_with(pdf)
 
       expect(described_class.list(context_for(['read_all']))).to be_empty
     end
@@ -75,7 +93,7 @@ RSpec.describe Spree::Mcp::Documents do
 
     it 'is not found in another store' do
       invoice = invoice_with(pdf)
-      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other_store = create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
 
       expect(described_class.read(context_for(['read_all'], store: other_store), invoice_uri(invoice))).to be_nil
     end
@@ -83,7 +101,16 @@ RSpec.describe Spree::Mcp::Documents do
     # Commission invoices belong to seller payouts, so reading orders does
     # not open them.
     context 'when it is a commission invoice' do
-      let(:commission) { create(:invoice, :commission, seller_payout: create(:seller_payout, store: store)) }
+      let(:payout) do
+        Spree::SellerPayout.create!(
+          seller: spree_sellers(:newcomer),
+          currency: 'USD',
+          amount: 20,
+          provider: 'Spree::PayoutProvider::System',
+          store: store
+        )
+      end
+      let(:commission) { invoice_with(pdf, { seller_payout: payout }) }
 
       it 'is refused without the permission to read payouts' do
         expect(read(invoice_uri(commission), scopes: ['read_orders'])).to be_nil
@@ -190,7 +217,7 @@ RSpec.describe Spree::Mcp::Documents do
 
     it 'is not found under an order it does not belong to' do
       document = document_with(pdf, filename: 'po.pdf', content_type: 'application/pdf')
-      another_order = create(:completed_order_with_totals, store: store)
+      another_order = spree_orders(:other_placed)
 
       expect(read(document_uri(document, order: another_order))).to be_nil
       expect(read("spree+order-document://#{document.prefixed_id}")).to be_nil
@@ -198,7 +225,7 @@ RSpec.describe Spree::Mcp::Documents do
 
     it 'is not found in another store' do
       document = document_with(pdf, filename: 'po.pdf', content_type: 'application/pdf')
-      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other_store = create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
 
       expect(described_class.read(context_for(['read_all'], store: other_store), document_uri(document))).to be_nil
     end

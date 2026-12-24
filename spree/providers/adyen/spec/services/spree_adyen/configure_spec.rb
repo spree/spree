@@ -2,7 +2,15 @@ require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Configure do
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
   let(:merchant) { gateway.preferred_merchant_account }
   let(:management) { AdyenHelpers::MANAGEMENT_URL }
   let(:webhooks_url) { "#{management}/merchants/#{merchant}/webhooks" }
@@ -34,9 +42,9 @@ RSpec.describe SpreeAdyen::Configure do
   end
 
   it "adds the store's allowed origins, skipping loopback and listed ones" do
-    create(:allowed_origin, store: store, origin: 'https://shop.example.com')
-    create(:allowed_origin, store: store, origin: 'https://listed.example.com')
-    create(:allowed_origin, store: store, origin: 'http://localhost:3001')
+    Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.example.com')
+    Spree::AllowedOrigin.create!(store: store, origin: 'https://listed.example.com')
+    Spree::AllowedOrigin.create!(store: store, origin: 'http://localhost:3001')
     stub_request(:get, "#{management}/me").
       to_return(adyen_json(credential.merge('allowedOrigins' => [{ 'domain' => 'https://listed.example.com' }])))
 
@@ -47,7 +55,7 @@ RSpec.describe SpreeAdyen::Configure do
   end
 
   it 'treats an origin Adyen already has as done' do
-    create(:allowed_origin, store: store, origin: 'https://shop.example.com')
+    Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.example.com')
     stub_request(:post, "#{management}/me/allowedOrigins").
       to_return(adyen_json({ 'status' => 422, 'detail' => 'Allowed origin already exists' }, status: 422))
 

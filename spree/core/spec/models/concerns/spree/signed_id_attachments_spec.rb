@@ -1,7 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SignedIdAttachments do
-  let(:certificate) { create(:tax_exemption_certificate) }
+  let(:certificate) do
+    Spree::TaxExemptionCertificate.create!(
+      company: Spree::Company.create!(name: 'Acme Corp 1'),
+      certificate_number: 'CERT-1',
+      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale')
+    )
+  end
 
   def pdf_blob(service_name: Spree.private_storage_service_name)
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new('%PDF-1.4 certificate'), filename: 'certificate.pdf',

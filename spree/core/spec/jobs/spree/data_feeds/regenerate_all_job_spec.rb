@@ -1,10 +1,15 @@
 require 'spec_helper'
 
 describe Spree::DataFeeds::RegenerateAllJob, type: :job do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:data_feed) { create(:google_data_feed, store: store) }
-  let!(:other_store_feed) { create(:google_data_feed, store: create(:store)) }
-  let!(:inactive_feed) { create(:google_data_feed, store: create(:store), active: false) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
+  let!(:other_store_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: spree_stores(:other)) }
+  let!(:inactive_feed) do
+    third_store = Spree::Store.create!(name: 'Third Store', code: 'third', url: 'third.example.com', mail_from_address: 'no-reply@third.example.com')
+    Spree::DataFeed::Google.create!(name: 'Off', active: false, store: third_store)
+  end
 
   it 'runs on the data feeds queue' do
     expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)

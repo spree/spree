@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Deliveries::UpdateTracking do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:delivery) { fulfillment.deliveries.first }
 
@@ -67,7 +69,18 @@ module Spree
 
       # Goods arriving is not goods inspected: Returns::Receive stays a staff act.
       it 'never transitions a return' do
-        return_record = create(:return, order: create(:shipped_order, store: store))
+        shipped = spree_orders(:shipped)
+        return_record = Spree::Return.create!(
+          order: shipped,
+          store: store,
+          stock_location: spree_stock_locations(:warehouse),
+          return_line_items: [Spree::ReturnLineItem.new(
+            fulfillment_item: shipped.fulfillment_items.sole,
+            line_item: shipped.line_items.sole,
+            variant: shipped.line_items.sole.variant,
+            quantity: 1
+          )]
+        )
         inbound = Spree::Deliveries::Create.new.call(owner: return_record, tracking_number: 'RET-1').value
 
         result = subject.call(delivery: inbound, tracking_status: 'delivered')

@@ -3,13 +3,55 @@ require 'spec_helper'
 # Every customer email merchants may edit has to preview, and pass the
 # publish check, with the sample data its builder makes.
 describe 'editable email samples' do
+  use_record_fixtures
+
   let(:store) { @default_store }
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
 
   before do
-    order = create(:shipped_order, store: store)
-    create(:received_return, store: store, order: order)
-    create(:invoice, order: order)
-    create(:order_group, :with_parcels, store: store, sellers_count: 2)
+    order = spree_orders(:shipped)
+    fulfillment_item = spree_fulfillment_items(:shipped)
+    Spree::Return.create!(
+      order: order,
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'received',
+      approved_at: 1.day.ago,
+      received_at: Time.current,
+      return_line_items: [Spree::ReturnLineItem.new(
+        fulfillment_item: fulfillment_item,
+        line_item: fulfillment_item.line_item,
+        variant: fulfillment_item.variant,
+        quantity: 1,
+        received_quantity: 1
+      )]
+    )
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'INV-2026-0001',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
+    split_purchase
+  end
+
+  def split_purchase
+    group = Spree::OrderGroup.create!(store: store, currency: 'USD', customer: spree_customers(:jane))
+    { other_draft: :northwind, third_placed: :lakeside }.each.with_index(1) do |(order, seller), index|
+      spree_orders(order).update!(
+        order_group: group,
+        seller: spree_sellers(seller),
+        number: "#{group.number}-#{index}",
+        customer: group.customer
+      )
+    end
+    group
   end
 
   it 'registers every customer email, the layout and the shared partials' do
@@ -50,19 +92,22 @@ describe 'editable email samples' do
   end
 
   it 'previews with a record the merchant picks, only from the store' do
-    order = create(:completed_order_with_totals, store: store)
+    order = spree_orders(:placed)
 
     preview = Spree::EmailTemplates::Preview.new(store: store, key: 'spree/order_mailer/confirm_email', record_id: order.prefixed_id)
 
     expect(preview.call.subject).to include(order.number)
-    other = create(:completed_order_with_totals, store: create(:store))
+    other = spree_orders(:other_placed).tap do |other_order|
+      other_store = spree_stores(:other)
+      other_order.update_columns(store_id: other_store.id, channel_id: other_store.default_channel.id, market_id: other_store.default_market.id)
+    end
     expect do
       Spree::EmailTemplates::Preview.new(store: store, key: 'spree/order_mailer/confirm_email', record_id: other.prefixed_id).call
     end.to raise_error(ActiveRecord::RecordNotFound)
   end
 
   it "offers the store's latest records to pick from, and none for an email that needs no record" do
-    order = create(:completed_order_with_totals, store: store, completed_at: 1.minute.from_now)
+    order = spree_orders(:placed).tap { |order| order.update!(completed_at: 1.minute.from_now) }
 
     expect(Spree::Emails::Samples::Order.new(store: store).recent_records.first).to have_attributes(id: order.prefixed_id, label: order.number)
     expect(Spree::Emails::Samples::PasswordReset.new(store: store).recent_records).to eq([])

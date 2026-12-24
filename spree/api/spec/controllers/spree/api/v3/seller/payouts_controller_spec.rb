@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,9 +16,24 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
     )
   end
 
-  let!(:mine) { create(:seller_payout, seller: seller, amount: 120, reference: 'BACS-1') }
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:seller_payout, seller: other_seller) }
+  let!(:mine) do
+    Spree::SellerPayout.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      amount: 120,
+      reference: 'BACS-1'
+    )
+  end
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) do
+    Spree::SellerPayout.create!(
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      seller: other_seller
+    )
+  end
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -38,9 +55,9 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
     end
 
     it 'counts the earnings a settlement covers' do
-      2.times do
-        create(:seller_transfer, :completed, seller: seller, payout: mine,
-                                             order: create(:completed_order_with_totals, store: store, seller: seller))
+      spree_orders(:placed, :other_placed).each do |order|
+        order.update!(seller: seller)
+        create_seller_transfer(seller: seller, payout: mine, order: order, status: 'completed', amount: 20)
       end
 
       get :index, as: :json
@@ -49,7 +66,13 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
     end
 
     it 'filters by status' do
-      settled = create(:seller_payout, :completed, seller: seller)
+      settled = Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller
+      )
 
       get :index, params: { q: { status_eq: 'completed' } }, as: :json
 
@@ -58,7 +81,7 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
 
     context 'without the ledger key' do
       let(:seller_role) do
-        create(:role, name: 'Seller', resource: seller, permissions: %w[write_orders])
+        Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_orders])
       end
 
       it 'is refused' do
@@ -71,8 +94,13 @@ RSpec.describe Spree::Api::V3::Seller::PayoutsController, type: :controller do
 
   describe 'GET #show' do
     it 'renders one of their own, counting its earnings' do
-      create(:seller_transfer, :completed, seller: seller, payout: mine,
-                                           order: create(:completed_order_with_totals, store: store, seller: seller))
+      create_seller_transfer(
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: mine,
+        order: spree_orders(:placed).tap { |order| order.update!(seller: seller) }
+      )
 
       get :show, params: { id: mine.prefixed_id }, as: :json
 

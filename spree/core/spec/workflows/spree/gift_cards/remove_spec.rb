@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCards::Remove do
+  use_record_fixtures
+
   subject { described_class.call(order: order) }
 
-  let(:order) { create(:order_with_totals, line_items_price: 30) }
+  let(:order) { spree_orders(:unpacked).tap { |order| order.line_items.sole.update!(price: 30) } }
 
-  let(:gift_card) { create(:gift_card, amount: 50, store: Spree::Store.default) }
+  let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: Spree::Store.default) }
 
   let(:store_credit_payment) { order.payments.store_credits.last }
   let(:store_credit) { store_credit_payment.source }

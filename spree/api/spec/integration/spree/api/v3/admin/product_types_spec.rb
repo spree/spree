@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Product Types API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:product_type) { create(:product_type, name: 'T-Shirt') }
+  let!(:product_type) { Spree::ProductType.create!(name: 'T-Shirt') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/product_types' do

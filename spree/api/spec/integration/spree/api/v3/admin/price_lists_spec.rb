@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:price_list) { create(:price_list, store: store, name: 'Wholesale') }
-  let!(:other_list) { create(:price_list, store: store, name: 'Holiday') }
+  let!(:price_list) { Spree::PriceList.create!(store: store, name: 'Wholesale') }
+  let!(:other_list) { Spree::PriceList.create!(store: store, name: 'Holiday') }
 
   path '/api/v3/admin/price_lists' do
     get 'List price lists' do
@@ -55,7 +57,7 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
 
       response '201', 'price list created (one-shot — metadata, schedule, rules)' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:customer_group) { create(:customer_group, store: store) }
+        let(:customer_group) { Spree::CustomerGroup.create!(name: 'Wholesale customers', store: store) }
         let(:body) do
           {
             name: 'EU wholesale',
@@ -100,9 +102,9 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
         # prices: ship `prices` directly. Variants referenced in `prices`
         # implicitly become part of the list.
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:product) { create(:product) }
+        let(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT') }
         let(:variant_a) { product.default_variant }
-        let(:variant_b) { create(:variant, product: product) }
+        let(:variant_b) { create_variant(sku: 'DENIM-SHIRT-L', product: product) }
         let(:body) do
           {
             name: 'EU wholesale',
@@ -227,10 +229,10 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
       response '200', 'price overrides reconcile via prices' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { price_list.prefixed_id }
-        let(:product) { create(:product) }
+        let(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT') }
         let(:variant) { product.default_variant }
         let!(:placeholder) do
-          create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: nil)
+          Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: nil)
         end
         let(:body) do
           {
@@ -322,7 +324,7 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
         let(:id) { price_list.prefixed_id }
         # Activation refuses a list with nothing to apply to; a rule is the
         # cheapest way to give the shared fixture something.
-        before { create(:volume_price_rule, price_list: price_list, min_quantity: 2) }
+        before { Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 2) }
 
         schema '$ref' => '#/components/schemas/PriceList'
 
@@ -349,7 +351,7 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
 
       response '200', 'price list deactivated' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:price_list) { create(:price_list, :active, store: store) }
+        let(:price_list) { Spree::PriceList.create!(name: 'Summer sale', status: 'active', store: store) }
         let(:id) { price_list.prefixed_id }
 
         schema '$ref' => '#/components/schemas/PriceList'
@@ -398,11 +400,24 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:price_list_id) { price_list.prefixed_id }
         let(:expand) { 'price_list_price' }
-        let(:product) { create(:product, store: store, price: 100) }
+        let(:product) do
+          create_product(
+            name: 'Denim Shirt',
+            sku: 'DENIM-SHIRT',
+            store: store,
+            prices: [{ currency: 'USD', amount: 100 }]
+          )
+        end
 
         before do
           price_list.add_products([product.id])
-          create(:price, variant: product.default_variant, price_list: price_list, currency: 'USD', min_quantity: 24, amount: 80)
+          Spree::Price.create!(
+            variant: product.default_variant,
+            price_list: price_list,
+            currency: 'USD',
+            min_quantity: 24,
+            amount: 80
+          )
         end
 
         schema SwaggerSchemaHelpers.paginated('PriceListProduct')
@@ -430,7 +445,7 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
       request_body_for
 
       response '201', 'products added' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT', store: store) }
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:price_list_id) { price_list.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }
@@ -459,7 +474,7 @@ RSpec.describe 'Admin Price Lists API', type: :request, swagger_doc: 'api-refere
       request_body_for
 
       response '200', 'products removed' do
-        let!(:product) { create(:product, store: store) }
+        let!(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT', store: store) }
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:price_list_id) { price_list.prefixed_id }
         let(:body) { { product_ids: [product.prefixed_id] } }

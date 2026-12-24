@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let(:existing_user) { create(:user, email: 'existing@example.com', password: 'password123') }
+  let(:existing_user) { create_customer(email: 'existing@example.com', password: 'password123') }
 
   path '/api/v3/store/customers' do
     post 'Register a new customer' do

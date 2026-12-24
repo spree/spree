@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Webhooks::PayoutsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   let(:store) { @default_store }
-  let(:other_store) { create(:store) }
-  let(:payment_method) { create(:bogus_payment_method, store: other_store) }
+  let(:other_store) { spree_stores(:other) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: other_store) }
   let(:handled_in) { [] }
 
   # Providers call back without an API key or store header, so the request
@@ -40,7 +42,7 @@ RSpec.describe Spree::Api::V3::Webhooks::PayoutsController, type: :controller do
     end
 
     it 'returns not found for a payment method without payout events' do
-      check_payment_method = create(:check_payment_method, store: other_store)
+      check_payment_method = Spree::PaymentMethod::Check.create!(name: 'Check 1', store: other_store)
 
       post :create, params: { payment_method_id: check_payment_method.prefixed_id }
 

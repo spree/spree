@@ -369,17 +369,14 @@ An extension is not a full Rails application, so its tests run against a small g
 bundle exec rake test_app
 ```
 
-Run this again whenever you add a migration. Tests use RSpec and Factory Bot, with Spree's factories and test helpers coming from [`spree_dev_tools`](https://github.com/spree/spree_dev_tools). Add a factory for your model:
+Run this again whenever you add a migration. Tests use RSpec, with test helpers coming from [`spree_dev_tools`](https://github.com/spree/spree_dev_tools). Spree's own products, orders and customers come as fixtures. Load them after the other requires in your spec helper:
 
-```ruby lib/spree_reviews/factories.rb
-FactoryBot.define do
-  factory :review, class: Spree::Review do
-    product
-    rating { 5 }
-    approved { true }
-  end
-end
+```ruby spec/spec_helper.rb
+require 'spree/testing_support/store'
+require 'spree/testing_support/record_fixtures'
 ```
+
+`use_record_fixtures` then makes them available in a spec file, such as `spree_products(:shirt)` or `spree_orders(:placed)`. Add `:catalog` to leave out orders and carts. Create your own records with `create!`, or write a factory for your model if you prefer Factory Bot. Spree's own factories are [deprecated](/developer/upgrades/6.1-to-6.2#sprees-test-factories-are-deprecated).
 
 Then test your endpoints:
 
@@ -390,9 +387,11 @@ RSpec.describe Spree::Api::V3::Admin::ReviewsController, type: :controller do
   render_views
   routes { Spree::Core::Engine.routes }
 
+  use_record_fixtures :catalog
+
   include_context 'API v3 Admin authenticated'
 
-  let!(:review) { create(:review, store: store) }
+  let!(:review) { Spree::Review.create!(store: store, product: spree_products(:shirt), rating: 5) }
 
   before { request.headers.merge!(headers) }
 

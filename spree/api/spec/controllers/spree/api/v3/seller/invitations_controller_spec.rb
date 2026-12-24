@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -15,8 +17,12 @@ RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller 
   end
 
   let!(:invitation) do
-    create(:invitation, resource: seller, inviter: seller_user,
-                        email: 'pending@example.com', role: seller.default_user_role)
+    Spree::Invitation.create!(
+      resource: seller,
+      inviter: seller_user,
+      email: 'pending@example.com',
+      role: seller.default_user_role
+    )
   end
 
   before do
@@ -44,7 +50,12 @@ RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller 
     # An accepted invitation is a team member, and the panel lists those
     # separately — showing it here would double-count the person.
     it 'omits invitations that were accepted' do
-      invitation.invitee = create(:admin_user, email: invitation.email)
+      invitation.invitee = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: invitation.email
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       Spree.invitation_accept_workflow.call(invitation: invitation)
 
       get :index, as: :json
@@ -53,8 +64,13 @@ RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller 
     end
 
     it "does not list another seller's invitations" do
-      other = create(:seller, :approved, store: store)
-      create(:invitation, resource: other, inviter: seller_user, email: 'elsewhere@example.com')
+      other = spree_sellers(:northwind)
+      Spree::Invitation.create!(
+        role: other.default_user_role,
+        resource: other,
+        inviter: seller_user,
+        email: 'elsewhere@example.com'
+      )
 
       get :index, as: :json
 
@@ -108,8 +124,13 @@ RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller 
     end
 
     it "404s on another seller's invitation" do
-      other = create(:seller, :approved, store: store)
-      theirs = create(:invitation, resource: other, inviter: seller_user)
+      other = spree_sellers(:northwind)
+      theirs = Spree::Invitation.create!(
+        role: other.default_user_role,
+        email: 'invitee3@example.com',
+        resource: other,
+        inviter: seller_user
+      )
 
       patch :resend, params: { id: theirs.prefixed_id }, as: :json
 
@@ -126,8 +147,13 @@ RSpec.describe Spree::Api::V3::Seller::InvitationsController, type: :controller 
     end
 
     it "404s on another seller's invitation" do
-      other = create(:seller, :approved, store: store)
-      theirs = create(:invitation, resource: other, inviter: seller_user)
+      other = spree_sellers(:northwind)
+      theirs = Spree::Invitation.create!(
+        role: other.default_user_role,
+        email: 'invitee4@example.com',
+        resource: other,
+        inviter: seller_user
+      )
 
       delete :destroy, params: { id: theirs.prefixed_id }, as: :json
 

@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Translations::Batch do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let!(:option_type) do
     store.default_market.update!(supported_locales: 'en,de,fr')
     store.reload
-    create(:option_type, name: 'size', label: 'Size', store: store)
+    Spree::OptionType.create!(name: 'size', label: 'Size', store: store)
   end
-  let!(:option_value) { create(:option_value, name: 'small', label: 'Small', option_type: option_type) }
+  let!(:option_value) { Spree::OptionValue.create!(name: 'small', label: 'Small', option_type: option_type) }
 
   before do
     allow(Spree::Current).to receive(:store).and_return(store)
@@ -61,8 +63,12 @@ RSpec.describe Spree::Translations::Batch do
     # Neither a store nor an option value can be found through a `stores` or
     # `option_values` association, so both have to be narrowed explicitly.
     it "raises EntryError for another store's store or option value" do
-      other_store = create(:store)
-      foreign_value = create(:option_value, option_type: create(:option_type, store: other_store))
+      other_store = spree_stores(:other)
+      foreign_value = Spree::OptionValue.create!(
+        name: 'option-value-2',
+        label: 'Option Value 2',
+        option_type: Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2', store: other_store)
+      )
 
       [entry('store', other_store, 'de' => { 'name' => 'X' }),
        entry('option_value', foreign_value, 'de' => { 'label' => 'X' })].each do |foreign|

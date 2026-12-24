@@ -1,19 +1,31 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::TaxRatesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:tax_category) { create(:tax_category) }
+  let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
   let!(:germany) { Spree::Country.by_iso('DE') }
-  let!(:tax_rate) { create(:tax_rate, tax_category: tax_category, country_code: germany&.iso, amount: 0.19) }
+  let!(:tax_rate) do
+    Spree::TaxRate.create!(
+      name: 'Tax Rate 1',
+      tax_category: tax_category,
+      country_code: germany&.iso,
+      amount: 0.19
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'returns the rates of the current store only' do
-      other_store_rate = create(:tax_rate, store: create(:store))
+      other_store_rate = Spree::TaxRate.create!(
+        name: 'Foreign rate', amount: 0.1, country_code: 'US', store: spree_stores(:other),
+        tax_category: Spree::TaxCategory.create!(name: 'Foreign category', store: spree_stores(:other))
+      )
 
       get :index, as: :json
 
@@ -80,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxRatesController, type: :controller do
     end
 
     it 'rejects a tax category from another store with 404' do
-      other_store_category = create(:tax_category, store: create(:store))
+      other_store_category = Spree::TaxCategory.create!(name: 'Tax Category 2', store: spree_stores(:other))
 
       expect {
         post :create, params: create_params.merge(tax_category_id: other_store_category.prefixed_id), as: :json
@@ -105,7 +117,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxRatesController, type: :controller do
     end
 
     it 'cannot move a rate to another store' do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
 
       patch :update, params: { id: tax_rate.prefixed_id, store_id: other_store.prefixed_id }, as: :json
 

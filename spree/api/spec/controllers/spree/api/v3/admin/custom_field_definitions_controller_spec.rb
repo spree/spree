@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product_definition) do
-    create(:custom_field_definition, :short_text_field, namespace: 'specs', key: 'fabric')
+  let!(:product_definition) { create_custom_field_definition(label: 'Title', namespace: 'specs', key: 'fabric') }
+  let!(:order_definition) do
+    create_custom_field_definition(resource_type: 'Spree::Order', key: 'order_notes', label: 'Order Notes')
   end
-  let!(:order_definition) { create(:custom_field_definition, :for_order) }
 
   before { request.headers.merge!(headers) }
 
@@ -24,7 +26,16 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
     # A plain update writes the default-language text, so that is what is read.
     it 'reads labels and choice labels in the default language, whatever language is asked for' do
       configure_supported_locales(store, %w[en de])
-      zone = create(:custom_field_definition, :choice_field)
+      zone = Spree::CustomFieldDefinition.create!(
+        namespace: 'custom',
+        key: 'zone',
+        label: 'Zone',
+        field_type: 'Spree::CustomFields::Choice',
+        resource_type: 'Spree::Product',
+        validations: {
+          choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }]
+        }
+      )
       zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
       zone.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
       request.headers['x-spree-locale'] = 'de'
@@ -47,7 +58,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
     # Payments left the registry in 6.1. A store upgraded from 6.0 may still
     # hold definitions for them, which keep working until 6.6.
     context 'with a definition for a type that is no longer registered' do
-      let!(:payment_definition) { create(:custom_field_definition, resource_type: 'Spree::Payment', key: 'bank_reference') }
+      let!(:payment_definition) do
+        create_custom_field_definition(label: 'Custom Field', resource_type: 'Spree::Payment', key: 'bank_reference')
+      end
 
       it 'finds it by the name it is read under' do
         get :index, params: { q: { resource_type_eq: 'payment' } }, as: :json
@@ -311,8 +324,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
 
   describe 'DELETE #destroy' do
     it 'destroys the definition and cascades to its custom fields' do
-      product = create(:product)
-      create(:custom_field, resource: product, custom_field_definition: product_definition, value: 'wool')
+      product = spree_products(:shirt)
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: product,
+        custom_field_definition: product_definition,
+        value: 'wool'
+      )
 
       delete :destroy, params: { id: product_definition.prefixed_id }, as: :json
 
@@ -327,7 +345,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
   # not found.
   describe 'store isolation' do
     let!(:other_store_definition) do
-      create(:custom_field_definition, store: create(:store), namespace: 'specs', key: 'supplier')
+      create_custom_field_definition(
+        label: 'Custom Field',
+        store: spree_stores(:other),
+        namespace: 'specs',
+        key: 'supplier'
+      )
     end
 
     it 'omits another store\'s definitions from the listing' do
@@ -369,7 +392,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
   end
 
   describe 'API key scope enforcement' do
-    let(:api_key) { create(:api_key, :secret, store: store, scopes: [granted_scope]) }
+    let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: [granted_scope]) }
     let(:api_key_headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
     let(:headers) { api_key_headers }
 

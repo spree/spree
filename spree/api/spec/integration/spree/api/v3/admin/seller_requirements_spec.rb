@@ -35,7 +35,7 @@ RSpec.describe 'Admin Seller Requirements API', type: :request, swagger_doc: 'ap
       filter_parameters_for
 
       response '200', 'seller requirements found' do
-        let!(:requirement) { create(:accept_terms_requirement, store: store) }
+        let!(:requirement) { Spree::SellerRequirements::AcceptTerms.create!(store: store) }
 
         schema type: :object,
                properties: {
@@ -169,7 +169,7 @@ RSpec.describe 'Admin Seller Requirements API', type: :request, swagger_doc: 'ap
       request_body_for
 
       response '200', 'seller requirement updated' do
-        let(:requirement) { create(:minimum_products_requirement, store: store) }
+        let(:requirement) { Spree::SellerRequirements::MinimumProducts.create!(store: store) }
         let(:id) { requirement.prefixed_id }
         let(:body) { { preferences: { minimum_count: 3 } } }
 
@@ -196,7 +196,7 @@ RSpec.describe 'Admin Seller Requirements API', type: :request, swagger_doc: 'ap
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '204', 'seller requirement deleted' do
-        let(:requirement) { create(:accept_terms_requirement, store: store) }
+        let(:requirement) { Spree::SellerRequirements::AcceptTerms.create!(store: store) }
         let(:id) { requirement.prefixed_id }
 
         run_test!

@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::OrderInventory, type: :model do
+  use_record_fixtures
+
   subject { described_class.new(order, line_item) }
 
-  let(:order) { create :completed_order_with_totals }
+  let(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
 
   context 'when order is missing inventory units' do
@@ -42,7 +44,7 @@ describe Spree::OrderInventory, type: :model do
     end
 
     context 'store doesnt track inventory' do
-      let(:variant) { create(:variant) }
+      let(:variant) { spree_variants(:large_mug) }
 
       before { stub_store_preferences(track_inventory_levels: false) }
 
@@ -61,7 +63,7 @@ describe Spree::OrderInventory, type: :model do
     end
 
     context 'variant doesnt track inventory' do
-      let(:variant) { create(:variant) }
+      let(:variant) { spree_variants(:large_mug) }
 
       before { variant.update(track_inventory: false) }
 
@@ -93,7 +95,7 @@ describe Spree::OrderInventory, type: :model do
   end
 
   context '#determine_target_fulfillment' do
-    let(:stock_location) { create :stock_location }
+    let(:stock_location) { create_stock_location(name: 'Location 1') }
     let(:variant) { line_item.variant }
 
     before do
@@ -137,7 +139,15 @@ describe Spree::OrderInventory, type: :model do
 
     before do
       line_item.update!(quantity: 2)
-      create(:fulfillment_item, fulfillment: shipment, variant: line_item.variant, line_item: line_item, order: order, replacement: true)
+      Spree::FulfillmentItem.create!(
+        quantity: 1,
+        status: 'on_hand',
+        fulfillment: shipment,
+        variant: line_item.variant,
+        line_item: line_item,
+        order: order,
+        replacement: true
+      )
     end
 
     it 'does not count the replacement toward the quantity' do
@@ -174,8 +184,22 @@ describe Spree::OrderInventory, type: :model do
       let!(:variant) { subject.variant }
       let!(:inventory_units_for_item) do
         [
-          create(:fulfillment_item, variant_id: variant.id, quantity: 1, state: 'shipped'),
-          create(:fulfillment_item, variant_id: variant.id, quantity: 1, state: 'on_hand')
+          Spree::FulfillmentItem.create!(
+            variant: variant,
+            order: spree_orders(:empty),
+            line_item: spree_line_items(:unpacked),
+            fulfillment: spree_fulfillments(:empty_parcel),
+            quantity: 1,
+            state: 'shipped'
+          ),
+          Spree::FulfillmentItem.create!(
+            variant: variant,
+            order: spree_orders(:empty),
+            line_item: spree_line_items(:other_unpacked),
+            fulfillment: spree_fulfillments(:empty_parcel),
+            quantity: 1,
+            state: 'on_hand'
+          )
         ]
       end
 
@@ -226,7 +250,7 @@ describe Spree::OrderInventory, type: :model do
       end
 
       context 'inventory unit line item and variant points to different products' do
-        let(:different_line_item) { create(:line_item) }
+        let(:different_line_item) { spree_line_items(:unpacked) }
 
         let!(:different_inventory) do
           shipment.set_up_inventory('on_hand', variant, order, different_line_item)

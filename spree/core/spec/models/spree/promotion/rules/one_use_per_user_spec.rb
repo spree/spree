@@ -8,7 +8,7 @@ describe Spree::Promotion::Rules::OneUsePerUser, type: :model do
 
     let(:order) { double Spree::Order, customer: customer }
     let(:customer) { double Spree.customer_class }
-    let(:promotion) { create(:promotion) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
     let(:used_by) { false }
 
     before do

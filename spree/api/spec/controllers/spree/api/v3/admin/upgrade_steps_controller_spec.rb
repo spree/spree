@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -9,7 +11,7 @@ RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller 
 
   describe 'GET #index' do
     context 'when the installation turns maintenance tasks off' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[read_maintenance_tasks]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_maintenance_tasks]) }
       let(:headers) { api_key_headers }
 
       before { allow(Spree::Config).to receive(:maintenance_tasks_dashboard_enabled).and_return(false) }
@@ -33,8 +35,13 @@ RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller 
           ['Spree::MaintenanceTasks::UpgradeStep', { 'step_id' => 'migrate_tax_zones' }],
           ['Spree::MaintenanceTasks::UpgradeStep', { 'step_id' => 'backfill_tax_store_ids' }]
         ].map do |task_name, arguments|
-          create(:maintenance_task_run, task_name: task_name, arguments: arguments, status: 'succeeded',
-                                        admin_user: create(:admin_user))
+          Spree::MaintenanceTaskRun.create!(
+            initiated_via: 'api',
+            task_name: task_name,
+            arguments: arguments,
+            status: 'succeeded',
+            admin_user: spree_admin_users(:admin)
+          )
         end
       end
     end
@@ -84,9 +91,11 @@ RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller 
     end
 
     it 'reports how each step last went' do
-      run = create(:maintenance_task_run,
-                   task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
-                   status: 'succeeded')
+      run = Spree::MaintenanceTaskRun.create!(
+        initiated_via: 'api',
+        task_name: 'Spree::MaintenanceTasks::Upgrade::CaptureMethods',
+        status: 'succeeded'
+      )
 
       get :index
 
@@ -107,10 +116,12 @@ RSpec.describe Spree::Api::V3::Admin::UpgradeStepsController, type: :controller 
     # Wrapper runs all share one task name, so the step id is what tells one
     # step's history from another's.
     it 'matches a wrapper run to the step it ran' do
-      create(:maintenance_task_run,
-             task_name: 'Spree::MaintenanceTasks::UpgradeStep',
-             arguments: { 'step_id' => 'migrate_tax_zones' },
-             status: 'succeeded')
+      Spree::MaintenanceTaskRun.create!(
+        initiated_via: 'api',
+        task_name: 'Spree::MaintenanceTasks::UpgradeStep',
+        arguments: { 'step_id' => 'migrate_tax_zones' },
+        status: 'succeeded'
+      )
 
       get :index
 

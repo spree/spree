@@ -5,6 +5,8 @@ require 'spec_helper'
 # invisible, and the operator's must be readable but never writable
 # (docs/plans/6.0-seller-package-types.md).
 RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -13,7 +15,7 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
   # actually lets these requests through — a broad role would pass even if
   # `package_types` had never been registered.
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_package_types write_package_types])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_package_types write_package_types])
   end
 
   let(:token) do
@@ -23,16 +25,31 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
   end
 
   let!(:mine) do
-    create(:package_type, store: store, seller: seller, name: 'My Mailer', default: true,
-                          length: 30, width: 20, height: 15, weight: 0.4)
+    Spree::PackageType.create!(
+      kind: 'box',
+      store: store,
+      seller: seller,
+      name: 'My Mailer',
+      default: true,
+      length: 30,
+      width: 20,
+      height: 15,
+      weight: 0.4
+    )
   end
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:package_type, store: store, seller: other_seller, name: 'Their Mailer') }
-  let!(:marketplace) { create(:carton_package_type, store: store, name: 'Marketplace Carton') }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) { Spree::PackageType.create!(kind: 'box', store: store, seller: other_seller, name: 'Their Mailer') }
+  let!(:marketplace) { create_carton('Marketplace Carton') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
     request.headers['X-Spree-Seller-Id'] = seller.prefixed_id
+  end
+
+  def create_carton(name, seller: nil)
+    Spree::PackageType.create!(
+      store: store, seller: seller, name: name, kind: 'carton', length: 40, width: 30, height: 25, max_weight: 20
+    )
   end
 
   describe 'GET #index' do
@@ -50,8 +67,8 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
     # the variant editor's carton picker depends on.
     it 'lists the seller’s own packaging before the marketplace’s' do
       # Names chosen so alphabetical order would put them the other way round.
-      create(:carton_package_type, store: store, name: 'AAA marketplace carton')
-      create(:carton_package_type, store: store, seller: seller, name: 'ZZZ my carton')
+      create_carton('AAA marketplace carton')
+      create_carton('ZZZ my carton', seller: seller)
 
       get :index, params: { kind_eq: 'carton' }, as: :json
 
@@ -61,8 +78,8 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
     end
 
     it 'honours an explicit sort instead' do
-      create(:carton_package_type, store: store, name: 'AAA marketplace carton')
-      create(:carton_package_type, store: store, seller: seller, name: 'ZZZ my carton')
+      create_carton('AAA marketplace carton')
+      create_carton('ZZZ my carton', seller: seller)
 
       get :index, params: { kind_eq: 'carton', sort: 'name' }, as: :json
 
@@ -193,7 +210,7 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
 
   describe 'DELETE #destroy' do
     it 'deletes its own' do
-      spare = create(:package_type, store: store, seller: seller, name: 'Spare')
+      spare = Spree::PackageType.create!(kind: 'box', store: store, seller: seller, name: 'Spare')
 
       delete :destroy, params: { id: spare.prefixed_id }, as: :json
 
@@ -219,7 +236,7 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
   end
 
   describe 'without the packaging permission' do
-    let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders]) }
+    let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders]) }
 
     it 'is forbidden' do
       get :index, as: :json
@@ -232,7 +249,7 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
   # merely filtered out of the listing.
   describe 'cross-store isolation' do
     it '404s on a package type from another store' do
-      foreign = create(:package_type, store: create(:store), name: 'Foreign Box')
+      foreign = Spree::PackageType.create!(kind: 'box', store: spree_stores(:other), name: 'Foreign Box')
 
       get :show, params: { id: foreign.prefixed_id }, as: :json
 
