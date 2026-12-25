@@ -10850,7 +10850,6 @@ paths:
               example:
                 data:
                 - id: oauthtok_UkLWZg9DAJ
-                  created_at: '2026-01-15T12:00:00.000Z'
                   client_name: Shopping Agent
                   client_id: SNZ76HhkE31-p8O8Ihu1YS7m1lVoMRFgpE8Z9A5eWqX
                   scopes:
@@ -24298,8 +24297,6 @@ components:
       properties:
         id:
           type: string
-        created_at:
-          type: string
         client_name:
           type: string
         client_id:
@@ -24312,7 +24309,6 @@ components:
             type: string
       required:
       - id
-      - created_at
       - client_name
       - client_id
       - scopes

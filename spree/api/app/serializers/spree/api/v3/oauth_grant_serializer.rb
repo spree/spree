@@ -8,8 +8,6 @@ module Spree
                  client_id: [:string, comment: "The application's client id. An address when the store never registered it"],
                  scopes: [:string, multi: true]
 
-        attributes created_at: :iso8601
-
         attribute :client_name do |token|
           token.application.name
         end

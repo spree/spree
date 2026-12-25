@@ -8,6 +8,7 @@ module Spree
           class OauthGrantsController < ResourceController
             prepend_before_action :require_authentication!
             skip_before_action :set_resource
+            before_action :require_current_credential!
 
             # The agent may have refreshed its token since the list was read,
             # so an ended token still names the connection to cut off.
@@ -42,6 +43,18 @@ module Spree
             end
 
             private
+
+            # A session from before the account changed hands must not see or
+            # end what its owner connected since.
+            def require_current_credential!
+              return if jwt_for_current_password?
+
+              render_error(
+                code: ErrorHandler::ERROR_CODES[:authentication_required],
+                message: authentication_required_message,
+                status: :unauthorized
+              )
+            end
 
             def tokens
               Spree::OauthAccessToken.for_store(current_store).by_resource_owner(@parent)
