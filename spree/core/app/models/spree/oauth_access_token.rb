@@ -15,11 +15,27 @@ module Spree
                class_name: 'Spree::OauthApplication',
                optional: true
 
+    # The store the token opens. A client read from its metadata document
+    # serves every store, so the client cannot answer this.
+    belongs_to :store, class_name: 'Spree::Store', optional: true
+
+    # Includes tokens written before they recorded a store, through their client.
+    scope :for_store, lambda { |store|
+      where(store_id: store.id).
+        or(where(store_id: nil, application_id: Spree::OauthApplication.where(store_id: store.id).select(:id)))
+    }
+
     # Staff members' tokens that can still produce access. A customer's are
     # left out: they connect an app to their own account, not to the store.
     scope :live_for_staff, -> { where(revoked_at: nil, resource_owner_type: Spree.admin_user_class.polymorphic_name) }
 
+    before_create -> { self.store_id ||= application&.store_id }
     before_create :refuse_refresh_of_revoked_token, if: :previous_refresh_token?
+
+    # A token written before it recorded a store takes its client's.
+    def store
+      super || application&.store
+    end
 
     private
 

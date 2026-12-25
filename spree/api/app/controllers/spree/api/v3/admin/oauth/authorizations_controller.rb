@@ -158,13 +158,14 @@ module Spree
             # uses.
             #
             # A client id that is the address of a metadata document is read
-            # first, because its first visit is what records the client.
+            # first, because its first visit is what records the client. It
+            # belongs to no store, so any store may connect it.
             def require_client_of_this_store!
               client_id = params[:client_id].to_s
               metadata_document = ::Doorkeeper::OAuth::ClientIdMetadataDocument
               from_document = metadata_document.url?(client_id)
               application = from_document ? metadata_document.application(client_id) : current_store.oauth_applications.find_by(uid: client_id)
-              return if application && application.store_id == current_store.id
+              return if application && [nil, current_store.id].include?(application.store_id)
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
@@ -238,7 +239,10 @@ module Spree
                 # than carried through raw, so a client that names nothing —
                 # the indicator is optional and most omit it — still gets a
                 # grant bound to the Admin API instead of to nothing.
-                merge(resource: requested_resource)
+                merge(resource: requested_resource).
+                # The store the grant opens: the one the merchant is in, never
+                # one the request names.
+                merge(store_id: current_store.id)
             end
 
             # The requested scopes this server knows, with the rest dropped.

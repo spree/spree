@@ -5375,6 +5375,10 @@
           "invalid_request": "Cette demande d’autorisation n’est pas valide. Recommencez depuis l’application qui vous a envoyé ici.",
           "decision_failed": "La décision n’a pas pu être enregistrée. Réessayez.",
           "withheld": "Non proposé, car votre propre rôle ne comprend pas : {{permissions}}"
+        },
+        "connect": {
+          "title": "Choisissez une boutique",
+          "subtitle": "Cette application n’aura accès qu’à la boutique que vous choisissez."
         }
       }
     },

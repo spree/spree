@@ -16,6 +16,7 @@ import { Route as resetPasswordRouteImport } from './../../dashboard/src/routes/
 import { Route as setupRouteImport } from './../../dashboard/src/routes/setup'
 import { Route as authenticatedIndexRouteImport } from './../../dashboard/src/routes/_authenticated/index'
 import { Route as authenticatedStoreIdRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId'
+import { Route as authenticatedConnectRouteImport } from './../../dashboard/src/routes/_authenticated/connect'
 import { Route as acceptInvitationDotinvitationIdRouteImport } from './../../dashboard/src/routes/accept-invitation.$invitationId'
 import { Route as IndexRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/index'
 import { Route as SplatRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/$'
@@ -161,6 +162,11 @@ const authenticatedIndexRoute = authenticatedIndexRouteImport.update({
 const authenticatedStoreIdRoute = authenticatedStoreIdRouteImport.update({
   id: '/$storeId',
   path: '/$storeId',
+  getParentRoute: () => authenticatedRoute,
+} as any)
+const authenticatedConnectRoute = authenticatedConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => authenticatedRoute,
 } as any)
 const acceptInvitationDotinvitationIdRoute =
@@ -756,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/$storeId/$': typeof SplatRoute
   '/$storeId/claims': typeof ClaimsRoute
@@ -874,6 +881,7 @@ export interface FileRoutesByTo {
   '/login': typeof loginRoute
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/': typeof authenticatedIndexRoute
   '/$storeId/$': typeof SplatRoute
@@ -994,6 +1002,7 @@ export interface FileRoutesById {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/_authenticated/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/_authenticated/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/_authenticated/': typeof authenticatedIndexRoute
   '/_authenticated/$storeId/$': typeof SplatRoute
@@ -1117,6 +1126,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/$storeId'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/$storeId/$'
     | '/$storeId/claims'
@@ -1235,6 +1245,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/'
     | '/$storeId/$'
@@ -1354,6 +1365,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/_authenticated/$storeId'
+    | '/_authenticated/connect'
     | '/accept-invitation/$invitationId'
     | '/_authenticated/'
     | '/_authenticated/$storeId/$'
@@ -1527,6 +1539,13 @@ declare module '@tanstack/react-router' {
       path: '/$storeId'
       fullPath: '/$storeId'
       preLoaderRoute: typeof authenticatedStoreIdRouteImport
+      parentRoute: typeof authenticatedRoute
+    }
+    '/_authenticated/connect': {
+      id: '/_authenticated/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof authenticatedConnectRouteImport
       parentRoute: typeof authenticatedRoute
     }
     '/accept-invitation/$invitationId': {
@@ -2578,11 +2597,13 @@ const authenticatedStoreIdRouteWithChildren =
 
 interface authenticatedRouteChildren {
   authenticatedStoreIdRoute: typeof authenticatedStoreIdRouteWithChildren
+  authenticatedConnectRoute: typeof authenticatedConnectRoute
   authenticatedIndexRoute: typeof authenticatedIndexRoute
 }
 
 const authenticatedRouteChildren: authenticatedRouteChildren = {
   authenticatedStoreIdRoute: authenticatedStoreIdRouteWithChildren,
+  authenticatedConnectRoute: authenticatedConnectRoute,
   authenticatedIndexRoute: authenticatedIndexRoute,
 }
 

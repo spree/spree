@@ -152,6 +152,18 @@ Rejected: an `id_in` search for lookup, and reading slugs or variants from the m
 
 **Plans amended:** none.
 
+## 2026-12-25: A client known from its metadata document belongs to no store
+
+**Context:** A client ID metadata document (CIMD) client got one row for the whole installation, stamped with the store that opened its consent screen first. The client's address means the same client to everyone, so tying it to one store is wrong wherever a database holds more than one, and the host a request arrives on does not always say which store is meant.
+
+**Decision:** Such a client has no store. The grant records the store its approver was in, and the token and its refreshes copy it, so an OAuth token names its store itself. The authorization endpoint sends a CIMD request to the dashboard's `/connect`, where the person chooses the store. Registered clients still belong to one store and name it.
+
+Rejected: a row per store and client id, because the token request carries only the client id, so the server could not tell which row it means; resolving the store from the hostname.
+
+**Consequences:** `Spree::OauthApplication#store` can be nil. An application with its own Doorkeeper configuration must copy `store_id` to tokens to accept CIMD clients. Step 4's customer consent records the store the same way.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 
 **Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4 now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did. Spree allows rc3 today, so step 6 raises the dependency.

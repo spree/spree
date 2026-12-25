@@ -20,6 +20,20 @@ RSpec.describe Spree::OauthAccessToken do
                             previous_refresh_token: replaced.refresh_token)
   end
 
+  describe '#store' do
+    it 'is the store of a registered client when none is named' do
+      expect(replaced.store_id).to eq(store.id)
+    end
+
+    # Written by a version that did not record the store yet.
+    it "falls back to the client's for an older token" do
+      replaced.update_column(:store_id, nil)
+
+      expect(replaced.reload.store).to eq(store)
+      expect(described_class.for_store(store)).to include(replaced)
+    end
+  end
+
   describe 'a refresh' do
     it 'issues a token while the one it replaces is live' do
       expect(refresh).to be_persisted

@@ -1,5 +1,7 @@
 import { useAuth } from '@spree/dashboard-core'
-import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Navigate, Outlet, useRouterState } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { rememberAuthorization } from '../lib/pending-authorization'
 
 export const Route = createFileRoute('/_authenticated')({
   component: AuthenticatedLayout,
@@ -8,6 +10,16 @@ export const Route = createFileRoute('/_authenticated')({
 function AuthenticatedLayout() {
   const { isInitializing, isAuthenticated } = useAuth()
   if (isInitializing) return null
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return <SignInRedirect />
   return <Outlet />
+}
+
+function SignInRedirect() {
+  const location = useRouterState({ select: (state) => state.location })
+
+  useEffect(() => {
+    rememberAuthorization(location.pathname, location.search)
+  }, [location.pathname, location.search])
+
+  return <Navigate to="/login" replace />
 }

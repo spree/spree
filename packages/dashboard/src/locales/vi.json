@@ -5372,6 +5372,10 @@
           "invalid_request": "Yêu cầu ủy quyền này không hợp lệ. Bắt đầu lại từ ứng dụng đã gửi bạn đến đây.",
           "decision_failed": "Quyết định không thể được ghi lại. Hãy thử lại.",
           "withheld": "Không được cung cấp, vì vai trò của bạn không bao gồm: {{permissions}}"
+        },
+        "connect": {
+          "title": "Chọn cửa hàng",
+          "subtitle": "Ứng dụng này chỉ có quyền truy cập vào cửa hàng bạn chọn."
         }
       }
     },
