@@ -12,9 +12,15 @@ export interface PendingAuthorization {
  * Keeps an application's request to connect while the person signs in. Every
  * way of signing in ends on the landing page, some after leaving the site, so
  * the request would otherwise be lost.
+ *
+ * Opening another page while signed out drops an earlier request, so it does
+ * not come back later. The landing page keeps it, being where sign-in returns.
  */
 export function rememberAuthorization(pathname: string, search: Record<string, unknown>) {
-  if (!CONSENT_PATH.test(pathname)) return
+  if (!CONSENT_PATH.test(pathname)) {
+    if (pathname !== '/') forgetAuthorization()
+    return
+  }
 
   const [first, second] = pathname.split('/').filter(Boolean)
   const pending: PendingAuthorization = { storeId: second ? (first ?? null) : null, search }

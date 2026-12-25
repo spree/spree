@@ -175,7 +175,7 @@ module Spree
             return @current_oauth_token if defined?(@current_oauth_token)
 
             token = bearer_access_token
-            @current_oauth_token = token if token&.accessible? && admin_audience_matches?(token)
+            @current_oauth_token = token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
 
           # This endpoint resolves its own caller rather than through

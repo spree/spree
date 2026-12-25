@@ -5375,7 +5375,7 @@
         },
         "connect": {
           "title": "Kies een winkel",
-          "subtitle": "Deze applicatie krijgt alleen toegang tot de winkel die je kiest."
+          "subtitle": "Deze verbinding geeft alleen toegang tot de winkel die je kiest."
         }
       }
     },

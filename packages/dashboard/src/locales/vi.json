@@ -5375,7 +5375,7 @@
         },
         "connect": {
           "title": "Chọn cửa hàng",
-          "subtitle": "Ứng dụng này chỉ có quyền truy cập vào cửa hàng bạn chọn."
+          "subtitle": "Kết nối này chỉ cấp quyền truy cập vào cửa hàng bạn chọn."
         }
       }
     },

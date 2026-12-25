@@ -54,6 +54,7 @@ function ConnectPage() {
           <Item
             key={store.id}
             variant="outline"
+            className="active:bg-muted"
             render={
               <Link to="/$storeId/oauth/authorize" params={{ storeId: store.id }} search={search} />
             }

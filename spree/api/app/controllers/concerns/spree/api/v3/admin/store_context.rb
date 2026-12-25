@@ -61,9 +61,9 @@ module Spree
             return secret_api_key.store if secret_api_key
 
             # A token is approved for one store, so it names the tenancy as
-            # surely as a secret key does. Reading the header instead, even
-            # for a token with no store, would let a client name another
-            # merchant's store on a grant that never covered it.
+            # surely as a secret key does. Reading the header instead would
+            # let a client name another merchant's store on a grant that never
+            # covered it.
             return admin_oauth_token.store if respond_to?(:admin_oauth_token, true) && admin_oauth_token
 
             if store_id_header

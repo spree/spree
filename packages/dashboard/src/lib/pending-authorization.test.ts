@@ -35,6 +35,18 @@ describe('an authorization request kept during sign-in', () => {
     expect(pendingAuthorization()).toBeNull()
   })
 
+  it('is dropped when another page is opened while signed out', () => {
+    rememberAuthorization('/connect', search)
+    rememberAuthorization('/store_1/orders', {})
+    expect(pendingAuthorization()).toBeNull()
+  })
+
+  it('survives a return to the landing page', () => {
+    rememberAuthorization('/connect', search)
+    rememberAuthorization('/', {})
+    expect(pendingAuthorization()).toEqual({ storeId: null, search })
+  })
+
   it('is used once', () => {
     rememberAuthorization('/connect', search)
     forgetAuthorization()

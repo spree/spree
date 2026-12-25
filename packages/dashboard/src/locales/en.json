@@ -5375,7 +5375,7 @@
         },
         "connect": {
           "title": "Choose a store",
-          "subtitle": "This application will have access only to the store you choose."
+          "subtitle": "This connection gives access only to the store you choose."
         }
       }
     },

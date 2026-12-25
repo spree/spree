@@ -5432,7 +5432,7 @@
         },
         "connect": {
           "title": "Wybierz sklep",
-          "subtitle": "Ta aplikacja uzyska dostęp tylko do wybranego sklepu."
+          "subtitle": "To połączenie daje dostęp tylko do wybranego sklepu."
         }
       }
     },

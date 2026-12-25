@@ -67,16 +67,23 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
 
     before { other_store.add_user(admin) }
 
-    def connect(to_store, **overrides)
+    def approve(to_store, **overrides)
       store_headers = headers.merge('X-Spree-Store-Id' => to_store.prefixed_id)
       post '/api/v3/admin/oauth/authorize', params: authorize_params(**overrides), headers: store_headers
       expect(response).to have_http_status(:ok)
-      code = Rack::Utils.parse_query(URI.parse(response.parsed_body['redirect_uri']).query)['code']
-      exchange(grant_type: 'authorization_code', code: code, redirect_uri: redirect_uri, code_verifier: verifier)
+      Rack::Utils.parse_query(URI.parse(response.parsed_body['redirect_uri']).query)['code']
+    end
+
+    def connect(to_store, **overrides)
+      exchange(grant_type: 'authorization_code', code: approve(to_store, **overrides), redirect_uri: redirect_uri, code_verifier: verifier)
+    end
+
+    def request_token(**params)
+      post '/oauth/token', params: { client_id: client_id, **params }
     end
 
     def exchange(**params)
-      post '/oauth/token', params: { client_id: client_id, **params }
+      request_token(**params)
       expect(response).to have_http_status(:ok)
       response.parsed_body
     end
@@ -135,7 +142,28 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
 
       get '/api/v3/admin/store', headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-Store-Id' => store.prefixed_id }
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'refuses a code for a store deleted since, and keeps the other connections' do
+      connect(store)
+      kept = client.access_tokens.last
+      code = approve(other_store)
+      other_store.update_column(:deleted_at, Time.current)
+      request_token(grant_type: 'authorization_code', code: code, redirect_uri: redirect_uri, code_verifier: verifier)
+
+      expect(response.parsed_body['error']).to eq('invalid_grant')
+      expect(kept.reload).not_to be_revoked
+    end
+
+    # An installation whose own Doorkeeper configuration does not copy it.
+    it 'refuses a code whose approval recorded no store' do
+      code = approve(other_store)
+      client.update_column(:store_id, store.id)
+      Spree::OauthAccessGrant.update_all(store_id: nil)
+      request_token(grant_type: 'authorization_code', code: code, redirect_uri: redirect_uri, code_verifier: verifier)
+
+      expect(response.parsed_body['error']).to eq('invalid_grant')
     end
 
     it 'is listed and revoked by each store on its own' do

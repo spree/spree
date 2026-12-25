@@ -64,18 +64,22 @@ module Spree
         dev.ucp.shopping.cart:manage
       ].freeze
 
+      # A code is exchanged only for the store it was approved for. Without one,
+      # deleted since or never recorded, its token would open nothing.
+      #
       # Connecting a client again ends the person's earlier access through it,
       # for the store they approved only. A client read from its metadata
       # document serves every store, and Doorkeeper would end their access to
       # the others too.
-      module RevokeWithinStore
+      module ExchangeWithinStore
         private
 
-        def revoke_previous_tokens(application, resource_owner)
-          store = grant.store
-          return super if store.nil?
+        def validate_grant_accessible
+          super && grant.store.present?
+        end
 
-          Spree::OauthAccessToken.for_store(store).revoke_all_for(application.id, resource_owner)
+        def revoke_previous_tokens(application, resource_owner)
+          Spree::OauthAccessToken.for_store(grant.store).revoke_all_for(application.id, resource_owner)
         end
       end
 
@@ -314,7 +318,7 @@ module Spree
         def configure!
           ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
 
-          ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(RevokeWithinStore)
+          ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(ExchangeWithinStore)
 
           ::Doorkeeper.configure do
             orm :active_record

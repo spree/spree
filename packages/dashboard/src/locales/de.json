@@ -5375,7 +5375,7 @@
         },
         "connect": {
           "title": "Shop auswählen",
-          "subtitle": "Diese Anwendung erhält nur Zugriff auf den Shop, den Sie auswählen."
+          "subtitle": "Diese Verbindung gewährt nur Zugriff auf den Shop, den Sie auswählen."
         }
       }
     },

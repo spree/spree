@@ -5378,7 +5378,7 @@
         },
         "connect": {
           "title": "Choisissez une boutique",
-          "subtitle": "Cette application n’aura accès qu’à la boutique que vous choisissez."
+          "subtitle": "Cette connexion ne donne accès qu’à la boutique que vous choisissez."
         }
       }
     },
