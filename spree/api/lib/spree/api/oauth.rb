@@ -131,6 +131,91 @@ module Spree
         end
       end
 
+      # The answer to a consent at a store, naming the store's storefront as
+      # the server that gave it (RFC 9207) in place of this installation.
+      class StoreCodeRequest < ::Doorkeeper::OAuth::CodeRequest
+        class Response < ::Doorkeeper::OAuth::CodeResponse
+          def initialize(*, issuer:, **)
+            super(*, **)
+            @issuer = issuer
+          end
+
+          private
+
+          def iss_parameter
+            { iss: @issuer }
+          end
+        end
+
+        def initialize(pre_auth, resource_owner, issuer:)
+          super(pre_auth, resource_owner)
+          @issuer = issuer
+        end
+
+        def authorize
+          answer = super
+          Response.new(answer.pre_auth, answer.auth, response_on_fragment: answer.response_on_fragment, issuer: @issuer)
+        end
+
+        def deny
+          pre_auth.error = ::Doorkeeper::Errors::AccessDenied
+          ::Doorkeeper::OAuth::ErrorResponse.from_request(
+            pre_auth, response_on_fragment: pre_auth.response_mode == 'fragment', issuer: @issuer
+          )
+        end
+      end
+
+      # RFC 8414 metadata of this installation's own server, for staff.
+      class StaffServerMetadata < ::Doorkeeper::OAuth::MetadataResponse
+        private
+
+        def scopes_supported
+          super - UCP_SCOPES
+        end
+      end
+
+      # RFC 8414 metadata of a store's server, for customers. The storefront
+      # serves it as its own, with these endpoints on its own domain.
+      class StoreServerMetadata < ::Doorkeeper::OAuth::MetadataResponse
+        def initialize(issuer)
+          super(issuer, nil)
+        end
+
+        def body
+          super.merge(authorization_response_iss_parameter_supported: true)
+        end
+
+        private
+
+        def issuer
+          @base_url
+        end
+
+        def authorization_endpoint
+          "#{issuer}/account/authorize"
+        end
+
+        def token_endpoint
+          "#{issuer}/oauth/token"
+        end
+
+        def revocation_endpoint
+          "#{issuer}/oauth/revoke"
+        end
+
+        def introspection_endpoint
+          nil
+        end
+
+        def scopes_supported
+          UCP_SCOPES
+        end
+
+        def custom_metadata
+          {}
+        end
+      end
+
       class << self
         # @param key [Symbol]
         # @param path [String] absolute path this resource answers on
@@ -196,7 +281,10 @@ module Spree
           path = resources[key.to_sym]
           return false if path.nil?
 
-          return store_for_resource(indicator).present? if key.to_sym == :store
+          if key.to_sym == :store
+            address = store_address_of(indicator)
+            return address.present? && address == store_address(Spree::Current.store)
+          end
 
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
@@ -218,6 +306,11 @@ module Spree
           end
 
           token.resource.to_s.split.any? { |indicator| resource_matches?(key, indicator) }
+        end
+
+        # @return [Doorkeeper::Errors::InvalidGrant]
+        def invalid_grant
+          ::Doorkeeper::Errors::InvalidGrant.new(::Doorkeeper::OAuth::ErrorResponse.new(name: :invalid_grant))
         end
 
         # Every origin this installation answers on: the configured one
@@ -338,15 +431,32 @@ module Spree
           nil
         end
 
-        # The store whose storefront an indicator names. A client starts
-        # sign-in with nothing else that says which store it wants, so the
-        # answer is never a default store.
+        # The authorization server customers' agents know a store by: its
+        # storefront, which hands token requests on to the Store API.
         #
-        # @param indicator [String]
-        # @return [Spree::Store, nil]
-        def store_for_resource(indicator)
-          address = store_address_of(indicator)
-          Spree::Store.with_storefront_url(address.delete_suffix(STORE_PATH)) if address
+        # @param store [Spree::Store, nil]
+        # @return [String, nil] nil for a store with no storefront URL set
+        def store_issuer(store)
+          store_address(store)&.delete_suffix(STORE_PATH)
+        end
+
+        # Whether a code or a token is for a customer's account, at any store.
+        #
+        # @param credential [Spree::OauthAccessGrant, Spree::OauthAccessToken, nil]
+        # @return [Boolean]
+        def customer_credential?(credential)
+          credential.present? && credential.resource.to_s.split.any? { |indicator| store_address_of(indicator) }
+        end
+
+        # The code or refresh token a token request presents.
+        #
+        # @param params [ActionController::Parameters]
+        # @return [Spree::OauthAccessGrant, Spree::OauthAccessToken, nil]
+        def presented_credential(params)
+          case params[:grant_type]
+          when 'authorization_code' then Spree::OauthAccessGrant.by_token(params[:code].to_s)
+          when 'refresh_token' then Spree::OauthAccessToken.by_refresh_token(params[:refresh_token].to_s)
+          end
         end
 
         # Scopes that govern credentials rather than commerce, and so are

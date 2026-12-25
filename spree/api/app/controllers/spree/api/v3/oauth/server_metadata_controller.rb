@@ -4,7 +4,8 @@ module Spree
       module Oauth
         # RFC 8414 Authorization Server Metadata.
         #
-        # The document itself is entirely Doorkeeper's. Only URL generation is
+        # The document itself is Doorkeeper's, less the scopes only a customer
+        # can grant, which a store's own server offers. URL generation is
         # Spree's problem: Doorkeeper asks for each endpoint by controller name
         # anchored at the application root, and these routes are drawn inside
         # an isolated engine, which cannot generate from such a name. The
@@ -17,7 +18,7 @@ module Spree
           private
 
           def metadata_response
-            @metadata_response ||= ::Doorkeeper::OAuth::MetadataResponse.new(
+            @metadata_response ||= Spree::Api::Oauth::StaffServerMetadata.new(
               origin,
               ->(**arguments) { resolve_endpoint(**arguments) }
             )

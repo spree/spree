@@ -129,6 +129,9 @@ Spree::Core::Engine.add_routes do
         # A customer's consent to connect an application to their account.
         namespace :oauth do
           resource :authorize, only: [:show, :create, :destroy], controller: 'authorizations'
+          # The storefront hands an agent's token requests on to these.
+          post :token, to: 'tokens#create'
+          post :revoke, to: 'tokens#revoke'
         end
 
         # Current customer profile and nested resources (/customers/me/...)
@@ -1239,6 +1242,10 @@ Spree::Core::Engine.add_routes do
           to: 'oauth/metadata#show',
           as: :oauth_protected_resource
 
+      # RFC 8414 metadata of the store's own authorization server, read by its
+      # storefront with a publishable key.
+      get 'oauth/authorization-server/store', to: 'oauth/metadata#authorization_server'
+
       # Webhooks (outside of store namespace — no API key authentication)
       namespace :webhooks do
         post 'payments/:payment_method_id', to: 'payments#create', as: :payment_webhook
@@ -1278,7 +1285,7 @@ Spree::Core::Engine.add_routes do
   # URL with `url_for(controller: "/#{name}")` and adds the slash itself.
   use_doorkeeper scope: 'oauth' do
     controllers authorizations: 'api/v3/oauth/authorizations',
-                tokens: '/doorkeeper/tokens',
+                tokens: 'api/v3/oauth/tokens',
                 token_info: '/doorkeeper/token_info',
                 metadata: '/spree/api/v3/oauth/server_metadata'
     skip_controllers :applications, :authorized_applications

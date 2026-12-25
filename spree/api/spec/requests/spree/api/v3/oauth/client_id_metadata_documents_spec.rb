@@ -256,12 +256,12 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
   describe 'the scopes a customer grants a shopping agent' do
     let(:ucp_scopes) { Spree::Api::Oauth::UCP_SCOPES }
 
-    it 'are offered by the authorization server, and not by the Admin API resource' do
-      get '/.well-known/oauth-authorization-server'
-      expect(response.parsed_body['scopes_supported']).to include(*ucp_scopes)
-
-      get '/api/v3/oauth/protected-resource/admin'
-      expect(response.parsed_body['scopes_supported']).not_to include(*ucp_scopes)
+    it 'are offered to nobody signing in as staff' do
+      ['/.well-known/oauth-authorization-server', '/api/v3/oauth/protected-resource/admin'].each do |document|
+        get document
+        expect(response.parsed_body['scopes_supported']).to include('read_products')
+        expect(response.parsed_body['scopes_supported']).not_to include(*ucp_scopes)
+      end
     end
 
     it 'are dropped from what a merchant approves' do

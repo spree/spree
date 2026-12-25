@@ -83,7 +83,7 @@ await client.customer.creditCards.delete('cc_xxx', options);
 
 ## Connected applications
 
-A customer can let an application, such as a shopping agent, act for them in your store. The application sends the customer's browser to your API's `/oauth/authorize`, and Spree sends it on to `/account/authorize` on your storefront, with the application's request in the query string. That page is yours to build. It signs the customer in, shows what the application asks for, and records the answer.
+A customer can let an application, such as a shopping agent, act for them in your store. The application signs the customer in at your storefront, and never needs your API's address. It opens `/account/authorize` on your storefront, with its request in the query string. That page is yours to build. It signs the customer in, shows what the application asks for, and records the answer.
 
 Set your [storefront URL](/user/settings/storefront) first. Without one, no application can connect to a customer's account.
 
@@ -123,6 +123,17 @@ An application chooses its own name. When `client_id` is an address, show its ho
 <Note>
   The Store API does not accept an application's token yet, so a connected application cannot use its access.
 </Note>
+
+Your storefront also answers the application itself, at addresses it looks for by name. Each one passes the request on to the Store API with your publishable key, and returns the answer unchanged:
+
+| On your storefront | Store API |
+| --- | --- |
+| `GET /.well-known/oauth-protected-resource/mcp` | `GET /api/v3/oauth/protected-resource/store` |
+| `GET /.well-known/oauth-authorization-server` | `GET /api/v3/oauth/authorization-server/store` |
+| `POST /oauth/token` | `POST /api/v3/store/oauth/token` |
+| `POST /oauth/revoke` | `POST /api/v3/store/oauth/revoke` |
+
+For the two `POST` requests, pass on the body, its `Content-Type` and any `Authorization` header as they came. Send the caller's address in `X-Spree-Buyer-IP` with a [server-side key](/api-reference/store-api/rate-limitting), so one busy application does not use up the limit for the others.
 
 List what a customer connected, and disconnect it. Disconnecting ends all of the application's access to that customer's account:
 

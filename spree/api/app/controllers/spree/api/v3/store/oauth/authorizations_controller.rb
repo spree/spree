@@ -60,6 +60,11 @@ module Spree
 
             private
 
+            # The storefront is the server this client is connecting to.
+            def code_request_for(pre_auth)
+              Spree::Api::Oauth::StoreCodeRequest.new(pre_auth, current_actor, issuer: Spree::Api::Oauth.store_issuer(current_store))
+            end
+
             def redirect_serializer
               Spree.api.oauth_redirect_serializer
             end

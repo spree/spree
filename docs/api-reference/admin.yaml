@@ -31253,6 +31253,73 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: no such protected surface
+  "/api/v3/oauth/authorization-server/store":
+    get:
+      summary: Describe a store's authorization server
+      operationId: oauth_authorization_server_store_authorization_server
+      tags:
+      - OAuth
+      description: |
+        RFC 8414. For customers, a store's authorization server is its
+        storefront, which serves this document as its own at
+        `/.well-known/oauth-authorization-server`. The addresses in it are the
+        storefront's. The publishable API key selects the store.
+
+        Staff sign in through this installation's own authorization server,
+        described at `/.well-known/oauth-authorization-server` on the API.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        description: The storefront's publishable API key
+        schema:
+          type: string
+      responses:
+        '200':
+          description: metadata
+          content:
+            application/json:
+              example:
+                issuer: https://shop.example
+                authorization_endpoint: https://shop.example/account/authorize
+                token_endpoint: https://shop.example/oauth/token
+                revocation_endpoint: https://shop.example/oauth/revoke
+                scopes_supported:
+                - dev.ucp.shopping.order:read
+                - dev.ucp.shopping.order:manage
+                - dev.ucp.shopping.checkout:manage
+                - dev.ucp.shopping.cart:manage
+                response_types_supported:
+                - code
+                response_modes_supported:
+                - query
+                - fragment
+                - form_post
+                grant_types_supported:
+                - authorization_code
+                - refresh_token
+                token_endpoint_auth_methods_supported:
+                - client_secret_basic
+                - client_secret_post
+                - none
+                code_challenge_methods_supported:
+                - S256
+                authorization_response_iss_parameter_supported: true
+                resource_indicators_supported: true
+                client_id_metadata_document_supported: true
+                userinfo_endpoint:
+        '401':
+          description: no valid publishable API key
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: the store has no storefront URL set
   "/api/v3/admin/option_types/{option_type_id}/custom_fields":
     get:
       summary: List option type custom fields

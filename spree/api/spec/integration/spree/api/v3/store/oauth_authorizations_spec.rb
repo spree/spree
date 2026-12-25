@@ -19,10 +19,7 @@ RSpec.describe 'Customer OAuth Consent API', type: :request, swagger_doc: 'api-r
   let(:code_challenge_method) { 'S256' }
   let(:resource) { 'https://shop.example/mcp' }
 
-  before do
-    stub_store_preferences(store, storefront_url: 'https://shop.example')
-    allow(Spree::Store).to receive(:with_storefront_url).with('https://shop.example').and_return(store)
-  end
+  before { stub_store_preferences(store, storefront_url: 'https://shop.example') }
 
   def self.authorization_parameters
     parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -139,6 +136,83 @@ RSpec.describe 'Customer OAuth Consent API', type: :request, swagger_doc: 'api-r
         schema '$ref' => '#/components/schemas/OauthRedirect'
 
         run_test! { |response| expect(JSON.parse(response.body)['redirect_uri']).to include('error=access_denied') }
+      end
+    end
+  end
+
+  path '/api/v3/store/oauth/token' do
+    post 'Exchange a code or refresh token' do
+      tags 'Customers'
+      consumes 'application/x-www-form-urlencoded'
+      produces 'application/json'
+      security [api_key: []]
+      description <<~DESC
+        The token endpoint of your store's authorization server. An application
+        calls `/oauth/token` on your storefront, which passes the request on
+        here, and gives the application the answer unchanged. Pass on the body
+        and any `Authorization` header as they came, with your publishable API
+        key and the caller's address in `X-Spree-Buyer-IP`.
+
+        Requests, answers and errors have the form OAuth 2.0 defines (RFC 6749).
+        A code or refresh token issued for another store, or to a staff member,
+        is refused with `invalid_grant`.
+      DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+
+      response '200', 'token issued' do
+        before do
+          code = application.access_grants.create!(
+            resource_owner: user, redirect_uri: redirect_uri, expires_in: 600, scopes: scope, resource: resource,
+            code_challenge: code_challenge, code_challenge_method: 'S256'
+          ).plaintext_token
+
+          post '/api/v3/store/oauth/token',
+               params: { grant_type: 'authorization_code', code: code, client_id: client_id, redirect_uri: redirect_uri,
+                         code_verifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk' },
+               headers: { 'x-spree-api-key' => api_key.token }
+        end
+
+        it('returns a token') { expect(response).to have_http_status(:ok) }
+      end
+
+      response '400', 'the code or refresh token is not valid here' do
+        before do
+          post '/api/v3/store/oauth/token',
+               params: { grant_type: 'authorization_code', code: 'unknown', client_id: client_id, redirect_uri: redirect_uri,
+                         code_verifier: 'x' * 43 },
+               headers: { 'x-spree-api-key' => api_key.token }
+        end
+
+        it('refuses it') { expect(response).to have_http_status(:bad_request) }
+      end
+    end
+  end
+
+  path '/api/v3/store/oauth/revoke' do
+    post 'Revoke a token' do
+      tags 'Customers'
+      consumes 'application/x-www-form-urlencoded'
+      produces 'application/json'
+      security [api_key: []]
+      description <<~DESC
+        The revocation endpoint of your store's authorization server (RFC 7009),
+        for the application itself to end its access. An application calls
+        `/oauth/revoke` on your storefront, which passes the request on here. A
+        customer disconnects an application through
+        `/api/v3/store/customers/me/oauth_grants` instead.
+
+        A token this store does not know is answered as a revoked one.
+      DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+
+      response '200', 'revoked' do
+        before do
+          post '/api/v3/store/oauth/revoke', params: { token: 'unknown', client_id: client_id }, headers: { 'x-spree-api-key' => api_key.token }
+        end
+
+        it('answers with nothing') { expect(response).to have_http_status(:ok) }
       end
     end
   end
