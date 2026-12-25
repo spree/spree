@@ -16,6 +16,23 @@ https://your-store.com/mcp
   An assistant can pay only after you [turn agent payments on](/integrations/payments/stripe) for a payment method that supports them. Until then it fills the cart and the shopper's details, and the shopper pays on your storefront. It cannot see a customer's account.
 </Note>
 
+## Get your store ready
+
+An assistant can only repeat what your store tells it. Go through this list before you share the address, and fill in what is still blank:
+
+| Fill in | Where | If you leave it blank |
+| --- | --- | --- |
+| Your storefront URL | [Settings → Storefront & checkout](/user/settings/storefront) | Assistants cannot find your store, and shoppers get no checkout link |
+| Your returns, shipping, privacy and terms policies | [Settings → Policies](/user/settings/policies#what-to-write). All four start empty | The assistant has no answer to "can I return this?", and checkouts link to no policy |
+| The countries you sell to | [Settings → Markets](/user/settings/markets) | An address outside your markets is refused |
+| Delivery options for those countries | [Settings → Shipping](/user/settings/shipping-methods) | A checkout cannot be finished, because there is no way to deliver it |
+| A payment method assistants can use | [Settings → Payments](/user/settings/payments), then [turn agent payments on](/integrations/payments/stripe#let-shoppers-ai-agents-pay) | Shoppers pay on your storefront instead |
+| Products on the channel your storefront uses | [Settings → Sales channels](/user/settings/sales-channels) | Assistants do not see them |
+
+Then connect an assistant, as below, and ask it what a shopper would: "What is your returns policy?", "Do you ship to Germany?", "Find me something under $50 and start a checkout". An answer that is missing or vague shows you what to fill in next.
+
+If you built your own storefront, also set `checkoutPath` and `orderPath`: see [a custom storefront](#a-custom-storefront).
+
 ## Connect an assistant
 
 Give the assistant your storefront's address followed by `/mcp`. There is no key to copy and no sign-in.
@@ -191,7 +208,7 @@ A checkout also takes who the shopper is, where the order goes and how it is del
 
 #### Policy links
 
-A checkout's `links` are the [policies](/user/settings/policies) you have written, each with the address of its page on your storefront: your storefront URL followed by `/policies/<slug>`. A policy with no text is left out.
+A checkout's `links` are the [policies](/user/settings/policies) you have written, each with the address of its page on your storefront: your storefront URL followed by `/policies/<slug>`. A policy with no text is left out, so [write the four your store starts with](/user/settings/policies#what-to-write). An assistant also reads their text to answer a shopper's questions.
 
 The id an assistant gets contains the cart's secret token, so whoever holds it can read and change the cart. A cart's prefixed id alone (`cart_…`) opens nothing.
 
@@ -219,7 +236,7 @@ When a checkout is `ready_for_complete`, the assistant shows the shopper the tot
 }
 ```
 
-- The ways to pay are in the checkout's `ucp.payment_handlers`. They come from the payment methods the cart can use, so your [payment method rules](/user/settings/payments) apply. An assistant that names its profile sees only the ones its profile lists too.
+- The ways to pay are in the checkout's `ucp.payment_handlers`. They come from the payment methods the cart can use, so the rules you set on a [payment method](/user/settings/payments) apply. An assistant that names its profile sees only the ones its profile lists too.
 - An assistant sends one instrument, with a credential a payment provider issued for your store. It never sends a card number. The credential goes to the payment provider and appears in no answer.
 - A checkout with nothing left to pay, such as one a discount or a gift card covers, takes no instrument.
 - When something changed since the shopper last saw the checkout, such as an item that sold out or a new delivery price, nothing is charged. The answer says what changed, and the assistant asks the shopper to confirm the new total.
@@ -282,7 +299,7 @@ The profile also publishes your store's public signing key, in `keys`, so an ass
 
 A storefront whose key is not server-side serves no profile.
 
-The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
+The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront & checkout**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
 
 ## What it sees
 
