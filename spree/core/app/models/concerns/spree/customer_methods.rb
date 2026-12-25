@@ -58,8 +58,12 @@ module Spree
 
       # The password reset email goes to the account's address, so whoever
       # holds that address can claim the account. When staff change it, the
-      # customer is signed out everywhere, in the same transaction as the
-      # change, and `customer.email_changed` carries the previous address.
+      # customer is signed out everywhere, and the apps they connected lose
+      # their access, in the same transaction as the change;
+      # `customer.email_changed` carries the previous address. The change is
+      # stamped like a password change, so a JWT signed before it can no
+      # longer connect an app.
+      before_update :end_jwts_on_staff_email_change, if: -> { changed_by_staff && will_save_change_to_email? }
       after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
       after_update_commit :announce_staff_email_change, if: :staff_changed_email?
       # A customer saved before the upgrade step reached them takes a store
@@ -475,8 +479,15 @@ module Spree
       changed_by_staff && saved_change_to_email?
     end
 
+    # A callback of its own: registering `stamp_password_change` a second time
+    # would replace the one Spree::OauthResourceOwner runs on a new password.
+    def end_jwts_on_staff_email_change
+      stamp_password_change
+    end
+
     def revoke_sessions_after_staff_email_change
       Spree::RefreshToken.revoke_all_for(self)
+      revoke_oauth_access!
     end
 
     def carry_store_to_identities_and_tags

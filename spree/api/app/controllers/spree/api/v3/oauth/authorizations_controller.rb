@@ -51,17 +51,19 @@ module Spree
             render plain: 'Too many requests. Please retry later.', status: :too_many_requests
           end
 
-          # The resource says whose account the client wants. Without one, a
-          # customer scope does: no staff grant carries it. A client that asks
-          # for every scope the server lists still reaches staff sign-in where
-          # customers cannot sign in at all.
+          # The resource says whose account the client wants, and customer
+          # scopes on their own do too: no staff grant carries them, so a
+          # storefront address nobody has is refused rather than sent to staff
+          # sign-in. A client that asks for every scope the server lists still
+          # reaches staff sign-in where customers cannot sign in at all.
           def customer_request?
-            return requested_indicators.any? { |indicator| Spree::Api::Oauth.resource_matches?(:store, indicator) } if requested_indicators.any?
+            return true if requested_indicators.any? { |indicator| Spree::Api::Oauth.resource_matches?(:store, indicator) }
 
             scopes = params[:scope].to_s.split
             return false unless scopes.intersect?(Spree::Api::Oauth::UCP_SCOPES)
+            return true if (scopes - Spree::Api::Oauth::UCP_SCOPES).empty?
 
-            (scopes - Spree::Api::Oauth::UCP_SCOPES).empty? || Spree::Api::Oauth.store_address(customer_store).present?
+            requested_indicators.empty? && Spree::Api::Oauth.store_address(customer_store).present?
           end
 
           # Only the customer can approve, signed in at the storefront.
