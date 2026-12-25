@@ -356,6 +356,9 @@ et:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (sisaldub hinnas)"
     adjustments_deleted: Korrektsioonid kustutatud
+    agent_payments:
+      amount_exceeds_owed: Makse on suurem kui selle ostukorvi eest veel tasumata summa.
+      purchase_not_payable: Tehisintellekti agendid ei saa selle ostukorvi eest maksta. Ostja saab maksta poe kassas.
     all: Kõik
     amount: Summa
     api_key_mailer:

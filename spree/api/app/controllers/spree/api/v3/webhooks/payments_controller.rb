@@ -45,6 +45,8 @@ module Spree
             head :ok
           rescue Spree::PaymentMethod::WebhookSignatureError
             head :unauthorized
+          rescue Spree::PaymentMethod::WebhookSessionPendingError
+            head :service_unavailable
           rescue ActiveRecord::RecordNotFound
             head :not_found
           rescue StandardError => e

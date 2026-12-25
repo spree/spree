@@ -439,6 +439,9 @@ lt:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Įskaičiuota į kainą)"
     adjustments_deleted: Koregavimai ištrinti
+    agent_payments:
+      amount_exceeds_owed: Mokėjimas viršija už šį krepšelį dar mokėtiną sumą.
+      purchase_not_payable: DI agentai negali apmokėti šio krepšelio. Pirkėjas gali sumokėti parduotuvės atsiskaitymo puslapyje.
     all: Visi
     amount: Suma
     api_key_mailer:

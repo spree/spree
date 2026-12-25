@@ -10,6 +10,10 @@ Instructions: $ARGUMENTS
 6. Update the `Last updated` date
 7. If status changed, update the plan's status accordingly
 8. **Mirror the change to the plan's trackers** — see below
+9. **Commit the update with the code it describes.** When the plan changes
+   because of work on a branch, the edit belongs in that branch's pull
+   request. Do not open a separate one for it (see "Tracking the plan in
+   Linear and GitHub" in `/project:create-plan`)
 
 ## Resolving open questions (required)
 
@@ -53,9 +57,12 @@ inventing a variant here.
   issue to milestone `X.Y` and the GitHub issue to milestone `vX.Y`,
   creating either milestone if it is missing.
 - **Status changed:** set the Linear issue's status through the mapping in
-  `/project:create-plan` (`Implemented` → Done, `Superseded` → Canceled, and
-  so on). Close the GitHub issue when the plan becomes Implemented or
-  Superseded; reopen it if the plan goes back to In Progress.
+  `/project:create-plan`. For `Implemented`, change nothing: merging the pull
+  request that carries the plan update moves the Linear issue to QA, and both
+  issues stay open until a person has tested the feature. For `Superseded`,
+  cancel the Linear issue and close the GitHub one. Never reopen a closed
+  issue or move one back; leftover work stays in the plan text.
+- **Steps or tracks added:** they stay in the plan. Never open sub-issues.
 - **Title changed:** rename both issues to the new H1.
 - **Summary, dependencies or migration steps changed:** refresh the issue
   descriptions with the `patch` operations on `save_issue`, and edit the

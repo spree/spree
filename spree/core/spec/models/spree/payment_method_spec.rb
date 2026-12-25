@@ -67,7 +67,7 @@ describe Spree::PaymentMethod, type: :model do
     let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
-                                        version: '2026-08-25', instruments: ['card'])
+                                        version: '2026-08-25', instruments: [{ type: 'card' }])
     end
 
     def requirement(status)
@@ -169,6 +169,41 @@ describe Spree::PaymentMethod, type: :model do
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
         expect { payment_method.complete_payment_session(payment_session: nil, params: { external_data: external_data }) }.
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+      end
+
+      it 'refuses an agent instrument for a purchase whose source must be saved' do
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect do
+          payment_method.create_payment_session(order: spree_carts(:filled), save_for_unattended_payments: true,
+                                                external_data: { agent_instrument: { handler_id: handler.id } })
+        end.to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.purchase_not_payable'))
+      end
+
+      it 'refuses an agent payment for more than the cart still owes, before any charge' do
+        payment_method.update!(agent_payments_enabled: true)
+        cart = spree_carts(:filled)
+        open_session = lambda do |amount|
+          payment_method.create_payment_session(order: cart, amount: amount, external_data: { agent_instrument: { handler_id: handler.id } })
+        end
+
+        expect { open_session.call((cart.total + BigDecimal('0.01')).to_s) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.amount_exceeds_owed'))
+        expect { open_session.call(cart.total.to_s) }.to change(cart.payment_sessions, :count).by(1)
+
+        cart.payments.create!(payment_method: payment_method, amount: 1, status: 'pending', skip_source_requirement: true)
+        expect { open_session.call(nil) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.amount_exceeds_owed'))
+      end
+
+      it 'takes an agent payment for a cart that would be divided between sellers' do
+        payment_method.update!(agent_payments_enabled: true)
+        cart = spree_carts(:filled)
+        Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+        spree_variants(:shirt).product.update_columns(seller_id: spree_sellers(:northwind).id)
+
+        expect { payment_method.create_payment_session(order: cart, external_data: { agent_instrument: { handler_id: handler.id } }) }.
+          to change(cart.payment_sessions, :count).by(1)
       end
 
       it 'offers nothing from an inactive method' do

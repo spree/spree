@@ -303,6 +303,9 @@ pt-BR:
         ignore_notice: Se você não solicitou a redefinição de senha, pode ignorar este e-mail com segurança. Sua senha não será alterada.
         instructions: Recebemos uma solicitação para redefinir a senha da sua conta de administrador da %{store_name}. Clique no botão abaixo para escolher uma nova senha.
         subject: Instruções para redefinição de senha
+    agent_payments:
+      amount_exceeds_owed: O pagamento é maior que o valor ainda devido deste carrinho.
+      purchase_not_payable: Agentes de IA não podem pagar este carrinho. O comprador pode pagar no checkout da loja.
     all: Todos
     amount: Quantidade
     api_key_mailer:

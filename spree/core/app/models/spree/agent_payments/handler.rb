@@ -18,7 +18,9 @@ module Spree
       # @return [String] the address of the JSON Schema of its config
       attribute :schema, :string
       attribute :config, default: -> { {} }
-      # @return [Array<String>] the instrument types the handler accepts, such as +card+
+      # @return [Array<Hash>] the instruments the handler accepts, as the
+      #   protocol lists them: +type+, and +config+ or +constraints+ when the
+      #   provider's schema asks for them, e.g. <tt>{ type: 'card' }</tt>
       attribute :instruments, default: -> { [] }
 
       validates :name, :id, :version, presence: true

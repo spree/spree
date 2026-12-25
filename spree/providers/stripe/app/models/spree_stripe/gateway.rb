@@ -9,6 +9,7 @@ module SpreeStripe
     include SpreeStripe::Gateway::PaymentSetupSessions
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
+    include SpreeStripe::Gateway::AgentPayments
 
     # Public by design — Stripe.js is initialised with it in the browser — so
     # it travels with the method to the storefront and is never masked.
@@ -187,7 +188,7 @@ module SpreeStripe
     def gateway_dashboard_payment_url(payment)
       return if payment.transaction_id.blank?
 
-      mode_path = preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/) ? 'test/' : ''
+      mode_path = stripe_test_mode? ? 'test/' : ''
       "https://dashboard.stripe.com/#{mode_path}payments/#{payment.transaction_id}"
     end
 
@@ -385,6 +386,11 @@ module SpreeStripe
       }
     end
 
+    # @return [Boolean] whether the secret key is one of Stripe's test keys
+    def stripe_test_mode?
+      preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/)
+    end
+
     def api_options
       { api_key: preferred_secret_key }
     end
@@ -548,6 +554,8 @@ module SpreeStripe
     # authenticating, or the reason its last attempt was refused.
     def intent_failure_kind(payment_intent)
       return :action_required if payment_intent.status == 'requires_action'
+      # Nothing was refused: the charge never reached Stripe.
+      return :provider_error if payment_intent.try(:last_payment_error).blank? && agent_payment?(payment_intent)
 
       failure_kind_for(payment_intent.try(:last_payment_error))
     end

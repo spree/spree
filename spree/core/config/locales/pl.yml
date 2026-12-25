@@ -447,6 +447,9 @@ pl:
         ignore_notice: Jeśli nie prosiłeś o zresetowanie hasła, możesz bezpiecznie zignorować tę wiadomość. Twoje hasło nie zostanie zmienione.
         instructions: Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta administratora %{store_name}. Kliknij przycisk poniżej, aby wybrać nowe hasło.
         subject: Instrukcje resetowania hasła
+    agent_payments:
+      amount_exceeds_owed: Płatność przekracza kwotę, która pozostała do zapłaty za ten koszyk.
+      purchase_not_payable: Agenci AI nie mogą zapłacić za ten koszyk. Kupujący może zapłacić na stronie zamówienia w sklepie.
     all: Wszystko
     amount: Kwota
     api_key_mailer:

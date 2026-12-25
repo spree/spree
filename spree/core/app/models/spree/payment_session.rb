@@ -323,6 +323,33 @@ module Spree
       end
     end
 
+    # @param owner [Spree::Cart, Spree::Order]
+    # @return [Spree::Cart, Spree::Order, Spree::OrderGroup] what the owner's payments are recorded on
+    def self.payments_owner_for(owner)
+      owner.is_a?(Spree::Order) && owner.grouped? ? owner.order_group : owner
+    end
+
+    # The total less every live payment already against it, authorised or
+    # captured, and what has been refunded from them; for a split checkout,
+    # the whole group's.
+    #
+    # @param owner [Spree::Cart, Spree::Order]
+    # @return [BigDecimal]
+    def self.amount_still_owed(owner)
+      # Read as Order#outstanding_balance is: a canceled order owes nothing.
+      return 0.to_d if owner.is_a?(Spree::Order) && owner.canceled?
+
+      holder = payments_owner_for(owner)
+      live = holder.payments.valid
+      # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
+      live = live.where.not(status: 'checkout').or(live.store_credits) if holder.is_a?(Spree::Cart)
+      # Nor does one Spree is returning, so a buyer who pays again keeps that payment.
+      live = live.reject(&:unapplied?)
+      owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
+      # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
+      holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
+    end
+
     # Assigns the owning record to the matching association (cart or order),
     # clearing the other one. Lets gateways stay owner-agnostic.
     #
@@ -342,32 +369,14 @@ module Spree
     # Where this session's money is recorded: a split checkout moves its
     # order's payments to the order group (Spree::Order#settlement_payments).
     def payments_owner
-      owner.is_a?(Spree::Order) && owner.grouped? ? owner.order_group : owner
-    end
-
-    # The total less every live payment already against it, authorised or
-    # captured, and what has been refunded from them; for a split checkout,
-    # the whole group's.
-    def amount_still_owed
-      # Read as Order#outstanding_balance is: a canceled order owes nothing.
-      return 0 if owner.is_a?(Spree::Order) && owner.canceled?
-
-      holder = payments_owner
-      live = holder.payments.valid
-      # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
-      live = live.where.not(status: 'checkout').or(live.store_credits) if holder.is_a?(Spree::Cart)
-      # Nor does one Spree is returning, so a buyer who pays again keeps that payment.
-      live = live.reject(&:unapplied?)
-      owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
-      # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
-      holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
+      self.class.payments_owner_for(owner)
     end
 
     # Whether this session's money can pay its owner: taken in the owner's
     # currency (a cart can change currency after the session opened), and no
     # more than the owner still owes.
     def applies_to_owner?
-      currency.to_s.casecmp?(payments_owner.currency.to_s) && amount <= amount_still_owed
+      currency.to_s.casecmp?(payments_owner.currency.to_s) && amount <= self.class.amount_still_owed(owner)
     end
 
     # Keeps the provider's reference, and records a payment that is not what

@@ -374,6 +374,9 @@ fa:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (در قیمت لحاظ شده)"
     adjustments_deleted: تعدیل‌ها حذف شدند
+    agent_payments:
+      amount_exceeds_owed: مبلغ پرداخت بیشتر از مبلغ باقی‌مانده این سبد خرید است.
+      purchase_not_payable: عامل‌های هوش مصنوعی نمی‌توانند هزینه این سبد خرید را بپردازند. خریدار می‌تواند در صفحه پرداخت فروشگاه پرداخت کند.
     all: همه
     amount: مقدار
     api_key_mailer:

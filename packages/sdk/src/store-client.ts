@@ -78,6 +78,7 @@ import type {
   OrderGroup,
   OrderListParams,
   Payment,
+  PaymentMethod,
   PaymentSession,
   PaymentSetupSession,
   Policy,
@@ -530,6 +531,21 @@ export class StoreClient {
         ...options,
         params: getParams(params),
       }),
+  }
+
+  readonly agentPaymentMethods = {
+    /**
+     * List the payment methods shoppers' AI agents can pay with, each with the
+     * handlers it offers in `agent_payment_handlers`. Needs no cart.
+     *
+     * @example
+     * ```ts
+     * const { data: paymentMethods } = await client.agentPaymentMethods.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/list-payment-methods-for-ai-agents | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<PaymentMethod>> =>
+      this.request<ListResponse<PaymentMethod>>('GET', '/agent_payment_methods', options),
   }
 
   readonly currencies = {

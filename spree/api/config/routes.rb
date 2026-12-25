@@ -99,6 +99,9 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # Payment methods AI agents can pay with, for a store's agent profile
+        resources :agent_payment_methods, only: [:index]
+
         # Policies (return policy, privacy policy, terms of service, etc.)
         resources :policies, only: [:index, :show]
 

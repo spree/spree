@@ -12,6 +12,20 @@ The authorization endpoint gets no key, because the agent's browser opens it. It
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md`.
 
+## 2026-12-24: An agent payment handler lists its instruments as objects
+
+**Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.
+
+**Decision:** Each instrument is an object with a `type`, and `config` or `constraints` when the handler's schema asks for them, as the Universal Commerce Protocol lists `available_instruments`. The Store and Admin APIs return the same objects.
+
+**Why:** `@spree/mcp` can pass a provider's instruments on as they are, with no knowledge of any one provider.
+
+**Rejected:** type names with the values kept in the handler's own `config`, which would make `@spree/mcp` rebuild Stripe's shape.
+
+**Consequences:** The field was in no release, so nothing is deprecated. A provider gem written against the unreleased contract returns objects instead of strings.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in V-3935.
+
 ## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
 
 **Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
