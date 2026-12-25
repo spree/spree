@@ -1061,6 +1061,24 @@ describe Spree::Cart, type: :model do
         expect(cart.fulfillments.reload.first.pickup_point_data).to eq(point)
       end
 
+      it 'warns when the chosen carrier service changed at the same price' do
+        cart.fulfillments.first.selected_delivery_rate.update_columns(carrier: 'UPS', service_level: 'Ground')
+
+        shipping_method.touch
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
+      end
+
+      it 'warns when the total moved with the delivery left as it was' do
+        cart.update_columns(total: cart.total - 1)
+
+        shipping_method.touch
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
+      end
+
       it 'quotes again when a method is repriced or deleted' do
         shipping_method.calculator.update!(preferred_amount: 7)
         cart.refresh_stale_delivery_rates!

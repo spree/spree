@@ -482,7 +482,7 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
     it 'refuses a captured order' do
       allow(gateway).to receive(:paypal_order).and_return(captured_order)
 
-      expect { cancel }.to raise_error(Spree::Core::GatewayError, /already taken the money/)
+      expect { cancel }.to raise_error(Spree::Core::PaymentInProgressError, /already taken the money/)
       expect(payment_session.reload).not_to be_canceled
     end
 

@@ -256,7 +256,7 @@ module SpreeAdyen
       def refuse_if_already_paid!(order)
         return unless order.payment_sessions.exists?(payment_method: self, status: 'completed')
 
-        raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.already_paid')
+        raise Spree::Core::PaymentInProgressError, I18n.t('spree.adyen.payment_session_errors.already_paid')
       end
 
       # Only the payable ones are canceled.

@@ -424,17 +424,7 @@ describe('complete_checkout', () => {
     [
       'the provider already has an earlier payment for the cart',
       {
-        [PAY]: () =>
-          Response.json(
-            {
-              error: {
-                code: 'gateway_error',
-                message: 'Already paying',
-                details: { code: 'payment_in_progress' },
-              },
-            },
-            { status: 422 },
-          ),
+        [PAY]: () => because('gateway_error', 'payment_in_progress')(),
       },
     ],
     ['the provider has not settled it', { [SETTLE]: session('processing') }],
@@ -480,6 +470,20 @@ describe('complete_checkout', () => {
     })
   })
 
+  it.each([
+    ['still holds the cart', true, 'complete_in_progress'],
+    ['was the one declined', false, 'incomplete'],
+  ])('reads the cart again after a decline when its payment %s', async (_name, held, status) => {
+    let reads = 0
+    const { complete, asked } = setup({
+      [CART]: () => cartJson({ payment_in_progress: reads++ === 0 || held }),
+      [PAY]: session('failed'),
+    })
+
+    expect((await complete()).status).toBe(status)
+    expect(asked()).toEqual([CART, PAY, CART])
+  })
+
   it('leaves the checkout as it is for an update sent meanwhile', async () => {
     const { call, asked } = setup({
       [CART]: cartJson({ payment_in_progress: true }),
@@ -498,10 +502,26 @@ describe('complete_checkout', () => {
     expect(asked()).toHaveLength(2)
   })
 
-  it('says when the payment is being returned', async () => {
-    const returned = apiError(422, 'payment_returned', 'Returned')
+  const because = (code: string, reason: string) => () =>
+    Response.json(
+      { error: { code, message: 'Refused', details: { code: reason } } },
+      { status: 422 },
+    )
 
-    expect(await setup({ ...PAID, [PLACE]: returned }).complete()).toMatchObject({
+  it('waits for another attempt to place an order with nothing to pay', async () => {
+    const { complete } = setup({
+      [CART]: cartJson({ amount_due: '0.00' }),
+      [PLACE]: because('cart_cannot_complete', 'completion_in_progress'),
+    })
+
+    expect((await complete({ instruments: null })).status).toBe('complete_in_progress')
+  })
+
+  it.each([
+    ['placing', { [PLACE]: () => apiError(422, 'payment_returned', 'Returned') }],
+    ['settling', { [SETTLE]: because('processing_error', 'payment_returned') }],
+  ])('says when %s returns the payment', async (_name, routes) => {
+    expect(await setup({ ...PAID, ...routes }).complete()).toMatchObject({
       status: 'incomplete',
       messages: [{ code: 'payment_failed', content: expect.stringContaining('returned') }],
     })

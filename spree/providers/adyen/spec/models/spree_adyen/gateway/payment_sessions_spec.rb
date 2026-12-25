@@ -118,7 +118,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       stub_session_create
       create_session.update_column(:status, 'completed')
 
-      expect { create_session }.to raise_error(Spree::Core::GatewayError, /already been paid/)
+      expect { create_session }.to raise_error(Spree::Core::PaymentInProgressError, /already been paid/)
     end
   end
 

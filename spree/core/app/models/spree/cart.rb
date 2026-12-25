@@ -518,9 +518,9 @@ module Spree
 
     # Quotes the delivery options again when {#delivery_rates_stale?}. The
     # customer's choice is kept while its method is still offered; otherwise
-    # the default rate takes its place and the totals follow. A choice or a
-    # price that moved is recorded in +warnings+, so nobody pays a total the
-    # customer has not seen. Callers hold the cart's lock.
+    # the default rate takes its place and the totals follow. A choice, a
+    # price or a total that moved is recorded in +warnings+, so nobody pays a
+    # total the customer has not seen. Callers hold the cart's lock.
     #
     # @return [Boolean] whether the options were quoted again
     def refresh_stale_delivery_rates!
@@ -529,15 +529,27 @@ module Spree
       pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
         [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
       end
-      quoted = chosen_delivery
+      quoted = [total, chosen_deliveries]
 
       rebuild_fulfillments!
       restore_pickup_points(pickup_points)
       recalculate_totals!
-      return true if chosen_delivery == quoted
+      return true if [total, chosen_deliveries] == quoted
 
       self.warnings |= [{ code: 'delivery_option_changed', message: I18n.t('spree.delivery_option_changed') }]
       true
+    end
+
+    # What the customer chose for delivery and what it costs them: per origin,
+    # since each ships its own parcel, and with the service, since a carrier
+    # method quotes one rate per service.
+    #
+    # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
+    def chosen_deliveries
+      Spree::DeliveryRate.joins(:fulfillment).
+        where(Spree::Fulfillment.table_name => { cart_id: id }, selected: true).
+        pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+        sort_by { |row| row.map(&:to_s) }
     end
 
     # Drops proposals that found no delivery rates and surfaces a
@@ -713,11 +725,6 @@ module Spree
     # shopper can still clear a value while checking out.
     def enforce_required_storefront_custom_fields?
       false
-    end
-
-    # What the customer chose for delivery and what it costs them.
-    def chosen_delivery
-      [delivery_total, fulfillments.reload.map { |fulfillment| fulfillment.delivery_method&.id }.tally]
     end
 
     # See +payment_session_settled?+.

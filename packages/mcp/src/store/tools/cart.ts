@@ -348,7 +348,14 @@ async function complete(
     hasWebCheckout: checkoutUrl(cart) !== null,
   })
   if ('placed' in attempt) return placedCheckout(attempt.placed, cart, orderUrl)
-  if ('outcome' in attempt) return answer(attempt.outcome)
+  if ('outcome' in attempt) {
+    // This instrument may have been declined while another payment holds the cart.
+    if (attempt.unpaid && current.status === 'complete_in_progress') {
+      const latest = await store.carts.get(cart).catch(() => null)
+      if (latest?.payment_in_progress !== false) return current
+    }
+    return answer(attempt.outcome)
+  }
 
   const { refused } = attempt
   if (isMissing(refused)) return finished(store, cart, 'checkout', refused, orderUrl)

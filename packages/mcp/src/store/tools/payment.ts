@@ -21,8 +21,8 @@ export interface Payment {
 export type Attempt =
   /** What the cart became: an order, or an order group. */
   | { placed: Json }
-  /** Where the checkout stands instead. */
-  | { outcome: NextStep }
+  /** Where the checkout stands instead. `unpaid` when this instrument took no payment. */
+  | { outcome: NextStep; unpaid?: true }
   /** The Store API's refusal of a call that took no payment. */
   | { refused: unknown }
 
@@ -83,12 +83,7 @@ export async function payAndPlace(
   try {
     return { placed: (await store.carts.complete(cart)) as unknown as Json }
   } catch (caught) {
-    const { code } = refusalFor(caught)
-    if (code === 'payment_returned') {
-      const content =
-        'The order could not be placed, so the payment is being returned to the buyer. Read the checkout with get_checkout to see what to change before paying again.'
-      return incomplete(failed(content))
-    }
+    if (isReturned(caught)) return returned()
     return payment || isUnsettled(caught) ? inProgress() : { refused: caught }
   }
 }
@@ -116,8 +111,8 @@ async function pay(
   if (session.status !== 'failed') {
     try {
       session = await store.carts.paymentSessions.complete(cart, session.id)
-    } catch {
-      return inProgress()
+    } catch (caught) {
+      return isReturned(caught) ? returned() : inProgress()
     }
   }
 
@@ -130,7 +125,7 @@ async function pay(
       if (!hasWebCheckout) {
         const content =
           'This payment needs a step from the buyer that cannot be taken here, and the store has no web checkout. Pay with another instrument.'
-        return incomplete(failed(content))
+        return { ...incomplete(failed(content)), unpaid: true }
       }
       const content =
         "The payment needs the buyer to confirm it, such as with 3D Secure. Give them continue_url to pay on the store's own checkout."
@@ -146,22 +141,23 @@ async function pay(
             },
           ],
         },
+        unpaid: true,
       }
     }
-    default:
-      return incomplete(
-        failed(
-          'The payment was declined and nothing was charged. Send another instrument, with a new idempotency key.',
-        ),
-      )
+    default: {
+      const content =
+        'The payment was declined and nothing was charged. Send another instrument, with a new idempotency key.'
+      return { ...incomplete(failed(content)), unpaid: true }
+    }
   }
 }
 
-/** The Store API's codes for a cart that another request holds, maybe to pay for it. */
+/** The Store API's codes for a cart that another request or an earlier payment holds. */
 const HELD_CODES: readonly string[] = [
   'completion_in_progress',
   'idempotency_key_in_progress',
   'cart_already_updated',
+  'payment_in_progress',
 ]
 
 /**
@@ -173,14 +169,26 @@ const HELD_CODES: readonly string[] = [
 function isUnsettled(caught: unknown): boolean {
   const { status, code, detail } = refusalFor(caught)
   if (status === undefined || status >= 500) return true
-  return HELD_CODES.includes(code) || detail === 'payment_in_progress'
+  return [code, detail].some((reason) => reason !== undefined && HELD_CODES.includes(reason))
+}
+
+/** Whether the Store API is giving the payment back, which settling and placing can both answer. */
+function isReturned(caught: unknown): boolean {
+  const { code, detail } = refusalFor(caught)
+  return code === 'payment_returned' || detail === 'payment_returned'
+}
+
+function returned(): Attempt {
+  const content =
+    'The order could not be placed, so the payment is being returned to the buyer. Read the checkout with get_checkout to see what to change before paying again, with a new idempotency key.'
+  return incomplete(failed(content))
 }
 
 function inProgress(): Attempt {
   return { outcome: { status: 'complete_in_progress', messages: [ucp.paymentInProgress()] } }
 }
 
-function incomplete(message: UcpMessage): Attempt {
+function incomplete(message: UcpMessage): { outcome: NextStep } {
   return { outcome: { status: 'incomplete', messages: [message] } }
 }
 
