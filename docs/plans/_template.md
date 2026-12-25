@@ -9,8 +9,9 @@
 
 <!-- Tracking names the Linear issue (Spree project, milestone = target
      version) and the GitHub issue (milestone vX.Y, on the Roadmap project).
-     /project:create-plan opens both; /project:update-plan and
-     /project:implement-plan keep them in step. Write "Linear —" or
+     /project:create-plan opens both, one of each for the whole plan and no
+     sub-issues; merging the plan's last pull request moves the Linear
+     issue to QA, and a person closes both after testing. Write "Linear —" or
      "GitHub —" when one could not be created, never leave the line out. -->
 
 <!-- Status is exactly one of the four labels, with detail after an em dash:
@@ -19,7 +20,8 @@
      Implemented — everything for the target release is in; anything left is
                    explicitly a later release
      Superseded  — replaced by another plan; name it
-     Never name a branch: once merged, work is Implemented. -->
+     Never name a branch: once merged, work is Implemented. The pull request
+     that builds the work sets the status, never a later one. -->
 
 ## Summary
 One paragraph explaining what this is and why.

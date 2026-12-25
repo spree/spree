@@ -10,6 +10,11 @@ until steps 1–3 have run on the branch's `HEAD` and that commit is pushed.
 Never run this on `main`: branch first (`feat/`, `fix/` or `chore/`). Commit any
 uncommitted work before step 1 so the reviews see it.
 
+If the branch builds any part of a plan in `docs/plans/`, or changes what one
+says, the plan file is updated on this branch before step 1: its status, what
+was built, and where the code differs from the design. It never waits for a
+later pull request.
+
 ## Run it end to end
 
 - `/code-review` and `/security-review` are sub-steps, not the end of this
@@ -74,8 +79,13 @@ Push the branch in one command, then open the PR in another with
 the hook which worktree's review to check, so this works even when the session
 started in another checkout. Keep `--head` before a multi-line `--body`, or
 pass the body with `--body-file`. Follow AGENTS.md "Git" for the title and
-body. When a Linear issue exists, end the title with its id in
-parentheses and add `Linear: V-1234` on its own line in the body.
+body. When a Linear issue exists, end the title with its id in parentheses
+and add `Fixes V-1234` on its own line in the body, so the merge moves it to
+QA. When more pull requests will follow for the same issue, use
+`Part of V-1234` and leave the id out of the title. A plan's GitHub issue is
+always `Part of #NNNN`, because it stays open for testing; `Closes #NNNN` is
+for an ordinary bug report. Do not open a Linear issue just to have an id for
+the pull request.
 
 ## 5. Monitor it
 
