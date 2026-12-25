@@ -65,10 +65,15 @@ export type StoreUpdateParams = {
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */
   company_field_enabled?: boolean
-  /** Makes a company name mandatory on addresses. */
-  address_requires_company?: boolean
   /** Makes a phone number mandatory on customer addresses. */
   address_requires_phone?: boolean
+  /**
+   * The storefront's public URL, the base for links in customer emails. Saving it also completes
+   * the storefront setup task.
+   */
+  storefront_url?: string | null
+  /** Makes a company name mandatory on addresses. */
+  address_requires_company?: boolean
   /**
    * The store-wide default for when a customer is charged rather than only authorized. A payment
    * method's own setting wins when set.

@@ -307,7 +307,7 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `storefront_show` | `read_settings` |
 | `storefront_update` | `write_settings` |
 
-An assistant can take a store from no storefront to one that shoppers' assistants can use: `agentic_shopping_show` lists what is left to do, `storefront_update` saves the storefront URL and turns [storefront sync](/user/settings/storefront#storefront-sync) on, and `payment_methods_test_agent_payment` checks a payment method before `update_resource` offers it to agents. Two parts stay with a person, because they are keys: the storefront's API key and its sync key, both in the dashboard.
+An assistant can take a store from no storefront to one that shoppers' assistants can use: `agentic_shopping_show` lists what is left to do, `storefront_update` saves the storefront URL and turns [storefront sync](/user/settings/storefront#storefront-sync) on, and `payment_methods_test_agent_payment` checks a payment method before `update_resource` offers it to agents. `storefront_update` also changes who can browse the store, guest checkout and the other settings under **Settings → Storefront & checkout**. Two parts stay with a person, because they are keys: the storefront's API key and its sync key, both in the dashboard.
 
 ### Tax Providers
 
