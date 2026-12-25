@@ -85,6 +85,27 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
       before { stub_store_preferences(store, storefront_url: 'https://shop.example') }
 
       response '200', 'metadata' do
+        strings = { type: :array, items: { type: :string } }
+
+        schema type: :object,
+               properties: {
+                 issuer: { type: :string },
+                 authorization_endpoint: { type: :string },
+                 token_endpoint: { type: :string },
+                 revocation_endpoint: { type: :string },
+                 userinfo_endpoint: { type: :string, nullable: true, description: 'Always null' },
+                 scopes_supported: strings,
+                 response_types_supported: strings,
+                 response_modes_supported: strings,
+                 grant_types_supported: strings,
+                 token_endpoint_auth_methods_supported: strings,
+                 code_challenge_methods_supported: strings,
+                 authorization_response_iss_parameter_supported: { type: :boolean },
+                 resource_indicators_supported: { type: :boolean },
+                 client_id_metadata_document_supported: { type: :boolean }
+               },
+               required: %w[issuer authorization_endpoint token_endpoint revocation_endpoint scopes_supported]
+
         run_test! { |response| expect(JSON.parse(response.body)['issuer']).to eq('https://shop.example') }
       end
 

@@ -10901,6 +10901,31 @@ paths:
                 refresh_token: n5-IvKldCtU3FTROXnVLf6C_r1Qhl_HHpfsPCyIlc44
                 scope: dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage
                 created_at: 1768478400
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                  expires_in:
+                    type: integer
+                    description: In seconds
+                  refresh_token:
+                    type: string
+                  scope:
+                    type: string
+                    description: Space-delimited
+                  created_at:
+                    type: integer
+                    description: Unix time
+                required:
+                - access_token
+                - token_type
+                - expires_in
+                - refresh_token
+                - scope
+                - created_at
         '400':
           description: the code or refresh token is not valid here
           content:
@@ -10910,6 +10935,16 @@ paths:
                 error_description: The provided authorization grant is invalid, expired,
                   revoked, does not match the redirection URI used in the authorization
                   request, or was issued to another client.
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+                required:
+                - error
+                - error_description
   "/api/v3/store/oauth/revoke":
     post:
       summary: Revoke a token
@@ -10938,6 +10973,9 @@ paths:
           content:
             application/json:
               example: {}
+              schema:
+                type: object
+                description: Always empty
   "/api/v3/store/customers/me/oauth_grants":
     get:
       summary: List connected applications
