@@ -8,8 +8,12 @@ module Spree
         #
         # A client reads this to learn which authorization server guards a
         # resource. It is deliberately unauthenticated: a client has no
-        # credential at the point it asks.
+        # credential at the point it asks. The store's document is the
+        # exception. Only the storefront reads it, to serve it as its own, and
+        # the storefront's publishable key says which store it is.
         class MetadataController < ActionController::API
+          include Spree::Api::V3::ErrorHandler
+          include Spree::Api::V3::ApiKeyAuthentication
 
           # A public discovery document, read before any credential exists.
           # The module has to be included because `ActionController::API`
@@ -17,6 +21,8 @@ module Spree
           # action is a GET, which forgery protection never applies to.
           include ActionController::RequestForgeryProtection
           protect_from_forgery with: :exception
+
+          before_action :authenticate_api_key!, :use_store_of_key, if: :store?
 
           # The `resource` value must equal the URL the client was pointed at,
           # path and all, or a consumer client refuses to continue. It names
@@ -48,6 +54,10 @@ module Spree
 
           def store?
             params[:resource_key] == 'store'
+          end
+
+          def use_store_of_key
+            Spree::Current.store = current_api_key.store
           end
 
           # The issuer the authorization server's own metadata names and every

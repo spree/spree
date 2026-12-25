@@ -37,6 +37,22 @@ module Spree
       store_id ? super : application&.store
     end
 
+    # Ends everything this person's connection to the client holds in the
+    # token's store: every token, refreshed ones included, and any code not
+    # yet exchanged. The owner is locked as a refresh locks it, so a refresh
+    # racing this cannot leave a token behind.
+    #
+    # @return [void]
+    def revoke_connection!
+      owned = { application_id: application_id, resource_owner_type: resource_owner_type, resource_owner_id: resource_owner_id, revoked_at: nil }
+
+      resource_owner.with_lock do
+        now = Time.current
+        Spree::OauthAccessGrant.where(owned).where(store_id: [store&.id, nil]).update_all(revoked_at: now)
+        self.class.for_store(store).where(owned).update_all(revoked_at: now)
+      end
+    end
+
     private
 
     # Doorkeeper checks a refresh token without locking it, so a refresh can

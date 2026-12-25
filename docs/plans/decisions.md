@@ -1,12 +1,14 @@
 ## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
 
-**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so the document always names the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so it could only name the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
 
-**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. Without a key the default store is used, as before. Built with the consent endpoints (step 6, build step 4).
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. A request without a valid key is refused with `401`, and nothing in customer sign-in falls back to the default store. Built with the store resource (step 6, build step 2).
+
+The authorization endpoint gets no key, because the agent's browser opens it. It finds the store whose storefront URL is the address the agent asked for. A registered client opens only its own store. A client nobody registered that names no address is answered only on an installation with one store, and refused otherwise (step 6, build step 4).
 
 **Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
 
-**Consequences:** The key covers discovery alone. The token endpoint takes the store from the customer's grant. The authorization endpoint has only the resource address, and how it finds the store from that is settled in build step 4.
+**Consequences:** The key covers discovery and the consent endpoints. The token endpoint takes the store from the customer's grant. A storefront URL picks a store, so two stores must not share one.
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md`.
 

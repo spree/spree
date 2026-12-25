@@ -31164,8 +31164,17 @@ paths:
         anything.
 
         The `store` document names the storefront's `/mcp` address and the
-        scopes a customer can grant. It is not found while the store has no
-        storefront URL set.
+        scopes a customer can grant. The storefront reads it with its
+        publishable API key, which selects the store. It is not found while
+        the store has no storefront URL set.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: false
+        description: The storefront's publishable API key. Required for `store`, ignored
+          otherwise
+        schema:
+          type: string
       responses:
         '200':
           description: metadata
@@ -31232,6 +31241,16 @@ paths:
                 resource_documentation: https://spreecommerce.org/docs/developer/mcp/overview
               schema:
                 "$ref": "#/components/schemas/OauthProtectedResource"
+        '401':
+          description: the store document, read without a publishable API key
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: no such protected surface
   "/api/v3/admin/option_types/{option_type_id}/custom_fields":
