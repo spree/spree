@@ -10740,7 +10740,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://agent.example/callback?code=b5L5X6aVCxFd4RrVj50wvN2-yOX05rdJ6oROn05noGO&state=af0ifjsldkj&iss=http%3A%2F%2Flocalhost%3A3000
+                redirect_uri: https://agent.example/callback?code=b5L5X6aVCxFd4RrVj50wvN2-yOX05rdJ6oROn05noGO&state=af0ifjsldkj&iss=https%3A%2F%2Fshop.example
               schema:
                 "$ref": "#/components/schemas/OauthRedirect"
         '422':
@@ -10862,9 +10862,82 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://agent.example/callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&state=af0ifjsldkj&iss=http%3A%2F%2Flocalhost%3A3000
+                redirect_uri: https://agent.example/callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&state=af0ifjsldkj&iss=https%3A%2F%2Fshop.example
               schema:
                 "$ref": "#/components/schemas/OauthRedirect"
+  "/api/v3/store/oauth/token":
+    post:
+      summary: Exchange a code or refresh token
+      operationId: oauth_token_create
+      tags:
+      - Customers
+      security:
+      - api_key: []
+      description: |
+        The token endpoint of your store's authorization server. An application
+        calls `/oauth/token` on your storefront, which passes the request on
+        here, and gives the application the answer unchanged. Pass on the body
+        and any `Authorization` header as they came, with your publishable API
+        key and the caller's address in `X-Spree-Buyer-IP`.
+
+        Requests, answers and errors have the form OAuth 2.0 defines (RFC 6749).
+        A code or refresh token issued for another store, or to a staff member,
+        is refused with `invalid_grant`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: token issued
+          content:
+            application/json:
+              example:
+                access_token: XKEsWfOh3Oy2ssCnhBp2DZsys4ufDZe49uWxtpzwbvs
+                token_type: Bearer
+                expires_in: 7200
+                refresh_token: n5-IvKldCtU3FTROXnVLf6C_r1Qhl_HHpfsPCyIlc44
+                scope: dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage
+                created_at: 1768478400
+        '400':
+          description: the code or refresh token is not valid here
+          content:
+            application/json:
+              example:
+                error: invalid_grant
+                error_description: The provided authorization grant is invalid, expired,
+                  revoked, does not match the redirection URI used in the authorization
+                  request, or was issued to another client.
+  "/api/v3/store/oauth/revoke":
+    post:
+      summary: Revoke a token
+      operationId: oauth_revoke
+      tags:
+      - Customers
+      security:
+      - api_key: []
+      description: |
+        The revocation endpoint of your store's authorization server (RFC 7009),
+        for the application itself to end its access. An application calls
+        `/oauth/revoke` on your storefront, which passes the request on here. A
+        customer disconnects an application through
+        `/api/v3/store/customers/me/oauth_grants` instead.
+
+        A token this store does not know is answered as a revoked one.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: revoked
+          content:
+            application/json:
+              example: {}
   "/api/v3/store/customers/me/oauth_grants":
     get:
       summary: List connected applications

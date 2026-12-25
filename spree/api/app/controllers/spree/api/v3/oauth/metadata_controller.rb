@@ -8,8 +8,8 @@ module Spree
         #
         # A client reads this to learn which authorization server guards a
         # resource. It is deliberately unauthenticated: a client has no
-        # credential at the point it asks. The store's document is the
-        # exception. Only the storefront reads it, to serve it as its own, and
+        # credential at the point it asks. The store's documents are the
+        # exception. Only the storefront reads them, to serve as its own, and
         # the storefront's publishable key says which store it is.
         class MetadataController < ActionController::API
           include Spree::Api::V3::ErrorHandler
@@ -50,10 +50,19 @@ module Spree
             render json: Spree.api.admin_oauth_protected_resource_serializer.new(document).to_h
           end
 
+          # RFC 8414 metadata of the store's authorization server: the
+          # storefront, which serves this document as its own.
+          def authorization_server
+            store_issuer = Spree::Api::Oauth.store_issuer(Spree::Current.store)
+            return head :not_found if store_issuer.blank?
+
+            render json: Spree::Api::Oauth::StoreServerMetadata.new(store_issuer).body
+          end
+
           private
 
           def store?
-            params[:resource_key] == 'store'
+            action_name == 'authorization_server' || params[:resource_key] == 'store'
           end
 
           def use_store_of_key
@@ -63,7 +72,10 @@ module Spree
           # The issuer the authorization server's own metadata names and every
           # authorization response carries. Without one, the origin this
           # installation answers on, never a host that only the request names.
+          # A store's issuer is its storefront.
           def issuer
+            return Spree::Api::Oauth.store_issuer(Spree::Current.store) if store?
+
             ::Doorkeeper.config.issuer.presence || Spree::Api::Oauth.answering_origin(request.base_url)
           end
         end

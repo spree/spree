@@ -21,7 +21,6 @@ RSpec.describe 'Customer OAuth consent', type: :request do
   before do
     host! 'localhost:3000'
     stub_store_preferences(storefront_url: 'https://shop.example')
-    allow(Spree::Store).to receive(:with_storefront_url) { |origin| store if origin == 'https://shop.example' }
   end
 
   def consent(action, bearer: jwt, key: api_key.token, **params)
@@ -41,8 +40,10 @@ RSpec.describe 'Customer OAuth consent', type: :request do
   end
 
   def exchange(code)
-    post '/oauth/token', params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
-                                   redirect_uri: application.redirect_uri, code_verifier: verifier }
+    post '/api/v3/store/oauth/token',
+         params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
+                   redirect_uri: application.redirect_uri, code_verifier: verifier },
+         headers: { 'X-Spree-Api-Key' => api_key.token }
   end
 
   it 'describes what the client asks for' do
@@ -56,7 +57,7 @@ RSpec.describe 'Customer OAuth consent', type: :request do
 
   it 'gives the client a token for this customer, this store and the storefront address' do
     consent(:post)
-    expect(redirect_query).to include('state' => 'xyz', 'code' => be_present)
+    expect(redirect_query).to include('state' => 'xyz', 'code' => be_present, 'iss' => 'https://shop.example')
 
     exchange(redirect_query['code'])
 
@@ -78,7 +79,7 @@ RSpec.describe 'Customer OAuth consent', type: :request do
   it 'answers the client that the customer declined' do
     consent(:delete)
 
-    expect(redirect_query).to include('error' => 'access_denied', 'state' => 'xyz')
+    expect(redirect_query).to include('error' => 'access_denied', 'state' => 'xyz', 'iss' => 'https://shop.example')
     expect(grants).to be_empty
   end
 

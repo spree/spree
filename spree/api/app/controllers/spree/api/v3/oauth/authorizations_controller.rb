@@ -8,8 +8,7 @@ module Spree
         # the merchant is already signed in and the screen matches the rest of
         # the admin. This hands the request over with its parameters intact,
         # and the dashboard reads them back through the JSON endpoints under
-        # /api/v3/admin/oauth. A request for a customer's account goes to the
-        # storefront instead, which uses those under /api/v3/store/oauth.
+        # /api/v3/admin/oauth.
         #
         # It is a real route rather than a skipped one because RFC 8414
         # requires the metadata document to name an `authorization_endpoint`,
@@ -38,8 +37,7 @@ module Spree
           ].freeze
 
           def new
-            return answer_customer_request if customer_request?
-            return refuse_target if unknown_resource?
+            return refuse_target if customer_request? || unknown_resource?
 
             redirect_to consent_url, allow_other_host: true
           end
@@ -51,43 +49,16 @@ module Spree
             render plain: 'Too many requests. Please retry later.', status: :too_many_requests
           end
 
-          # A storefront's address says the client wants a customer's account,
-          # and one no store has is refused rather than sent to staff sign-in.
-          # Customer scopes on their own say so too: no staff grant carries them. A client that asks for every scope the server lists still
-          # reaches staff sign-in where customers cannot sign in at all.
+          # A customer's account is not opened here: the store's storefront is
+          # the authorization server for those. Its address says that is what
+          # the client wants, and so do customer scopes alone, which no staff
+          # grant carries. A client that names no address and asks for staff
+          # permissions too is a back-office one.
           def customer_request?
             return true if requested_indicators.any? { |indicator| Spree::Api::Oauth.store_address_of(indicator) }
 
             scopes = params[:scope].to_s.split
-            return false unless scopes.intersect?(Spree::Api::Oauth::UCP_SCOPES)
-            return true if (scopes - Spree::Api::Oauth::UCP_SCOPES).empty?
-
-            requested_indicators.empty? && Spree::Api::Oauth.store_address(customer_store).present?
-          end
-
-          # Only the customer can approve, signed in at the storefront.
-          def answer_customer_request
-            address = Spree::Api::Oauth.store_address(customer_store)
-            return refuse_target if address.nil?
-
-            redirect_to "#{address.delete_suffix(Spree::Api::Oauth::STORE_PATH)}/account/authorize?#{forwarded_query}", allow_other_host: true
-          end
-
-          # The store the request names. A registered client opens only its
-          # own. A client nobody registered that names no resource says
-          # nothing about which one it wants, so it is answered only where
-          # there is a single store, and never sent to a default one.
-          #
-          # @return [Spree::Store, nil]
-          def customer_store
-            if (store = client_application&.store)
-              address = Spree::Api::Oauth.store_address(store)
-              return requested_indicators.all? { |indicator| Spree::Api::Oauth.store_address_of(indicator) == address } ? store : nil
-            end
-
-            stores = requested_indicators.map { |indicator| Spree::Api::Oauth.store_for_resource(indicator) }.uniq
-            stores = Spree::Store.limit(2).to_a if stores.empty?
-            stores.first if stores.one?
+            scopes.any? && (scopes - Spree::Api::Oauth::UCP_SCOPES).empty?
           end
 
           # RFC 8707: a resource on an address this installation does not
@@ -103,7 +74,7 @@ module Spree
           def refuse_target
             return redirect_to(refusal_redirect, allow_other_host: true) if refusal_redirect
 
-            render plain: 'This application did not name a store whose customers can sign in to it.', status: :bad_request
+            render plain: 'This application has to start from the address of the store itself.', status: :bad_request
           end
 
           # Nil for a client known by its metadata document: anyone can

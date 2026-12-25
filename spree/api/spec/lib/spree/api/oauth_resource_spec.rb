@@ -66,7 +66,6 @@ RSpec.describe Spree::Api::Oauth do
 
     before do
       allow(Spree::Current).to receive(:store).and_return(store)
-      allow(Spree::Store).to receive(:with_storefront_url) { |origin| store if origin == store.preferred_storefront_url }
     end
 
     it "has one address, the storefront's /mcp" do

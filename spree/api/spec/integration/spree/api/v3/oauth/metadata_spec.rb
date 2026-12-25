@@ -62,4 +62,44 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
       end
     end
   end
+
+  path '/api/v3/oauth/authorization-server/store' do
+    get "Describe a store's authorization server" do
+      tags 'OAuth'
+      produces 'application/json'
+      description <<~DESC
+        RFC 8414. For customers, a store's authorization server is its
+        storefront, which serves this document as its own at
+        `/.well-known/oauth-authorization-server`. The addresses in it are the
+        storefront's. The publishable API key selects the store.
+
+        Staff sign in through this installation's own authorization server,
+        described at `/.well-known/oauth-authorization-server` on the API.
+      DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true,
+                description: "The storefront's publishable API key"
+      let(:'x-spree-api-key') { create_api_key(store: store, name: 'Storefront', key_type: 'publishable').token }
+
+      before { stub_store_preferences(store, storefront_url: 'https://shop.example') }
+
+      response '200', 'metadata' do
+        run_test! { |response| expect(JSON.parse(response.body)['issuer']).to eq('https://shop.example') }
+      end
+
+      response '401', 'no valid publishable API key' do
+        let(:'x-spree-api-key') { 'invalid' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '404', 'the store has no storefront URL set' do
+        before { stub_store_preferences(store, storefront_url: nil) }
+
+        run_test!
+      end
+    end
+  end
 end

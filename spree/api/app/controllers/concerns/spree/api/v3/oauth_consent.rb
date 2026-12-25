@@ -119,7 +119,7 @@ module Spree
         # response mode and the RFC 9207 issuer parameter right by hand,
         # which is exactly the work the gem is here to do.
         def code_request
-          @code_request ||= ::Doorkeeper::OAuth::CodeRequest.new(@pre_auth, current_actor)
+          @code_request ||= code_request_for(@pre_auth)
         end
 
         # The same thing, over a pre-authorization whose scope has been
@@ -139,7 +139,11 @@ module Spree
           raise InvalidAuthorization, bounded.error_response.body[:error_description].to_s unless
             bounded.authorizable?
 
-          ::Doorkeeper::OAuth::CodeRequest.new(bounded, current_actor)
+          code_request_for(bounded)
+        end
+
+        def code_request_for(pre_auth)
+          ::Doorkeeper::OAuth::CodeRequest.new(pre_auth, current_actor)
         end
       end
     end

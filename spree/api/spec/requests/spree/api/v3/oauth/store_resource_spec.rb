@@ -20,8 +20,6 @@ RSpec.describe 'OAuth store resource', type: :request do
   before do
     host! 'localhost:3000'
     stub_store_preferences(storefront_url: 'https://shop.example')
-    allow(Spree::Store).to receive(:with_storefront_url).with(anything).and_return(nil)
-    allow(Spree::Store).to receive(:with_storefront_url).with('https://shop.example').and_return(store)
   end
 
   def code_for(owner, resource:, scopes: scope)
@@ -32,8 +30,9 @@ RSpec.describe 'OAuth store resource', type: :request do
   end
 
   def exchange(code, resource: nil)
-    post '/oauth/token', params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
-                                   redirect_uri: application.redirect_uri, code_verifier: verifier, resource: resource }.compact
+    post '/oauth/token',
+         params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
+                   redirect_uri: application.redirect_uri, code_verifier: verifier, resource: resource }.compact
   end
 
   def consent(action = :get, **params)
@@ -68,13 +67,13 @@ RSpec.describe 'OAuth store resource', type: :request do
       expect(response.parsed_body['resource']).to eq('https://other.example/mcp')
     end
 
-    it 'names the storefront, this authorization server and the customer scopes only' do
+    it 'names the storefront, as its own authorization server, and the customer scopes only' do
       discover
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include(
         'resource' => resource,
-        'authorization_servers' => [Spree::Api::Oauth.application_origin],
+        'authorization_servers' => ['https://shop.example'],
         'scopes_supported' => Spree::Api::Oauth::UCP_SCOPES
       )
     end
@@ -83,19 +82,7 @@ RSpec.describe 'OAuth store resource', type: :request do
       host! 'attacker.example'
       discover
 
-      expect(response.parsed_body['resource']).to eq(resource)
-    end
-
-    it 'never names the host asked as the authorization server' do
-      allow(Doorkeeper.config).to receive(:issuer).and_return(nil)
-      host! 'attacker.example'
-
-      discover
-      expect(response.parsed_body['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
-
-      allow(Spree::Api::Oauth).to receive(:application_origins).and_return([])
-      discover
-      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to include('resource' => resource, 'authorization_servers' => ['https://shop.example'])
     end
 
     it 'is not found while the store has no storefront URL, whatever origins it allows' do
@@ -108,30 +95,58 @@ RSpec.describe 'OAuth store resource', type: :request do
     end
   end
 
-  describe 'the token endpoint' do
-    it 'accepts the address however it is written, and keeps one form of it' do
-      exchange(code_for(customer, resource: resource), resource: 'HTTPS://Shop.Example:443/mcp/')
-      expect(response).to have_http_status(:ok)
-      expect(Spree::OauthAccessToken.last.resource).to eq(resource)
+  describe "the store's authorization server document" do
+    let(:api_key) { create_api_key(store: store, name: 'Storefront', key_type: 'publishable') }
 
-      post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: response.parsed_body['refresh_token'],
-                                     client_id: application.uid, resource: "#{resource}/" }
-      expect(response).to have_http_status(:ok)
-      expect(Spree::OauthAccessToken.last.resource).to eq(resource)
+    def describe_server(key = api_key.token)
+      get '/api/v3/oauth/authorization-server/store', headers: { 'X-Spree-Api-Key' => key }.compact
     end
 
-    it 'refuses an address with no path' do
-      exchange(code_for(customer, resource: resource), resource: 'urn:example:mcp')
+    it 'is the storefront, at every address, offering customer scopes only' do
+      describe_server
 
+      expect(response.parsed_body).to include(
+        'issuer' => 'https://shop.example',
+        'authorization_endpoint' => 'https://shop.example/account/authorize',
+        'token_endpoint' => 'https://shop.example/oauth/token',
+        'revocation_endpoint' => 'https://shop.example/oauth/revoke',
+        'scopes_supported' => Spree::Api::Oauth::UCP_SCOPES,
+        'code_challenge_methods_supported' => ['S256'],
+        'authorization_response_iss_parameter_supported' => true,
+        'client_id_metadata_document_supported' => true
+      )
+      expect(response.body).not_to include(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'needs a valid publishable key and a storefront URL' do
+      [nil, 'pk_unknown'].each do |key|
+        describe_server(key)
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      stub_store_preferences(storefront_url: nil)
+      describe_server
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "the installation's own token endpoint" do
+    it "refuses a customer's code and refresh token, which stay usable at the storefront" do
+      exchange(code_for(customer, resource: resource))
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body['error']).to eq('invalid_target')
+      expect(response.parsed_body['error']).to eq('invalid_grant')
+
+      token = application.access_tokens.create!(
+        resource_owner: customer, scopes: scope, expires_in: 3600, resource: resource, use_refresh_token: true
+      )
+      post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: token.plaintext_refresh_token, client_id: application.uid }
+      expect(response.parsed_body['error']).to eq('invalid_grant')
+      expect(token.reload).not_to be_revoked
     end
 
-    it 'refuses a grant for one resource when asked for the other' do
-      exchange(code_for(customer, resource: resource), resource: Spree::Api::Oauth.resource_identifier(:admin))
-      expect(response.parsed_body['error']).to eq('invalid_target')
-
+    it "refuses a staff member's code asked for as the storefront's" do
       exchange(code_for(admin, resource: Spree::Api::Oauth.resource_identifier(:admin), scopes: 'read_products'), resource: resource)
+
       expect(response.parsed_body['error']).to eq('invalid_target')
     end
   end
@@ -154,89 +169,25 @@ RSpec.describe 'OAuth store resource', type: :request do
       Rack::Utils.parse_query(URI.parse(response.location).query) if response.redirect?
     end
 
-    it 'sends the browser to the storefront, however the client sends the address' do
-      [resource, "#{resource}/", [resource]].each do |requested|
-        query = authorize(resource: requested, scope: scope, evil: 'x')
+    # A shopper has no staff account to sign in to, and the storefront is the
+    # server that signs them in.
+    it 'refuses a request for a customer account' do
+      [{ resource: resource, scope: scope }, { resource: "#{resource}/" },
+       { resource: [resource], scope: "read_products #{scope}" }, { scope: scope }].each do |request|
+        expect(authorize(**request)).to include('error' => 'invalid_target', 'state' => 'xyz')
+        expect(response.location).to start_with(application.redirect_uri)
 
-        expect(response.location).to start_with('https://shop.example/account/authorize?')
-        expect(query).to include('client_id' => application.uid, 'state' => 'xyz', 'scope' => scope)
-        expect(query['resource']).to eq(Array(requested).first)
-        expect(query).not_to have_key('evil')
+        # Anyone can publish a document, so its callback is not redirected to.
+        authorize(client_id: document_client, **request)
+        expect(response).to have_http_status(:bad_request)
       end
-    end
-
-    it 'takes a customer scope for a request for the storefront when no address is named' do
-      authorize(scope: "read_products #{scope}")
-
-      expect(response.location).to start_with('https://shop.example/account/authorize?')
     end
 
     it 'leaves staff sign-in alone' do
-      authorize(scope: 'read_products')
-      expect(response.location).to include("/#{store.prefixed_id}/oauth/authorize?")
-
-      authorize(scope: "read_products #{scope}", resource: Spree::Api::Oauth.resource_identifier(:admin))
-      expect(response.location).to include("/#{store.prefixed_id}/oauth/authorize?")
-    end
-
-    it 'sends a client nobody registered to the storefront it names' do
-      authorize(client_id: document_client, resource: resource)
-
-      expect(response.location).to start_with('https://shop.example/account/authorize?')
-    end
-
-    # A shopper has no staff account to sign in to.
-    it 'refuses a customer request for an address no store has, instead of opening staff sign-in' do
-      expect(authorize(resource: 'https://unknown.example/mcp', scope: scope)).to include('error' => 'invalid_target')
-
-      [scope, "read_products #{scope}", nil].each do |requested|
-        authorize(client_id: document_client, resource: 'https://unknown.example/mcp', scope: requested)
-        expect(response).to have_http_status(:bad_request)
-      end
-    end
-
-    describe 'without a storefront URL' do
-      before do
-        stub_store_preferences(storefront_url: nil)
-        allow(Spree::Store).to receive(:with_storefront_url).and_return(nil)
-      end
-
-      it 'answers a registered client that it cannot be done' do
-        expect(authorize(scope: scope)).to include('error' => 'invalid_target', 'state' => 'xyz')
-        expect(response.location).to start_with(application.redirect_uri)
-      end
-
-      # Anyone can publish a document, so its callback is not redirected to.
-      it 'tells the browser, not a client nobody registered' do
-        authorize(client_id: document_client, scope: scope)
-
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it 'still opens staff sign-in for a client that asks for every scope' do
-        authorize(scope: "read_products #{scope}")
-
+      [{ scope: 'read_products' }, {}, { scope: "read_products #{scope}" },
+       { scope: "read_products #{scope}", resource: Spree::Api::Oauth.resource_identifier(:admin) }].each do |request|
+        authorize(**request)
         expect(response.location).to include("/#{store.prefixed_id}/oauth/authorize?")
-      end
-    end
-
-    describe 'with several stores' do
-      let!(:other) { create_store(name: 'Other', url: 'other.example.com', code: 'other-storefront', preferred_storefront_url: 'https://other.example') }
-
-      before do
-        allow(Spree::Store).to receive(:with_storefront_url).with('https://other.example').and_return(other)
-      end
-
-      it 'opens the storefront named, never the default one' do
-        authorize(client_id: document_client, resource: 'https://other.example/mcp')
-        expect(response.location).to start_with('https://other.example/account/authorize?')
-
-        authorize(client_id: document_client, scope: scope)
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it 'keeps a registered client to its own store' do
-        expect(authorize(resource: 'https://other.example/mcp')).to include('error' => 'invalid_target')
       end
     end
   end
