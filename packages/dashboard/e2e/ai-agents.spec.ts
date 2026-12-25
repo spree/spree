@@ -237,8 +237,8 @@ test.describe('an assistant nobody registered', () => {
       `
       store = Spree::Store.find_by_prefix_id!('${creds.store_id}')
       admin = Spree.admin_user_class.find_by!(email: '${creds.admin_email}')
-      client = store.oauth_applications.create!(uid: 'https://${host}/client.json', name: '${host}: Agent', confidential: false, redirect_uri: 'https://${host}/callback', client_id_metadata_materialized_at: Time.current)
-      client.access_tokens.create!(resource_owner: admin, scopes: 'read_products', expires_in: 7200)
+      client = Spree::OauthApplication.create!(uid: 'https://${host}/client.json', name: '${host}: Agent', confidential: false, redirect_uri: 'https://${host}/callback', client_id_metadata_materialized_at: Time.current)
+      client.access_tokens.create!(store: store, resource_owner: admin, scopes: 'read_products', expires_in: 7200)
       puts({ id: client.prefixed_id }.to_json)
     `,
       railsEnv,
@@ -265,6 +265,29 @@ test.describe('an assistant nobody registered', () => {
       .click()
 
     await expect(card).toHaveCount(0, { timeout: 15_000 })
+  })
+})
+
+// Such an assistant belongs to no store, so its request names none.
+test.describe('connecting an assistant nobody registered', () => {
+  test('goes straight to approval with a single store', async ({ page }) => {
+    const email = `one-store-${Date.now()}@example.com`
+    const password = 'secret-password-123'
+    const { store } = JSON.parse(
+      runRailsBootstrap(
+        `
+        store = Spree::Store.default
+        store.add_user(Spree.admin_user_class.create!(email: '${email}', password: '${password}'))
+        puts({ store: store.prefixed_id }.to_json)
+      `,
+        railsEnv,
+      ),
+    ) as { store: string }
+
+    await login(page, { email, password })
+    await page.goto('/connect?client_id=abc&redirect_uri=https%3A%2F%2Fexample.test%2Fcb')
+
+    await expect(page).toHaveURL(new RegExp(`/${store}/oauth/authorize`), { timeout: 15_000 })
   })
 })
 

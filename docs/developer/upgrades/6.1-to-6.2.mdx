@@ -87,7 +87,9 @@ An assistant can now use the address of its own [client ID metadata document](/d
 
 `GET /api/v3/admin/oauth/applications` also lists such an assistant while a staff member is connected through it. Add `q[registered]=true` to list only registered clients.
 
-If your application replaces Spree's OAuth settings with its own `config/initializers/doorkeeper.rb`, this stays off until you add `use_client_id_metadata_documents` there.
+If your application replaces Spree's OAuth settings with its own `config/initializers/doorkeeper.rb`, this stays off until you add `use_client_id_metadata_documents` there. Add `custom_access_token_attributes [:store_id]` with it: such an assistant belongs to no store, so its token has to record which store it was approved for. Without that setting, it cannot connect.
+
+`Spree::OauthApplication#store` is empty for an assistant that was not registered. Read the store from the grant or the token instead (`Spree::OauthAccessToken#store`).
 
 ### Customers belong to a store
 

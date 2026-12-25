@@ -64,6 +64,25 @@ module Spree
         dev.ucp.shopping.cart:manage
       ].freeze
 
+      # A code is exchanged only for the store it was approved for. Without one,
+      # deleted since or never recorded, its token would open nothing.
+      #
+      # Connecting a client again ends the person's earlier access through it,
+      # for the store they approved only. A client read from its metadata
+      # document serves every store, and Doorkeeper would end their access to
+      # the others too.
+      module ExchangeWithinStore
+        private
+
+        def validate_grant_accessible
+          super && grant.store.present?
+        end
+
+        def revoke_previous_tokens(application, resource_owner)
+          Spree::OauthAccessToken.for_store(grant.store).revoke_all_for(application.id, resource_owner)
+        end
+      end
+
       # Doorkeeper's scope vocabulary, read from the permission catalog when
       # asked rather than copied into the configuration at boot.
       #
@@ -299,6 +318,8 @@ module Spree
         def configure!
           ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
 
+          ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(ExchangeWithinStore)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -372,6 +393,8 @@ module Spree
             # One live token per authorization, so re-consenting does not
             # leave the previous one usable.
             revoke_previous_authorization_code_token
+            # Copied from the grant to its token and on to each refreshed one.
+            custom_access_token_attributes [:store_id]
             # No `fallback: :plain`: every token this server writes is
             # hashed, so a plaintext lookup could never match and keeping
             # the path alive only invites a future migration to rely on it.

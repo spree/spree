@@ -40,9 +40,9 @@ module Spree
             # A client known from its metadata document is listed while staff
             # are connected through it, but only a registered one is the
             # merchant's to change: the document would overwrite an edit, and
-            # one row serves the whole installation, customers included.
+            # one row serves every store, customers included.
             def scope
-              clients = action_name == 'index' ? super.registered_or_connected : super.registered
+              clients = action_name == 'index' ? super.registered_or_connected(current_store) : super.registered
               clients.order(:name)
             end
 

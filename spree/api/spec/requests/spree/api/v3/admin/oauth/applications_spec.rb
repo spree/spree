@@ -18,7 +18,7 @@ RSpec.describe 'Admin connected applications', type: :request do
 
   def token_for(owner, scopes: 'read_products')
     Spree::OauthAccessToken.create!(
-      application: application, resource_owner: owner, scopes: scopes,
+      application: application, store: store, resource_owner: owner, scopes: scopes,
       expires_in: 2.hours.to_i, resource: Spree::Api::Oauth.resource_identifier(:mcp)
     )
   end
@@ -118,7 +118,7 @@ RSpec.describe 'Admin connected applications', type: :request do
   # Known from the document it publishes about itself, not registered here.
   describe 'an assistant nobody registered' do
     let(:application) do
-      store.oauth_applications.create!(
+      Spree::OauthApplication.create!(
         uid: 'https://agent.example/oauth/client.json', name: 'agent.example: Agent', confidential: false,
         redirect_uri: 'https://agent.example/cb', client_id_metadata_materialized_at: Time.current
       )

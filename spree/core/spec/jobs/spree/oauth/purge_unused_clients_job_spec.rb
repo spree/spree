@@ -7,7 +7,7 @@ RSpec.describe Spree::Oauth::PurgeUnusedClientsJob, type: :job do
 
   def client(name, created_at: 2.days.ago, from_document: true)
     Spree::OauthApplication.create!(
-      store: @default_store, name: name, uid: "https://#{name}.example/client.json", redirect_uri: 'https://example.test/cb',
+      store: (@default_store unless from_document), name: name, uid: "https://#{name}.example/client.json", redirect_uri: 'https://example.test/cb',
       confidential: false, created_at: created_at, client_id_metadata_materialized_at: (created_at if from_document)
     )
   end

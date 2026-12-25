@@ -65,7 +65,7 @@ module Spree
           def invalid_target_response
             indicators = Array(params[:resource]).flat_map { |value| value.to_s.split }
             return if indicators.empty? || Spree::Api::Oauth.indicators_valid?(indicators)
-            return if ::Doorkeeper::OAuth::ClientIdMetadataDocument.url?(params[:client_id])
+            return if client_from_document?
 
             client = params.permit(:client_id, :redirect_uri, :state).to_h.symbolize_keys
             pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(::Doorkeeper.config, client)
@@ -82,9 +82,13 @@ module Spree
           # serving several stores from one API origin would otherwise send
           # every consent to whichever store that host happens to resolve as,
           # and the merchant would approve on the wrong one.
+          #
+          # A client read from its metadata document belongs to no store, so
+          # nothing here says which one is meant: the dashboard asks.
           def consent_url
             query = params.permit(*FORWARDED_PARAMETERS).to_h.compact_blank.to_query
             base = Spree::Stores::DashboardUrl.call(store: current_store)
+            return "#{base}/connect?#{query}" if client_from_document?
 
             "#{base}/#{current_store.prefixed_id}/oauth/authorize?#{query}"
           end
@@ -99,9 +103,13 @@ module Spree
             @current_store ||= client_application&.store || super
           end
 
+          def client_from_document?
+            ::Doorkeeper::OAuth::ClientIdMetadataDocument.url?(params[:client_id])
+          end
+
           # @return [Spree::OauthApplication, nil]
           def client_application
-            return if params[:client_id].blank?
+            return if params[:client_id].blank? || client_from_document?
 
             Spree::OauthApplication.find_by(uid: params[:client_id])
           end

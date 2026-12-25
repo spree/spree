@@ -409,7 +409,9 @@ module Spree
     has_many :catalogs, class_name: 'Spree::Catalog', dependent: :destroy, inverse_of: :store
 
     has_many :api_keys, class_name: 'Spree::ApiKey', dependent: :destroy
-    has_many :oauth_applications, class_name: 'Spree::OauthApplication', dependent: :destroy
+    # Registered ones only: a client read from its metadata document serves
+    # every store, so it must outlive this one.
+    has_many :oauth_applications, -> { registered }, class_name: 'Spree::OauthApplication', dependent: :destroy, inverse_of: :store
     has_many :allowed_origins, class_name: 'Spree::AllowedOrigin', dependent: :destroy
 
     #

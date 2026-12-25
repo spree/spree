@@ -329,6 +329,27 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(response).to have_http_status(:ok)
       expect(body['result']['tools']).to be_present
     end
+
+    # A client read from its metadata document has no store, so only the token
+    # names one. A secret key sent beside it must not choose another.
+    it 'serves the store its token was approved for when the client has none' do
+      other = create_store(name: 'Other Store 5', url: 'other5.example.com', code: "other-#{SecureRandom.hex(4)}")
+      key = create_api_key(name: 'API key 5', store: other, scopes: ['write_all'])
+      client = Spree::OauthApplication.create!(
+        uid: 'https://agent.example/client.json', name: 'Agent', redirect_uri: 'https://agent.example/cb',
+        confidential: false, client_id_metadata_materialized_at: Time.current
+      )
+      raw = Spree::OauthAccessToken.create!(
+        application: client, store: store, resource_owner: admin, scopes: 'read_products',
+        expires_in: 2.hours.to_i, resource: resource
+      ).plaintext_token
+
+      body = post_rpc('initialize',
+                      { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'Agent', version: '1' } },
+                      headers: { 'Authorization' => "Bearer #{raw}", 'X-Spree-API-Key' => key.plaintext_token })
+
+      expect(body.dig('result', 'serverInfo', 'title')).to eq("#{store.name} (Spree admin)")
+    end
   end
 
   # Everything else here hands the controller a token built in Ruby, which

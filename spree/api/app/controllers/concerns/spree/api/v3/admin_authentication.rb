@@ -94,13 +94,15 @@ module Spree
           true
         end
 
+        # A token whose store is gone, or was never recorded, opens nothing.
+        #
         # @return [Spree::OauthAccessToken, nil]
         def admin_oauth_token
           return @admin_oauth_token if defined?(@admin_oauth_token)
 
           @admin_oauth_token = begin
             token = Spree::OauthAccessToken.by_token(oauth_bearer_value)
-            token if token&.accessible? && admin_audience_matches?(token)
+            token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
         end
 

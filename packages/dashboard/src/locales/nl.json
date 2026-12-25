@@ -5372,6 +5372,10 @@
           "invalid_request": "Dit autorisatieverzoek is ongeldig. Begin opnieuw vanuit de applicatie die je hierheen heeft gestuurd.",
           "decision_failed": "De beslissing kon niet worden vastgelegd. Probeer het opnieuw.",
           "withheld": "Niet aangeboden, omdat je eigen rol het volgende niet bevat: {{permissions}}"
+        },
+        "connect": {
+          "title": "Kies een winkel",
+          "subtitle": "Deze verbinding geeft alleen toegang tot de winkel die je kiest."
         }
       }
     },

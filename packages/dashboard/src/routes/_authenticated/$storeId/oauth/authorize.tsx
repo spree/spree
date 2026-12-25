@@ -16,7 +16,6 @@ import { CircleAlertIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute } from '@tanstack/react-router'
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 import { PermissionGrid, permissionKeyLabel } from '../../../../components/spree/permission-picker'
 import {
   useApproveOauthAuthorization,
@@ -24,20 +23,7 @@ import {
   useOauthAuthorization,
 } from '../../../../hooks/use-oauth'
 import { usePermissionCatalog } from '../../../../hooks/use-roles'
-
-// Passed through to the authorization server untouched. Validated only for
-// shape — whether the request is authorizable is the server's call, and
-// re-deriving PKCE or the audience here would be a way to get it wrong.
-const authorizeSearchSchema = z.object({
-  client_id: z.string(),
-  redirect_uri: z.string(),
-  response_type: z.string().default('code'),
-  scope: z.string().optional(),
-  state: z.string().optional(),
-  code_challenge: z.string().optional(),
-  code_challenge_method: z.string().optional(),
-  resource: z.string().optional(),
-})
+import { authorizeSearchSchema } from '../../../../schemas/oauth-authorize'
 
 export const Route = createFileRoute('/_authenticated/$storeId/oauth/authorize')({
   validateSearch: authorizeSearchSchema,

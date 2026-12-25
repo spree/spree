@@ -4,9 +4,21 @@ module Spree
   # client names the https address of its own metadata document as its client
   # id and Doorkeeper writes the row the first time it is used. There is no
   # dynamic registration: RFC 7591 is deprecated.
+  #
+  # A registered client belongs to the store that registered it. One read from
+  # its document belongs to no store: its address means the same client to
+  # everyone, so the store is recorded on each grant and token instead.
   class OauthApplication < Spree.base_class
     include ::Doorkeeper::Orm::ActiveRecord::Mixins::Application
-    include Spree::SingleStoreResource
+
+    belongs_to :store, class_name: 'Spree::Store', optional: true
+    before_validation -> { self.store ||= Spree::Current.store }, unless: :from_document?
+    validates :store, presence: true, unless: :from_document?
+    validate :store_is_not_changed, on: :update
+
+    # Recognised by its marker rather than by having no store: a client read
+    # before this rule still names the store that opened it first.
+    scope :for_store, ->(store) { where(store_id: store.id).or(where.not(client_id_metadata_materialized_at: nil)) }
 
     self.table_name = 'spree_oauth_applications'
 
@@ -25,10 +37,10 @@ module Spree
     scope :registered, -> { where(client_id_metadata_materialized_at: nil) }
 
     # What the back office lists: every registered client, and a client read
-    # from its metadata document once a staff member is connected through it,
-    # so that access can be seen and revoked.
-    scope :registered_or_connected, lambda {
-      registered.or(where(id: Spree::OauthAccessToken.live_for_staff.where.not(application_id: nil).select(:application_id)))
+    # from its metadata document once a staff member connected it to this
+    # store, so that access can be seen and revoked.
+    scope :registered_or_connected, lambda { |store|
+      registered.or(where(id: Spree::OauthAccessToken.live_for_staff.for_store(store).where.not(application_id: nil).select(:application_id)))
     }
 
     self.whitelisted_ransackable_scopes = %w[registered]
@@ -41,7 +53,7 @@ module Spree
         where.not(id: Spree::OauthAccessToken.where.not(application_id: nil).select(:application_id))
     }
 
-    # Staff members' tokens that can still produce access.
+    # Staff members' tokens for the current store that can still produce access.
     #
     # Not simply `not_expired`: an access token lasts hours while the refresh
     # token beside it lasts far longer, so a client whose access has lapsed
@@ -49,11 +61,18 @@ module Spree
     # connection from the screen that exists to revoke it — the one place a
     # merchant can actually stop it.
     has_many :live_access_tokens,
-             -> { live_for_staff },
+             -> { live_for_staff.for_store(Spree::Current.store) },
              class_name: 'Spree::OauthAccessToken',
              foreign_key: :application_id,
              inverse_of: :application,
              dependent: nil
+
+    # Whether the client is known only from its own metadata document.
+    #
+    # @return [Boolean]
+    def from_document?
+      client_id_metadata_materialized_at.present?
+    end
 
     # The scopes this client may ask for, blank when it is not limited. A
     # write permission implies the matching read one, and consent grants both,
@@ -118,6 +137,12 @@ module Spree
     end
 
     private
+
+    def store_is_not_changed
+      return if !store_id_changed? || store_id_was.nil?
+
+      errors.add(:store, :store_association_can_not_be_changed, message: I18n.t('spree.errors.messages.store_association_can_not_be_changed'))
+    end
 
     def oldest_live_token
       live_access_tokens.min_by(&:created_at)
