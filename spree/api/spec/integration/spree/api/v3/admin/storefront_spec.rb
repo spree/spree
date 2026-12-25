@@ -31,7 +31,8 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
-        The address customers shop at, and whether storefront sync works. Storefront sync clears the
+        The address customers shop at, whether storefront sync works, and the settings the storefront
+        follows: who can browse, how checkout behaves and what an address asks for. Storefront sync clears the
         storefront's cache whenever the catalog or the store's details change, so shoppers see
         changes right away. `status` is one of:
 
@@ -63,7 +64,10 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
         run_test! do
           expect(json).to eq('storefront_url' => 'https://shop.example.com', 'status' => 'sync_off', 'checked_at' => nil,
                              'key_id' => nil,
-                             'sync_error' => nil, 'secret_key' => nil)
+                             'sync_error' => nil, 'secret_key' => nil,
+                             'storefront_access' => 'public', 'guest_checkout' => true,
+                             'always_include_confirm_step' => false, 'company_field_enabled' => false,
+                             'address_requires_phone' => false)
         end
       end
 
@@ -83,8 +87,12 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Saves the address customers shop at, allows it to call the Store API, and turns storefront
-        sync on there with a test event. Leave the URL out to bring sync up to date or
-        resume it at the saved one. The storefront answers the test within seconds, so read the status afterwards.
+        sync on there with a test event. The storefront answers the test within seconds, so read the
+        status afterwards.
+
+        Settings such as `guest_checkout` can be sent with the URL or without it. Without it they are
+        only saved, and sync stays as it is. Send an empty body to bring sync up to date or resume it
+        at the saved URL.
 
         The first time, the answer carries `secret_key`, which the storefront needs as
         `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
@@ -232,6 +240,48 @@ RSpec.describe 'Admin Storefront API', type: :request, swagger_doc: 'api-referen
           expect(store.webhook_endpoints.sole.secret_key).to eq(storefront.secret_key)
         end
       end
+    end
+  end
+
+  describe 'updating the settings the storefront follows' do
+    let(:settings) do
+      { storefront_access: 'prices_hidden', guest_checkout: false, always_include_confirm_step: true,
+        company_field_enabled: true, address_requires_phone: true }
+    end
+
+    def update_storefront(params, key = scoped_key('write_settings'))
+      patch '/api/v3/admin/storefront', params: params, headers: { 'x-spree-api-key' => key }, as: :json
+    end
+
+    it 'saves them without a URL and leaves sync as it is' do
+      store.update!(preferred_storefront_url: nil)
+
+      update_storefront(settings)
+
+      expect(response).to have_http_status(:ok)
+      expect(json).to include(settings.stringify_keys).and include('status' => 'not_connected', 'sync_error' => nil)
+      expect(store.reload.slice(*settings.keys)).to eq(settings.stringify_keys)
+      expect(store.webhook_endpoints).to be_empty
+    end
+
+    it 'saves them together with a new URL' do
+      update_storefront(settings.merge(storefront_url: 'https://new-shop.example.com'), secret_api_key.plaintext_token)
+
+      expect(json).to include('storefront_url' => 'https://new-shop.example.com', 'status' => 'checking')
+      expect(store.reload.slice(*settings.keys)).to eq(settings.stringify_keys)
+    end
+
+    it 'saves nothing when the URL or a setting is refused' do
+      update_storefront(settings.merge(storefront_url: 'https://new-shop.example.com'))
+      expect(response).to have_http_status(:forbidden)
+
+      update_storefront({ storefront_url: 'https://new-shop.example.com', guest_checkout: false, storefront_access: 'nobody' },
+                        secret_api_key.plaintext_token)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json.dig('error', 'details')).to have_key('storefront_access')
+
+      expect(store.reload.slice(:preferred_guest_checkout, :preferred_storefront_url).values).to eq([true, 'https://shop.example.com'])
+      expect(store.allowed_origins.where(origin: 'https://new-shop.example.com')).to be_empty
     end
   end
 

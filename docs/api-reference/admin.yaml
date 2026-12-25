@@ -60815,7 +60815,8 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        The address customers shop at, and whether storefront sync works. Storefront sync clears the
+        The address customers shop at, whether storefront sync works, and the settings the storefront
+        follows: who can browse, how checkout behaves and what an address asks for. Storefront sync clears the
         storefront's cache whenever the catalog or the store's details change, so shoppers see
         changes right away. `status` is one of:
 
@@ -60873,6 +60874,11 @@ paths:
                 status: sync_off
                 key_id:
                 secret_key:
+                storefront_access: public
+                guest_checkout: true
+                always_include_confirm_step: false
+                company_field_enabled: false
+                address_requires_phone: false
                 checked_at:
                 sync_error:
               schema:
@@ -60897,8 +60903,12 @@ paths:
         bearer_auth: []
       description: |-
         Saves the address customers shop at, allows it to call the Store API, and turns storefront
-        sync on there with a test event. Leave the URL out to bring sync up to date or
-        resume it at the saved one. The storefront answers the test within seconds, so read the status afterwards.
+        sync on there with a test event. The storefront answers the test within seconds, so read the
+        status afterwards.
+
+        Settings such as `guest_checkout` can be sent with the URL or without it. Without it they are
+        only saved, and sync stays as it is. Send an empty body to bring sync up to date or resume it
+        at the saved URL.
 
         The first time, the answer carries `secret_key`, which the storefront needs as
         `SPREE_WEBHOOK_SECRET`. It is shown only once and never to an AI assistant: a merchant who
@@ -60953,6 +60963,11 @@ paths:
                 status: checking
                 key_id: c4d50587e4335d80
                 secret_key: 371521a4eefcdf91c76834346de3748c18a703cf7914755325293846e144928c
+                storefront_access: public
+                guest_checkout: true
+                always_include_confirm_step: false
+                company_field_enabled: false
+                address_requires_phone: false
                 checked_at:
                 sync_error:
               schema:
@@ -61033,6 +61048,11 @@ paths:
                 status: checking
                 key_id: e01221908d839f64
                 secret_key:
+                storefront_access: public
+                guest_checkout: true
+                always_include_confirm_step: false
+                company_field_enabled: false
+                address_requires_phone: false
                 checked_at:
                 sync_error:
               schema:
@@ -61115,6 +61135,11 @@ paths:
                 status: checking
                 key_id: 1d717cce450a6a21
                 secret_key: c793178c802f2107dd0e4c7f8a30fc8e2e880981ba1f49d533ab589a4b1fd0b9
+                storefront_access: public
+                guest_checkout: true
+                always_include_confirm_step: false
+                company_field_enabled: false
+                address_requires_phone: false
                 checked_at:
                 sync_error:
               schema:
@@ -94464,6 +94489,20 @@ components:
           nullable: true
           description: The storefront's `SPREE_WEBHOOK_SECRET`. Only in the answer
             that creates or renews it.
+        storefront_access:
+          type: string
+          enum:
+          - public
+          - prices_hidden
+          - login_required
+        guest_checkout:
+          type: boolean
+        always_include_confirm_step:
+          type: boolean
+        company_field_enabled:
+          type: boolean
+        address_requires_phone:
+          type: boolean
         checked_at:
           type: string
           nullable: true
@@ -94478,6 +94517,11 @@ components:
       - status
       - key_id
       - secret_key
+      - storefront_access
+      - guest_checkout
+      - always_include_confirm_step
+      - company_field_enabled
+      - address_requires_phone
       - checked_at
       - sync_error
       x-typelizer: true
@@ -106943,11 +106987,6 @@ components:
           - login_required
           description: The store-wide default for what anonymous visitors can see.
             Channels fall back to it when they don't set their own.
-        storefront_url:
-          type: string
-          description: The storefront's public URL, the base for links in customer
-            emails. Saving it also completes the storefront setup task.
-          nullable: true
         guest_checkout:
           type: boolean
           description: The store-wide default for guest checkout. Channels fall back
@@ -106959,12 +106998,17 @@ components:
         company_field_enabled:
           type: boolean
           description: Shows a company field on address forms.
-        address_requires_company:
-          type: boolean
-          description: Makes a company name mandatory on addresses.
         address_requires_phone:
           type: boolean
           description: Makes a phone number mandatory on customer addresses.
+        storefront_url:
+          type: string
+          description: The storefront's public URL, the base for links in customer
+            emails. Saving it also completes the storefront setup task.
+          nullable: true
+        address_requires_company:
+          type: boolean
+          description: Makes a company name mandatory on addresses.
         capture_method:
           type: string
           enum:
@@ -107208,10 +107252,31 @@ components:
       properties:
         storefront_url:
           type: string
-          description: The address customers shop at. Leave it out to keep the saved
-            one and only turn sync on. Only its scheme, host and port are kept; `https`
-            is assumed without a scheme.
+          description: The address customers shop at. Only its scheme, host and port
+            are kept; `https` is assumed without a scheme.
           example: https://shop.example.com
+        storefront_access:
+          type: string
+          enum:
+          - public
+          - prices_hidden
+          - login_required
+          description: The store-wide default for what anonymous visitors can see.
+            Channels fall back to it when they don't set their own.
+        guest_checkout:
+          type: boolean
+          description: The store-wide default for guest checkout. Channels fall back
+            to it.
+        always_include_confirm_step:
+          type: boolean
+          description: Always show a confirmation step in checkout, even when no payment
+            method requires one.
+        company_field_enabled:
+          type: boolean
+          description: Shows a company field on address forms.
+        address_requires_phone:
+          type: boolean
+          description: Makes a phone number mandatory on customer addresses.
     SupplierCreateParams:
       type: object
       properties:

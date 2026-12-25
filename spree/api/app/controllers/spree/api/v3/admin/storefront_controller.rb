@@ -3,8 +3,8 @@ module Spree
     module V3
       module Admin
         # The store's storefront (Spree::Api::Storefront): the address
-        # customers shop at, and whether the storefront clears its cache when
-        # the catalog changes.
+        # customers shop at, whether the storefront clears its cache when the
+        # catalog changes, and what the storefront asks of shoppers.
         class StorefrontController < Admin::BaseController
           include Spree::Api::V3::Admin::RoleGrantGuard
           include WebhookSubscriptionGuard
@@ -16,8 +16,9 @@ module Spree
           request_params 'StorefrontUpdateParams', action: :update do |body|
             body.attribute :storefront_url, :string,
                            example: 'https://shop.example.com',
-                           description: 'The address customers shop at. Leave it out to keep the saved one and only turn sync on. ' \
-                                        'Only its scheme, host and port are kept; `https` is assumed without a scheme.'
+                           description: 'The address customers shop at. Only its scheme, host and port are kept; ' \
+                                        '`https` is assumed without a scheme.'
+            body.include_attributes Spree::Api::V3::Admin::StorefrontSettingsRequestSchema
           end
 
           request_params 'StorefrontRenewKeyParams', action: :renew_key do |body|
@@ -37,11 +38,19 @@ module Spree
           # PATCH /api/v3/admin/storefront
           #
           # Saves the storefront URL, allows it to call the Store API, and
-          # turns storefront sync on for it.
+          # turns storefront sync on for it. Settings sent without a URL are
+          # only saved.
           def update
             authorize! :update, current_store
 
-            # Without a URL, only sync is turned on, at the URL saved now.
+            settings = params.permit(*declared_permitted_attributes).except(:storefront_url)
+            current_store.assign_attributes(settings)
+            if settings.present? && !params.key?(:storefront_url)
+              current_store.save!
+              return render_storefront
+            end
+
+            # An empty request turns sync on at the URL saved now.
             connect_storefront if params.key?(:storefront_url) || storefront.storefront_url.nil?
             return if performed?
 

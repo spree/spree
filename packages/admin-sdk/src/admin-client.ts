@@ -1534,7 +1534,8 @@ export class AdminClient {
     /**
      * Saves the storefront URL, allows it to call the Store API and turns
      * storefront sync on. The first answer carries the key the storefront
-     * needs.
+     * needs. Settings such as `guest_checkout` sent without a URL are only
+     * saved.
      *
      * @example
      * ```ts

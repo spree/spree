@@ -5,6 +5,9 @@ module Spree
     # event. Sets both up, and reads how sync is doing from what the storefront
     # answered.
     class Storefront
+      delegate :storefront_access, :guest_checkout, :always_include_confirm_step, :company_field_enabled,
+               :address_requires_phone, to: :@store
+
       # Where the Spree Next.js storefront receives webhooks, on its own origin.
       WEBHOOK_PATH = '/api/webhooks/spree'.freeze
 
@@ -53,7 +56,8 @@ module Spree
         @store.allowed_origins.exists?(origin: origin)
       end
 
-      # Saves the storefront URL and allows it to call the Store API.
+      # Saves the storefront URL, with any other unsaved change to the store,
+      # and allows it to call the Store API.
       #
       # @param origin [String] from {Spree::AllowedOrigin.normalize_origin}
       # @param allow_new_origin [Boolean] whether an address the store does not allow yet may be added

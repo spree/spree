@@ -16,7 +16,14 @@ module Spree
                    secret_key: [:string, nullable: true,
                                          comment: "The storefront's `SPREE_WEBHOOK_SECRET`. Only in the answer that creates or renews it."]
 
-          attributes :storefront_url, :status, :key_id, :secret_key, checked_at: :iso8601
+          typelize storefront_access: [:string, enum: Spree::Channel::Gating::STOREFRONT_ACCESS, enum_type_name: 'StorefrontAccess'],
+                   guest_checkout: :boolean, always_include_confirm_step: :boolean,
+                   company_field_enabled: :boolean, address_requires_phone: :boolean
+
+          attributes :storefront_url, :status, :key_id, :secret_key,
+                     :storefront_access, :guest_checkout, :always_include_confirm_step,
+                     :company_field_enabled, :address_requires_phone,
+                     checked_at: :iso8601
 
           attribute(:sync_error) { params[:sync_error] }
         end

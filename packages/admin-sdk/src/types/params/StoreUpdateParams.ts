@@ -31,21 +31,21 @@ export type StoreUpdateParams = {
    * don't set their own.
    */
   storefront_access?: 'public' | 'prices_hidden' | 'login_required'
-  /**
-   * The storefront's public URL, the base for links in customer emails. Saving it also completes
-   * the storefront setup task.
-   */
-  storefront_url?: string | null
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */
   company_field_enabled?: boolean
-  /** Makes a company name mandatory on addresses. */
-  address_requires_company?: boolean
   /** Makes a phone number mandatory on customer addresses. */
   address_requires_phone?: boolean
+  /**
+   * The storefront's public URL, the base for links in customer emails. Saving it also completes
+   * the storefront setup task.
+   */
+  storefront_url?: string | null
+  /** Makes a company name mandatory on addresses. */
+  address_requires_company?: boolean
   /**
    * The store-wide default for when a customer is charged rather than only authorized. A payment
    * method's own setting wins when set.
