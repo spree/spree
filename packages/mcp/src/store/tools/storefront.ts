@@ -273,8 +273,9 @@ const getStore: StoreTool = {
   inputSchema: schema({ locale: LOCALE }),
   call: async ({ store }, args) => {
     const answer = await fetch(() => store.store.get(localized(args)))
-    // Describes the storefront's own key, not the store.
+    // For the storefront's server and the store's profile, not for a shopper.
     delete answer.server_side_key
+    delete answer.signing_jwk
     return answer
   },
 }

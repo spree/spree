@@ -67,6 +67,8 @@ export function GET() {
 }
 ```
 
+The profile lists the store's public signing key in `keys`, when the store has one.
+
 `buildUcpProfile` returns the profile itself, or `null`, for a host that builds its own response.
 
 The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storefront URL in the dashboard under Settings → Storefront.
@@ -93,9 +95,17 @@ An agent can fill a cart, start a checkout and enter the shopper's email, addres
 
 UCP tools answer amounts as integers in the currency's minor units. The other tools answer with the Store API's own records.
 
-The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. The `checkoutPath` page must replace that token with `carts.rotateToken()` when the shopper continues, before it treats the cart as theirs: until then the agent can still read, change and cancel the cart. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent's signature is not checked yet, so the store shows every agent as not verified.
+The id an agent gets for a cart contains the cart's secret token, so treat it as a password and keep it out of your logs. The `checkoutPath` page must replace that token with `carts.rotateToken()` when the shopper continues, before it treats the cart as theirs: until then the agent can still read, change and cancel the cart. The handler records the agent on each cart it creates: its `User-Agent`, and the profile address it sent in `meta`. An agent that signs its calls is shown as verified: see [Signed calls](#signed-calls).
 
 The `orderPath` page opens for whoever holds the link, and the agent holds it too. Do not show the shopper's name, email or address there without another check, such as asking for the order's email: `get_order` leaves them out for the same reason.
+
+## Signed calls
+
+An agent can sign its calls with [UCP message signatures](https://ucp.dev/2026-08-25/specification/signatures/). The handler checks the signature on checkout calls and on `create_cart` and `create_checkout`, against the keys in the agent's profile and against `<storefront URL setting>/mcp`, never the address the request arrived on. A signature that verifies marks the cart's agent as verified, and a bad one is refused. An unsigned call is served, and so is one whose profile cannot be fetched or that names no profile: neither counts as verified.
+
+The profile is fetched over `https` from a public address only, checked as the connection opens. No redirect is followed, and the fetch has a time and a size limit. No option allows an internal address. This needs Node.js's own network modules, so edge runtimes are not supported.
+
+A proxy in front of your storefront must pass the body and the `Signature`, `Signature-Input`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key` headers on unchanged.
 
 ## Your own tools
 
@@ -133,6 +143,7 @@ The handler throws when it is created for two tools with one name, and for a cus
 | A JSON-RPC batch | `400` |
 | A body over 100 KB | `413` |
 | Any request, when the Store API refuses the client's key or reports it is not server-side | `502`, with the reason in the server's log |
+| A checkout call, or one that creates a cart, with a bad signature | `401` or `400`, with UCP's error code |
 | A tool call the Store API rate limits | `429` with the Store API's `Retry-After` |
 
 The handler never sends on an `X-Spree-*` header, a cookie or a credential from the agent.

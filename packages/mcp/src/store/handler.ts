@@ -9,6 +9,7 @@ import type { Client, SpreeError, Store } from '@spree/sdk'
 import type { Json } from '../json'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
+import { createSignatureCheck, type SignatureCheck } from './signed-calls'
 import { bindStore } from './store'
 import {
   type CartCredentials,
@@ -123,6 +124,7 @@ export function createStoreMcpHandler<Context = undefined>(
     )
   }
   const checkKey = keyChecker(client, channel)
+  const checkSignature = createSignatureCheck(tools.map((tool) => tool.name))
 
   return async (request) => {
     // No server-to-client stream and no session to end.
@@ -167,10 +169,11 @@ export function createStoreMcpHandler<Context = undefined>(
       )
     }
 
-    const body = await readBody(request, maxBodyBytes, deadline)
-    if (body === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
-    if (body === TIMED_OUT)
+    const bytes = await readBody(request, maxBodyBytes, deadline)
+    if (bytes === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
+    if (bytes === TIMED_OUT)
       return apiError(408, 'request_timeout', 'The request body took too long to arrive.')
+    const body = new TextDecoder().decode(bytes)
 
     let message: unknown
     try {
@@ -192,6 +195,25 @@ export function createStoreMcpHandler<Context = undefined>(
     const key = await checkKey(callerAddress, deadline)
     if (!key.ok) return key.response()
 
+    let signature: SignatureCheck
+    try {
+      signature = await untilAborted(
+        checkSignature({
+          request,
+          body: bytes,
+          message,
+          callerAddress,
+          storefrontUrl: key.store.storefront_url,
+        }),
+        deadline,
+      )
+    } catch (error) {
+      if (!deadline.aborted) throw error
+      return apiError(504, 'gateway_timeout', "The agent's signature could not be checked in time.")
+    }
+    if (signature.refusal) return signature.refusal
+    const { verifiedProfile } = signature
+
     let rateLimited: SpreeError | undefined
     let keyRefused: SpreeError | undefined
     // Once a cart is saved the tool's own answer has to arrive: it holds a new
@@ -201,7 +223,11 @@ export function createStoreMcpHandler<Context = undefined>(
       bindStore(client, {
         buyerIp: callerAddress,
         channel,
-        agent: { userAgent: request.headers.get('user-agent'), profileUrl: agentProfile(meta) },
+        agent: {
+          userAgent: request.headers.get('user-agent'),
+          profileUrl: verifiedProfile ?? agentProfile(meta),
+          verified: verifiedProfile !== undefined,
+        },
         timeoutMs: STORE_API_TIMEOUT_MS,
         deadline,
         followUpDeadline,
@@ -429,15 +455,15 @@ function keyChecker(
 const TOO_LARGE = Symbol('too large')
 const TIMED_OUT = Symbol('timed out')
 
-/** The body as text. Reading stops past the limit, or when the request runs out of time. */
+/** The body as it arrived. Reading stops past the limit, or when the request runs out of time. */
 async function readBody(
   request: Request,
   limit: number,
   deadline: AbortSignal,
-): Promise<string | typeof TOO_LARGE | typeof TIMED_OUT> {
+): Promise<Uint8Array | typeof TOO_LARGE | typeof TIMED_OUT> {
   const stated = Number(request.headers.get('content-length'))
   if (Number.isFinite(stated) && stated > limit) return TOO_LARGE
-  if (!request.body) return ''
+  if (!request.body) return new Uint8Array()
 
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
@@ -459,7 +485,7 @@ async function readBody(
     if (deadline.aborted) return TIMED_OUT
     throw error
   }
-  return new TextDecoder().decode(Buffer.concat(chunks))
+  return Buffer.concat(chunks)
 }
 
 /**

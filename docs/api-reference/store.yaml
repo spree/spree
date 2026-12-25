@@ -16036,6 +16036,14 @@ paths:
                 customer_support_email: support@example.com
                 logo_url:
                 storefront_url:
+                signing_jwk:
+                  kty: EC
+                  crv: P-256
+                  x: WKn-ZIGevcwGIyyrzFoZNBdaq9_TsqzGl96oc0CWuis
+                  "y": y77t-RvAHRKTsSGdIYUfweuOvwrvDD-Q3Hv5J0fSKbE
+                  kid: qT5yKRo0isoECLGe0-hJJux4iMROawVfs8LFcQ2Aveo
+                  use: sig
+                  alg: ES256
                 server_side_key: false
               schema:
                 "$ref": "#/components/schemas/Store"
@@ -28292,6 +28300,34 @@ components:
           nullable: true
           description: Where shoppers buy from this store, as the merchant set it.
             Null when it is not set.
+        signing_jwk:
+          type: object
+          properties:
+            kty:
+              type: string
+            crv:
+              type: string
+            x:
+              type: string
+            "y":
+              type: string
+            kid:
+              type: string
+            use:
+              type: string
+            alg:
+              type: string
+          required:
+          - kty
+          - crv
+          - x
+          - "y"
+          - kid
+          - use
+          - alg
+          nullable: true
+          description: The public key agents check this store's signed requests with,
+            as a JSON Web Key. Null when the store cannot sign. Only on GET /store.
         server_side_key:
           type: boolean
           description: Whether the request's publishable key is a server-side one,

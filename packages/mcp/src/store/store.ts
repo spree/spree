@@ -106,6 +106,8 @@ export interface AgentFacts {
   userAgent?: string | null
   /** The agent's UCP profile address, when it sent a usable one. */
   profileUrl?: string
+  /** Whether this very call was signed with a key from that profile. */
+  verified?: boolean
 }
 
 export interface BindOptions {
@@ -254,13 +256,12 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
 /**
  * The agent's facts, which the Store API reads on `POST carts` from a
  * server-side key alone. An agent that names no user agent is still an
- * agent, so its cart says `unknown`. Signatures are not checked yet, so no
- * call is reported as verified.
+ * agent, so its cart says `unknown`.
  */
 function agentHeaders(agent: AgentFacts = {}): Record<string, string> {
   return {
     'x-spree-agent-user-agent': agent.userAgent?.trim() || 'unknown',
-    'x-spree-agent-verified': 'false',
+    'x-spree-agent-verified': String(agent.verified === true),
     ...(agent.profileUrl ? { 'x-spree-agent-profile-url': agent.profileUrl } : {}),
   }
 }

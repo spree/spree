@@ -84,6 +84,16 @@ describe('buildUcpProfile', () => {
     expect(UCP_VERSION).toBe('2026-08-25')
   })
 
+  it("publishes the store's public signing key, and none for a store that cannot sign", async () => {
+    const key = { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', kid: 'k', use: 'sig', alg: 'ES256' }
+    const store = { ...STORE_RECORD, storefront_url: 'https://shop.example.test' }
+    const signing = stubApi({ 'GET /store': { ...store, signing_jwk: key } })
+    const unable = stubApi({ 'GET /store': { ...store, signing_jwk: null } })
+
+    expect((await buildUcpProfile({ client: signing.client }))?.keys).toEqual([key])
+    expect(await buildUcpProfile({ client: unable.client })).not.toHaveProperty('keys')
+  })
+
   it('keeps the built profile for a short time', async () => {
     const { client, calls } = stubApi({
       'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },

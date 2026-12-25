@@ -241,6 +241,8 @@ describe('against the Store API', () => {
       expect(profile?.ucp.services['dev.ucp.shopping'][0].endpoint).toBe(
         `${store.storefront_url.replace(/\/+$/, '')}/mcp`,
       )
+      expect(profile?.keys).toEqual([store.signing_jwk])
+      expect(store.signing_jwk).not.toHaveProperty('d')
     } else {
       expect(profile).toBeNull()
     }
