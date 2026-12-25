@@ -27,6 +27,14 @@ export interface GuardedFetchOptions {
 class PrivateAddress extends Error {}
 
 /**
+ * How many lookups may run at once in this process. A lookup cannot be
+ * cancelled, so a slow one goes on after its fetch timed out, and the whole
+ * process shares the few threads they run on.
+ */
+export const MAX_OPEN_LOOKUPS = 50
+let openLookups = 0
+
+/**
  * The only way the package fetches an address a caller supplied: `https` to a
  * public address, no redirect followed, within a time and a size limit. The
  * twin of `Spree::GuardedFetch` in Rails. A refusal or a failure is a result,
@@ -105,7 +113,15 @@ export async function guardedFetch(
 
 /** Resolves a name as a connection opens, leaving only its public addresses to connect to. */
 const publicLookup: LookupFunction = (hostname, options, callback) => {
+  if (openLookups >= MAX_OPEN_LOOKUPS) {
+    const error = Object.assign(new Error('Too many lookups'), { code: 'EAI_AGAIN' })
+    // A connection expects its lookup to answer later, not within the call.
+    process.nextTick(callback, error, '', 0)
+    return
+  }
+  openLookups += 1
   lookup(hostname, { ...options, all: true }, (error, addresses) => {
+    openLookups -= 1
     if (error) return callback(error, '', 0)
 
     const allowed = addresses.filter(({ address }) => isPublicAddress(address))
