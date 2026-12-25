@@ -110,7 +110,7 @@ module Spree
 
       # Add API event subscribers
       config.after_initialize do
-        Spree.subscribers << Spree::WebhookEventSubscriber
+        Spree.subscribers.push(Spree::WebhookEventSubscriber, Spree::AgentOrderWebhookSubscriber)
       end
 
       # Runs after initializers so an explicitly assigned preference — which

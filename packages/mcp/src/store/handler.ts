@@ -426,11 +426,11 @@ function keyChecker(
   })
 }
 
-const TOO_LARGE = Symbol('too large')
-const TIMED_OUT = Symbol('timed out')
+export const TOO_LARGE = Symbol('too large')
+export const TIMED_OUT = Symbol('timed out')
 
 /** The body as text. Reading stops past the limit, or when the request runs out of time. */
-async function readBody(
+export async function readBody(
   request: Request,
   limit: number,
   deadline: AbortSignal,

@@ -92,18 +92,22 @@ module Spree
         end
       end
 
-      # Posts under the rules of {.get} without its internal allowance:
-      # `https` to a public address only, since every address it posts to,
-      # such as an agent's order webhook, comes from a caller. The answer's
-      # body is kept up to {POST_RESPONSE_LIMIT} bytes and the rest is left
-      # unread.
+      # Posts under the rules of {.get}. The answer's body is kept up to
+      # {POST_RESPONSE_LIMIT} bytes and the rest is left unread, unless
+      # `max_bytes` says how much of it is wanted.
       #
       # @param url [String]
       # @param body [String]
       # @param headers [Hash{String => String}]
+      # @param max_bytes [Integer, nil] a longer answer is refused as
+      #   `:too_large` instead of cut
+      # @param allow_internal [Boolean] as for {.get}: only for an address an
+      #   admin set, never an agent's order webhook
       # @return [Result]
-      def post(url, body:, headers: {})
-        perform(:post, url, max_bytes: POST_RESPONSE_LIMIT, body: body, headers: headers, truncate: true)
+      def post(url, body:, headers: {}, max_bytes: nil, allow_internal: false)
+        internal = allow_internal && internal_allowed?(url)
+        perform(:post, url, max_bytes: max_bytes || POST_RESPONSE_LIMIT, internal: internal, body: body, headers: headers,
+                            truncate: max_bytes.nil?)
       end
 
       private
