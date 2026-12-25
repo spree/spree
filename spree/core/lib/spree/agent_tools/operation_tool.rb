@@ -52,6 +52,11 @@ module Spree
 
       delegate :operation, to: :class
 
+      # @return [Boolean] whether the call reaches a service outside the store
+      def open_world?
+        operation.mutating || operation.open_world == true
+      end
+
       # @return [Hash] the result handed back to the model
       def call(**arguments)
         arguments, notes = map_legacy_arguments(arguments.transform_keys(&:to_s))
@@ -180,6 +185,10 @@ module Spree
       # record read from the map is.
       def payload_summary(data)
         return unless data.is_a?(Hash)
+
+        # An action may answer with its outcome rather than a record, such as
+        # whether a test payment went through. A list of records is not one.
+        return sanitized(data) unless data.key?('id') || data.key?('data')
 
         entry = operation.resource_key && ResourceMap.find(operation.resource_key)
         return sanitized(data).slice('id').presence if entry.nil?

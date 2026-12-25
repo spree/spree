@@ -5230,7 +5230,9 @@
             "count_one": "{{count}} połączona osoba",
             "count_other": "{{count}} połączonych osób",
             "connected": "Połączono"
-          }
+          },
+          "shopping_hint": "Chcesz, aby klienci kupowali przez asystentów AI?",
+          "shopping_link": "Przejdź do Zakupów z agentami AI"
         },
         "oauth_clients": {
           "title": "Klienci OAuth",
@@ -5304,9 +5306,9 @@
             "title": "Synchronizacja sklepu",
             "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje, kategorie, sprzedawców lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
             "status": {
-              "off": "Wyłączona",
+              "sync_off": "Wyłączona",
               "needs_update": "Wymaga aktualizacji",
-              "paused": "Wstrzymana",
+              "sync_paused": "Wstrzymana",
               "checking": "Sprawdzanie…",
               "unknown": "Jeszcze nie sprawdzona",
               "working": "Działa",
@@ -5316,9 +5318,9 @@
               "unreachable": "Nie działa"
             },
             "help": {
-              "off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "sync_off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
               "needs_update": "Zmienił się adres sklepu lub zmiany, na które reaguje. Zaktualizuj synchronizację, żeby pamięć podręczna nadal była czyszczona.",
-              "paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "sync_paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
               "unknown": "Sprawdź, czy sklep odpowiada.",
               "key_missing": "Twój sklep nie ma jeszcze klucza synchronizacji. Dodaj go do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET, wdróż sklep ponownie i sprawdź jeszcze raz.",
               "key_mismatch": "Twój sklep ma inny klucz synchronizacji. Ustaw SPREE_WEBHOOK_SECRET w jego zmiennych środowiskowych na aktualny klucz, wdróż sklep ponownie i sprawdź jeszcze raz.",
@@ -5344,6 +5346,85 @@
             "new_key_confirm": {
               "title": "Utworzyć nowy klucz synchronizacji?",
               "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Zakupy z agentami AI",
+          "description": "Pozwól klientom znajdować i kupować Twoje produkty przez asystentów AI, takich jak ChatGPT i Claude.",
+          "ai_agents_hint": "Chcesz, aby asystent pomagał prowadzić sklep?",
+          "ai_agents_link": "Przejdź do Agentów AI",
+          "status": {
+            "done": "Gotowe",
+            "needs_action": "Wymaga działania",
+            "optional": "Opcjonalne"
+          },
+          "requirements": {
+            "storefront_url_missing": "Zapisz adres URL swojej witryny.",
+            "storefront_unreachable": "Spree nie może odczytać Twojej witryny. Sprawdź, czy działa i jest publicznie dostępna.",
+            "storefront_redirects": "Adres URL Twojej witryny przekierowuje na inny adres. Zapisz adres, na który przekierowuje.",
+            "agent_routes_missing": "Twoja witryna nie odpowiada jeszcze asystentom AI. Zaktualizuj ją do najnowszej wersji.",
+            "storefront_key_not_server_side": "Klucz API Twojej witryny nie jest kluczem po stronie serwera. Utwórz taki klucz i ustaw go w witrynie.",
+            "agent_address_mismatch": "Twoja witryna podaje asystentom AI inny adres. Sprawdź, czy jest połączona z tym sklepem.",
+            "policies_missing": "Napisz polityki sklepu.",
+            "delivery_methods_missing": "Dodaj metodę dostawy.",
+            "provider_unavailable": "Spree nie może sprawdzić tego dostawcy płatności. {{message}}",
+            "stripe_profile_met": "Twój profil Stripe jest gotowy.",
+            "stripe_profile_unmet": "Utwórz profil Stripe dla tego konta.",
+            "stripe_country_met": "Stripe przyjmuje płatności od agentów AI w Twoim kraju.",
+            "stripe_country_unmet": "Stripe nie przyjmuje płatności od agentów AI w kraju Twojego konta.",
+            "stripe_country_unknown": "Spree nie może odczytać kraju Twojego konta Stripe. Sprawdź, czy Stripe przyjmuje tam płatności od agentów AI.",
+            "stripe_agents": "Połącz w Stripe każdego agenta AI, przez którego chcesz sprzedawać. Spree nie może tego sprawdzić za Ciebie.",
+            "stripe_apple_pay_met": "Apple Pay jest oferowane agentom AI.",
+            "stripe_apple_pay_optional": "Aby oferować Apple Pay agentom AI, dodaj do tej metody płatności swoje identyfikatory sprzedawcy Apple Pay, a w Stripe ich certyfikaty."
+          },
+          "steps": {
+            "storefront": {
+              "title": "Witryna sklepu",
+              "description": "Asystenci AI docierają do sklepu przez Twoją witrynę i odsyłają tam klientów do kasy.",
+              "connect": "Podłącz witrynę",
+              "change": "Zmień adres URL witryny",
+              "address": "Adres dla agentów",
+              "address_help": "Asystenci AI otwierają Twój sklep pod tym adresem. Jest publiczny i nie zawiera klucza.",
+              "copy": "Kopiuj adres",
+              "ready": "Twoja witryna podaje asystentom AI ten adres. Wypróbuj go w aplikacji czatu, aby sprawdzić, czy działa.",
+              "check": "Sprawdź ponownie",
+              "checked": "Ostatnio sprawdzono",
+              "api_keys": "Przejdź do kluczy API",
+              "product_feeds_hint": "ChatGPT i Google mogą też wyświetlać Twoje produkty na podstawie pliku.",
+              "product_feeds_link": "Przejdź do Feedów produktowych"
+            },
+            "shopper_information": {
+              "title": "Co agenci mogą powiedzieć klientom",
+              "description": "Asystenci AI odpowiadają na pytania o zwroty, prywatność i dostawę na podstawie tych ustawień.",
+              "policies": "Polityki",
+              "delivery_methods": "Metody dostawy"
+            },
+            "payment": {
+              "title": "Płatność w agentach",
+              "description": "Pozwól klientom płacić bezpośrednio w asystencie. Bez tego kończą zakup w Twojej kasie.",
+              "empty": "Twoja kasa nie oferuje jeszcze żadnych metod płatności.",
+              "manage": "Przejdź do Płatności",
+              "checkout_only": "Kupujący kończą zakup w Twojej kasie.",
+              "switch": "Oferuj agentom AI",
+              "switch_label": "Oferuj {{name}} agentom AI",
+              "switch_help": "Najpierw uzupełnij wszystko, czego brakuje.",
+              "test": "Wykonaj płatność testową",
+              "test_help": "Działa w trybie testowym dostawcy. Pieniądze nie są przesyłane i nie powstaje zamówienie.",
+              "test_succeeded": "Płatność testowa powiodła się.",
+              "test_failed": "Płatność testowa nie powiodła się: {{message}}",
+              "test_unsupported": "Ta metoda płatności nie może wykonać płatności testowej. Jeśli dostawca ma tryb testowy, włącz go i spróbuj ponownie."
+            },
+            "try_it": {
+              "title": "Wypróbuj",
+              "description": "Dodaj swój sklep do aplikacji czatu i zrób w niej zakupy jak klient.",
+              "no_address": "Twój sklep potrzebuje najpierw adresu dla agentów. Ukończ kroki powyżej.",
+              "claude": "W Claude otwórz Customize → Connectors i wybierz Add custom connector.",
+              "chatgpt": "W ChatGPT otwórz Plugins → Add i wybierz Add custom MCP server.",
+              "paste": "Wklej adres swojego sklepu dla agentów. Jeśli aplikacja zapyta o sposób logowania, wybierz brak logowania.",
+              "ask": "Zapytaj o swój sklep, na przykład:",
+              "sample": "Co sprzedaje {{store}} i ile trwa dostawa?",
+              "copy_sample": "Kopiuj pytanie"
             }
           }
         }
@@ -6549,7 +6630,8 @@
         "ai_agents": "Agenty AI z dostępem do tego sklepu",
         "oauth_clients": "Rejestrowanie i konfiguracja klientów OAuth",
         "storefront": "Adres sklepu, kto może przeglądać, kasa i pola adresu",
-        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu"
+        "system_info": "Wersje i konfiguracja do dołączenia do zgłoszenia błędu",
+        "agentic_shopping": "Pozwól klientom kupować u Ciebie przez asystentów AI"
       },
       "groups": {
         "audit": "Audyt",
@@ -6595,7 +6677,8 @@
         "ai_agents": "Agenci AI",
         "oauth_clients": "Klienci OAuth",
         "storefront": "Sklep i kasa",
-        "system_info": "Informacje o systemie"
+        "system_info": "Informacje o systemie",
+        "agentic_shopping": "Zakupy z agentami AI"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"

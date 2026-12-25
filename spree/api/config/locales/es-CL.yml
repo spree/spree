@@ -2,6 +2,15 @@
 es-CL:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Tu tienda online da otra dirección a los agentes de IA. Comprueba que esté conectada a esta tienda.
+        agent_routes_missing: Tu tienda online todavía no responde a los agentes de IA. Actualízala a la última versión.
+        delivery_methods_missing: Añade un método de entrega.
+        policies_missing: Escribe las políticas de tu tienda.
+        storefront_key_not_server_side: La clave de API de tu tienda online no es de servidor. Crea una clave de servidor y haz que la tienda la use.
+        storefront_redirects: La URL de tu tienda online redirige a otra dirección. Guarda la dirección a la que redirige.
+        storefront_unreachable: Spree no pudo leer tu tienda online. Comprueba que esté en línea y abierta al público.
+        storefront_url_missing: Guarda la URL de tu tienda online.
       errors:
         data_feed_busy: Se están descargando demasiados archivos de feeds en este momento. Inténtelo de nuevo en un minuto.
         data_feed_inactive: Este feed está desactivado. Actívelo para generar sus archivos.

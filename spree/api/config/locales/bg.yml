@@ -2,6 +2,15 @@
 bg:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Вашата витрина дава на AI агентите друг адрес. Проверете дали е свързана с този магазин.
+        agent_routes_missing: Вашата витрина още не отговаря на AI агенти. Обновете я до последната версия.
+        delivery_methods_missing: Добавете метод за доставка.
+        policies_missing: Напишете политиките на магазина си.
+        storefront_key_not_server_side: API ключът на вашата витрина не е сървърен. Създайте сървърен ключ и настройте витрината да го използва.
+        storefront_redirects: URL адресът на вашата витрина пренасочва към друг адрес. Запазете адреса, към който пренасочва.
+        storefront_unreachable: Spree не успя да прочете вашата витрина. Проверете дали е онлайн и достъпна за всички.
+        storefront_url_missing: Запазете URL адреса на вашата витрина.
       cannot_delete: "%{model} не може да бъде изтрит"
       current_password_invalid: Текущата парола е невалидна или липсва
       errors:

@@ -2,6 +2,15 @@
 ku:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Firoşgeha te ya serhêl navnîşaneke din dide ajanên AI. Kontrol bike ku ew bi vê firoşgehê ve girêdayî ye.
+        agent_routes_missing: Firoşgeha te ya serhêl hîn bersiva ajanên AI nade. Wê nûve bike bo guhertoya herî dawî.
+        delivery_methods_missing: Rêbazeke gihandinê lê zêde bike.
+        policies_missing: Polîtîkayên firoşgeha xwe binivîse.
+        storefront_key_not_server_side: Mifteya API ya firoşgeha te ya serhêl ne ya serverê ye. Mifteyeke serverê çêke û firoşgehê bi wê bixebitîne.
+        storefront_redirects: URL-ya firoşgeha te ya serhêl ber bi navnîşaneke din ve dibe. Wê navnîşanê tomar bike.
+        storefront_unreachable: Spree nikarîbû firoşgeha te ya serhêl bixwîne. Kontrol bike ku ew serhêl û ji her kesî re vekirî ye.
+        storefront_url_missing: URL-ya firoşgeha xwe ya serhêl tomar bike.
       cannot_delete: "%{model} nayê jêbirin"
       current_password_invalid: Şîfreya niha nederbasdar e an kêm e
       errors:

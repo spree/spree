@@ -79,6 +79,10 @@ module Spree
           digital_link_expired: 'digital_link_expired',
           download_limit_exceeded: 'download_limit_exceeded',
 
+          # Storefront errors
+          storefront_sync_off: 'storefront_sync_off',
+          storefront_key_changed: 'storefront_key_changed',
+
           # Export errors
           export_not_ready: 'export_not_ready',
 

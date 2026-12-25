@@ -5172,7 +5172,9 @@
             "count_one": "{{count}} 人が接続中",
             "count_other": "{{count}} 人が接続中",
             "connected": "接続済み"
-          }
+          },
+          "shopping_hint": "買い物客が AI アシスタントから購入できるようにしますか？",
+          "shopping_link": "AI ショッピングへ"
         },
         "oauth_clients": {
           "title": "OAuth クライアント",
@@ -5246,9 +5248,9 @@
             "title": "ストアフロント同期",
             "description": "ストアフロントはページをキャッシュに保存して高速に表示します。ストアフロント同期は、商品・コレクション・カテゴリー・販売者・ストア情報を変更するたびにそのキャッシュをクリアし、変更をすぐにお客様に表示します。",
             "status": {
-              "off": "オフ",
+              "sync_off": "オフ",
               "needs_update": "更新が必要",
-              "paused": "一時停止中",
+              "sync_paused": "一時停止中",
               "checking": "確認中…",
               "unknown": "未確認",
               "working": "動作中",
@@ -5258,9 +5260,9 @@
               "unreachable": "動作していません"
             },
             "help": {
-              "off": "オンにすると変更がすぐに表示されます。それまでは、キャッシュの有効期限が切れたときに表示されます。",
+              "sync_off": "オンにすると変更がすぐに表示されます。それまでは、キャッシュの有効期限が切れたときに表示されます。",
               "needs_update": "ストアフロントのアドレス、または受け取る変更が変わりました。キャッシュのクリアを続けるには同期を更新してください。",
-              "paused": "ストアフロント同期は一時停止中のため、変更はキャッシュの有効期限が切れたときにのみ表示されます。",
+              "sync_paused": "ストアフロント同期は一時停止中のため、変更はキャッシュの有効期限が切れたときにのみ表示されます。",
               "unknown": "ストアフロントが応答するか確認してください。",
               "key_missing": "ストアフロントにまだ同期キーが設定されていません。ストアフロントの環境変数に SPREE_WEBHOOK_SECRET として追加し、再デプロイしてから再確認してください。",
               "key_mismatch": "ストアフロントに別の同期キーが設定されています。環境変数の SPREE_WEBHOOK_SECRET を現在のキーに変更し、再デプロイしてから再確認してください。",
@@ -5286,6 +5288,85 @@
             "new_key_confirm": {
               "title": "新しい同期キーを発行しますか？",
               "message": "現在のキーは使えなくなります。新しいキーは一度だけ表示されます。ストアフロントに SPREE_WEBHOOK_SECRET として設定し、再デプロイしてください。"
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "AI ショッピング",
+          "description": "買い物客が ChatGPT や Claude などの AI アシスタントから商品を見つけて購入できるようにします。",
+          "ai_agents_hint": "ストアの運営をアシスタントに手伝ってもらいますか？",
+          "ai_agents_link": "AI エージェントへ",
+          "status": {
+            "done": "完了",
+            "needs_action": "対応が必要",
+            "optional": "任意"
+          },
+          "requirements": {
+            "storefront_url_missing": "ストアの URL を保存してください。",
+            "storefront_unreachable": "Spree がストアフロントを読み取れませんでした。オンラインで一般公開されているか確認してください。",
+            "storefront_redirects": "ストアの URL は別のアドレスにリダイレクトされます。リダイレクト先のアドレスを保存してください。",
+            "agent_routes_missing": "ストアフロントはまだ AI アシスタントに応答しません。最新バージョンに更新してください。",
+            "storefront_key_not_server_side": "ストアフロントの API キーはサーバーサイドキーではありません。サーバーサイドキーを作成し、ストアフロントで使用してください。",
+            "agent_address_mismatch": "ストアフロントが AI アシスタントに別のアドレスを伝えています。このストアに接続されているか確認してください。",
+            "policies_missing": "ストアポリシーを作成してください。",
+            "delivery_methods_missing": "配送方法を追加してください。",
+            "provider_unavailable": "Spree がこの決済プロバイダーを確認できませんでした。{{message}}",
+            "stripe_profile_met": "Stripe プロフィールの準備ができています。",
+            "stripe_profile_unmet": "このアカウントの Stripe プロフィールを作成してください。",
+            "stripe_country_met": "Stripe はお住まいの国で AI エージェントからの支払いを受け付けています。",
+            "stripe_country_unmet": "Stripe はアカウントの国では AI エージェントからの支払いを受け付けていません。",
+            "stripe_country_unknown": "Spree が Stripe アカウントの国を読み取れませんでした。その国で Stripe が AI エージェントからの支払いを受け付けているか確認してください。",
+            "stripe_agents": "販売に使う AI エージェントをそれぞれ Stripe で接続してください。Spree では確認できません。",
+            "stripe_apple_pay_met": "Apple Pay を AI エージェントに提供しています。",
+            "stripe_apple_pay_optional": "AI エージェントに Apple Pay を提供するには、この決済方法に Apple Pay の加盟店 ID を追加し、Stripe にその証明書を追加してください。"
+          },
+          "steps": {
+            "storefront": {
+              "title": "ストアフロント",
+              "description": "AI アシスタントはストアフロントを通じてストアにアクセスし、購入手続きのために買い物客をそこへ案内します。",
+              "connect": "ストアフロントを接続",
+              "change": "ストアの URL を変更",
+              "address": "エージェント用アドレス",
+              "address_help": "AI アシスタントはこのアドレスでストアを開きます。公開アドレスで、キーは含まれません。",
+              "copy": "アドレスをコピー",
+              "ready": "ストアフロントは AI アシスタントにこのアドレスを案内しています。チャットアプリで試して、動作を確認してください。",
+              "check": "再確認",
+              "checked": "最終確認",
+              "api_keys": "API キーへ",
+              "product_feeds_hint": "ChatGPT と Google は、ファイルから商品を掲載することもできます。",
+              "product_feeds_link": "商品フィードへ移動"
+            },
+            "shopper_information": {
+              "title": "エージェントが買い物客に伝えられること",
+              "description": "AI アシスタントは、返品、プライバシー、配送に関する質問にこれらの設定をもとに答えます。",
+              "policies": "ポリシー",
+              "delivery_methods": "配送方法"
+            },
+            "payment": {
+              "title": "エージェント内での支払い",
+              "description": "買い物客がアシスタント内で支払えるようにします。設定しない場合は、チェックアウトで購入を完了します。",
+              "empty": "チェックアウトで利用できる決済方法がまだありません。",
+              "manage": "決済へ",
+              "checkout_only": "購入者はチェックアウトで購入を完了します。",
+              "switch": "AI エージェントに提供",
+              "switch_label": "{{name}} を AI エージェントに提供",
+              "switch_help": "先に不足している項目をすべて完了してください。",
+              "test": "テスト決済を実行",
+              "test_help": "プロバイダーのテストモードで実行されます。お金は動かず、注文も作成されません。",
+              "test_succeeded": "テスト決済に成功しました。",
+              "test_failed": "テスト決済に失敗しました: {{message}}",
+              "test_unsupported": "この決済方法ではテスト決済を実行できません。プロバイダーにテストモードがある場合は、切り替えてからもう一度お試しください。"
+            },
+            "try_it": {
+              "title": "試してみる",
+              "description": "チャットアプリにストアを追加し、お客様と同じように買い物をしてみましょう。",
+              "no_address": "先にエージェント用のアドレスが必要です。上の手順を完了してください。",
+              "claude": "Claude では、Customize → Connectors を開き、Add custom connector を選びます。",
+              "chatgpt": "ChatGPT では、Plugins → Add を開き、Add custom MCP server を選びます。",
+              "paste": "エージェント用のストアアドレスを貼り付けます。サインイン方法を聞かれたら、サインインなしを選びます。",
+              "ask": "ストアについて質問します。例:",
+              "sample": "{{store}} では何を販売していますか？配送にはどのくらいかかりますか？",
+              "copy_sample": "質問をコピー"
             }
           }
         }
@@ -6481,7 +6562,8 @@
         "ai_agents": "このストアにアクセスできる AI エージェント",
         "oauth_clients": "OAuth クライアントの登録と設定",
         "storefront": "ストアフロントのURL、閲覧できる人、チェックアウトと住所の項目",
-        "system_info": "バグ報告に添付するバージョンと設定"
+        "system_info": "バグ報告に添付するバージョンと設定",
+        "agentic_shopping": "買い物客が AI アシスタントから購入できるようにします"
       },
       "groups": {
         "audit": "監査",
@@ -6527,7 +6609,8 @@
         "ai_agents": "AI エージェント",
         "oauth_clients": "OAuth クライアント",
         "storefront": "ストアフロントとチェックアウト",
-        "system_info": "システム情報"
+        "system_info": "システム情報",
+        "agentic_shopping": "AI ショッピング"
       },
       "breadcrumbs": {
         "marketplace": "マーケットプレイス"

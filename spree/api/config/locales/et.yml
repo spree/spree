@@ -2,6 +2,15 @@
 et:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Teie veebipood annab tehisintellekti agentidele teise aadressi. Kontrollige, et see on ühendatud selle poega.
+        agent_routes_missing: Teie veebipood ei vasta veel tehisintellekti agentidele. Uuendage see uusimale versioonile.
+        delivery_methods_missing: Lisage tarneviis.
+        policies_missing: Kirjutage oma poe eeskirjad.
+        storefront_key_not_server_side: Teie veebipoe API-võti ei ole serveripoolne. Looge serveripoolne võti ja võtke see veebipoes kasutusele.
+        storefront_redirects: Teie veebipoe URL suunab teisele aadressile. Salvestage aadress, kuhu see suunab.
+        storefront_unreachable: Spree ei saanud teie veebipoodi lugeda. Kontrollige, et see töötab ja on kõigile avatud.
+        storefront_url_missing: Salvestage oma veebipoe URL.
       cannot_delete: "%{model} ei saa kustutada"
       current_password_invalid: Praegune parool on vale või puudub
       errors:

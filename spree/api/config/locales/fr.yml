@@ -2,6 +2,15 @@
 fr:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Votre boutique en ligne donne une autre adresse aux agents IA. Vérifiez qu'elle est connectée à cette boutique.
+        agent_routes_missing: Votre boutique en ligne ne répond pas encore aux agents IA. Mettez-la à jour vers la dernière version.
+        delivery_methods_missing: Ajoutez un mode de livraison.
+        policies_missing: Rédigez les politiques de votre boutique.
+        storefront_key_not_server_side: La clé API de votre boutique en ligne n'est pas une clé côté serveur. Créez une clé côté serveur et faites-la utiliser par la boutique.
+        storefront_redirects: L'URL de votre boutique en ligne redirige vers une autre adresse. Enregistrez l'adresse vers laquelle elle redirige.
+        storefront_unreachable: Spree n'a pas pu lire votre boutique en ligne. Vérifiez qu'elle est en ligne et ouverte au public.
+        storefront_url_missing: Enregistrez l'URL de votre boutique en ligne.
       cannot_delete: "%{model} ne peut pas être supprimé"
       current_password_invalid: Le mot de passe actuel est invalide ou manquant
       errors:

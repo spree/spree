@@ -2,6 +2,15 @@
 zh-TW:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: 您的店面向 AI 代理提供了其他地址。請檢查它是否已連接到此商店。
+        agent_routes_missing: 您的店面尚未回應 AI 代理。請將其更新到最新版本。
+        delivery_methods_missing: 新增配送方式。
+        policies_missing: 撰寫商店政策。
+        storefront_key_not_server_side: 您店面的 API 金鑰不是伺服器端金鑰。請建立伺服器端金鑰，並讓店面使用它。
+        storefront_redirects: 您的店面 URL 會重新導向到其他地址。請儲存重新導向後的地址。
+        storefront_unreachable: Spree 無法讀取您的店面。請檢查它是否在線並向公眾開放。
+        storefront_url_missing: 儲存您的店面 URL。
       cannot_delete: "%{model} 無法刪除"
       current_password_invalid: 目前的密碼無效或未提供
       errors:

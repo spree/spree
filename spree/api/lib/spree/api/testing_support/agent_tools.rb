@@ -11,7 +11,7 @@ module Spree
       #   end
       #
       #   get 'List quote statuses' do
-      #     agent_tool true   # a read becomes a tool only when it opts in
+      #     agent_tool true   # a read, or an update of a singular resource, becomes a tool only when it opts in
       #   end
       #
       # Core and extensions extend their request specs with this module:
@@ -28,6 +28,14 @@ module Spree
 
           metadata[:operation][Spree::Api::AgentOperations::AGENT_KEY.to_sym] = enabled
           metadata[:operation][Spree::Api::AgentOperations::REASON_KEY.to_sym] = reason if reason
+        end
+
+        # Marks a read that asks a service outside the store, such as a tax
+        # provider, so a client can confirm it first.
+        #
+        # @return [void]
+        def agent_open_world
+          metadata[:operation][Spree::Api::AgentOperations::OPEN_WORLD_KEY.to_sym] = true
         end
       end
     end

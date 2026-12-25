@@ -2,6 +2,15 @@
 tr:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Vitrininiz yapay zekâ aracılarına başka bir adres veriyor. Bu mağazaya bağlı olduğunu kontrol edin.
+        agent_routes_missing: Vitrininiz henüz yapay zekâ aracılarına yanıt vermiyor. En son sürüme güncelleyin.
+        delivery_methods_missing: Bir teslimat yöntemi ekleyin.
+        policies_missing: Mağaza politikalarınızı yazın.
+        storefront_key_not_server_side: Vitrininizin API anahtarı sunucu tarafı değil. Sunucu tarafı bir anahtar oluşturun ve vitrini bu anahtara geçirin.
+        storefront_redirects: Vitrin URL'niz başka bir adrese yönlendiriyor. Yönlendirdiği adresi kaydedin.
+        storefront_unreachable: Spree vitrininizi okuyamadı. Çevrimiçi ve herkese açık olduğunu kontrol edin.
+        storefront_url_missing: Vitrin URL'nizi kaydedin.
       cannot_delete: "%{model} silinemez"
       current_password_invalid: Mevcut parola geçersiz veya eksik
       errors:

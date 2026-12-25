@@ -5173,7 +5173,9 @@
             "count_one": "{{count}} person connected",
             "count_other": "{{count}} people connected",
             "connected": "Connected"
-          }
+          },
+          "shopping_hint": "Want shoppers to buy from you through AI assistants?",
+          "shopping_link": "Go to Agentic Shopping"
         },
         "oauth_clients": {
           "title": "OAuth clients",
@@ -5247,9 +5249,9 @@
             "title": "Storefront sync",
             "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections, categories, sellers or store details, so shoppers see your changes right away.",
             "status": {
-              "off": "Off",
+              "sync_off": "Off",
               "needs_update": "Needs an update",
-              "paused": "Paused",
+              "sync_paused": "Paused",
               "checking": "Checking…",
               "unknown": "Not checked yet",
               "working": "Working",
@@ -5259,9 +5261,9 @@
               "unreachable": "Not working"
             },
             "help": {
-              "off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
+              "sync_off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
               "needs_update": "Your storefront address or the changes it listens for have changed. Update storefront sync to keep clearing the cache.",
-              "paused": "Storefront sync is paused, so your changes show only when the cache expires.",
+              "sync_paused": "Storefront sync is paused, so your changes show only when the cache expires.",
               "unknown": "Check that your storefront answers.",
               "key_missing": "Your storefront doesn't have its sync key yet. Add the key to your storefront's environment variables as SPREE_WEBHOOK_SECRET, redeploy, then check again.",
               "key_mismatch": "Your storefront has a different sync key. Set SPREE_WEBHOOK_SECRET in its environment variables to the current key, redeploy, then check again.",
@@ -5287,6 +5289,85 @@
             "new_key_confirm": {
               "title": "Get a new sync key?",
               "message": "The current key stops working. Spree shows a new one once: set it as SPREE_WEBHOOK_SECRET in your storefront and redeploy."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Agentic Shopping",
+          "description": "Let shoppers find and buy your products through AI assistants such as ChatGPT and Claude.",
+          "ai_agents_hint": "Want an assistant to help run your store?",
+          "ai_agents_link": "Go to AI Agents",
+          "status": {
+            "done": "Done",
+            "needs_action": "Needs action",
+            "optional": "Optional"
+          },
+          "requirements": {
+            "storefront_url_missing": "Save your storefront URL.",
+            "storefront_unreachable": "Spree could not read your storefront. Check that it is online and open to the public.",
+            "storefront_redirects": "Your storefront URL redirects to another address. Save the address it redirects to.",
+            "agent_routes_missing": "Your storefront does not answer AI assistants yet. Update it to the latest version.",
+            "storefront_key_not_server_side": "Your storefront's API key is not server-side. Create a server-side key for the storefront and switch the storefront to it.",
+            "agent_address_mismatch": "Your storefront gives AI assistants another address. Check that it is connected to this store.",
+            "policies_missing": "Write your store policies.",
+            "delivery_methods_missing": "Add a delivery method.",
+            "provider_unavailable": "Spree could not check this payment provider. {{message}}",
+            "stripe_profile_met": "Your Stripe profile is ready.",
+            "stripe_profile_unmet": "Create a Stripe profile for this account.",
+            "stripe_country_met": "Stripe takes payments from AI agents in your country.",
+            "stripe_country_unmet": "Stripe does not take payments from AI agents in your account's country.",
+            "stripe_country_unknown": "Spree could not read your Stripe account's country. Check that Stripe takes payments from AI agents there.",
+            "stripe_agents": "Connect each AI agent you want to sell through in Stripe. Spree cannot check this for you.",
+            "stripe_apple_pay_met": "Apple Pay is offered to AI agents.",
+            "stripe_apple_pay_optional": "To offer Apple Pay to AI agents, add your Apple Pay merchant identifiers to this payment method and their certificates in Stripe."
+          },
+          "steps": {
+            "storefront": {
+              "title": "Storefront",
+              "description": "AI assistants reach your store through your storefront, and send shoppers there to check out.",
+              "connect": "Connect storefront",
+              "change": "Change storefront URL",
+              "address": "Address for agents",
+              "address_help": "AI assistants open your store at this address. It is public and holds no key.",
+              "copy": "Copy address",
+              "ready": "Your storefront gives AI assistants this address. Try it in a chat app to make sure it works.",
+              "check": "Check again",
+              "checked": "Last checked",
+              "api_keys": "Go to API keys",
+              "product_feeds_hint": "ChatGPT and Google can also list your products from a file.",
+              "product_feeds_link": "Go to Product feeds"
+            },
+            "shopper_information": {
+              "title": "What agents can tell shoppers",
+              "description": "AI assistants answer questions about returns, privacy and delivery from these settings.",
+              "policies": "Policies",
+              "delivery_methods": "Delivery methods"
+            },
+            "payment": {
+              "title": "Payment in agents",
+              "description": "Let shoppers pay inside the assistant. Without it, they finish on your checkout.",
+              "empty": "Your checkout offers no payment methods yet.",
+              "manage": "Go to Payments",
+              "checkout_only": "Buyers finish on your checkout.",
+              "switch": "Offer to AI agents",
+              "switch_label": "Offer {{name}} to AI agents",
+              "switch_help": "Finish everything that is missing first.",
+              "test": "Run a test payment",
+              "test_help": "Runs in the provider's test mode. No money moves and no order is created.",
+              "test_succeeded": "The test payment succeeded.",
+              "test_failed": "The test payment failed: {{message}}",
+              "test_unsupported": "This payment method cannot run a test payment. If its provider has a test mode, switch to it and try again."
+            },
+            "try_it": {
+              "title": "Try it",
+              "description": "Add your store to a chat app and shop in it as a customer would.",
+              "no_address": "Your store needs an address for agents first. Finish the steps above.",
+              "claude": "In Claude, open Customize → Connectors and choose Add custom connector.",
+              "chatgpt": "In ChatGPT, open Plugins → Add and choose Add custom MCP server.",
+              "paste": "Paste your store's address for agents. If the app asks how to sign in, choose no sign-in.",
+              "ask": "Ask about your store, for example:",
+              "sample": "What does {{store}} sell, and how long does delivery take?",
+              "copy_sample": "Copy request"
             }
           }
         }
@@ -6482,7 +6563,8 @@
         "ai_agents": "AI agents with access to this store",
         "oauth_clients": "Register and configure OAuth clients",
         "storefront": "Storefront URL, who can browse, checkout and address fields",
-        "system_info": "Versions and setup to attach to a bug report"
+        "system_info": "Versions and setup to attach to a bug report",
+        "agentic_shopping": "Let shoppers buy from you through AI assistants"
       },
       "groups": {
         "audit": "Audit",
@@ -6528,7 +6610,8 @@
         "ai_agents": "AI Agents",
         "oauth_clients": "OAuth clients",
         "storefront": "Storefront & checkout",
-        "system_info": "System info"
+        "system_info": "System info",
+        "agentic_shopping": "Agentic Shopping"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"

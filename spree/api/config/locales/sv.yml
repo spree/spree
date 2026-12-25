@@ -3,6 +3,15 @@ sv:
   spree:
     api:
       account_deactivated: Det här kontot har inaktiverats. Kontakta en administratör för att återställa åtkomsten.
+      agentic_shopping:
+        agent_address_mismatch: Din webbutik ger AI-agenter en annan adress. Kontrollera att den är ansluten till den här butiken.
+        agent_routes_missing: Din webbutik svarar inte AI-agenter ännu. Uppdatera den till den senaste versionen.
+        delivery_methods_missing: Lägg till en leveransmetod.
+        policies_missing: Skriv butikens policyer.
+        storefront_key_not_server_side: Din webbutiks API-nyckel är inte en servernyckel. Skapa en servernyckel och byt webbutiken till den.
+        storefront_redirects: Din webbutiks URL omdirigerar till en annan adress. Spara adressen den omdirigerar till.
+        storefront_unreachable: Spree kunde inte läsa din webbutik. Kontrollera att den är online och öppen för alla.
+        storefront_url_missing: Spara din webbutiks URL.
       api_key_server_side_staff_only: Endast en inloggad medarbetare kan ställa in en API-nyckel för serversidan.
       cannot_delete: "%{model} kan inte tas bort"
       cannot_modify_seller_import: Den här importen tillhör en säljare. Den kan visas här, men bara säljaren kan försöka igen eller ta bort den.

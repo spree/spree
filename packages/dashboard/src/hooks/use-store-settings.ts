@@ -1,4 +1,4 @@
-import { SpreeError, type StoreUpdateParams } from '@spree/admin-sdk'
+import type { StoreUpdateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   STORE_QUERY_RESOURCE,
@@ -50,31 +50,6 @@ export function useUpdateStoreSettings() {
     mutationFn: (params) => adminClient.store.update(params),
     // Seller balances carry the payout provider the settle prompt describes.
     invalidate: [[STORE_QUERY_RESOURCE], [TRANSLATIONS_QUERY_RESOURCE, 'store'], ['sellers']],
-    successMessage: false,
-    errorMessage: false,
-  })
-}
-
-/**
- * Saves the storefront URL and allows its origin in one step — the action
- * that completes the `setup_storefront` task.
- */
-export function useConnectStorefront() {
-  return useResourceMutation<string, Error, string>({
-    mutationFn: async (origin) => {
-      // Origin first: it's idempotent (a 422 means already allowed), and if
-      // it fails hard nothing has been persisted yet — whereas saving the URL
-      // first and failing here would complete the setup task without CORS
-      // access AND skip the invalidation of the already-changed store.
-      try {
-        await adminClient.allowedOrigins.create({ origin })
-      } catch (error) {
-        if (!(error instanceof SpreeError) || error.status !== 422) throw error
-      }
-      await adminClient.store.update({ storefront_url: origin })
-      return origin
-    },
-    invalidate: [[STORE_QUERY_RESOURCE], ['allowed-origins']],
     successMessage: false,
     errorMessage: false,
   })

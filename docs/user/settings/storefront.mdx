@@ -27,7 +27,7 @@ It turns on by itself when you save the storefront URL. Spree then checks that y
 - **Not working** - The message says why. Usually the storefront doesn't have its sync key yet.
 - **Off** or **Needs an update** - Click **Turn on** or **Update**. This happens when the storefront URL was changed outside the dashboard.
 
-The first time, Spree shows a **sync key** once. Copy it, add it to your storefront's environment variables as `SPREE_WEBHOOK_SECRET`, redeploy the storefront, then click **Check again**. If you lost the key before setting it, click **Get a new key**.
+The first time, Spree shows a **sync key** once. Copy it, add it to your storefront's environment variables as `SPREE_WEBHOOK_SECRET`, redeploy the storefront, then click **Check again**. If you lost the key before setting it, or an AI assistant connected your storefront for you, click **Get a new key**.
 
 When you change the storefront URL, sync moves to the new address and keeps its key.
 
@@ -60,6 +60,7 @@ Click **Save** at the top of the page. The button is greyed out until something 
 
 ## Further Reading
 
+- [<u>Agentic Shopping</u>](/user/settings/agentic-shopping) - Letting shoppers reach your storefront through an AI assistant
 - [<u>Sales Channels</u>](/user/settings/sales-channels) - Overriding storefront access and guest checkout per channel
 - [<u>Store Details</u>](/user/settings/store-details) - Name, formats, order numbers and the other store-wide defaults
 - [<u>Payments</u>](/user/settings/payments) - The payment methods offered at checkout

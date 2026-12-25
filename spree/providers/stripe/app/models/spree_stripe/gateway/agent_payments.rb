@@ -262,7 +262,7 @@ module SpreeStripe
         profile_id = read_agent_profile_id
         agent_requirement('stripe_profile', profile_id ? 'met' : 'unmet', profile_id ? 'profile_met' : 'profile_missing', PROFILES_URL)
       rescue Stripe::StripeError => e
-        agent_requirement('stripe_profile', 'unmet', 'profile_unreadable', PROFILES_URL, reason: e.message)
+        agent_requirement('stripe_profile_unreadable', 'unmet', 'profile_unreadable', PROFILES_URL, reason: e.message)
       end
 
       def country_requirement

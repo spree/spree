@@ -1,0 +1,69 @@
+---
+title: "Agentic Shopping"
+description: "Learn how to let shoppers find and buy your products through AI assistants such as ChatGPT and Claude in Spree Commerce."
+---
+
+Agentic shopping is when a shopper asks an AI assistant to find something to buy, and the assistant looks in your store. It searches your products, answers questions about returns and delivery, and sends the shopper to your storefront to check out.
+
+The Agentic Shopping page walks you through what your store needs. Each step shows whether it is **Done**, **Needs action** or is **Optional**.
+
+To open it, navigate to **Settings → Agentic Shopping**, under the **Selling** group.
+
+<Note>This page is about assistants that shop for your customers. To connect an assistant that helps your team run the store, see [AI Agents](/user/ai-agents/ai-agents).</Note>
+
+## Storefront
+
+Assistants reach your store through your storefront, and send shoppers there to check out. Click **Connect storefront** and save the address customers shop at.
+
+The step then shows the **Address for agents**, which is where an assistant opens your store: your storefront's address followed by `/mcp`. It is public and holds no key, so you can share it with anyone.
+
+Spree checks that your storefront gives assistants this address and that something answers there. When it does not, the step says why:
+
+- **Your storefront does not answer AI assistants yet** - Your storefront is an older version. Ask your developer to [update it](/developer/upgrades/6.1-to-6.2#shoppers-assistants-reach-your-store-through-the-storefront).
+- **Your storefront's API key is not server-side** - Create a new publishable key under **Settings → API keys** with **Server-side key** ticked, and have your developer switch the storefront to it.
+- **Your storefront URL redirects to another address** - Save the address it redirects to as your storefront URL.
+- **Spree could not read your storefront** - Check that it is online, and that visitors can open it without a password.
+
+Spree keeps the result for a few minutes. After you fix something, click **Check again**.
+
+ChatGPT and Google can also list your products from a file that Spree keeps up to date. The step links to [Product feeds](/user/settings/product-feeds), where you turn that on.
+
+## What Agents Can Tell Shoppers
+
+Assistants answer questions about returns, privacy and delivery from your own settings. This step is optional, but without it an assistant has nothing to answer with.
+
+- **Policies** - Write at least one under [Settings → Policies](/user/settings/policies).
+- **Delivery methods** - Add at least one that shoppers can see, in your [delivery profiles](/user/settings/delivery-profiles).
+
+## Payment in Agents
+
+A shopper can always finish on your storefront's checkout. Some payment providers also let the shopper pay inside the assistant.
+
+The step lists every payment method your checkout offers. A method marked **Buyers finish on your checkout** cannot be used inside an assistant, and there is nothing to set up for it.
+
+For a method that can:
+
+1. Complete everything listed under it. Each item links to where you do it, usually your account with the provider. Items marked **Optional** can wait.
+2. Click **Run a test payment**. It uses the provider's test mode, so no money moves and no order is created.
+3. Turn on **Offer to AI agents**. The switch stays off until everything required is complete.
+
+Stripe supports this. See [what to set up in your Stripe account](/integrations/payments/stripe#let-shoppers-ai-agents-pay).
+
+## Try It
+
+Add your store to a chat app and shop in it as a customer would. The step has the address to paste and a request to start with.
+
+1. In Claude, open **Customize → Connectors** and choose **Add custom connector**. In ChatGPT, open **Plugins → Add** and choose **Add custom MCP server**.
+2. Paste your store's address for agents. If the app asks how to sign in, choose no sign-in.
+3. Ask about your store, for example what it sells and how long delivery takes.
+
+## Setting It Up With an Assistant
+
+An assistant [connected to your store](/user/ai-agents/ai-agents) can do these steps for you. Ask it what is left to do for agentic shopping. It can connect your storefront, write your policies, run a test payment and offer a payment method to agents. It never sees your keys, so create the storefront's API key and copy its sync key yourself.
+
+## Further Reading
+
+- [<u>Storefront & Checkout</u>](/user/settings/storefront) - Your storefront's address and how checkout works
+- [<u>Payments</u>](/user/settings/payments) - The payment methods your checkout offers
+- [<u>AI Agents</u>](/user/ai-agents/ai-agents) - Assistants that help your team run the store
+- [<u>Store MCP server</u>](/developer/mcp/store) - What an assistant can do in your store, for developers

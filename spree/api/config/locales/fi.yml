@@ -2,6 +2,15 @@
 fi:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Verkkokauppasi antaa tekoälyagenteille toisen osoitteen. Tarkista, että se on yhdistetty tähän kauppaan.
+        agent_routes_missing: Verkkokauppasi ei vielä vastaa tekoälyagenteille. Päivitä se uusimpaan versioon.
+        delivery_methods_missing: Lisää toimitustapa.
+        policies_missing: Kirjoita kauppasi käytännöt.
+        storefront_key_not_server_side: Verkkokauppasi API-avain ei ole palvelinpuolen avain. Luo palvelinpuolen avain ja ota se käyttöön verkkokaupassa.
+        storefront_redirects: Verkkokauppasi URL ohjaa toiseen osoitteeseen. Tallenna osoite, johon se ohjaa.
+        storefront_unreachable: Spree ei voinut lukea verkkokauppaasi. Tarkista, että se on verkossa ja avoinna kaikille.
+        storefront_url_missing: Tallenna verkkokauppasi URL.
       cannot_delete: "%{model} ei voi poistaa"
       current_password_invalid: Nykyinen salasana on virheellinen tai puuttuu
       errors:

@@ -2,6 +2,15 @@
 vi:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Cửa hàng trực tuyến của bạn cung cấp địa chỉ khác cho tác nhân AI. Hãy kiểm tra xem nó đã kết nối với cửa hàng này chưa.
+        agent_routes_missing: Cửa hàng trực tuyến của bạn chưa trả lời tác nhân AI. Hãy cập nhật lên phiên bản mới nhất.
+        delivery_methods_missing: Thêm một phương thức giao hàng.
+        policies_missing: Viết chính sách cửa hàng của bạn.
+        storefront_key_not_server_side: Khóa API của cửa hàng trực tuyến không phải là khóa phía máy chủ. Hãy tạo khóa phía máy chủ và cho cửa hàng dùng khóa đó.
+        storefront_redirects: URL cửa hàng trực tuyến của bạn chuyển hướng đến địa chỉ khác. Hãy lưu địa chỉ mà nó chuyển hướng đến.
+        storefront_unreachable: Spree không thể đọc cửa hàng trực tuyến của bạn. Hãy kiểm tra xem nó có đang hoạt động và mở công khai không.
+        storefront_url_missing: Lưu URL cửa hàng trực tuyến của bạn.
       cannot_delete: Không thể xóa %{model}
       current_password_invalid: Mật khẩu hiện tại không hợp lệ hoặc bị thiếu
       errors:

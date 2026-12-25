@@ -5173,7 +5173,9 @@
             "count_one": "{{count}} Person verbunden",
             "count_other": "{{count}} Personen verbunden",
             "connected": "Verbunden"
-          }
+          },
+          "shopping_hint": "Sollen Kunden über KI-Assistenten bei Ihnen kaufen?",
+          "shopping_link": "Zu Agentic Shopping"
         },
         "oauth_clients": {
           "title": "OAuth-Clients",
@@ -5247,9 +5249,9 @@
             "title": "Storefront-Synchronisierung",
             "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen, Kategorien, Verkäufer oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
             "status": {
-              "off": "Aus",
+              "sync_off": "Aus",
               "needs_update": "Aktualisierung nötig",
-              "paused": "Pausiert",
+              "sync_paused": "Pausiert",
               "checking": "Wird geprüft…",
               "unknown": "Noch nicht geprüft",
               "working": "Funktioniert",
@@ -5259,9 +5261,9 @@
               "unreachable": "Funktioniert nicht"
             },
             "help": {
-              "off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
+              "sync_off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
               "needs_update": "Die Adresse Ihrer Storefront oder die Änderungen, auf die sie hört, haben sich geändert. Aktualisieren Sie die Synchronisierung, damit der Cache weiter geleert wird.",
-              "paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
+              "sync_paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
               "unknown": "Prüfen Sie, ob Ihre Storefront antwortet.",
               "key_missing": "Ihre Storefront hat ihren Synchronisierungsschlüssel noch nicht. Fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu, deployen Sie neu und prüfen Sie erneut.",
               "key_mismatch": "Ihre Storefront hat einen anderen Synchronisierungsschlüssel. Setzen Sie SPREE_WEBHOOK_SECRET in ihren Umgebungsvariablen auf den aktuellen Schlüssel, deployen Sie neu und prüfen Sie erneut.",
@@ -5287,6 +5289,85 @@
             "new_key_confirm": {
               "title": "Neuen Synchronisierungsschlüssel erstellen?",
               "message": "Der aktuelle Schlüssel funktioniert dann nicht mehr. Spree zeigt den neuen einmal an: Setzen Sie ihn als SPREE_WEBHOOK_SECRET in Ihrer Storefront und deployen Sie neu."
+            }
+          }
+        },
+        "agentic_shopping": {
+          "title": "Agentic Shopping",
+          "description": "Lassen Sie Kunden Ihre Produkte über KI-Assistenten wie ChatGPT und Claude finden und kaufen.",
+          "ai_agents_hint": "Soll ein Assistent Ihnen beim Verwalten Ihres Stores helfen?",
+          "ai_agents_link": "Zu KI-Agenten",
+          "status": {
+            "done": "Erledigt",
+            "needs_action": "Handlungsbedarf",
+            "optional": "Optional"
+          },
+          "requirements": {
+            "storefront_url_missing": "Speichern Sie Ihre Storefront-URL.",
+            "storefront_unreachable": "Spree konnte Ihre Storefront nicht lesen. Prüfen Sie, ob sie online und öffentlich zugänglich ist.",
+            "storefront_redirects": "Ihre Storefront-URL leitet auf eine andere Adresse um. Speichern Sie die Adresse, auf die sie umleitet.",
+            "agent_routes_missing": "Ihre Storefront antwortet KI-Assistenten noch nicht. Aktualisieren Sie sie auf die neueste Version.",
+            "storefront_key_not_server_side": "Der API-Schlüssel Ihrer Storefront ist nicht serverseitig. Erstellen Sie einen serverseitigen Schlüssel und stellen Sie die Storefront darauf um.",
+            "agent_address_mismatch": "Ihre Storefront nennt KI-Assistenten eine andere Adresse. Prüfen Sie, ob sie mit diesem Store verbunden ist.",
+            "policies_missing": "Schreiben Sie Ihre Store-Richtlinien.",
+            "delivery_methods_missing": "Fügen Sie eine Liefermethode hinzu.",
+            "provider_unavailable": "Spree konnte diesen Zahlungsanbieter nicht prüfen. {{message}}",
+            "stripe_profile_met": "Ihr Stripe-Profil ist bereit.",
+            "stripe_profile_unmet": "Erstellen Sie ein Stripe-Profil für dieses Konto.",
+            "stripe_country_met": "Stripe nimmt in Ihrem Land Zahlungen von KI-Agenten an.",
+            "stripe_country_unmet": "Stripe nimmt im Land Ihres Kontos keine Zahlungen von KI-Agenten an.",
+            "stripe_country_unknown": "Spree konnte das Land Ihres Stripe-Kontos nicht lesen. Prüfen Sie, ob Stripe dort Zahlungen von KI-Agenten annimmt.",
+            "stripe_agents": "Verbinden Sie in Stripe jeden KI-Agenten, über den Sie verkaufen möchten. Spree kann das nicht für Sie prüfen.",
+            "stripe_apple_pay_met": "Apple Pay wird KI-Agenten angeboten.",
+            "stripe_apple_pay_optional": "Um KI-Agenten Apple Pay anzubieten, fügen Sie dieser Zahlungsmethode Ihre Apple-Pay-Händler-IDs hinzu und in Stripe deren Zertifikate."
+          },
+          "steps": {
+            "storefront": {
+              "title": "Storefront",
+              "description": "KI-Assistenten erreichen Ihren Store über Ihre Storefront und schicken Kunden zum Bezahlen dorthin.",
+              "connect": "Storefront verbinden",
+              "change": "Storefront-URL ändern",
+              "address": "Adresse für Agenten",
+              "address_help": "KI-Assistenten öffnen Ihren Store unter dieser Adresse. Sie ist öffentlich und enthält keinen Schlüssel.",
+              "copy": "Adresse kopieren",
+              "ready": "Ihre Storefront nennt KI-Assistenten diese Adresse. Probieren Sie sie in einer Chat-App aus, um sicherzugehen, dass sie funktioniert.",
+              "check": "Erneut prüfen",
+              "checked": "Zuletzt geprüft",
+              "api_keys": "Zu API-Schlüssel",
+              "product_feeds_hint": "ChatGPT und Google können Ihre Produkte auch aus einer Datei übernehmen.",
+              "product_feeds_link": "Zu Produkt-Feeds"
+            },
+            "shopper_information": {
+              "title": "Was Agenten Kunden sagen können",
+              "description": "KI-Assistenten beantworten Fragen zu Rückgabe, Datenschutz und Lieferung anhand dieser Einstellungen.",
+              "policies": "Richtlinien",
+              "delivery_methods": "Liefermethoden"
+            },
+            "payment": {
+              "title": "Bezahlen in Agenten",
+              "description": "Lassen Sie Kunden direkt im Assistenten bezahlen. Sonst schließen sie den Kauf an Ihrer Kasse ab.",
+              "empty": "Ihre Kasse bietet noch keine Zahlungsmethoden an.",
+              "manage": "Zu Zahlungen",
+              "checkout_only": "Käufer schließen den Kauf an Ihrer Kasse ab.",
+              "switch": "KI-Agenten anbieten",
+              "switch_label": "{{name}} KI-Agenten anbieten",
+              "switch_help": "Erledigen Sie zuerst alles, was fehlt.",
+              "test": "Testzahlung ausführen",
+              "test_help": "Läuft im Testmodus des Anbieters. Es fließt kein Geld und es entsteht keine Bestellung.",
+              "test_succeeded": "Die Testzahlung war erfolgreich.",
+              "test_failed": "Die Testzahlung ist fehlgeschlagen: {{message}}",
+              "test_unsupported": "Diese Zahlungsmethode kann keine Testzahlung ausführen. Falls ihr Anbieter einen Testmodus hat, wechseln Sie dorthin und versuchen Sie es erneut."
+            },
+            "try_it": {
+              "title": "Ausprobieren",
+              "description": "Fügen Sie Ihren Store einer Chat-App hinzu und kaufen Sie dort wie ein Kunde ein.",
+              "no_address": "Ihr Store braucht zuerst eine Adresse für Agenten. Schließen Sie die Schritte oben ab.",
+              "claude": "Öffnen Sie in Claude Customize → Connectors und wählen Sie Add custom connector.",
+              "chatgpt": "Öffnen Sie in ChatGPT Plugins → Add und wählen Sie Add custom MCP server.",
+              "paste": "Fügen Sie die Adresse Ihres Stores für Agenten ein. Fragt die App nach der Anmeldung, wählen Sie keine Anmeldung.",
+              "ask": "Fragen Sie etwas zu Ihrem Store, zum Beispiel:",
+              "sample": "Was verkauft {{store}} und wie lange dauert die Lieferung?",
+              "copy_sample": "Anfrage kopieren"
             }
           }
         }
@@ -6482,7 +6563,8 @@
         "ai_agents": "KI-Agenten mit Zugriff auf diesen Shop",
         "oauth_clients": "OAuth-Clients registrieren und konfigurieren",
         "storefront": "Shop-URL, wer stöbern darf, Kasse und Adressfelder",
-        "system_info": "Versionen und Einrichtung für einen Fehlerbericht"
+        "system_info": "Versionen und Einrichtung für einen Fehlerbericht",
+        "agentic_shopping": "Lassen Sie Kunden über KI-Assistenten bei Ihnen kaufen"
       },
       "groups": {
         "audit": "Audit",
@@ -6528,7 +6610,8 @@
         "ai_agents": "KI-Agenten",
         "oauth_clients": "OAuth-Clients",
         "storefront": "Shop & Kasse",
-        "system_info": "Systeminformationen"
+        "system_info": "Systeminformationen",
+        "agentic_shopping": "Agentic Shopping"
       },
       "breadcrumbs": {
         "marketplace": "Marktplatz"

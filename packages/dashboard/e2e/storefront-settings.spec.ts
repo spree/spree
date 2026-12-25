@@ -33,7 +33,13 @@ test.describe('storefront & checkout settings', () => {
       await page.getByRole('option', { name: /^prices hidden/i }).click()
       await guestCheckout.click()
       await companyField.click()
+      const saved = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PATCH' &&
+          new URL(response.url()).pathname.endsWith('/admin/storefront'),
+      )
       await save.click()
+      expect((await saved).ok()).toBe(true)
       await expect(page.getByText(/store settings updated/i)).toBeVisible({ timeout: 15_000 })
       await expect(save).toBeDisabled()
 

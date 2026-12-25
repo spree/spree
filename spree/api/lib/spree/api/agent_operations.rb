@@ -20,6 +20,7 @@ module Spree
       # spec helper), and the reason an opt-out must carry.
       AGENT_KEY = 'x-spree-agent'.freeze
       REASON_KEY = 'x-spree-agent-reason'.freeze
+      OPEN_WORLD_KEY = 'x-spree-agent-open-world'.freeze
 
       # The line `admin_scope` appends to a description. It is for the
       # rendered docs; a tool is already offered only to a key holding it.
@@ -93,7 +94,9 @@ module Spree
           elsif CRUD_ACTIONS.include?(candidate[:route][:action])
             # A create that is really an action — receiving stock against a
             # transfer — names its tool explicitly, and is then offered as one.
-            declared_operation_id(candidate) ? :included : :crud
+            # An update of a singular resource, which has no id for the generic
+            # tools to address, opts in.
+            flag == true || declared_operation_id(candidate) ? :included : :crud
           else
             :included
           end
@@ -166,6 +169,7 @@ module Spree
             description: description_for(operation),
             permission: "#{scope_kind(controller, candidate[:route][:action])}_#{scope_of(controller)}",
             resource_key: resource_key(controller),
+            open_world: !read || operation[OPEN_WORLD_KEY] == true,
             path_params: candidate[:path].scan(/\{([a-z_]+)\}/).flatten,
             path_descriptions: path_descriptions(candidate[:path_parameters] + Array(operation['parameters'])),
             body_properties: body.fetch('properties', {}),

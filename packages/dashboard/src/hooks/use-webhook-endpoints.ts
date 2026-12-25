@@ -104,46 +104,18 @@ export function useSendTestWebhook() {
   })
 }
 
-// Refetches before `untilDelivered` gives up on a delivery Spree never sends
-// (no job worker running, or one retried for a long time).
-const DELIVERY_POLL_LIMIT = 60
-
-function isAwaitingDelivery(state: {
-  data?: { delivered_at?: string | null }
-  error: unknown
-  dataUpdateCount: number
-}) {
-  return !state.data?.delivered_at && !state.error && state.dataUpdateCount < DELIVERY_POLL_LIMIT
-}
-
-/**
- * One delivery. With `untilDelivered`, it is refetched every second until
- * Spree has sent it, so a test delivery's response shows as soon as it lands.
- * `awaitingDelivery` is true while it is still refetched.
- */
-export function useWebhookDelivery(
-  endpointId: string | undefined,
-  deliveryId: string | undefined,
-  { untilDelivered = false }: { untilDelivered?: boolean } = {},
-) {
-  const queryClient = useQueryClient()
-  const queryKey = useResourceKey(
-    'webhook-endpoints',
-    endpointId ?? 'noop',
-    'deliveries',
-    deliveryId ?? 'noop',
-  )
-  const query = useQuery({
-    queryKey,
+export function useWebhookDelivery(endpointId: string | undefined, deliveryId: string | undefined) {
+  return useQuery({
+    queryKey: useResourceKey(
+      'webhook-endpoints',
+      endpointId ?? 'noop',
+      'deliveries',
+      deliveryId ?? 'noop',
+    ),
     queryFn: () =>
       adminClient.webhookEndpoints.deliveries.get(endpointId as string, deliveryId as string),
     enabled: !!endpointId && !!deliveryId,
-    refetchInterval: (query) => (untilDelivered && isAwaitingDelivery(query.state) ? 1000 : false),
   })
-  const state = queryClient.getQueryState<WebhookDelivery>(queryKey)
-  const awaitingDelivery = untilDelivered && !!deliveryId && !!state && isAwaitingDelivery(state)
-
-  return { ...query, awaitingDelivery }
 }
 
 export function useRedeliverWebhookDelivery(endpointId: string) {

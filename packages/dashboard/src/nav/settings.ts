@@ -19,6 +19,7 @@ import {
   ShapesIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
+  SparklesIcon,
   StoreIcon,
   TagIcon,
   TruckIcon,
@@ -223,6 +224,20 @@ settingsNav.add({
   group: 'selling',
   position: 200,
   subject: Subject.PaymentMethod,
+})
+
+settingsNav.add({
+  key: 'settings.agentic-shopping',
+  labelKey: 'admin.settings_nav.items.agentic_shopping',
+  descriptionKey: 'admin.settings_nav.descriptions.agentic_shopping',
+  keywords: ['agents', 'ai', 'assistant', 'chatgpt', 'claude', 'mcp', 'ucp', 'stripe'],
+  path: '/agentic-shopping',
+  icon: SparklesIcon,
+  group: 'selling',
+  position: 250,
+  // The page sets the storefront URL and which payment methods agents get.
+  subjects: [Subject.Store, Subject.PaymentMethod],
+  action: 'update',
 })
 
 settingsNav.add({

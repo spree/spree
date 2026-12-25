@@ -6,6 +6,8 @@ module Spree
         # endpoint-scoped actions the legacy admin had (send_test, enable,
         # disable).
         class WebhookEndpointsController < ResourceController
+          include WebhookSubscriptionGuard
+
           scoped_resource :webhooks
 
           request_params :webhook_endpoint do |body|
@@ -103,27 +105,12 @@ module Spree
 
           private
 
-          # An endpoint receives the full record each event is about, so the
-          # webhooks permission alone cannot route events to a URL: the caller
-          # must also be able to read what they subscribe to, and hold the
-          # permission a credential event names. Checked whenever the
-          # subscriptions or the destination change, against what the endpoint
-          # would receive afterwards, and on a new URL against the deliveries
-          # still queued for it.
+          # Checked whenever the subscriptions or the destination change.
           def reject_unauthorized_subscription!
             return unless action_name == 'create' || permitted_params.key?(:url) || permitted_params.key?(:subscriptions)
 
-            required = Spree::WebhookEndpoint.permissions_to_receive(resulting_subscriptions)
-            required |= @resource.permissions_to_repoint if repointing?
-            missing = required.reject { |key| holds_permission?(key) }
-            return if missing.empty?
-
-            render_error(
-              code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-              message: "Receiving these events requires the #{missing.to_sentence} permission",
-              status: :forbidden,
-              details: { required_permissions: missing }
-            )
+            missing = missing_event_permissions(resulting_subscriptions, repointing: (@resource if repointing?))
+            render_missing_event_permissions(missing) if missing.any?
           end
 
           def lock_endpoint(&)

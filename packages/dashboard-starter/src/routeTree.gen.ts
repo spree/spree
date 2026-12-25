@@ -59,6 +59,7 @@ import { Route as SellersSellerIdRouteImport } from './../../dashboard/src/route
 import { Route as SellersCommissionRatesRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/sellers/commission-rates'
 import { Route as SellersTransfersRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/sellers/transfers'
 import { Route as SettingsIndexRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/index'
+import { Route as SettingsAgenticShoppingRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/agentic-shopping'
 import { Route as SettingsAiAgentsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/ai-agents'
 import { Route as SettingsAllowedOriginsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/allowed-origins'
 import { Route as SettingsApiKeysRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/api-keys'
@@ -378,6 +379,11 @@ const SellersTransfersRoute = SellersTransfersRouteImport.update({
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAgenticShoppingRoute = SettingsAgenticShoppingRouteImport.update({
+  id: '/agentic-shopping',
+  path: '/agentic-shopping',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsAiAgentsRoute = SettingsAiAgentsRouteImport.update({
@@ -794,6 +800,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/sellers/$sellerId': typeof SellersSellerIdRoute
   '/$storeId/sellers/commission-rates': typeof SellersCommissionRatesRoute
   '/$storeId/sellers/transfers': typeof SellersTransfersRoute
+  '/$storeId/settings/agentic-shopping': typeof SettingsAgenticShoppingRoute
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
@@ -913,6 +920,7 @@ export interface FileRoutesByTo {
   '/$storeId/sellers/$sellerId': typeof SellersSellerIdRoute
   '/$storeId/sellers/commission-rates': typeof SellersCommissionRatesRoute
   '/$storeId/sellers/transfers': typeof SellersTransfersRoute
+  '/$storeId/settings/agentic-shopping': typeof SettingsAgenticShoppingRoute
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
@@ -1035,6 +1043,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/sellers/$sellerId': typeof SellersSellerIdRoute
   '/_authenticated/$storeId/sellers/commission-rates': typeof SellersCommissionRatesRoute
   '/_authenticated/$storeId/sellers/transfers': typeof SellersTransfersRoute
+  '/_authenticated/$storeId/settings/agentic-shopping': typeof SettingsAgenticShoppingRoute
   '/_authenticated/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/_authenticated/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/_authenticated/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
@@ -1158,6 +1167,7 @@ export interface FileRouteTypes {
     | '/$storeId/sellers/$sellerId'
     | '/$storeId/sellers/commission-rates'
     | '/$storeId/sellers/transfers'
+    | '/$storeId/settings/agentic-shopping'
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
@@ -1277,6 +1287,7 @@ export interface FileRouteTypes {
     | '/$storeId/sellers/$sellerId'
     | '/$storeId/sellers/commission-rates'
     | '/$storeId/sellers/transfers'
+    | '/$storeId/settings/agentic-shopping'
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
@@ -1398,6 +1409,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/sellers/$sellerId'
     | '/_authenticated/$storeId/sellers/commission-rates'
     | '/_authenticated/$storeId/sellers/transfers'
+    | '/_authenticated/$storeId/settings/agentic-shopping'
     | '/_authenticated/$storeId/settings/ai-agents'
     | '/_authenticated/$storeId/settings/allowed-origins'
     | '/_authenticated/$storeId/settings/api-keys'
@@ -1840,6 +1852,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/$storeId/settings/'
       preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/agentic-shopping': {
+      id: '/_authenticated/$storeId/settings/agentic-shopping'
+      path: '/agentic-shopping'
+      fullPath: '/$storeId/settings/agentic-shopping'
+      preLoaderRoute: typeof SettingsAgenticShoppingRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$storeId/settings/ai-agents': {
@@ -2354,6 +2373,7 @@ const SettingsTaxesRouteWithChildren = SettingsTaxesRoute._addFileChildren(
 )
 
 interface SettingsRouteChildren {
+  SettingsAgenticShoppingRoute: typeof SettingsAgenticShoppingRoute
   SettingsAiAgentsRoute: typeof SettingsAiAgentsRoute
   SettingsAllowedOriginsRoute: typeof SettingsAllowedOriginsRoute
   SettingsApiKeysRoute: typeof SettingsApiKeysRoute
@@ -2397,6 +2417,7 @@ interface SettingsRouteChildren {
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsAgenticShoppingRoute: SettingsAgenticShoppingRoute,
   SettingsAiAgentsRoute: SettingsAiAgentsRoute,
   SettingsAllowedOriginsRoute: SettingsAllowedOriginsRoute,
   SettingsApiKeysRoute: SettingsApiKeysRoute,

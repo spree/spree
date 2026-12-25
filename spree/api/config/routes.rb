@@ -317,6 +317,11 @@ Spree::Core::Engine.add_routes do
 
         resource :updates, only: :show
         resource :diagnostics, only: :show
+        resource :agentic_shopping, only: :show, controller: 'agentic_shopping'
+        resource :storefront, only: [:show, :update], controller: 'storefront' do
+          post :check
+          post :renew_key
+        end
 
         # Store Settings
         resource :store, only: [:show, :update], controller: 'store' do

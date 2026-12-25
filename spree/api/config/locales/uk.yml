@@ -2,6 +2,15 @@
 uk:
   spree:
     api:
+      agentic_shopping:
+        agent_address_mismatch: Ваша вітрина повідомляє ШІ-агентам іншу адресу. Перевірте, що вона підключена до цього магазину.
+        agent_routes_missing: Ваша вітрина ще не відповідає ШІ-агентам. Оновіть її до останньої версії.
+        delivery_methods_missing: Додайте спосіб доставки.
+        policies_missing: Напишіть правила магазину.
+        storefront_key_not_server_side: Ключ API вашої вітрини не серверний. Створіть серверний ключ і перемкніть вітрину на нього.
+        storefront_redirects: URL вашої вітрини переспрямовує на іншу адресу. Збережіть адресу, на яку він переспрямовує.
+        storefront_unreachable: Spree не вдалося прочитати вашу вітрину. Перевірте, що вона працює і відкрита для всіх.
+        storefront_url_missing: Збережіть URL вашої вітрини.
       cannot_delete: "%{model} неможливо видалити"
       current_password_invalid: Поточний пароль недійсний або відсутній
       errors:
