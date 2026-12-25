@@ -28,7 +28,8 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { StorefrontConnectSheet } from '../../../../components/spree/storefront-connect-sheet'
 import { StorefrontSyncCard } from '../../../../components/spree/storefront-sync-card'
-import { useStoreSettings, useUpdateStoreSettings } from '../../../../hooks/use-store-settings'
+import { useStoreSettings } from '../../../../hooks/use-store-settings'
+import { useUpdateStorefrontSettings } from '../../../../hooks/use-storefront'
 import {
   type StorefrontSettingsFormValues,
   storefrontSettingsFormSchema,
@@ -79,7 +80,7 @@ function StorefrontSettingsPage() {
 
 function StorefrontSettingsForm({ store }: { store: Store }) {
   const { t } = useTranslation()
-  const updateMutation = useUpdateStoreSettings()
+  const updateMutation = useUpdateStorefrontSettings()
   const [connecting, setConnecting] = useState(false)
 
   const form = useForm<StorefrontSettingsFormValues>({

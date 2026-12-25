@@ -1,4 +1,4 @@
-import type { Storefront } from '@spree/admin-sdk'
+import type { Storefront, StorefrontUpdateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   STORE_QUERY_RESOURCE,
@@ -118,6 +118,18 @@ export function useUpdateStorefront() {
         description: sync_error,
       })
     },
+  })
+}
+
+/** Saves the settings the storefront follows. Without a URL, sync stays as it is. */
+export function useUpdateStorefrontSettings() {
+  const request = useStorefrontRequest()
+  return useResourceMutation<Storefront, Error, Omit<StorefrontUpdateParams, 'storefront_url'>>({
+    mutationFn: (settings) =>
+      request((options) => adminClient.storefront.update(settings, options)),
+    invalidate: [[STORE_QUERY_RESOURCE]],
+    successMessage: false,
+    errorMessage: false,
   })
 }
 
