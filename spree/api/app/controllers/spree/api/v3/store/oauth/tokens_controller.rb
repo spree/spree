@@ -34,13 +34,15 @@ module Spree
             # POST /api/v3/store/oauth/revoke
             #
             # An unknown token is answered as a revoked one: either way it
-            # opens nothing.
+            # opens nothing. A refresh leaves the token it replaced live until
+            # the new one is used, so that one ends too.
             def revoke
               return render_unauthorized_client unless server.client
 
               token = revocable_token
               return render_unauthorized_client if token && token.application_id != server.client.id
 
+              token&.revoke_previous_refresh_token!
               token&.revoke
               render json: {}
             end

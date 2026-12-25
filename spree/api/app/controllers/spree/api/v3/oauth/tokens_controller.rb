@@ -20,6 +20,13 @@ module Spree
             found = super
             found unless Spree::Api::Oauth.customer_credential?(found&.token)
           end
+
+          # A refresh leaves the token it replaced live until the new one is
+          # used, so that one ends too.
+          def revoke_token
+            token.revoke_previous_refresh_token!
+            super
+          end
         end
       end
     end

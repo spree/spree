@@ -31311,8 +31311,6 @@ paths:
                 - code
                 response_modes_supported:
                 - query
-                - fragment
-                - form_post
                 grant_types_supported:
                 - authorization_code
                 - refresh_token
