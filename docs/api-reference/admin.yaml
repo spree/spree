@@ -31326,6 +31326,57 @@ paths:
                 resource_indicators_supported: true
                 client_id_metadata_document_supported: true
                 userinfo_endpoint:
+              schema:
+                type: object
+                properties:
+                  issuer:
+                    type: string
+                  authorization_endpoint:
+                    type: string
+                  token_endpoint:
+                    type: string
+                  revocation_endpoint:
+                    type: string
+                  userinfo_endpoint:
+                    type: string
+                    nullable: true
+                    description: Always null
+                  scopes_supported:
+                    type: array
+                    items:
+                      type: string
+                  response_types_supported:
+                    type: array
+                    items:
+                      type: string
+                  response_modes_supported:
+                    type: array
+                    items:
+                      type: string
+                  grant_types_supported:
+                    type: array
+                    items:
+                      type: string
+                  token_endpoint_auth_methods_supported:
+                    type: array
+                    items:
+                      type: string
+                  code_challenge_methods_supported:
+                    type: array
+                    items:
+                      type: string
+                  authorization_response_iss_parameter_supported:
+                    type: boolean
+                  resource_indicators_supported:
+                    type: boolean
+                  client_id_metadata_document_supported:
+                    type: boolean
+                required:
+                - issuer
+                - authorization_endpoint
+                - token_endpoint
+                - revocation_endpoint
+                - scopes_supported
         '401':
           description: no valid publishable API key
           content:

@@ -161,6 +161,17 @@ RSpec.describe 'Customer OAuth Consent API', type: :request, swagger_doc: 'api-r
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
 
       response '200', 'token issued' do
+        schema type: :object,
+               properties: {
+                 access_token: { type: :string },
+                 token_type: { type: :string },
+                 expires_in: { type: :integer, description: 'In seconds' },
+                 refresh_token: { type: :string },
+                 scope: { type: :string, description: 'Space-delimited' },
+                 created_at: { type: :integer, description: 'Unix time' }
+               },
+               required: %w[access_token token_type expires_in refresh_token scope created_at]
+
         before do
           code = application.access_grants.create!(
             resource_owner: user, redirect_uri: redirect_uri, expires_in: 600, scopes: scope, resource: resource,
@@ -177,6 +188,10 @@ RSpec.describe 'Customer OAuth Consent API', type: :request, swagger_doc: 'api-r
       end
 
       response '400', 'the code or refresh token is not valid here' do
+        schema type: :object,
+               properties: { error: { type: :string }, error_description: { type: :string } },
+               required: %w[error error_description]
+
         before do
           post '/api/v3/store/oauth/token',
                params: { grant_type: 'authorization_code', code: 'unknown', client_id: client_id, redirect_uri: redirect_uri,
@@ -208,6 +223,8 @@ RSpec.describe 'Customer OAuth Consent API', type: :request, swagger_doc: 'api-r
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
 
       response '200', 'revoked' do
+        schema type: :object, description: 'Always empty'
+
         before do
           post '/api/v3/store/oauth/revoke', params: { token: 'unknown', client_id: client_id }, headers: { 'x-spree-api-key' => api_key.token }
         end
