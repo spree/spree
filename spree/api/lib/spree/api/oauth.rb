@@ -116,15 +116,16 @@ module Spree
         end
       end
 
+      # The path agents reach a store at, on its storefront's own domain.
+      STORE_PATH = '/mcp'.freeze
+
       # Writes the store's address the one way {resource_identifier} does,
       # before Doorkeeper compares it with the grant's character for
       # character. A client may send the same address with a capital letter,
       # the default port or a trailing slash.
       module CanonicalStoreResource
         def validate!(resource_indicators, **)
-          canonical = Array.wrap(resource_indicators).map do |indicator|
-            Spree::Api::Oauth.resource_matches?(:store, indicator) ? Spree::Api::Oauth.resource_identifier(:store) : indicator
-          end
+          canonical = Array.wrap(resource_indicators).map { |indicator| Spree::Api::Oauth.store_address_of(indicator) || indicator }
 
           super(canonical, **)
         end
@@ -159,7 +160,7 @@ module Spree
         #   is configured
         def resource_identifier(key, origin = nil)
           path = resources[key.to_sym]
-          return store_address if path && key.to_sym == :store
+          return store_address(Spree::Current.store) if path && key.to_sym == :store
 
           base = answering_origin(origin)
           "#{base}#{path}" if path && base
@@ -195,13 +196,12 @@ module Spree
           path = resources[key.to_sym]
           return false if path.nil?
 
+          return store_for_resource(indicator).present? if key.to_sym == :store
+
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          origin = normalize_origin(indicator)
-          return "#{origin}#{uri.path.to_s.chomp('/')}" == store_address if key.to_sym == :store
-
-          uri.path == path && application_origins.include?(origin)
+          uri.path == path && application_origins.include?(normalize_origin(indicator))
         rescue URI::InvalidURIError
           false
         end
@@ -212,6 +212,11 @@ module Spree
         # @param key [Symbol]
         # @return [Boolean]
         def audience_matches?(token, key)
+          if key.to_sym == :store
+            address = store_address(token.store)
+            return address.present? && token.resource.to_s.split.include?(address)
+          end
+
           token.resource.to_s.split.any? { |indicator| resource_matches?(key, indicator) }
         end
 
@@ -309,12 +314,40 @@ module Spree
           config.remove_instance_variable(:@scopes) if config.instance_variable_defined?(:@scopes)
         end
 
-        # @return [String, nil]
-        def store_address
-          origin = normalize_origin(Spree::Current.storefront_origin)
-          "#{origin}/mcp" if origin
+        # The one address agents know a store by: its storefront's `/mcp`.
+        #
+        # @param store [Spree::Store, nil]
+        # @return [String, nil] nil for a store with no storefront URL set
+        def store_address(store)
+          origin = normalize_origin(store&.preferred_storefront_url)
+          "#{origin}#{STORE_PATH}" if origin
         end
-        private :store_address
+
+        # The store address an indicator spells, in the one form
+        # {store_address} writes. Says nothing about whether a store has it.
+        #
+        # @param indicator [String]
+        # @return [String, nil]
+        def store_address_of(indicator)
+          uri = URI.parse(indicator.to_s)
+          return if uri.query || uri.fragment || uri.userinfo || uri.path.to_s.chomp('/') != STORE_PATH
+
+          origin = normalize_origin(indicator)
+          "#{origin}#{STORE_PATH}" if origin
+        rescue URI::InvalidURIError
+          nil
+        end
+
+        # The store whose storefront an indicator names. A client starts
+        # sign-in with nothing else that says which store it wants, so the
+        # answer is never a default store.
+        #
+        # @param indicator [String]
+        # @return [Spree::Store, nil]
+        def store_for_resource(indicator)
+          address = store_address_of(indicator)
+          Spree::Store.with_storefront_url(address.delete_suffix(STORE_PATH)) if address
+        end
 
         # Scopes that govern credentials rather than commerce, and so are
         # never offered to a delegated client.

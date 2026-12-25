@@ -123,6 +123,11 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # A customer's consent to connect an application to their account.
+        namespace :oauth do
+          resource :authorize, only: [:show, :create, :destroy], controller: 'authorizations'
+        end
+
         # Current customer profile and nested resources (/customers/me/...)
         namespace :customer, path: 'customers/me' do
           get '/', action: :show, controller: '/spree/api/v3/store/customers'
@@ -141,6 +146,8 @@ Spree::Core::Engine.add_routes do
           # GDPR subject rights the customer exercises for themselves — a copy
           # of their data, or its erasure.
           resources :data_requests, only: [:index, :show, :create]
+          # Applications the customer connected to their account.
+          resources :oauth_grants, only: [:index, :destroy]
           resources :payment_setup_sessions, only: [:create, :show] do
             patch :complete, on: :member
           end

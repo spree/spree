@@ -532,6 +532,20 @@ module Spree
     end
 
     # @return [Spree::Store, nil] the store flagged as default, if one exists
+    # The store whose storefront URL setting is this origin. The setting sits
+    # in the preferences JSON, so the database only narrows the candidates and
+    # the value itself is compared here.
+    #
+    # @param origin [String] in the form the setting is saved in
+    # @return [Spree::Store, nil]
+    def self.with_storefront_url(origin)
+      return if origin.blank?
+
+      text = Spree.mysql? ? 'CHAR' : 'TEXT'
+      where("CAST(#{quoted_table_name}.preferences AS #{text}) LIKE ?", "%#{sanitize_sql_like(origin.split('://').last)}%").
+        order(:id).find { |store| store.preferred_storefront_url == origin }
+    end
+
     def self.default
       where(default: true).first
     end

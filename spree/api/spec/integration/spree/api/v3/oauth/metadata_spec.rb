@@ -25,9 +25,14 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
         anything.
 
         The `store` document names the storefront's `/mcp` address and the
-        scopes a customer can grant. It is not found while the store has no
-        storefront URL set.
+        scopes a customer can grant. The storefront reads it with its
+        publishable API key, which selects the store. It is not found while
+        the store has no storefront URL set.
       DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: false,
+                description: "The storefront's publishable API key. Required for `store`, ignored otherwise"
+      let(:'x-spree-api-key') { nil }
 
       response '200', 'metadata' do
         let(:resource_key) { 'mcp' }
@@ -39,6 +44,15 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
           expect(data['authorization_servers']).to be_present
           expect(data['scopes_supported']).to be_present
         end
+      end
+
+      response '401', 'the store document, read without a publishable API key' do
+        let(:resource_key) { 'store' }
+        let(:'x-spree-api-key') { 'invalid' }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
       end
 
       response '404', 'no such protected surface' do

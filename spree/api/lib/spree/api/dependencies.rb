@@ -21,7 +21,8 @@ module Spree
            claim_line_item return_reason claim_reason digital_asset export gift_card_batch import import_row
            invitation newsletter_subscriber promotion refund stock_level stock_movement stock_reservation
            stock_transfer company company_membership company_invitation company_role seller file_upload file_upload_target store
-           invoice invoice_request order_document agent_payment_handler].freeze
+           invoice invoice_request order_document agent_payment_handler
+           oauth_consent_request oauth_redirect oauth_grant].freeze
 
       ADMIN_SERIALIZERS =
         %i[country state locale applied_promotion discount tax_line cart cart_summary delivery_zone delivery_profile

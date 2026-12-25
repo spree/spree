@@ -80,3 +80,54 @@ const card = await client.customer.creditCards.get('cc_xxx', options);
 // Delete credit card
 await client.customer.creditCards.delete('cc_xxx', options);
 ```
+
+## Connected applications
+
+A customer can let an application, such as a shopping agent, act for them in your store. The application sends the customer's browser to your API's `/oauth/authorize`, and Spree sends it on to `/account/authorize` on your storefront, with the application's request in the query string. That page is yours to build. It signs the customer in, shows what the application asks for, and records the answer.
+
+Set your [storefront URL](/user/settings/storefront) first. Without one, no application can connect to a customer's account.
+
+```typescript
+const options = { token: jwtToken };
+
+// The query string the page was opened with, passed on unchanged
+const params = {
+  client_id: 'https://agent.example/client.json',
+  redirect_uri: 'https://agent.example/callback',
+  response_type: 'code',
+  scope: 'dev.ucp.shopping.order:read',
+  state: 'af0ifjsldkj',
+  code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+  code_challenge_method: 'S256',
+  resource: 'https://your-store.com/mcp',
+};
+
+// What to show: client_name, scopes and resource
+const request = await client.oauth.authorization(params, options);
+
+// Then send the browser to redirect.redirect_uri
+const redirect = await client.oauth.approve(params, options);
+// or
+const refusal = await client.oauth.deny(params, options);
+```
+
+An application chooses its own name. When `client_id` is an address, show its host too, so the customer can see where the application comes from.
+
+| Scope | What the customer allows |
+| --- | --- |
+| `dev.ucp.shopping.order:read` | See their orders |
+| `dev.ucp.shopping.order:manage` | Ask for returns and open claims |
+| `dev.ucp.shopping.checkout:manage` | Check out for them |
+| `dev.ucp.shopping.cart:manage` | Change their carts |
+
+<Note>
+  The Store API does not accept an application's token yet, so a connected application cannot use its access.
+</Note>
+
+List what a customer connected, and disconnect it. Disconnecting ends all of the application's access to that customer's account:
+
+```typescript
+const { data: grants } = await client.customer.oauthGrants.list({}, options);
+
+await client.customer.oauthGrants.delete('oauthtok_xxx', options);
+```

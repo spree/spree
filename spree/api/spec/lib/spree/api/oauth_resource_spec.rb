@@ -62,7 +62,12 @@ RSpec.describe Spree::Api::Oauth do
   end
 
   describe 'the store' do
-    before { allow(Spree::Current).to receive(:storefront_origin).and_return('https://www.example.com') }
+    let(:store) { Spree::Store.new(preferred_storefront_url: 'https://www.example.com') }
+
+    before do
+      allow(Spree::Current).to receive(:store).and_return(store)
+      allow(Spree::Store).to receive(:with_storefront_url) { |origin| store if origin == store.preferred_storefront_url }
+    end
 
     it "has one address, the storefront's /mcp" do
       expect(described_class.resource_identifier(:store, 'https://shop.example.com')).to eq('https://www.example.com/mcp')
@@ -84,7 +89,7 @@ RSpec.describe Spree::Api::Oauth do
     end
 
     it 'has no address without a storefront URL' do
-      allow(Spree::Current).to receive(:storefront_origin).and_return(nil)
+      store.preferred_storefront_url = nil
 
       expect(described_class.resource_identifier(:store)).to be_nil
       expect(described_class.resource_matches?(:store, '/mcp')).to be(false)
