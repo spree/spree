@@ -216,19 +216,10 @@ module Spree
     #
     # @return [Array<Spree::AgentPayments::Handler>]
     def offered_agent_payment_handlers
-      return [] if @agent_payment_handlers_withheld
       return [] unless active? && agent_payments_supported? && agent_payments_enabled?
 
       # A handler missing its name, id or version would only confuse an agent.
       agent_payment_handlers.select(&:valid?)
-    end
-
-    # Makes this copy offer agents nothing, for a purchase they may not pay for
-    # (see {Spree::Purchase::PaymentProcessing#agent_payable?}).
-    #
-    # @return [void]
-    def withhold_agent_payment_handlers
-      @agent_payment_handlers_withheld = true
     end
 
     # Whether a payment session may take this +external_data+: one with no

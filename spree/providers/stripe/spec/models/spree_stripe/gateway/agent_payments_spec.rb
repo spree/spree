@@ -143,6 +143,34 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
       expect(session.payment.source.customer).to be_nil
     end
 
+    context 'with a cart holding several sellers’ goods' do
+      let(:cart) do
+        spree_carts(:ready_for_delivery).tap do |cart|
+          Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+          spree_variants(:shirt).update!(seller: spree_sellers(:northwind))
+          cart.reload.rebuild_fulfillments!
+          cart.recalculate_totals!
+        end
+      end
+
+      it 'pays for every seller’s order with one token, and refunds one of them', vcr: { cassette_name: 'agent_payment_several_sellers' } do
+        payment = complete(pay(shared_payment_token)).payment
+        group = Spree::Carts::Complete.call(cart: cart.reload).value
+
+        expect(group).to be_a(Spree::OrderGroup)
+        expect(group.orders.map(&:seller)).to contain_exactly(nil, spree_sellers(:northwind))
+        expect(group.payments.sole).to eq(payment)
+        expect(group.orders.sum(&:total)).to eq(payment.amount)
+        expect(group.orders.map(&:payment_status)).to all(eq('paid'))
+
+        seller_order = group.orders.find(&:seller)
+        refund = Spree::Refunds::Create.call(payment: payment.reload, order: seller_order, amount: seller_order.total).value
+
+        expect(refund.transaction_id).to start_with('re_')
+        expect(payment.reload.credit_allowed).to eq(payment.amount - seller_order.total)
+      end
+    end
+
     it 'only authorizes when the merchant captures later', vcr: { cassette_name: 'agent_payment_authorized' } do
       gateway.update!(capture_method: 'manual')
       session = complete(pay(shared_payment_token))

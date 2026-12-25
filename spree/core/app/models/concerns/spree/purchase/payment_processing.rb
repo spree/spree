@@ -37,22 +37,9 @@ module Spree
       #
       # @return [Array<Spree::PaymentMethod>]
       def payment_methods
-        eligible = store.payment_methods.active.storefront_visible.includes(:payment_method_rules).select do |payment_method|
+        store.payment_methods.active.storefront_visible.includes(:payment_method_rules).select do |payment_method|
           !payment_method.store_credit? && payment_method.eligible_for_order?(self)
         end
-        offered_to_agents = eligible.select { |payment_method| payment_method.offered_agent_payment_handlers.any? }
-        offered_to_agents.each(&:withhold_agent_payment_handlers) if offered_to_agents.any? && !agent_payable?
-        eligible
-      end
-
-      # Whether a shopper's AI agent may pay for this purchase. One that would
-      # be divided between sellers is paid on the store's own checkout. Read
-      # from the variants, as completing the purchase does, because a seller
-      # can change after the item was added.
-      #
-      # @return [Boolean]
-      def agent_payable?
-        line_items_with_variants(variant: :product).map { |line_item| line_item.variant&.resolved_seller_id }.uniq.size <= 1
       end
 
       # Free checkouts have no money to collect.

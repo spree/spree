@@ -52,21 +52,6 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(numbers).to include(user_cart1.number, user_cart2.number)
       end
 
-      it 'checks who sells each cart without repeating a query, when agents can pay' do
-        Spree::Gateway::Bogus.create!(name: 'Card', store: store, agent_payments_enabled: true)
-        allow_any_instance_of(Spree::Gateway::Bogus).to receive(:agent_payment_handlers) do |gateway|
-          [Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', gateway),
-                                             version: '2026-08-25', instruments: [{ type: 'card' }])]
-        end
-        %i[filled other_filled].each { |cart| spree_carts(cart).update!(customer: user) }
-
-        get :index
-
-        expect(response).to have_http_status(:ok)
-        handlers = json_response['data'].flat_map { |cart| cart['payment_methods'] }.pluck('agent_payment_handlers')
-        expect(handlers.count(&:any?)).to eq(4)
-      end
-
       it 'excludes completed carts — a signed-in customer never re-adopts a finished checkout' do
         user_cart2.update_columns(completed_at: Time.current)
 

@@ -196,39 +196,14 @@ describe Spree::PaymentMethod, type: :model do
           to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.amount_exceeds_owed'))
       end
 
-      context 'with a cart that would be divided between sellers' do
-        let(:cart) { spree_carts(:filled) }
+      it 'takes an agent payment for a cart that would be divided between sellers' do
+        payment_method.update!(agent_payments_enabled: true)
+        cart = spree_carts(:filled)
+        Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+        spree_variants(:shirt).product.update_columns(seller_id: spree_sellers(:northwind).id)
 
-        before do
-          payment_method.update!(agent_payments_enabled: true)
-          allow_any_instance_of(Spree::Gateway::Bogus).to receive(:agent_payment_handlers).and_return([handler])
-          Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
-          # The seller took the product over after it was added to the cart.
-          spree_variants(:shirt).product.update_columns(seller_id: spree_sellers(:northwind).id)
-          cart.reload
-        end
-
-        it 'refuses an agent instrument' do
-          expect { payment_method.create_payment_session(order: cart, external_data: { agent_instrument: { handler_id: handler.id } }) }.
-            to raise_error(Spree::AgentPayments::InstrumentNotAccepted, I18n.t('spree.agent_payments.purchase_not_payable'))
-        end
-
-        it 'reads the sellers of every item together' do
-          tables = []
-          record = ->(*, payload) { tables << payload[:sql][/FROM ["`](spree_variants|spree_products)["`]/, 1] unless payload[:cached] }
-          purchase = Spree::Cart.find(cart.id)
-          ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { purchase.agent_payable? }
-
-          expect(purchase.line_items.size).to be > 1
-          expect(tables.compact).to contain_exactly('spree_variants', 'spree_products')
-        end
-
-        it 'offers its payment methods without their handlers' do
-          offered = cart.payment_methods.find { |method| method.id == payment_method.id }
-
-          expect(offered.offered_agent_payment_handlers).to eq([])
-          expect(payment_method.offered_agent_payment_handlers).to eq([handler])
-        end
+        expect { payment_method.create_payment_session(order: cart, external_data: { agent_instrument: { handler_id: handler.id } }) }.
+          to change(cart.payment_sessions, :count).by(1)
       end
 
       it 'offers nothing from an inactive method' do
