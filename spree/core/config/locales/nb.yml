@@ -439,6 +439,9 @@ nb:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inkludert i prisen) "
     adjustments_deleted: Justeringer slettet
+    agent_payments:
+      amount_exceeds_owed: Betalingen er på mer enn det som gjenstår å betale for denne handlekurven.
+      purchase_not_payable: KI-agenter kan ikke betale for denne handlekurven. Kjøperen kan betale i butikkens kasse.
     all: Alle
     amount: Beløp
     api_key_mailer:

@@ -444,6 +444,9 @@ es:
         ignore_notice: Si no solicitaste restablecer tu contraseña, puedes ignorar este correo electrónico sin problema. Tu contraseña no se cambiará.
         instructions: Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de administrador de %{store_name}. Haz clic en el botón de abajo para elegir una nueva contraseña.
         subject: Instrucciones para restablecer la contraseña
+    agent_payments:
+      amount_exceeds_owed: El pago supera el importe pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     all: Todos
     amount: Cuantía
     api_key_mailer:

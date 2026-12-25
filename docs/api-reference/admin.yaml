@@ -73587,8 +73587,9 @@ components:
         instruments:
           type: array
           items:
-            type: string
-          description: Instrument types the handler accepts, such as card
+            type: object
+          description: 'The instruments the handler accepts, such as { type: ''card''
+            }'
       required:
       - name
       - id

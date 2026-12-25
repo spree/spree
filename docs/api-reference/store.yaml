@@ -434,6 +434,79 @@ paths:
             schema:
               "$ref": "#/components/schemas/ResetPasswordParams"
         required: true
+  "/api/v3/store/agent_payment_methods":
+    get:
+      summary: List payment methods for AI agents
+      operationId: agent_payment_methods_list
+      tags:
+      - Carts
+      security:
+      - api_key: []
+      description: |
+        The payment methods a shopper's AI agent can pay with, each with the payment handlers it offers in agent_payment_handlers.
+        It needs no cart, so a store can list its handlers in its agent profile. A cart lists the handlers that apply to it on its own payment methods.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: paymentMethods } = await client.agentPaymentMethods.list()
+      x-spree-sdk-call: client.agentPaymentMethods.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment methods found
+          content:
+            application/json:
+              example:
+                data:
+                - id: pm_xpZKFpoCpe
+                  name: Card
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  agent_payment_handlers:
+                  - name: com.example.payments
+                    id: example_pm_86Rf07xd4z
+                    version: '2026-08-25'
+                    spec: https://example.com/ucp/handler
+                    schema: https://example.com/ucp/handler.json
+                    config: {}
+                    instruments:
+                    - type: card
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/PaymentMethod"
+                required:
+                - data
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/carts/{cart_id}/addresses":
     parameters:
     - name: cart_id
@@ -17453,8 +17526,9 @@ components:
         instruments:
           type: array
           items:
-            type: string
-          description: Instrument types the handler accepts, such as card
+            type: object
+          description: 'The instruments the handler accepts, such as { type: ''card''
+            }'
       required:
       - name
       - id

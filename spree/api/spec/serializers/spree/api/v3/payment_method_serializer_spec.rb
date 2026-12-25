@@ -33,7 +33,8 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
     let(:handler) do
       Spree::AgentPayments::Handler.new(
         name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method), version: '2026-08-25',
-        spec: 'https://example.com/spec', schema: 'https://example.com/schema.json', config: { 'profile' => 'prof_1' }, instruments: ['card']
+        spec: 'https://example.com/spec', schema: 'https://example.com/schema.json', config: { 'profile' => 'prof_1' },
+        instruments: [{ 'type' => 'card' }]
       )
     end
 
@@ -49,7 +50,7 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
       expect(payload['agent_payment_handlers']).to eq(
         [{ 'name' => 'com.example.payments', 'id' => "example_#{payment_method.prefixed_id}", 'version' => '2026-08-25',
            'spec' => 'https://example.com/spec', 'schema' => 'https://example.com/schema.json',
-           'config' => { 'profile' => 'prof_1' }, 'instruments' => ['card'] }]
+           'config' => { 'profile' => 'prof_1' }, 'instruments' => [{ 'type' => 'card' }] }]
       )
     end
   end
