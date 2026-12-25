@@ -775,6 +775,7 @@
     "payout_schedule": "جدول الدفعات",
     "registration_number": "رقم التسجيل",
     "returns_address": "عنوان المرتجعات",
+    "returns_address_needs_permission": "يتطلب عرض عنوان المرتجعات صلاحية مواقع المخزون.",
     "saved": "تم حفظ الملف التعريفي",
     "select_tax_identifier_kind": "اختر نوع التسجيل أو اكتبه",
     "subtitle": "كيف يقدّمك متجرك للمشترين.",

@@ -1,8 +1,10 @@
 import {
   AddressFormDialog,
   editableAddressToStockLocationParams,
+  Subject,
   stockLocationToAddressBlock,
   stockLocationToEditableAddress,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   AddressBlock,
@@ -39,6 +41,11 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
+  // The address lives on a stock location, so reading and changing it are
+  // the stock permission's, not the profile's.
+  const { permissions } = usePermissions()
+  const canRead = permissions.can('read', Subject.StockLocation)
+  const canEdit = permissions.can('update', Subject.StockLocation)
 
   // Two filtered requests rather than one page filtered in the browser, to
   // match `Seller#returns_location` exactly: a location that accepts returns
@@ -51,6 +58,7 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
     queryKey: ['seller', sellerId, 'stock-locations', 'returns'],
     queryFn: () =>
       sellerClient().stockLocations.list({ ...activeParams, returns_enabled_eq: true }),
+    enabled: canRead,
   })
   const hasReturnsLocation = (takesReturns?.data.length ?? 0) > 0
   const { data: anyActive, isError: anyFailed } = useQuery({
@@ -86,16 +94,21 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
       }),
   })
 
-  const body =
-    hasAddress && location ? (
-      <AddressBlock address={stockLocationToAddressBlock(location)} />
-    ) : (
-      <p className={failed ? 'text-destructive text-base' : 'text-muted-foreground text-base'}>
-        {t(failed ? 'common.error' : 'profile.address_not_provided')}
-      </p>
-    )
+  // Shown rather than hiding the card, so an onboarding step or a settings
+  // page never reads as empty.
+  const body = !canRead ? (
+    <p className="text-muted-foreground text-base">
+      {t('profile.returns_address_needs_permission')}
+    </p>
+  ) : hasAddress && location ? (
+    <AddressBlock address={stockLocationToAddressBlock(location)} />
+  ) : (
+    <p className={failed ? 'text-destructive text-base' : 'text-muted-foreground text-base'}>
+      {t(failed ? 'common.error' : 'profile.address_not_provided')}
+    </p>
+  )
 
-  const editButton = (
+  const editButton = canEdit && (
     <Button variant="outline" size="sm" disabled={!location} onClick={() => setEditing(true)}>
       {hasAddress ? <PencilIcon className="size-4" /> : <PlusIcon className="size-4" />}
       {hasAddress ? t('profile.edit') : t('profile.add_address')}

@@ -302,6 +302,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: owner@acme.test
+                owner: true
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
@@ -591,6 +592,16 @@ paths:
                   name: Acme Outlet
                   slug: acme-outlet
                   status: approved
+                  timezone: UTC
+                  sellable: true
+                  owner: false
+                  logo_url:
+                  square_logo_url:
+                  default_currency: USD
+                  supported_currencies:
+                  - USD
+                  - EUR
+                  - GBP
                 store:
                   id: store_UkLWZg9DAJ
                   name: Spree Test Store
@@ -901,6 +912,16 @@ paths:
                   name: Acme Outlet
                   slug: acme-outlet
                   status: approved
+                  timezone: UTC
+                  sellable: true
+                  owner: false
+                  logo_url:
+                  square_logo_url:
+                  default_currency: USD
+                  supported_currencies:
+                  - USD
+                  - EUR
+                  - GBP
                 store:
                   id: store_UkLWZg9DAJ
                   name: Spree Test Store
@@ -1867,7 +1888,7 @@ paths:
                     name: Entre Ríos
                   - abbr: P
                     name: Formosa
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Jujuy
                   - abbr: L
                     name: La Pampa
@@ -1875,7 +1896,7 @@ paths:
                     name: La Rioja
                   - abbr: M
                     name: Mendoza
-                  - abbr: N
+                  - abbr: "N"
                     name: Misiones
                   - abbr: Q
                     name: Neuquén
@@ -2635,7 +2656,7 @@ paths:
                     name: La Paz
                   - abbr: O
                     name: Oruro
-                  - abbr: N
+                  - abbr: "N"
                     name: Pando
                   - abbr: P
                     name: Potosí
@@ -4000,11 +4021,11 @@ paths:
                     name: Manabí
                   - abbr: S
                     name: Morona-Santiago
-                  - abbr: N
+                  - abbr: "N"
                     name: Napo
                   - abbr: D
                     name: Orellana
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Pastaza
                   - abbr: P
                     name: Pichincha
@@ -4529,7 +4550,7 @@ paths:
                     name: Naitasiri
                   - abbr: '10'
                     name: Namosi
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: '11'
                     name: Ra
@@ -5413,7 +5434,7 @@ paths:
                     name: Lower River
                   - abbr: M
                     name: MacCarthy Island
-                  - abbr: N
+                  - abbr: "N"
                     name: North Bank
                   - abbr: U
                     name: Upper River
@@ -5496,7 +5517,7 @@ paths:
                     name: Région de Labé
                   - abbr: M
                     name: Région de Mamou
-                  - abbr: N
+                  - abbr: "N"
                     name: Région de Nzérékoré
                   - abbr: SI
                     name: Siguiri
@@ -5642,7 +5663,7 @@ paths:
                     name: Gabú
                   - abbr: L
                     name: Leste
-                  - abbr: N
+                  - abbr: "N"
                     name: Norte
                   - abbr: OI
                     name: Oio
@@ -6951,13 +6972,13 @@ paths:
                     name: Chü
                   - abbr: J
                     name: Jalal-Abad
-                  - abbr: N
+                  - abbr: "N"
                     name: Naryn
                   - abbr: O
                     name: Osh
                   - abbr: T
                     name: Talas
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Ysyk-Köl
                   - abbr: GO
                     name: Ош
@@ -7045,7 +7066,7 @@ paths:
                   states:
                   - abbr: '01'
                     name: Christ Church Nichola Town
-                  - abbr: N
+                  - abbr: "N"
                     name: Nevis
                   - abbr: '02'
                     name: Saint Anne Sandy Point
@@ -8807,7 +8828,7 @@ paths:
                     name: Nkhata Bay
                   - abbr: NK
                     name: Nkhotakota
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: NS
                     name: Nsanje
@@ -8950,7 +8971,7 @@ paths:
                     name: Maputo
                   - abbr: MPM
                     name: Maputo City
-                  - abbr: N
+                  - abbr: "N"
                     name: Nampula
                   - abbr: A
                     name: Niassa
@@ -10489,7 +10510,7 @@ paths:
                     name: Gotlands län
                   - abbr: X
                     name: Gävleborgs län
-                  - abbr: N
+                  - abbr: "N"
                     name: Hallands län
                   - abbr: Z
                     name: Jämtlands län
@@ -10513,7 +10534,7 @@ paths:
                     name: Värmlands län
                   - abbr: AC
                     name: Västerbottens län
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Västernorrlands län
                   - abbr: U
                     name: Västmanlands län
@@ -11013,7 +11034,7 @@ paths:
                     name: Eastern
                   - abbr: NW
                     name: North Western
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: S
                     name: Southern
@@ -12264,7 +12285,7 @@ paths:
                     name: Nebbi
                   - abbr: '231'
                     name: Ngora
-                  - abbr: N
+                  - abbr: "N"
                     name: Northern
                   - abbr: '424'
                     name: Ntoroko
@@ -12550,7 +12571,7 @@ paths:
                     name: Carabobo
                   - abbr: H
                     name: Cojedes
-                  - abbr: Y
+                  - abbr: "Y"
                     name: Delta Amacuro
                   - abbr: W
                     name: Dependencias Federales
@@ -12564,7 +12585,7 @@ paths:
                     name: Lara
                   - abbr: M
                     name: Miranda
-                  - abbr: N
+                  - abbr: "N"
                     name: Monagas
                   - abbr: L
                     name: Mérida
@@ -25553,6 +25574,7 @@ paths:
                   accepted_at:
                   status: pending
                   inviter_email: seller-staff@example.com
+                  owner: true
                   seller:
                     id: sel_ARWhwjNs1i
                     name: Acme Outlet
@@ -25685,6 +25707,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: seller-staff@example.com
+                owner: true
                 seller:
                   id: sel_ARWhwjNs1i
                   name: Acme Outlet
@@ -25810,6 +25833,7 @@ paths:
                   full_name: Sam Seller
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
+                  owner: true
               schema:
                 type: object
                 properties:
@@ -25871,6 +25895,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: seller-staff@example.com
+                owner: true
                 seller:
                   id: sel_UkLWZg9DAJ
                   name: Acme Outlet
@@ -26210,30 +26235,6 @@ components:
       - id
       - name
       - status
-    SellerMeSummary:
-      type: object
-      description: A seller the signed-in user may act for, as `/me` reports it —
-        the login response carries the same fields without `slug`.
-      properties:
-        id:
-          type: string
-          description: Prefixed seller ID — send as `X-Spree-Seller-Id`
-          example: sel_abc123
-        name:
-          type: string
-          example: Acme Supplies
-        slug:
-          type: string
-          example: acme-supplies
-        status:
-          type: string
-          example: approved
-          description: Seller lifecycle status
-      required:
-      - id
-      - name
-      - slug
-      - status
     SellerMeResponse:
       type: object
       description: The signed-in user, the sellers they may act for, and what they
@@ -26244,7 +26245,7 @@ components:
         sellers:
           type: array
           items:
-            "$ref": "#/components/schemas/SellerMeSummary"
+            "$ref": "#/components/schemas/Membership"
         store:
           "$ref": "#/components/schemas/Store"
         permissions:
@@ -28702,6 +28703,8 @@ components:
             more.
         inviter_email:
           type: string
+        owner:
+          type: boolean
         invitee_exists:
           type: boolean
         seller:
@@ -28722,6 +28725,7 @@ components:
       - accepted_at
       - status
       - inviter_email
+      - owner
       - seller
       x-typelizer: true
     InvoiceRequest:
@@ -30022,6 +30026,562 @@ components:
       - og_image_url
       - created_at
       - updated_at
+      x-typelizer: true
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - invited
+            - canceled
+            - onboarding
+            - ready_for_review
+            - approved
+            - rejected
+            - suspended
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        timezone:
+          anyOf:
+          - type: string
+            enum:
+            - Africa/Algiers
+            - Africa/Cairo
+            - Africa/Casablanca
+            - Africa/Harare
+            - Africa/Johannesburg
+            - Africa/Monrovia
+            - Africa/Nairobi
+            - America/Argentina/Buenos_Aires
+            - America/Asuncion
+            - America/Bogota
+            - America/Caracas
+            - America/Chicago
+            - America/Chihuahua
+            - America/Denver
+            - America/Guatemala
+            - America/Guyana
+            - America/Halifax
+            - America/Indiana/Indianapolis
+            - America/Juneau
+            - America/La_Paz
+            - America/Lima
+            - America/Los_Angeles
+            - America/Mazatlan
+            - America/Mexico_City
+            - America/Monterrey
+            - America/Montevideo
+            - America/New_York
+            - America/Nuuk
+            - America/Phoenix
+            - America/Puerto_Rico
+            - America/Regina
+            - America/Santiago
+            - America/Sao_Paulo
+            - America/St_Johns
+            - America/Tijuana
+            - Asia/Almaty
+            - Asia/Baghdad
+            - Asia/Baku
+            - Asia/Bangkok
+            - Asia/Chongqing
+            - Asia/Colombo
+            - Asia/Dhaka
+            - Asia/Hong_Kong
+            - Asia/Irkutsk
+            - Asia/Jakarta
+            - Asia/Jerusalem
+            - Asia/Kabul
+            - Asia/Kamchatka
+            - Asia/Karachi
+            - Asia/Kathmandu
+            - Asia/Kolkata
+            - Asia/Krasnoyarsk
+            - Asia/Kuala_Lumpur
+            - Asia/Kuwait
+            - Asia/Magadan
+            - Asia/Muscat
+            - Asia/Novosibirsk
+            - Asia/Riyadh
+            - Asia/Seoul
+            - Asia/Shanghai
+            - Asia/Singapore
+            - Asia/Srednekolymsk
+            - Asia/Taipei
+            - Asia/Tashkent
+            - Asia/Tbilisi
+            - Asia/Tehran
+            - Asia/Tokyo
+            - Asia/Ulaanbaatar
+            - Asia/Urumqi
+            - Asia/Vladivostok
+            - Asia/Yakutsk
+            - Asia/Yangon
+            - Asia/Yekaterinburg
+            - Asia/Yerevan
+            - Atlantic/Azores
+            - Atlantic/Cape_Verde
+            - Atlantic/South_Georgia
+            - Australia/Adelaide
+            - Australia/Brisbane
+            - Australia/Canberra
+            - Australia/Darwin
+            - Australia/Hobart
+            - Australia/Melbourne
+            - Australia/Perth
+            - Australia/Sydney
+            - Etc/GMT+12
+            - Europe/Amsterdam
+            - Europe/Athens
+            - Europe/Belgrade
+            - Europe/Berlin
+            - Europe/Bratislava
+            - Europe/Brussels
+            - Europe/Bucharest
+            - Europe/Budapest
+            - Europe/Copenhagen
+            - Europe/Dublin
+            - Europe/Helsinki
+            - Europe/Istanbul
+            - Europe/Kaliningrad
+            - Europe/Kyiv
+            - Europe/Lisbon
+            - Europe/Ljubljana
+            - Europe/London
+            - Europe/Madrid
+            - Europe/Minsk
+            - Europe/Moscow
+            - Europe/Paris
+            - Europe/Prague
+            - Europe/Riga
+            - Europe/Rome
+            - Europe/Samara
+            - Europe/Sarajevo
+            - Europe/Skopje
+            - Europe/Sofia
+            - Europe/Stockholm
+            - Europe/Tallinn
+            - Europe/Vienna
+            - Europe/Vilnius
+            - Europe/Volgograd
+            - Europe/Warsaw
+            - Europe/Zagreb
+            - Europe/Zurich
+            - Pacific/Apia
+            - Pacific/Auckland
+            - Pacific/Chatham
+            - Pacific/Fakaofo
+            - Pacific/Fiji
+            - Pacific/Guadalcanal
+            - Pacific/Guam
+            - Pacific/Honolulu
+            - Pacific/Majuro
+            - Pacific/Midway
+            - Pacific/Noumea
+            - Pacific/Pago_Pago
+            - Pacific/Port_Moresby
+            - Pacific/Tongatapu
+            - UTC
+          - type: string
+            nullable: true
+          description: Common IANA time zones; any other IANA time zone identifier
+            is accepted too.
+        sellable:
+          type: boolean
+        owner:
+          type: boolean
+        logo_url:
+          type: string
+          nullable: true
+        square_logo_url:
+          type: string
+          nullable: true
+        default_currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        supported_currencies:
+          type: array
+          items:
+            type: string
+            enum:
+            - AED
+            - AFN
+            - ALL
+            - AMD
+            - ANG
+            - AOA
+            - ARS
+            - AUD
+            - AWG
+            - AZN
+            - BAM
+            - BBD
+            - BDT
+            - BGN
+            - BHD
+            - BIF
+            - BMD
+            - BND
+            - BOB
+            - BRL
+            - BSD
+            - BTN
+            - BWP
+            - BYN
+            - BYR
+            - BZD
+            - CAD
+            - CDF
+            - CHF
+            - CLF
+            - CLP
+            - CNY
+            - COP
+            - CRC
+            - CUC
+            - CUP
+            - CVE
+            - CZK
+            - DJF
+            - DKK
+            - DOP
+            - DZD
+            - EEK
+            - EGP
+            - ERN
+            - ETB
+            - EUR
+            - FJD
+            - FKP
+            - GBP
+            - GEL
+            - GHS
+            - GIP
+            - GMD
+            - GNF
+            - GTQ
+            - GYD
+            - HKD
+            - HNL
+            - HRK
+            - HTG
+            - HUF
+            - IDR
+            - ILS
+            - INR
+            - IQD
+            - IRR
+            - ISK
+            - JMD
+            - JOD
+            - JPY
+            - KES
+            - KGS
+            - KHR
+            - KMF
+            - KPW
+            - KRW
+            - KWD
+            - KYD
+            - KZT
+            - LAK
+            - LBP
+            - LKR
+            - LRD
+            - LSL
+            - LTL
+            - LVL
+            - LYD
+            - MAD
+            - MDL
+            - MGA
+            - MKD
+            - MMK
+            - MNT
+            - MOP
+            - MRO
+            - MRU
+            - MTL
+            - MUR
+            - MVR
+            - MWK
+            - MXN
+            - MYR
+            - MZN
+            - NAD
+            - NGN
+            - NIO
+            - NOK
+            - NPR
+            - NZD
+            - OMR
+            - PAB
+            - PEN
+            - PGK
+            - PHP
+            - PKR
+            - PLN
+            - PYG
+            - QAR
+            - RON
+            - RSD
+            - RUB
+            - RWF
+            - SAR
+            - SBD
+            - SCR
+            - SDG
+            - SEK
+            - SGD
+            - SHP
+            - SKK
+            - SLE
+            - SLL
+            - SOS
+            - SRD
+            - SSP
+            - STD
+            - STN
+            - SVC
+            - SYP
+            - SZL
+            - THB
+            - TJS
+            - TMM
+            - TMT
+            - TND
+            - TOP
+            - TRY
+            - TTD
+            - TWD
+            - TZS
+            - UAH
+            - UGX
+            - USD
+            - UYI
+            - UYU
+            - UYW
+            - UZS
+            - VED
+            - VEF
+            - VES
+            - VND
+            - VUV
+            - WST
+            - XAF
+            - XCD
+            - XCG
+            - XOF
+            - XPF
+            - YER
+            - ZAR
+            - ZMK
+            - ZMW
+            - ZWD
+            - ZWG
+            - ZWL
+            - ZWN
+            - ZWR
+      required:
+      - id
+      - name
+      - slug
+      - status
+      - timezone
+      - sellable
+      - owner
+      - logo_url
+      - square_logo_url
+      - default_currency
+      - supported_currencies
       x-typelizer: true
     OptionType:
       type: object
@@ -33573,6 +34133,8 @@ components:
         avatar_url:
           type: string
           nullable: true
+        owner:
+          type: boolean
       required:
       - id
       - email
@@ -33581,6 +34143,7 @@ components:
       - full_name
       - created_at
       - avatar_url
+      - owner
       x-typelizer: true
     Transfer:
       type: object

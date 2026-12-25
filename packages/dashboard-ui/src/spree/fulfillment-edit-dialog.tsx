@@ -53,6 +53,7 @@ export function FulfillmentEditDialog({
   currentOriginId,
   currentRateId,
   onSubmit,
+  originLocked = false,
   pending = false,
   errorMessage,
 }: {
@@ -71,6 +72,8 @@ export function FulfillmentEditDialog({
     values: FulfillmentEditValues,
     changed: { origin: boolean; rate: boolean },
   ) => Promise<'requote' | 'done'>
+  /** Shows where the parcel ships from without offering to move it. */
+  originLocked?: boolean
   pending?: boolean
   errorMessage?: string
 }) {
@@ -137,6 +140,7 @@ export function FulfillmentEditDialog({
               <Select
                 items={originOptions}
                 value={originId}
+                disabled={originLocked}
                 onValueChange={(value) => setOriginId((value as string) ?? '')}
               >
                 <SelectTrigger id="fulfillment-location">

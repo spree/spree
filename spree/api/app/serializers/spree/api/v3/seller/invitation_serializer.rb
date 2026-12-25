@@ -7,6 +7,7 @@ module Spree
                    expires_at: [:string, nullable: true],
                    accepted_at: [:string, nullable: true],
                    inviter_email: :string,
+                   owner: :boolean,
                    invitee_exists: [:boolean, optional: true]
 
           attributes :email,
@@ -16,6 +17,12 @@ module Spree
 
           attribute :inviter_email do |invitation|
             invitation.inviter.email
+          end
+
+          # Whether accepting makes the invitee an owner, so the team screen
+          # leaves resending and withdrawing it to owners.
+          attribute :owner do |invitation|
+            invitation.role&.owner? || false
           end
 
           # Drives the acceptance page's sign-in vs sign-up branch, so only the

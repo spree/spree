@@ -1474,4 +1474,43 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       end
     end
   end
+
+  context "when a seller's import sets stock" do
+    let(:seller) { spree_sellers(:northwind) }
+    let!(:stock_location) { create_stock_location(name: 'Northwind shelf', store: store, seller: seller) }
+    let(:user) { Spree.admin_user_class.create!(email: 'importer@example.com', password: 'secret123') }
+    let(:import) do
+      Spree::Imports::Products.create!(
+        store: store, seller: seller, user: user, attachment: attachable_fixture('files/products_import.csv')
+      )
+    end
+    let(:row_data) { csv_row_hash('slug' => 'seller-lamp', 'name' => 'Seller Lamp', 'price' => '10.00', 'inventory_count' => '5') }
+
+    def member_with(*permissions)
+      seller.add_user(user, Spree::Role.create!(name: 'Member', resource: seller, permissions: permissions))
+    end
+
+    it 'fails the row, writing nothing, when its creator lacks write_stock' do
+      member_with('write_products')
+
+      expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission, which the person who started this import does not hold.')
+      expect(seller.products.find_by(slug: 'seller-lamp')).to be_nil
+    end
+
+    context 'when the row only switches inventory tracking' do
+      let(:row_data) { csv_row_hash('slug' => 'seller-lamp', 'name' => 'Seller Lamp', 'price' => '10.00', 'track_inventory' => 'false') }
+
+      it 'fails the row when its creator lacks write_stock' do
+        member_with('write_products')
+
+        expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission, which the person who started this import does not hold.')
+      end
+    end
+
+    it 'sets the stock when its creator holds write_stock' do
+      member_with('write_products', 'write_stock')
+
+      expect(subject.process!.total_on_hand).to eq(5)
+    end
+  end
 end

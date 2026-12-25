@@ -18,10 +18,17 @@ module Spree
           # No `mark_delivered` and no `create`: that goods arrived is the
           # buyer's word rather than the sender's, and a parcel comes into
           # being from the order, not from the seller.
+          #
+          # Gated on `fulfillments` rather than `orders`, so a packer holding
+          # only `write_fulfillments` can ship. The order is still found
+          # through `current_seller_orders`, which is the tenancy.
           class FulfillmentsController < BaseController
             include Spree::Api::V3::Orders::FulfillmentActions
 
+            scoped_resource :fulfillments
+
             before_action :set_resource, only: [:show, :update, :fulfill, :cancel, :split]
+            before_action :require_orders_permission_to_reprice!, only: [:update, :fulfill, :split]
 
             request_params :fulfillment do |body|
               body.attribute :tracking, :string, nullable: true
@@ -51,6 +58,24 @@ module Spree
             end
 
             protected
+
+            # The base asks for `update` on the order, which only `orders`
+            # grants.
+            def authorize_order_access!
+              authorize!(parent_ability_action, Spree::Fulfillment)
+            end
+
+            # A new rate or origin, a split and a partial shipment reprice the
+            # order, which is `write_orders`'s. Tracking and shipping the whole
+            # parcel need only `write_fulfillments`.
+            def require_orders_permission_to_reprice!
+              reprices = case action_name
+                         when 'update' then params.key?(:selected_delivery_rate_id) || params.key?(:stock_location_id)
+                         when 'fulfill' then params.key?(:items)
+                         else true
+                         end
+              refuse_without_permission!('write_orders') if reprices
+            end
 
             def serializer_class
               Spree.api.seller_fulfillment_serializer

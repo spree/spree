@@ -108,7 +108,8 @@ export function PackageTypesPage({
   // A panel may register `packageTypes.list` alone for the variant editor's
   // carton picker. Reading it here keeps this page honest on such a panel:
   // no add button, no row actions, and no sheet whose save could not work.
-  const writable = canWritePackageTypes()
+  // A member who may only read packaging gets the same read-only list.
+  const writable = canWritePackageTypes() && permissions.can('update', Subject.PackageType)
 
   // Neither sheet opens on a read-only panel. No mutual exclusion needed:
   // openCreate strips `edit` and openEdit strips `new`, so a link can only

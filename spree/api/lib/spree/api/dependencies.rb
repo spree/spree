@@ -65,7 +65,7 @@ module Spree
            requirement_custom_field custom_field_validations custom_field_choice tax_identifier requirement_status import import_row import_mapping
            requirement_submission export transfer payout payout_account_link bulk_product_result
            password_reset_acknowledgement balance payment_split price price_history file_upload digital_asset
-           file_upload_target store market invoice invoice_request order_document].freeze
+           file_upload_target store market invoice invoice_request order_document membership].freeze
 
       INJECTION_POINTS_WITH_DEFAULTS = {
         **STORE_SERIALIZERS.to_h { |name| [:"#{name}_serializer", "Spree::Api::V3::#{name.to_s.camelize}Serializer"] },

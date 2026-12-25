@@ -1,4 +1,9 @@
-import { useResourceKey, useResourceKeyBuilder } from '@spree/dashboard-core'
+import {
+  Subject,
+  usePermissions,
+  useResourceKey,
+  useResourceKeyBuilder,
+} from '@spree/dashboard-core'
 import { toastManager } from '@spree/dashboard-ui'
 import type { Order } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -17,6 +22,11 @@ export function useOrder(orderId: string) {
       }),
     enabled: !!orderId,
   })
+}
+
+/** Whether this member may change orders, rather than only read them. */
+export function useCanUpdateOrder() {
+  return usePermissions().permissions.can('update', Subject.Order)
 }
 
 /** Withdrawing from an order this seller cannot fulfil. */

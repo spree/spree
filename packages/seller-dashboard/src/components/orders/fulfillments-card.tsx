@@ -3,6 +3,8 @@ import {
   type FulfillmentItemRow,
   fulfillmentItemRows,
   LineItemCustomFields,
+  Subject,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -39,6 +41,7 @@ import type { Delivery, Fulfillment, Order } from '@spree/seller-sdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../hooks/use-fulfillments'
+import { useCanUpdateOrder } from '../../hooks/use-order'
 import { useStoreTimezone } from '../../hooks/use-store-timezone'
 import { printPackingSlip } from '../../lib/packing-slip'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
@@ -126,6 +129,13 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { cancel } = useFulfillmentActions(orderId)
+  const { permissions } = usePermissions()
+  // Shipping needs `write_fulfillments`, which is separate from the orders
+  // permission: a member may read the order and not be the one who packs it.
+  const canShip = permissions.can('update', Subject.Fulfillment)
+  // Moving a parcel, changing its service, splitting it or shipping part of it
+  // reprices the order, so the API also wants `write_orders` for those.
+  const canReprice = useCanUpdateOrder()
 
   const [fulfilling, setFulfilling] = useState(false)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
@@ -135,9 +145,11 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [splitOpen, setSplitOpen] = useState(false)
 
   const status = fulfillment.status ?? ''
-  const shippable = CAN_SHIP.includes(status)
-  const cancelable = CAN_CANCEL.includes(status)
-  const splittable = shippable && (fulfillment.fulfillment_items?.length ?? 0) > 0
+  const shipState = CAN_SHIP.includes(status)
+  const shippable = canShip && shipState
+  const cancelable = canShip && CAN_CANCEL.includes(status)
+  const editable = shippable && canReprice
+  const splittable = editable && (fulfillment.fulfillment_items?.length ?? 0) > 0
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
   // is active, and a refunded one stays as history.
@@ -171,7 +183,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {shippable && (
+            {editable && (
               <DropdownMenuItem onClick={() => setEditOpen(true)}>
                 <PencilIcon className="size-4" />
                 {t('admin.actions.edit')}
@@ -187,15 +199,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingDelivery(undefined)
-                setDeliveryOpen(true)
-              }}
-            >
-              <TruckIcon className="size-4" />
-              {t('orders.fulfillments.add_delivery')}
-            </DropdownMenuItem>
+            {canShip && (
+              <DropdownMenuItem
+                onClick={() => {
+                  setEditingDelivery(undefined)
+                  setDeliveryOpen(true)
+                }}
+              >
+                <TruckIcon className="size-4" />
+                {t('orders.fulfillments.add_delivery')}
+              </DropdownMenuItem>
+            )}
             {canUploadLabel && (
               <DropdownMenuItem onClick={() => setLabelOpen(true)}>
                 <TagIcon className="size-4" />
@@ -235,6 +249,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       )}
 
       <FulfillmentDeliveries
+        readOnly={!canShip}
         orderId={orderId}
         fulfillmentId={fulfillment.id}
         deliveries={deliveries}
@@ -248,6 +263,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         <FulfillmentFulfillForm
           order={order}
           fulfillment={fulfillment}
+          partial={canReprice}
           onDone={() => setFulfilling(false)}
         />
       ) : (
@@ -270,7 +286,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             </CardFooter>
           )}
 
-          {!shippable && deliveries.length === 0 && (
+          {canShip && !shipState && deliveries.length === 0 && (
             <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"

@@ -763,6 +763,7 @@
     "payout_schedule": "Lịch thanh toán",
     "registration_number": "Số đăng ký",
     "returns_address": "Trả về địa chỉ",
+    "returns_address_needs_permission": "Cần quyền vị trí kho để xem địa chỉ trả hàng.",
     "saved": "Đã lưu hồ sơ",
     "select_tax_identifier_kind": "Chọn hoặc nhập loại đăng ký",
     "subtitle": "Cách cửa hàng giới thiệu bạn với người mua.",

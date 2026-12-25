@@ -1,5 +1,12 @@
 import { SELLER_TRANSFER_KINDS, SELLER_TRANSFER_STATUSES } from '@spree/core'
-import { defineTable, formatMoney, formatStoreDateTime, useTenantId } from '@spree/dashboard-core'
+import {
+  defineTable,
+  formatMoney,
+  formatStoreDateTime,
+  Subject,
+  usePermissions,
+  useTenantId,
+} from '@spree/dashboard-core'
 import { StatusBadge } from '@spree/dashboard-ui'
 import { BanknoteIcon } from '@spree/dashboard-ui/icons'
 import type { Transfer } from '@spree/seller-sdk'
@@ -15,10 +22,14 @@ import { useStoreTimezone } from '../hooks/use-store-timezone'
  * is what `useTenantId` answers, and a cell is rendered inside React like any
  * other component.
  */
-function OrderCell({ transfer }: { transfer: Transfer }) {
+export function OrderCell({ transfer }: { transfer: Transfer }) {
   const sellerId = useTenantId()
+  const { permissions } = usePermissions()
 
   if (!transfer.order_id) return <>—</>
+  // Earnings can be read without orders; the number alone then.
+  if (!permissions.can('read', Subject.Order))
+    return <>{transfer.order_number ?? transfer.order_id}</>
 
   return (
     <Link

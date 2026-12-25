@@ -72,9 +72,15 @@ module Spree
           end
 
           def serialized_sellers
-            current_user.sellers.map do |seller|
-              { id: seller.prefixed_id, name: seller.name, slug: seller.slug, status: seller.status }
+            params = serializer_params.merge(owned_seller_ids: owned_seller_ids)
+
+            current_user.sellers.distinct.includes(:store, logo_attachment: :blob, square_logo_attachment: :blob).map do |seller|
+              Spree.api.seller_membership_serializer.new(seller, params: params).to_h
             end
+          end
+
+          def owned_seller_ids
+            current_user.spree_roles.where(resource_type: 'Spree::Seller').admin.pluck(:resource_id).to_set
           end
 
           # Empty until a seller is named: capability is per seller, so there is
