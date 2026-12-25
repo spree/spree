@@ -44,6 +44,8 @@ module Spree
         step :complete_return_refund
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
+        # After the events, which a retry would not send again, since it can wait on a lock and the tax provider.
+        step :reopen_refused_return
         success(record)
       end
 
@@ -216,6 +218,36 @@ module Spree
 
         Rails.error.report(Spree::Core::GatewayError.new(result.error.value.to_s),
                            handled: true, context: { payment_id: remainder.id }, source: 'spree.payments.modification_webhook')
+      end
+
+      # A return whose refund the provider refused gave nothing back, so it is
+      # received again and can be refunded once more, as when the gateway
+      # refuses at once. Run on every delivery, so a retry repairs a failure
+      # here. Not while the refund workflow is still running, before it records
+      # refund_completion: a later refund of a split-tender drain may not be
+      # written yet, so nothing would seem to stand against the return. The
+      # workflow reopens the return itself when it finishes with nothing given back.
+      #
+      # The tax rows are put back to the whole of what arrived before the
+      # return is received again, as the refund workflow does.
+      def reopen_refused_return
+        return unless action.to_sym == :refund_failed && record.originator.is_a?(Spree::Return)
+
+        return_record = record.originator
+        return_record.with_lock do
+          next unless return_record.refunded?
+          next if return_record.refund_completion.nil?
+          next if return_record.refunded_total.positive?
+
+          put_back_tax(return_record)
+          return_record.update!(status: 'received', refunded_at: nil, refund_completion: nil)
+        end
+      end
+
+      def put_back_tax(return_record)
+        ApplicationRecord.transaction(requires_new: true) { return_record.settle_tax! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, handled: true, context: { record_type: 'Spree::Return', record_id: return_record.id }, source: 'spree.post_sale')
       end
 
       # A refund settled or a capture failed, so the orders' totals and

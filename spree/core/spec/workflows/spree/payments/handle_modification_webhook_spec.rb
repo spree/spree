@@ -314,6 +314,127 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
   end
 
+  # V-3933: a return refunded through a provider that answers later stayed
+  # refunded, with nothing given back, when the provider refused the refund.
+  describe "a return's refund" do
+    let(:return_record) { create(:received_return, store: store) }
+    let(:payment_method) { return_record.order.payments.completed.first.payment_method }
+
+    before { payment_method.update!(preferred_requested_mode: true) }
+
+    def refund_return(**arguments)
+      Spree::Returns::Refund.call(return_record: return_record.reload, **arguments).tap { |result| expect(result).to be_success }
+      return_record.refunds.order(:id).last
+    end
+
+    it 'reopens the return when the provider refuses its only refund' do
+      refund = refund_return
+
+      outcome(:refund_failed, refund, 'reason' => 'Account closed')
+
+      expect(return_record.reload).to have_attributes(status: 'received', refunded_at: nil, refund_completion: nil)
+      expect(return_record.refundable_total).to eq(return_record.refund_total)
+    end
+
+    it 'accepts a second refund once the first was refused' do
+      outcome(:refund_failed, refund_return)
+
+      second = refund_return
+
+      expect(second).to be_requested
+      expect(return_record.reload).to be_refunded
+    end
+
+    it 'reopens the return when the refusal arrives after the provider confirmed the refund' do
+      refund = refund_return
+      outcome(:refund_succeeded, refund)
+      expect(return_record.reload.refund_completion).to eq('published')
+
+      outcome(:refund_failed, refund.reload, 'reason' => 'Reversed')
+
+      expect(return_record.reload).to have_attributes(status: 'received', refund_completion: nil)
+    end
+
+    it 'keeps the return refunded when other money still stands against it' do
+      refund = refund_return(amount: 5)
+      create(:store_credit, originator: return_record, amount: 5, currency: return_record.currency,
+                            customer: return_record.order.customer, store: store)
+
+      outcome(:refund_failed, refund)
+
+      expect(return_record.reload).to be_refunded
+    end
+
+    # The refund workflow may still be draining other payments, so the
+    # webhook leaves the return alone and the workflow reopens it at the end.
+    it 'reopens the return once the workflow finishes when the refusal lands mid-run' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_wrap_original do |original, **arguments|
+        original.call(**arguments).tap do |result|
+          outcome(:refund_failed, result.value)
+          expect(return_record.reload).to be_refunded
+        end
+      end
+
+      Spree::Returns::Refund.call(return_record: return_record.reload)
+
+      expect(return_record.reload).to have_attributes(status: 'received', refunded_at: nil)
+    end
+
+    # The refusal reopens the return before the workflow reaches its own
+    # check, and a new refund claims it meanwhile.
+    it "does not reopen a newer refund's claim when the workflow finishes" do
+      allow(return_record).to receive(:complete_refund!).and_wrap_original do |original, **arguments|
+        original.call(**arguments).tap do
+          outcome(:refund_failed, return_record.refunds.sole)
+          Spree::Return.find(return_record.id).update!(status: 'refunded', refunded_at: 1.second.from_now)
+        end
+      end
+
+      Spree::Returns::Refund.call(return_record: return_record)
+
+      expect(return_record.reload).to be_refunded
+    end
+
+    it 'does not cancel more gift cards when the return is refunded again' do
+      line_item = return_record.return_line_items.first.line_item
+      line_item.product.update_column(:gift_card, true)
+      cards = create_list(:gift_card, 3, line_item: line_item, store: store)
+
+      outcome(:refund_failed, refund_return)
+      refund_return
+
+      expect(cards.map(&:reload).count(&:canceled?)).to eq(1)
+    end
+
+    # The card the refused return took stays its own, so another return of the
+    # same line still takes one.
+    it "does not charge a reopened return's cancelled gift card to another return" do
+      other = create(:received_return, store: store, order: return_record.order)
+      line_item = return_record.return_line_items.first.line_item
+      other.return_line_items.first.update_columns(line_item_id: line_item.id)
+      line_item.product.update_column(:gift_card, true)
+      cards = create_list(:gift_card, 3, line_item: line_item, store: store)
+
+      outcome(:refund_failed, refund_return)
+      expect(Spree::Returns::Refund.call(return_record: other)).to be_success
+
+      expect(cards.map(&:reload).count(&:canceled?)).to eq(2)
+    end
+
+    # A redelivery of the old refusal lands while a new refund of the reopened
+    # return is being sent: reopening then would let it be paid twice.
+    it 'does not reopen the return again on a redelivery after a new refund' do
+      first = refund_return
+      outcome(:refund_failed, first)
+      # The new refund has claimed the return; its refund row is not written yet.
+      return_record.reload.update!(status: 'refunded', refunded_at: Time.current)
+
+      outcome(:refund_failed, first.reload)
+
+      expect(return_record.reload).to be_refunded
+    end
+  end
+
   # A mismatch fails the same way on every retry, so it is reported and not
   # retried.
   describe 'guards' do

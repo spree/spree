@@ -74,6 +74,26 @@ module Spree
 
       def complete_refund
         return_record.complete_refund!(refund_finished: true)
+        reopen_if_refused_meanwhile
+      end
+
+      # The provider's webhook does not reopen a return while this workflow is
+      # still running (a later refund of the drain may not be written yet), so
+      # when it refused every refund before the run finished, the return is
+      # received again here, with nothing given back.
+      def reopen_if_refused_meanwhile
+        return if internal_refund?
+
+        ApplicationRecord.transaction do
+          return_record.lock!
+          # A newer refund has claimed the return since the webhook reopened it.
+          next unless return_record.refunded? && return_record.refunded_at == @refunded_at
+          next unless return_record.refund_completion.nil?
+          next if return_record.refunded_total.positive?
+
+          put_back_tax
+          return_record.update!(status: 'received', refunded_at: nil)
+        end
       end
 
       # Credits the returned items against the filed tax document, keyed to the
@@ -250,19 +270,41 @@ module Spree
       # A refunded gift card line takes its unused cards back with it, up to
       # the units returned. A card the recipient has spent from is left alone
       # and the refund still goes through, as on Shopify.
+      #
+      # Never more than the line's returns still owe: a return whose refund
+      # the provider refused later is refunded again, and its first attempt
+      # already took its cards. Such a return still counts, so the cards it
+      # took are not charged to another return of the same line. A refund the
+      # gateway accepted carries a transaction id; one refused at once never
+      # reached this step.
       def cancel_returned_gift_cards
         return_record.return_line_items.includes(line_item: { variant: :product }).find_each do |return_line_item|
           line_item = return_line_item.line_item
           next unless line_item&.gift_card?
 
-          line_item.gift_cards.where(status: 'active', amount_used: 0).limit(return_line_item.credited_quantity).each do |gift_card|
-            Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
+          # Locked so two returns of the line refunded together do not count the same card.
+          line_item.with_lock do
+            count = [return_line_item.credited_quantity, gift_cards_still_owed(line_item)].min
+            next unless count.positive?
+
+            line_item.gift_cards.where(status: 'active', amount_used: 0).limit(count).each do |gift_card|
+              Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
+            end
           end
         end
       end
 
+      def gift_cards_still_owed(line_item)
+        accepted = Spree::Refund.where(originator_type: Spree::Return.name).where.not(transaction_id: [nil, '']).select(:originator_id)
+        returns = Spree::Return.where(status: 'refunded').or(Spree::Return.where(id: accepted))
+        returned = Spree::ReturnLineItem.where(line_item: line_item, return: returns).includes(:return).sum(&:credited_quantity)
+
+        returned - line_item.gift_cards.where(status: 'canceled').count
+      end
+
       def mark_refunded
         return_record.update!(status: 'refunded', refunded_at: Time.current)
+        @refunded_at = return_record.refunded_at
       end
     end
   end
