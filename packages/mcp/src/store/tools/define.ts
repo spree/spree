@@ -13,29 +13,6 @@ export const defaultStoreTools: readonly StoreTool[] = Object.freeze([
   ...STOREFRONT_TOOLS,
 ])
 
-const BUILT_IN_NAMES = new Set(defaultStoreTools.map((tool) => tool.name))
-
-/**
- * The tools the Universal Commerce Protocol names. An agent built for UCP
- * calls these by name and expects the specification's shapes, so a custom
- * tool takes one only to replace the package's own.
- */
-export const UCP_TOOL_NAMES: ReadonlySet<string> = new Set([
-  'search_catalog',
-  'lookup_catalog',
-  'get_product',
-  'create_cart',
-  'get_cart',
-  'update_cart',
-  'cancel_cart',
-  'create_checkout',
-  'get_checkout',
-  'update_checkout',
-  'complete_checkout',
-  'cancel_checkout',
-  'get_order',
-])
-
 const TOOL_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/
 /** The longest name MCP clients are known to accept. */
 const MAX_NAME_LENGTH = 64
@@ -99,8 +76,7 @@ export function defineStoreTool<Input extends z.ZodObject, Context = unknown>(
 
 /**
  * Refuses a tool list a host got wrong, when the handler is created rather
- * than when an agent first calls: two tools with one name, or a custom tool
- * taking a UCP name the package has no tool of its own for.
+ * than when an agent first calls.
  */
 export function checkTools(tools: readonly StoreTool[]): void {
   if (!Array.isArray(tools)) throw new TypeError('@spree/mcp: tools must be an array.')
@@ -116,13 +92,6 @@ export function checkTools(tools: readonly StoreTool[]): void {
       throw new TypeError(`@spree/mcp: two tools are named ${tool.name}. Leave one out.`)
     }
     seen.add(tool.name)
-
-    if (UCP_TOOL_NAMES.has(tool.name) && !BUILT_IN_NAMES.has(tool.name)) {
-      throw new TypeError(
-        `@spree/mcp: ${tool.name} is a Universal Commerce Protocol tool, so a custom tool may take its name only ` +
-          'to replace the tool of that name this package offers, and it offers none yet.',
-      )
-    }
   }
 }
 

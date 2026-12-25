@@ -193,7 +193,9 @@ module SpreeStripe
       #
       # @param payment_session [Spree::PaymentSessions::Stripe]
       # @return [Boolean] whether the session was canceled
-      # @raise [Spree::Core::GatewayError] when Stripe refuses
+      # @raise [Spree::Core::PaymentInProgressError] when Stripe refuses because
+      #   it has accepted the payment
+      # @raise [Spree::Core::GatewayError] when Stripe refuses for another reason
       # @raise [Stripe::StripeError] when Stripe could not be asked
       def cancel_payment_session(payment_session:)
         cancel_payment_intent(payment_session.external_id)
@@ -201,7 +203,11 @@ module SpreeStripe
       rescue *RETRYABLE_STRIPE_ERRORS
         raise
       rescue Stripe::StripeError => error
-        raise Spree::Core::GatewayError, error.message unless payment_intent_unpayable?(payment_session.external_id)
+        payment_intent = find_payment_intent(payment_session.external_id)
+        if payment_intent && payment_intent.status != 'canceled'
+          raise (payment_intent_in_progress?(payment_intent) ? Spree::Core::PaymentInProgressError : Spree::Core::GatewayError),
+                error.message
+        end
 
         payment_session.cancel
       end
@@ -298,11 +304,11 @@ module SpreeStripe
       # call: the cart already has its payment.
       #
       # @return [Array<Spree::PaymentSessions::Stripe>]
-      # @raise [Spree::Core::GatewayError] when a payment is already under way
+      # @raise [Spree::Core::PaymentInProgressError] when a payment is already under way
       def replaceable_sessions(order)
         sessions = order.payment_sessions.where(payment_method: self)
         if sessions.exists?(status: 'completed')
-          raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
+          raise Spree::Core::PaymentInProgressError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
         end
 
         # A failed confirm leaves the intent payable. It is canceled with the
@@ -314,8 +320,9 @@ module SpreeStripe
         open_sessions
       rescue *RETRYABLE_STRIPE_ERRORS => error
         # Checkout speaks GatewayError. The unused-session job does not: it
-        # retries these, and has to see them unwrapped.
-        raise Spree::Core::GatewayError, error.message
+        # retries these, and has to see them unwrapped. An earlier session
+        # Stripe could not be asked about may have taken the money.
+        raise Spree::Core::PaymentInProgressError, error.message
       end
 
       # Cancels the sessions the new intent replaces. Each one is read again
@@ -339,17 +346,17 @@ module SpreeStripe
         discard_payment_intent(replacement_intent_id) if replacement_intent_id
         raise if error.is_a?(Spree::Core::GatewayError)
 
-        raise Spree::Core::GatewayError, error.message
+        raise Spree::Core::PaymentInProgressError, error.message
       end
 
-      # @raise [Spree::Core::GatewayError] when Stripe has accepted any of the
+      # @raise [Spree::Core::PaymentInProgressError] when Stripe has accepted any of the
       #   sessions' intents, or a charge for one is still in flight
       def refuse_if_payment_in_progress(payment_sessions)
         payment_sessions.each do |payment_session|
           payment_intent = find_payment_intent(payment_session.external_id)
           next unless payment_intent && payment_intent_in_progress?(payment_intent)
 
-          raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
+          raise Spree::Core::PaymentInProgressError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
         end
       end
 
@@ -404,11 +411,6 @@ module SpreeStripe
         raise
       rescue Stripe::StripeError => error
         raise Spree::Core::GatewayError, error.message
-      end
-
-      def payment_intent_unpayable?(payment_intent_id)
-        payment_intent = find_payment_intent(payment_intent_id)
-        payment_intent.nil? || payment_intent.status == 'canceled'
       end
 
       # An admin payment is saved with a card and no intent. Storefront

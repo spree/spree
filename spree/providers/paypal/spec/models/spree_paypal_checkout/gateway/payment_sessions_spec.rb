@@ -479,10 +479,23 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
         with('AUTHORIZ123456789', request_id: "#{payment_session.prefixed_id}-void")
     end
 
+    it 'does not call a payment that was fully refunded in progress' do
+      allow(gateway).to receive(:paypal_order).and_return(captured_order(status: 'REFUNDED'))
+
+      expect { cancel }.to raise_error(an_instance_of(Spree::Core::GatewayError))
+    end
+
+    it 'calls a refunded payment in progress while an authorization still holds money' do
+      order = approved_order(captures: [paypal_capture(status: 'REFUNDED')], authorizations: [paypal_authorization])
+      allow(gateway).to receive(:paypal_order).and_return(order)
+
+      expect { cancel }.to raise_error(Spree::Core::PaymentInProgressError)
+    end
+
     it 'refuses a captured order' do
       allow(gateway).to receive(:paypal_order).and_return(captured_order)
 
-      expect { cancel }.to raise_error(Spree::Core::GatewayError, /already taken the money/)
+      expect { cancel }.to raise_error(Spree::Core::PaymentInProgressError, /already taken the money/)
       expect(payment_session.reload).not_to be_canceled
     end
 

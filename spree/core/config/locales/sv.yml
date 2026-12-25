@@ -948,6 +948,7 @@ sv:
       weight_rule:
         description: Begränsar leveransmetoden till paket inom ett viktintervall
         name: Vikt
+    delivery_option_changed: Leveransalternativet, dess pris eller totalsumman har ändrats. Kontrollera den nya totalsumman innan du betalar
     delivery_rate_unavailable: Det här leveransalternativet erbjuds inte längre. Läs in varukorgen igen och välj ett av dess leveranspriser
     delivery_rates:
       quoted_after_review: Offereras efter granskning

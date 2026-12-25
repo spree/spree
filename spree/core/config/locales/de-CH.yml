@@ -190,6 +190,7 @@ de-CH:
     compare_at_amount: Vergleichsbetrag
     compare_at_price: Vergleichspreis
     currency_not_supported_by_store: wird von diesem Store nicht unterstützt
+    delivery_option_changed: Die Lieferoption, ihr Preis oder der Gesamtbetrag hat sich geändert. Prüfen Sie vor dem Bezahlen den neuen Gesamtbetrag
     delivery_rate_unavailable: Diese Lieferoption wird nicht mehr angeboten. Rufen Sie den Warenkorb erneut ab und wählen Sie einen seiner Liefertarife
     discontinued: Ausgelaufen
     discontinued_variants_present: Einige Positionen in dieser Bestellung enthalten Produkte, die nicht mehr verfügbar sind.

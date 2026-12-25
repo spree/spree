@@ -319,7 +319,8 @@ module Spree
           render_error(
             code: ERROR_CODES[:gateway_error],
             message: exception.message,
-            status: :unprocessable_content
+            status: :unprocessable_content,
+            details: ({ code: 'payment_in_progress' } if exception.is_a?(Spree::Core::PaymentInProgressError))
           )
         end
 

@@ -1033,6 +1033,7 @@ describe Spree::Cart, type: :model do
         expect(offered_methods).to contain_exactly(shipping_method, express)
         expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
         expect(cart).not_to be_delivery_rates_stale
+        expect(cart.warnings).to be_blank
       end
 
       it 'moves the choice to the default rate when the chosen method is hidden, and reprices the delivery' do
@@ -1046,6 +1047,7 @@ describe Spree::Cart, type: :model do
 
         expect(offered_methods).to eq([shipping_method])
         expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
         expect(cart.reload.delivery_total).to eq(5)
       end
 
@@ -1059,10 +1061,29 @@ describe Spree::Cart, type: :model do
         expect(cart.fulfillments.reload.first.pickup_point_data).to eq(point)
       end
 
+      it 'warns when the chosen carrier service changed at the same price' do
+        cart.fulfillments.first.selected_delivery_rate.update_columns(carrier: 'UPS', service_level: 'Ground')
+
+        shipping_method.touch
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
+      end
+
+      it 'warns when the total moved with the delivery left as it was' do
+        cart.update_columns(total: cart.total - 1)
+
+        shipping_method.touch
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
+      end
+
       it 'quotes again when a method is repriced or deleted' do
         shipping_method.calculator.update!(preferred_amount: 7)
         cart.refresh_stale_delivery_rates!
         expect(cart.fulfillments.first.selected_delivery_rate.cost).to eq(7)
+        expect(cart.warnings.pluck(:code)).to eq(['delivery_option_changed'])
 
         quoted_a_while_ago
         express.update!(storefront_visible: true)

@@ -158,24 +158,13 @@ module Spree
       def guard_stale_delivery_rates
         return if cart.payment_session_settled?
 
-        chosen_before = chosen_deliveries
+        quoted_before = [cart.total, cart.chosen_deliveries]
         return unless cart.refresh_stale_delivery_rates!
-        return if chosen_deliveries == chosen_before
+        return if [cart.total, cart.chosen_deliveries] == quoted_before
 
         failure(cart, code: 'cart_changed', current_total: cart.total)
       rescue Spree::Tax::ProviderError => e
         tax_failure(e)
-      end
-
-      # Per origin, since each ships its own parcel; and with the service,
-      # since a carrier method quotes one rate per service.
-      #
-      # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
-      def chosen_deliveries
-        Spree::DeliveryRate.joins(:fulfillment).
-          where(Spree::Fulfillment.table_name => { cart_id: cart.id }, selected: true).
-          pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
-          sort_by { |row| row.map(&:to_s) }
       end
 
       # Line prices are asked again before the in-lock recalculation computes

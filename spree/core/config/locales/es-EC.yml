@@ -147,6 +147,7 @@ es-EC:
     compare_at_amount: Monto de comparación
     compare_at_price: Precio de comparación
     coupon_code_used: El código de cupón que ingresaste ya fue utilizado. Por favor, inténtalo de nuevo.
+    delivery_option_changed: La opción de entrega, su precio o el total cambió. Revisa el nuevo total antes de pagar
     delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Ancho
     discontinued: Descontinuado

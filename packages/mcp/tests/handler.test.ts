@@ -83,6 +83,7 @@ describe('createStoreMcpHandler', () => {
         ['create_checkout', create],
         ['get_checkout', read],
         ['update_checkout', update],
+        ['complete_checkout', update],
         ['cancel_checkout', cancel],
         ['get_order', read],
         ['get_product_filters', read],

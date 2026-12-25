@@ -660,6 +660,9 @@ module Spree
           :client_id,
           :client_secret,
           :refresh_token,
+          # What a shopping agent pays with, whatever its provider calls the
+          # fields inside.
+          :credential,
           # The OAuth token exchange posts these. The code is single-use and
           # spent the moment it is logged, but the verifier beside it is what
           # PKCE relies on — logging both hands anyone who can read the log

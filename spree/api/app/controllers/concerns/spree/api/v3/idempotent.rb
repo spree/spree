@@ -19,8 +19,9 @@ module Spree
         NON_STORABLE_STATUSES = [425, 429].freeze
 
         # Error codes of the same kind, answered with a status that is stored
-        # otherwise (409): another request held the cart for the moment.
-        RETRYABLE_ERROR_CODES = %w[cart_already_updated completion_in_progress].freeze
+        # otherwise: another request, or an earlier payment, held the cart for
+        # the moment.
+        RETRYABLE_ERROR_CODES = %w[cart_already_updated completion_in_progress payment_in_progress].freeze
 
         MUTATING_METHODS = %w[POST PUT PATCH DELETE].freeze
 

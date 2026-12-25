@@ -558,6 +558,7 @@ be:
     default_stock_location_name: Месцазнаходжанне крамы
     default_wishlist_name: Спіс жаданняў
     delivery: Дастаўка
+    delivery_option_changed: Спосаб дастаўкі, яго цана або агульная сума змяніліся. Праверце новую суму перад аплатай
     delivery_rate_unavailable: Гэты варыянт дастаўкі больш не прапануецца. Прачытайце кошык яшчэ раз і выберыце адзін з яго тарыфаў дастаўкі
     depth: Глыбіня
     description: Апісанне

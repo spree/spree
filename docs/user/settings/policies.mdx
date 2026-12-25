@@ -16,7 +16,7 @@ To manage them, navigate to **Settings → Policies**, under the **Store** group
 
 <Note>Each policy has an address of its own, which Spree's Next.js storefront publishes as a page automatically. A custom or headless storefront reads policies through the API, so where they appear is up to whoever built it.</Note>
 
-<Warning>The four built-in policies start empty. Writing them is a launch task rather than an optional one, because a customer following a link to a policy you have not written finds nothing there.</Warning>
+<Warning>The four built-in policies start empty. Writing them is a launch task rather than an optional one, because a customer following a link to a policy you have not written finds nothing there. See [What to Write](#what-to-write) for help.</Warning>
 
 ## Reviewing Your Policies
 
@@ -46,6 +46,33 @@ Click **Save**. The policy is published immediately.
 
 <Note>Changing the **Slug** changes a published policy's address, so any link you have shared pointing at the old one stops working. Set it once and leave it.</Note>
 
+### What to Write
+
+The four built-in policies are blank, and only you know the answers. Start by answering these questions in plain words, one short paragraph or list item each:
+
+| Policy | Questions to answer |
+| --- | --- |
+| **Returns Policy** | How many days does a customer have? What condition must the item be in? Who pays to send it back? Which items cannot be returned? How and when is the money refunded? |
+| **Shipping Policy** | Which countries do you ship to? What does it cost, and when is it free? How long does it take to pack and to deliver? What happens when a parcel is late or lost? |
+| **Privacy Policy** | What do you collect, and why? Who do you share it with, such as carriers and payment providers? How long do you keep it? How can a customer see or delete their data? |
+| **Terms of Service** | Who is the seller, and how can customers reach you? When is an order accepted? What happens if a price is wrong or an item is out of stock? Which country's law applies? |
+
+Here is the beginning of a returns policy to adapt. Replace everything in square brackets:
+
+> You can return an item within **[30]** days of delivery. It must be unused and in its original packaging. **[You / We]** pay for return shipping. We refund your original payment method within **[5]** working days of receiving the item. **[Gift cards and personalized items]** cannot be returned.
+
+Check that what you write matches how your store is set up:
+
+- Return and refund reasons under [<u>Returns & Reasons</u>](/user/settings/returns-and-reasons)
+- Delivery options and prices under [<u>Shipping Methods</u>](/user/settings/shipping-methods)
+- The countries you sell to under [<u>Markets</u>](/user/settings/markets)
+
+<Note>The law where you and your customers live may require more, especially for privacy and returns. Have someone who knows it read your policies before you launch.</Note>
+
+### Shoppers' AI Assistants Read Them Too
+
+When a shopper asks an AI assistant about your store, the assistant answers from these policies, and its checkout links to them. A policy you have not written is left out, so the assistant cannot answer. Put exact numbers, such as days, prices and countries, in the text itself. See [<u>the store MCP server</u>](/developer/mcp/store#get-your-store-ready).
+
 ## How to Add a Policy
 
 Click **Add policy** for a document the four built-in ones do not cover, such as a warranty, an accessibility statement or a cookie notice.
@@ -61,5 +88,7 @@ Open the row menu and choose **Delete**.
 ## Further Reading
 
 - [<u>Returns & Reasons</u>](/user/settings/returns-and-reasons) - The reasons behind the returns your policy describes
+- [<u>Shipping Methods</u>](/user/settings/shipping-methods) - The delivery options your shipping policy describes
+- [<u>Storefront & Checkout</u>](/user/settings/storefront) - The address your policies are published under
 - [<u>Emails</u>](/user/settings/emails) - Where your support address is set
 - [<u>Store Details</u>](/user/settings/store-details) - Your store's name and regional defaults

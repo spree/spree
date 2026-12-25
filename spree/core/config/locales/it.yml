@@ -537,6 +537,7 @@ it:
     default_stock_location_name: Sede del negozio
     default_wishlist_name: Lista dei desideri
     delivery: Consegna
+    delivery_option_changed: L'opzione di consegna, il suo prezzo o il totale è cambiato. Controlla il nuovo totale prima di pagare
     delivery_rate_unavailable: Questa opzione di consegna non è più disponibile. Rileggi il carrello e scegli una delle sue tariffe di consegna
     depth: Profondità
     description: Descrizione
