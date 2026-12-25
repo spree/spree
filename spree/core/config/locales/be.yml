@@ -467,6 +467,9 @@ be:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (уключана ў цану)"
     adjustments_deleted: Карэкціроўкі выдалены
+    agent_payments:
+      amount_exceeds_owed: Сума плацяжу большая за тую, што засталося аплаціць за гэты кошык.
+      purchase_not_payable: ІІ-агенты не могуць аплаціць гэты кошык. Пакупнік можа аплаціць на старонцы афармлення замовы ў краме.
     all: усе
     amount: Сума
     api_key_mailer:

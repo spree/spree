@@ -56,7 +56,9 @@ module Spree
 
       if charge.present?
         SpreeStripe::CreateSource.new(
-          owner: owner,
+          # An intent with no Stripe customer, as an agent's payment has none,
+          # leaves nothing to charge again, so the card is not saved to the buyer.
+          owner: (owner if stripe_payment_intent.try(:customer).present?),
           stripe_payment_method_details: charge.payment_method_details,
           stripe_payment_method_id: charge.payment_method,
           stripe_billing_details: charge.billing_details,

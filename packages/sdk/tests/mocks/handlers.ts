@@ -651,6 +651,26 @@ export const handlers = [
     })
   }),
 
+  // Payment methods for AI agents
+  http.get(`${API_PREFIX}/agent_payment_methods`, () =>
+    HttpResponse.json({
+      data: [
+        {
+          id: 'pm_1',
+          name: 'Card',
+          agent_payment_handlers: [
+            {
+              name: 'com.example.payments',
+              id: 'example_pm_1',
+              version: '2026-08-25',
+              instruments: [{ type: 'card' }],
+            },
+          ],
+        },
+      ],
+    }),
+  ),
+
   // Policies
   http.get(`${API_PREFIX}/policies`, () =>
     HttpResponse.json({

@@ -404,6 +404,9 @@ th:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (รวมในราคาแล้ว)"
     adjustments_deleted: ลบรายการปรับปรุงแล้ว
+    agent_payments:
+      amount_exceeds_owed: ยอดชำระเงินมากกว่ายอดค้างชำระของตะกร้านี้
+      purchase_not_payable: เอเจนต์ AI ไม่สามารถชำระเงินสำหรับตะกร้านี้ได้ ผู้ซื้อสามารถชำระเงินที่หน้าชำระเงินของร้านค้า
     all: ทั้งหมด
     amount: รวม
     api_key_mailer:

@@ -410,6 +410,9 @@ hu:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Az árba foglalva)"
     adjustments_deleted: Korrekciók törölve
+    agent_payments:
+      amount_exceeds_owed: A fizetés összege nagyobb, mint amennyi ebből a kosárból még kifizetetlen.
+      purchase_not_payable: Az MI-ügynökök nem fizethetik ki ezt a kosarat. A vásárló az áruház pénztárában fizethet.
     all: Minden
     amount: Összeg
     api_key_mailer:

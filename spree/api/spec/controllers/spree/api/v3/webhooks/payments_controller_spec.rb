@@ -21,6 +21,15 @@ RSpec.describe Spree::Api::V3::Webhooks::PaymentsController, type: :controller d
       end
     end
 
+    it 'asks for the event again while the payment session is not saved yet' do
+      allow_any_instance_of(Spree::PaymentMethod).to receive(:parse_webhook_event).
+        and_raise(Spree::PaymentMethod::WebhookSessionPendingError)
+
+      post :create, params: { payment_method_id: payment_method.prefixed_id }
+
+      expect(response).to have_http_status(:service_unavailable)
+    end
+
     context 'when signature verification fails' do
       before do
         allow_any_instance_of(Spree::PaymentMethod).to receive(:parse_webhook_event)

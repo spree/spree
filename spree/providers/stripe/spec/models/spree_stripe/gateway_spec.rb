@@ -1897,10 +1897,10 @@ RSpec.describe SpreeStripe::Gateway do
   # signing secret at creation. An operator has nothing to type, and a value
   # typed over one would break the signature check it exists to satisfy.
   describe 'the credentials an operator supplies' do
-    it 'asks for the two keys only' do
+    it 'asks for the two keys and the Apple Pay merchant identifiers only' do
       keys = described_class.serialized_preference_schema.map { |field| field[:key] }
 
-      expect(keys).to contain_exactly(:publishable_key, :secret_key)
+      expect(keys).to contain_exactly(:publishable_key, :secret_key, :apple_pay_merchant_identifiers)
     end
   end
 

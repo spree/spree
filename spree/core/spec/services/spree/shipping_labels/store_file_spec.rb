@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'ssrf_filter'
 
 RSpec.describe Spree::ShippingLabels::StoreFile do
   use_record_fixtures
