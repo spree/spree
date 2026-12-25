@@ -1,3 +1,15 @@
+## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
+
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so the document always names the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. Without a key the default store is used, as before. Built with the consent endpoints (step 6, build step 4).
+
+**Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
+
+**Consequences:** The key covers discovery alone. The token endpoint takes the store from the customer's grant. The authorization endpoint has only the resource address, and how it finds the store from that is settled in build step 4.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
 ## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
 
 **Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
