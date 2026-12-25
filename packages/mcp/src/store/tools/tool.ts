@@ -38,6 +38,11 @@ export interface StoreToolContext<Context = unknown> extends StorefrontLinks {
   store: StoreOperations
   /** UCP request metadata, such as the agent's profile address. */
   meta?: Json
+  /**
+   * The agent's own UCP profile, which says how it can pay. Undefined when it
+   * named none, and null when the one it named cannot be read. Never throws.
+   */
+  agentProfile(): Promise<Json | null | undefined>
   /** The host's `context` option, the same object on every call. */
   context: Context
   /**

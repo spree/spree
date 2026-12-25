@@ -438,6 +438,33 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['token']).to eq(cart.token)
       end
 
+      it 'says whether the shopper must sign in to complete the cart' do
+        cart.update!(channel: store.default_channel)
+
+        get :show, params: { id: cart.prefixed_id }
+        expect(json_response['sign_in_required']).to be(false)
+
+        store.default_channel.update!(preferred_guest_checkout: false)
+
+        get :show, params: { id: cart.prefixed_id }
+        expect(json_response['sign_in_required']).to be(true)
+      end
+
+      it 'says whether a payment was accepted that has not become an order yet' do
+        payment_session = Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_1', status: 'pending', currency: cart.currency, cart: cart, amount: cart.total,
+          payment_method: Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store)
+        )
+
+        get :show, params: { id: cart.prefixed_id }
+        expect(json_response['payment_in_progress']).to be(false)
+
+        payment_session.process
+
+        get :show, params: { id: cart.prefixed_id }
+        expect(json_response['payment_in_progress']).to be(true)
+      end
+
       it 'returns only the requested fields, the id, expanded associations, the token and warnings' do
         get :show, params: { id: cart.prefixed_id, fields: 'total', expand: 'items' }
 

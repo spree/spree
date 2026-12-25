@@ -3,9 +3,14 @@ import { INVALID_PARAMS, ProtocolError, Server } from '@modelcontextprotocol/ser
 import type { Json } from '../json'
 import { isObject } from '../json'
 import { VERSION } from '../version'
-import type { StoreOperations } from './store'
 import { defaultStoreTools } from './tools/define'
-import type { JsonSchema, StorefrontLinks, StoreTool, StoreToolResult } from './tools/tool'
+import type {
+  JsonSchema,
+  StorefrontLinks,
+  StoreTool,
+  StoreToolContext,
+  StoreToolResult,
+} from './tools/tool'
 import { isSpreeError, refusalFor } from './tools/tool'
 
 const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on without it.'
@@ -43,12 +48,17 @@ replaces the whole list of lines, so send every line to keep.
 A checkout also takes the buyer's email, the shipping address, discount
 codes and a delivery option for each group of items. While its status is
 incomplete, its messages say what is missing and where to put it. Ask the
-shopper for these details; never invent them. This server takes no
-payment. When the status is requires_escalation, give the shopper the
-checkout's continue_url: they pay on the store's own checkout, where what
-you saved is filled in. They can also go there earlier and enter the rest
-themselves. Once they continue there the checkout is theirs, and its id
-answers not_found here.
+shopper for these details; never invent them.
+
+When the status is ready_for_complete, show the shopper the total and ask
+them to confirm. Then complete_checkout pays with one instrument from a
+handler in ucp.payment_handlers and places the order. Never send a card
+number. After complete_in_progress, read get_checkout; do not pay again.
+When the status is requires_escalation, give the shopper the
+checkout's continue_url: they finish on the store's own checkout, where
+what you saved is filled in. They can also go there earlier and enter the
+rest themselves. Once they continue there the checkout is theirs, and its
+id answers not_found here.
 This server cannot see anyone's account.
 `
 
@@ -91,11 +101,11 @@ function annotationsFor(tool: StoreTool<never>): Tool['annotations'] {
 }
 
 /**
- * A protocol server for one request. `storeFor` gives a tool call its Store
- * API operations, for the `meta` that call carries.
+ * A protocol server for one request. `callFor` gives a tool call what depends
+ * on the `meta` it carries: its Store API operations and the agent's profile.
  */
 export function buildServer<Context>(
-  storeFor: (meta?: Json) => StoreOperations,
+  callFor: (meta?: Json) => Pick<StoreToolContext, 'store' | 'agentProfile'>,
   storeName: string | undefined,
   tools: readonly StoreTool<Context>[],
   context: Context,
@@ -136,7 +146,7 @@ export function buildServer<Context>(
     const meta = isObject(args.meta) ? args.meta : undefined
     let answer: StoreToolResult
     try {
-      answer = await tool.call({ store: storeFor(meta), meta, context, signal, ...links }, args)
+      answer = await tool.call({ ...callFor(meta), meta, context, signal, ...links }, args)
     } catch (caught) {
       // Only the host's code throws, in a custom tool: the
       // package's own tools turn every failure into an answer.

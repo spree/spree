@@ -49,6 +49,8 @@ erDiagram
 | `total` / `display_total` | Cart total |
 | `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
 | `warnings` | Items removed or changed since the customer last looked |
+| `sign_in_required` | Whether the customer must sign in before the cart can be completed. True for a guest's cart when the store does not allow guest checkout |
+| `payment_in_progress` | Whether a payment provider has accepted a payment for the cart and the order is not placed yet. The cart cannot be changed or paid again meanwhile |
 | `completed_at` | Set once checkout succeeded |
 | `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 

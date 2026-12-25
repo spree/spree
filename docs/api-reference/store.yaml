@@ -1166,6 +1166,8 @@ paths:
                   warnings: []
                   coupon_code:
                   agent_name:
+                  sign_in_required: false
+                  payment_in_progress: false
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1307,6 +1309,8 @@ paths:
                   warnings: []
                   coupon_code:
                   agent_name:
+                  sign_in_required: false
+                  payment_in_progress: false
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1543,6 +1547,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1728,6 +1734,8 @@ paths:
                   variant_id: variant_99NKM6FqgR
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1938,6 +1946,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2198,6 +2208,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2471,6 +2483,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3029,6 +3043,8 @@ paths:
                   message: This coupon code can't be applied to orders less than $1,000,000.00.
                 coupon_code: big50
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3252,6 +3268,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3475,6 +3493,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3878,6 +3898,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4132,6 +4154,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4377,6 +4401,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '29.99'
                 display_item_total: "$29.99"
                 discount_total: '0.00'
@@ -4656,6 +4682,8 @@ paths:
                   item_index: 0
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4864,6 +4892,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -5567,6 +5597,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -5781,6 +5813,8 @@ paths:
                 warnings: []
                 coupon_code:
                 agent_name:
+                sign_in_required: false
+                payment_in_progress: false
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -18047,6 +18081,14 @@ components:
           type: string
           nullable: true
           description: The shopping agent that started this cart. Null when none did
+        sign_in_required:
+          type: boolean
+          description: Whether the shopper must sign in before this cart can be completed
+        payment_in_progress:
+          type: boolean
+          description: Whether a payment provider has accepted a payment for this
+            cart and the order is not placed yet. The cart cannot be changed or paid
+            again meanwhile
         item_total:
           type: string
           nullable: true
@@ -18301,6 +18343,8 @@ components:
       - warnings
       - coupon_code
       - agent_name
+      - sign_in_required
+      - payment_in_progress
       - item_total
       - display_item_total
       - discount_total

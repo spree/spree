@@ -330,20 +330,6 @@ describe('the tools option', () => {
     ).toThrow(/two tools are named get_store/)
   })
 
-  it('refuses a custom tool taking a UCP name the package has no tool for', () => {
-    const { client } = stubApi()
-    const checkout = defineStoreTool({
-      name: 'complete_checkout',
-      description: 'Pays for a checkout.',
-      input: z.object({}),
-      handler: () => ({}),
-    })
-
-    expect(() =>
-      createStoreMcpHandler({ client, getCallerAddress: () => AGENT_IP, tools: [checkout] }),
-    ).toThrow(/Universal Commerce Protocol tool/)
-  })
-
   it('refuses an entry that is not a store tool', () => {
     const { client } = stubApi()
 

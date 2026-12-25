@@ -7,6 +7,7 @@ import {
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
 import type { Json } from '../json'
+import { createAgentProfiles } from './agent-profiles'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { createSignatureCheck, type SignatureCheck } from './signed-calls'
@@ -124,7 +125,11 @@ export function createStoreMcpHandler<Context = undefined>(
     )
   }
   const checkKey = keyChecker(client, channel)
-  const checkSignature = createSignatureCheck(tools.map((tool) => tool.name))
+  const agentProfiles = createAgentProfiles()
+  const checkSignature = createSignatureCheck(
+    tools.map((tool) => tool.name),
+    agentProfiles,
+  )
 
   return async (request) => {
     // No server-to-client stream and no session to end.
@@ -219,13 +224,13 @@ export function createStoreMcpHandler<Context = undefined>(
     // Once a cart is saved the tool's own answer has to arrive: it holds a new
     // cart's only id, or the parcels' new ones.
     let cartSaved = false
-    const storeFor = (meta?: Json) =>
+    const storeFor = (profileUrl: string | undefined) =>
       bindStore(client, {
         buyerIp: callerAddress,
         channel,
         agent: {
           userAgent: request.headers.get('user-agent'),
-          profileUrl: verifiedProfile ?? agentProfile(meta),
+          profileUrl,
           verified: verifiedProfile !== undefined,
         },
         timeoutMs: STORE_API_TIMEOUT_MS,
@@ -247,6 +252,20 @@ export function createStoreMcpHandler<Context = undefined>(
           keyRefused ??= error
         },
       })
+    const callFor = (meta?: Json) => {
+      const profileUrl = verifiedProfile ?? agentProfile(meta)
+      return {
+        store: storeFor(profileUrl),
+        agentProfile: async () => {
+          if (!profileUrl) return undefined
+          // A slow profile must not cost the agent the answer about its cart.
+          const inTime = AbortSignal.any([deadline, followUpDeadline])
+          return untilAborted(agentProfiles.read(profileUrl, callerAddress), inTime).catch(
+            () => null,
+          )
+        },
+      }
+    }
     const forwarded = protocolRequest(request, body)
     const { name, storefront_url: storefrontUrl } = key.store
     const link = (option: 'checkoutPath' | 'orderPath', cart: CartCredentials) => {
@@ -264,7 +283,7 @@ export function createStoreMcpHandler<Context = undefined>(
       orderUrl: (cart) => link('orderPath', cart),
       policyUrl: (slug) => policyLink(storefrontUrl, slug),
     }
-    const server = () => buildServer(storeFor, name, tools, context, deadline, links)
+    const server = () => buildServer(callFor, name, tools, context, deadline, links)
     let response: Response
     try {
       // A custom tool may never settle, or ignore its signal.

@@ -15,6 +15,7 @@ import {
   refusedPath,
 } from './cart-details'
 import { CONTEXT_SCHEMA, localization, META_SCHEMA, SIGNALS_SCHEMA } from './input'
+import { failed, payAndPlace, readPayment } from './payment'
 import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tool'
 import { isSpreeError, refusalFor } from './tool'
 
@@ -69,6 +70,19 @@ function readSchema(kind: Kind): JsonSchema {
   }
 }
 
+/** The metadata of a call that takes an idempotency key. */
+const KEYED_META_SCHEMA: JsonSchema = {
+  ...META_SCHEMA,
+  properties: {
+    ...(META_SCHEMA.properties as Json),
+    'idempotency-key': {
+      type: 'string',
+      description: 'A unique key for this call, sent again only to repeat this very call.',
+    },
+  },
+  required: ['idempotency-key'],
+}
+
 const createCart: StoreTool = {
   name: 'create_cart',
   title: 'Create a cart',
@@ -95,7 +109,7 @@ const createCheckout: StoreTool = {
   name: 'create_checkout',
   title: 'Start a checkout',
   description:
-    "Start a checkout, from a cart (checkout.cart_id, whose contents are then used) or from line_items, with the buyer's email and shipping address when you know them. While status is incomplete, messages say what to send next with update_checkout. This server takes no payment: when status is requires_escalation, give the shopper continue_url to finish on the store's own checkout. Amounts are in minor units. The answer's id is the only key to this checkout.",
+    "Start a checkout, from a cart (checkout.cart_id, whose contents are then used) or from line_items, with the buyer's email and shipping address when you know them. While status is incomplete, messages say what to send next with update_checkout. When it is ready_for_complete, pay with complete_checkout; when it is requires_escalation, give the shopper continue_url to finish on the store's own checkout. Amounts are in minor units. The answer's id is the only key to this checkout.",
   effect: 'create',
   inputSchema: {
     type: 'object',
@@ -133,7 +147,7 @@ const getCheckout: StoreTool = {
   name: 'get_checkout',
   title: 'Read a checkout',
   description:
-    "Read a checkout by its id: its status, what is still missing, lines, delivery options and totals in minor units. Once the shopper continues on the store's own checkout it is theirs, and this id answers not_found.",
+    "Read a checkout by its id: its status, what is still missing, lines, delivery options, ways to pay (ucp.payment_handlers) and totals in minor units. Once the shopper continues on the store's own checkout it is theirs, and this id answers not_found.",
   inputSchema: readSchema('checkout'),
   call: (ctx, args) => read(ctx, 'checkout', args.id),
 }
@@ -184,29 +198,60 @@ const cancelCheckout: StoreTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      meta: {
-        ...META_SCHEMA,
-        properties: {
-          ...(META_SCHEMA.properties as Json),
-          'idempotency-key': { type: 'string', description: 'A unique key for this call.' },
-        },
-        required: ['idempotency-key'],
-      },
+      meta: KEYED_META_SCHEMA,
       id: idSchema('checkout'),
     },
     required: ['meta', 'id'],
   },
   call: async (ctx, args) => {
-    const key = ctx.meta?.['idempotency-key']
-    if (typeof key !== 'string' || key.trim() === '') {
-      return ucp.error(
-        'invalid',
-        'Send a unique key for this call as meta["idempotency-key"].',
-        'checkout',
-        { severity: 'recoverable' },
-      )
-    }
-    return cancel(ctx, 'checkout', args.id)
+    return idempotencyKey(ctx) ? cancel(ctx, 'checkout', args.id) : keyMissing()
+  },
+}
+
+const completeCheckout: StoreTool = {
+  name: 'complete_checkout',
+  title: 'Pay and place the order',
+  description:
+    'Pay for a checkout whose status is ready_for_complete and place its order. The shopper must have confirmed this purchase and its total. Send exactly one instrument, with a credential issued for one of the checkout\'s ucp.payment_handlers, never a card number; a checkout with nothing to pay needs none. Needs meta["idempotency-key"]. After complete_in_progress read get_checkout and do not pay again. After payment_failed send another instrument, with a new key.',
+  effect: 'update',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      meta: KEYED_META_SCHEMA,
+      id: idSchema('checkout'),
+      checkout: {
+        type: 'object',
+        description: 'How the checkout is paid.',
+        properties: {
+          payment: {
+            type: 'object',
+            properties: {
+              instruments: {
+                type: 'array',
+                maxItems: 1,
+                items: {
+                  type: 'object',
+                  description:
+                    "The instrument, as the handler's specification describes it. handler_id is the handler's id in ucp.payment_handlers.",
+                  properties: {
+                    id: { type: 'string' },
+                    handler_id: { type: 'string' },
+                    type: { type: 'string' },
+                    credential: { type: 'object' },
+                  },
+                  required: ['handler_id', 'type', 'credential'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    required: ['meta', 'id', 'checkout'],
+  },
+  call: async (ctx, args) => {
+    const key = idempotencyKey(ctx)
+    return key ? complete(ctx, args.id, args.checkout, key) : keyMissing()
   },
 }
 
@@ -235,6 +280,79 @@ const getOrder: StoreTool = {
       return isMissing(caught) ? orderNotFound() : failure(caught, 'order')
     }
   },
+}
+
+function idempotencyKey({ meta }: StoreToolContext): string | undefined {
+  const key = meta?.['idempotency-key']
+  return typeof key === 'string' && key.trim() !== '' ? key : undefined
+}
+
+function keyMissing() {
+  const content = 'Send a unique key for this call as meta["idempotency-key"].'
+  return ucp.error('invalid', content, 'checkout', { severity: 'recoverable' })
+}
+
+/** Reads the cart, pays and places the order: at most four Store API calls, one more than any other tool. */
+async function complete(
+  ctx: StoreToolContext,
+  id: unknown,
+  payload: unknown,
+  idempotencyKey: string,
+): Promise<StoreToolResult> {
+  const { store, checkoutUrl, orderUrl } = ctx
+  const cart = ucp.parseCartId(id)
+  if (!cart) return notFound('checkout')
+
+  let json: Json
+  try {
+    json = (await store.carts.get(cart)) as unknown as Json
+  } catch (caught) {
+    // A repeated call finds the order the first one placed.
+    if (isMissing(caught)) return finished(store, cart, 'checkout', caught, orderUrl)
+    return failure(caught, 'checkout')
+  }
+
+  const handlers = await payableWith(ctx, json)
+  const answer = (outcome?: ucp.NextStep, links?: ucp.UcpLink[]) =>
+    ucp.checkout(json, {
+      id: ucp.cartId(cart),
+      continueUrl: checkoutUrl(cart),
+      handlers,
+      outcome,
+      links,
+    })
+  const current = answer()
+  // A payment in progress may be this very call's, repeated after its answer was lost.
+  if (current.status !== 'ready_for_complete' && current.status !== 'complete_in_progress') {
+    return answer(undefined, await policyLinks(ctx, 'checkout'))
+  }
+
+  const payment = ucp.owesNothing(json) ? undefined : readPayment(json, handlers, payload)
+  if (payment && 'problem' in payment) {
+    if (current.status === 'complete_in_progress') return current
+    const links = await policyLinks(ctx, 'checkout')
+    return answer({ status: 'incomplete', messages: [payment.problem] }, links)
+  }
+
+  const attempt = await payAndPlace(store, cart, payment, {
+    idempotencyKey,
+    hasWebCheckout: checkoutUrl(cart) !== null,
+  })
+  if ('placed' in attempt) return placedCheckout(attempt.placed, cart, orderUrl)
+  if ('outcome' in attempt) return answer(attempt.outcome)
+
+  const { refused } = attempt
+  if (isMissing(refused)) return finished(store, cart, 'checkout', refused, orderUrl)
+  const refusal = refusalMessage(refused)
+  const message = payment ? failed(refusal.content) : refusal
+  return answer({ status: 'incomplete', messages: [message] })
+}
+
+/** How this agent can pay a cart. Its profile is fetched only when the store offers something to match. */
+async function payableWith(ctx: StoreToolContext, json: Json): Promise<ucp.PaymentHandlers> {
+  const offered = ucp.paymentHandlers(json.payment_methods)
+  if (Object.keys(offered).length === 0) return offered
+  return ucp.paymentHandlers(json.payment_methods, await ctx.agentProfile())
 }
 
 async function create(
@@ -405,6 +523,15 @@ async function update(
     // One that was there a moment ago was just taken over or completed. Reading
     // its order would be a fourth call.
     if (isMissing(caught)) return found ? justLeft(kind) : finished(store, cart, kind, caught)
+    // The specification asks for the checkout as it is, beside the refusal.
+    if (kind === 'checkout' && refusalFor(caught).code === 'completion_in_progress') {
+      const current = await store.carts.get(cart).catch(() => null)
+      if (current) {
+        return present(ctx, current as unknown as Json, cart, kind, {
+          messages: [refusalMessage(caught)],
+        })
+      }
+    }
     return failure(caught, kind)
   }
   return present(ctx, json, cart, kind, {
@@ -485,22 +612,34 @@ async function cancel(
   }
 }
 
-function present(
-  { checkoutUrl }: StoreToolContext,
+async function present(
+  ctx: StoreToolContext,
   json: Json,
   cart: CartCredentials,
   kind: Kind,
   answer: { messages: UcpMessage[]; links?: ucp.UcpLink[]; codes?: string[] },
+): Promise<StoreToolResult> {
+  const details = { ...answer, id: ucp.cartId(cart), continueUrl: ctx.checkoutUrl(cart) }
+  if (kind === 'cart') return ucp.cart(json, details)
+  return ucp.checkout(json, { ...details, handlers: await payableWith(ctx, json) })
+}
+
+function placedCheckout(
+  order: Json,
+  cart: CartCredentials,
+  orderUrl: StoreToolContext['orderUrl'],
 ): StoreToolResult {
-  const details = { ...answer, id: ucp.cartId(cart), continueUrl: checkoutUrl(cart) }
-  return kind === 'cart' ? ucp.cart(json, details) : ucp.checkout(json, details)
+  const id = ucp.cartId(cart)
+  return ucp.isPlaced(order)
+    ? ucp.completedCheckout(order, { id, permalinkUrl: orderUrl(cart) })
+    : ucp.completingCheckout(order, id)
 }
 
 /**
  * The answer for a cart the Store API no longer serves. A token it refused is
  * not looked up again: the buyer took the cart over. Otherwise the cart may
  * have become an order, which a checkout reads as completed and nothing can
- * change any more. Only a read passes `orderUrl`.
+ * change any more. Only a read and a completion pass `orderUrl`.
  */
 async function finished(
   store: StoreOperations,
@@ -513,12 +652,7 @@ async function finished(
 
   try {
     const order = await purchase(store, cart)
-    if (kind === 'checkout' && orderUrl) {
-      const id = ucp.cartId(cart)
-      return ucp.isPlaced(order)
-        ? ucp.completedCheckout(order, { id, permalinkUrl: orderUrl(cart) })
-        : ucp.completingCheckout(order, id)
-    }
+    if (kind === 'checkout' && orderUrl) return placedCheckout(order, cart, orderUrl)
     return ucp.error(
       'not_allowed',
       `This ${kind} is completed and cannot be changed. Read the order with get_order.`,
@@ -733,6 +867,7 @@ export const CART_TOOLS: StoreTool[] = [
   createCheckout,
   getCheckout,
   updateTool('checkout'),
+  completeCheckout,
   cancelCheckout,
   getOrder,
 ]

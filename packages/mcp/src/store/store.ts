@@ -17,6 +17,7 @@ type CollectionListParams = NonNullable<Parameters<Client['collections']['list']
 type DeliveryMethodListParams = NonNullable<Parameters<Client['deliveryMethods']['list']>[0]>
 type CreateCartParams = NonNullable<Parameters<Client['carts']['create']>[0]>
 type UpdateCartParams = Parameters<Client['carts']['update']>[1]
+type CreatePaymentSessionParams = Parameters<Client['carts']['paymentSessions']['create']>[1]
 type ReadParams = { expand?: string[] }
 type PageParams = { page?: number; limit?: number }
 
@@ -90,6 +91,20 @@ export interface StoreOperations {
       localization?: Localization,
     ): ReturnType<Client['carts']['update']>
     delete(cart: CartCredentials): ReturnType<Client['carts']['delete']>
+    /** Places the order. Every call that pays takes a key, so a repeated one never pays twice. */
+    complete(cart: CartCredentials, idempotencyKey: string): ReturnType<Client['carts']['complete']>
+    paymentSessions: {
+      create(
+        cart: CartCredentials,
+        params: CreatePaymentSessionParams,
+        idempotencyKey: string,
+      ): ReturnType<Client['carts']['paymentSessions']['create']>
+      complete(
+        cart: CartCredentials,
+        sessionId: string,
+        idempotencyKey: string,
+      ): ReturnType<Client['carts']['paymentSessions']['complete']>
+    }
   }
   orders: {
     /** The purchase a cart became: one order, or the group a cart of several sellers divided into. */
@@ -126,7 +141,7 @@ export interface BindOptions {
    * add is worth less than the answer that names the cart.
    */
   followUpDeadline?: AbortSignal
-  /** Told once a cart was created or changed. */
+  /** Told once a cart was created, changed or paid. */
   onCartSaved?: () => void
   /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
   onRateLimited: (error: SpreeError) => void
@@ -239,6 +254,33 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
         ),
       delete: (cart) =>
         call(() => client.carts.delete(segment(cart.id), { ...request(), spreeToken: cart.token })),
+      complete: (cart, idempotencyKey) =>
+        saving(() =>
+          client.carts.complete(segment(cart.id), {
+            ...request(),
+            spreeToken: cart.token,
+            idempotencyKey,
+          }),
+        ),
+      paymentSessions: {
+        create: (cart, params, idempotencyKey) =>
+          saving(() =>
+            client.carts.paymentSessions.create(segment(cart.id), params, {
+              ...request(),
+              spreeToken: cart.token,
+              idempotencyKey,
+            }),
+          ),
+        complete: (cart, sessionId, idempotencyKey) =>
+          saving(() =>
+            client.carts.paymentSessions.complete(
+              segment(cart.id),
+              segment(sessionId),
+              {},
+              { ...request(), spreeToken: cart.token, idempotencyKey },
+            ),
+          ),
+      },
     },
     orders: {
       getByCart: (cart, localization) =>

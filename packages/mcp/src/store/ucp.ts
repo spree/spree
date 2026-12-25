@@ -70,8 +70,15 @@ export interface UcpMessage {
   path?: string
 }
 
+/** Ways to pay, by handler name, as the `payment_handlers` of a profile or a checkout. */
+export type PaymentHandlers = Record<string, Json[]>
+
 /** The `ucp` block every answer carries. It names the capability the operation belongs to, and its extensions. */
-export function envelope(capability: Capability, status: 'success' | 'error' = 'success') {
+export function envelope(
+  capability: Capability,
+  status: 'success' | 'error' = 'success',
+  handlers: PaymentHandlers = {},
+) {
   const active = [capability, ...(EXTENSIONS[capability] ?? [])]
   return {
     version: UCP_VERSION,
@@ -79,9 +86,72 @@ export function envelope(capability: Capability, status: 'success' | 'error' = '
     capabilities: Object.fromEntries(
       active.map((name) => [CAPABILITIES[name].name, [{ version: UCP_VERSION }]]),
     ),
-    // A checkout must say how it can be paid, and nothing is paid here yet.
-    ...(capability === 'checkout' ? { payment_handlers: {} } : {}),
+    // A checkout must say how it can be paid, even when it cannot be here.
+    ...(capability === 'checkout' ? { payment_handlers: handlers } : {}),
   }
+}
+
+/**
+ * The payment handlers an agent can pay with, from the payment methods the
+ * Store API lists. Each is passed on as its payment provider declares it.
+ *
+ * @param agent - the agent's own profile, which leaves only the handlers and
+ *   instruments it declares too. Null for a profile that could not be read,
+ *   which leaves none; undefined for an agent that named none.
+ */
+export function paymentHandlers(methods: unknown, agent?: Json | null): PaymentHandlers {
+  if (agent === null) return {}
+  const declared = isObject(agent?.ucp) ? agent.ucp.payment_handlers : undefined
+
+  const handlers: PaymentHandlers = {}
+  for (const { name, instruments, ...rest } of offeredHandlers(methods)) {
+    const known = isObject(declared) ? list(declared[String(name)]) : undefined
+    const accepted = known ? commonInstruments(list(instruments), known) : list(instruments)
+    if (!accepted) continue
+    const entry = compact({ ...rest, available_instruments: presentList(accepted) })
+    handlers[String(name)] = [...(handlers[String(name)] ?? []), entry]
+  }
+  return handlers
+}
+
+function offeredHandlers(methods: unknown): Json[] {
+  return list(methods).flatMap((method) => list(method.agent_payment_handlers))
+}
+
+/** The instruments both sides take, or null for none. A list left out stands for every instrument. */
+function commonInstruments(offered: Json[], known: Json[]): Json[] | null {
+  if (known.length === 0) return null
+  if (known.some((handler) => !Array.isArray(handler.available_instruments))) return offered
+  const theirs = known.flatMap((handler) => list(handler.available_instruments))
+  if (offered.length === 0) return theirs.length > 0 ? theirs : null
+  const common = offered.filter(({ type }) => theirs.some((instrument) => instrument.type === type))
+  return common.length > 0 ? common : null
+}
+
+/** The payment method behind a handler's id, on a Store API cart. */
+export function handlerPaymentMethod(json: Json, handlerId: unknown): string | undefined {
+  const method = list(json.payment_methods).find((candidate) =>
+    list(candidate.agent_payment_handlers).some(({ id }) => id === handlerId),
+  )
+  return present(method?.id)
+}
+
+/** The handler with this id among those a checkout offers. */
+export function findHandler(handlers: PaymentHandlers, id: unknown): Json | undefined {
+  return Object.values(handlers)
+    .flat()
+    .find((handler) => handler.id === id)
+}
+
+/** Whether a handler takes an instrument of this type. One that lists none takes any. */
+export function takesInstrument(handler: Json, type: unknown): boolean {
+  const available = list(handler.available_instruments)
+  return available.length === 0 || available.some((instrument) => instrument.type === type)
+}
+
+/** Whether a Store API cart has nothing left to pay, such as one a discount covers in full. */
+export function owesNothing(json: Json): boolean {
+  return minor(json.amount_due, json.currency) === 0
 }
 
 /**
@@ -145,11 +215,12 @@ export function isError(answer: unknown): boolean {
 
 /**
  * The store's business profile, served at the storefront's `/.well-known/ucp`.
- * It lists the capabilities built so far. No payment handler is offered yet.
+ * It lists the capabilities built so far.
  *
  * @param endpoint - the absolute URL of the storefront's `/mcp`
+ * @param handlers - every way the store lets agents pay
  */
-export function profile(endpoint: string) {
+export function profile(endpoint: string, handlers: PaymentHandlers) {
   return {
     ucp: {
       version: UCP_VERSION,
@@ -177,7 +248,7 @@ export function profile(endpoint: string) {
           ],
         ]),
       ),
-      payment_handlers: {},
+      payment_handlers: handlers,
     },
   }
 }
@@ -291,6 +362,15 @@ interface CartDetails {
   codes?: string[]
   /** The store's policies, for a checkout. */
   links?: UcpLink[]
+  /** How this agent can pay a checkout. */
+  handlers?: PaymentHandlers
+  /** Where an attempt to pay left the checkout, in place of what the cart alone says. */
+  outcome?: NextStep
+}
+
+export interface NextStep {
+  status: CheckoutStatus
+  messages: UcpMessage[]
 }
 
 /** @param json - a Store API cart */
@@ -306,18 +386,16 @@ export function cart(json: Json, { id, continueUrl, messages = [], codes }: Cart
   })
 }
 
-/**
- * A Store API cart as its checkout. Nothing is paid here yet, so one the
- * agent has filled in is handed to the buyer.
- */
+/** A Store API cart as its checkout. */
 export function checkout(
   json: Json,
-  { id, continueUrl, messages = [], codes, links }: CartDetails,
+  { id, continueUrl, messages = [], codes, links, handlers = {}, outcome }: CartDetails,
 ) {
   const fulfillment = checkoutFulfillment(json)
   const discounts = cartDiscounts(json, codes)
-  const next = nextStep(json, fulfillment, continueUrl)
+  const next = outcome ?? nextStep(json, fulfillment, continueUrl, handlers)
   return checkoutObject(json, id, next.status, {
+    ucp: envelope('checkout', 'success', handlers),
     buyer: buyer(json),
     fulfillment,
     discounts,
@@ -527,6 +605,7 @@ export function isPlaced(json: Json): boolean {
 type CheckoutStatus =
   | 'incomplete'
   | 'requires_escalation'
+  | 'ready_for_complete'
   | 'complete_in_progress'
   | 'completed'
   | 'canceled'
@@ -559,10 +638,14 @@ function nextStep(
   json: Json,
   fulfillment: ReturnType<typeof checkoutFulfillment>,
   continueUrl: string | null | undefined,
-): { status: CheckoutStatus; messages: UcpMessage[] } {
+  handlers: PaymentHandlers,
+): NextStep {
   const stop = (code: string, content: string, severity: Severity, path?: string): UcpMessage =>
     compact({ type: 'error', code, content, severity, path }) as unknown as UcpMessage
 
+  if (json.payment_in_progress === true) {
+    return { status: 'complete_in_progress', messages: [paymentInProgress()] }
+  }
   if (list(json.items).length === 0) {
     const content = 'The checkout has no items. Add line_items with update_checkout.'
     return {
@@ -570,22 +653,12 @@ function nextStep(
       messages: [stop('empty_cart', content, 'recoverable', '$.line_items')],
     }
   }
-  // Escalating promises a page to send the buyer to, and this store has none.
-  if (!continueUrl) {
-    const content =
-      'The buyer cannot finish here: this store takes no payment through agents and has no web checkout to send them to.'
-    return {
-      status: 'incomplete',
-      messages: [stop('checkout_unavailable', content, 'unrecoverable')],
-    }
-  }
-
   const groups = list(fulfillment?.methods[0].groups)
   const requirements = list(json.requirements)
   const needsAddress = requirements.some(({ code }) => code === 'ship_address_required')
   const missing = requirements.flatMap((requirement) => {
     const code = String(requirement.code)
-    // Paying is what the buyer is handed over for.
+    // Paying comes last, here or on the store's own checkout.
     if (code === 'payment_required') return []
     // With no parcels there is no option to choose: the address comes first, or nothing ships to it.
     if (code === 'delivery_method_required' && groups.length === 0) {
@@ -617,17 +690,46 @@ function nextStep(
         ]
   })
 
-  const messages = [...missing, ...undecided]
-  if (messages.some(({ severity }) => severity !== 'recoverable'))
-    return { status: 'requires_escalation', messages }
+  const signIn =
+    json.sign_in_required === true
+      ? [
+          stop(
+            'identity_required',
+            "This store sells to signed-in customers only. The buyer signs in on the store's own checkout.",
+            'requires_buyer_input',
+          ),
+        ]
+      : []
+
+  const messages = [...missing, ...undecided, ...signIn]
+  const needsBuyer = messages.some(({ severity }) => severity !== 'recoverable')
+  const payable = owesNothing(json) || Object.keys(handlers).length > 0
+  // Escalating promises a page to send the buyer to, and this store has none.
+  if (!continueUrl && (needsBuyer || !payable)) {
+    const content =
+      'The buyer cannot finish here: this checkout needs a step this agent cannot take, and the store has no web checkout to send them to.'
+    return {
+      status: 'incomplete',
+      messages: [stop('checkout_unavailable', content, 'unrecoverable')],
+    }
+  }
+  if (needsBuyer) return { status: 'requires_escalation', messages }
   if (messages.length > 0) return { status: 'incomplete', messages }
+  if (payable) return { status: 'ready_for_complete', messages }
 
   const content =
-    "This store takes no payment through agents. Give the buyer continue_url to pay on the store's own checkout; everything saved here is kept."
+    "This checkout cannot be paid through this agent. Give the buyer continue_url to pay on the store's own checkout; everything saved here is kept."
   return {
     status: 'requires_escalation',
     messages: [stop('buyer_handoff', content, 'requires_buyer_input')],
   }
+}
+
+/** Said of a checkout whose payment the store has, or may have, taken. */
+export function paymentInProgress(): UcpMessage {
+  const content =
+    'The store is processing the payment. Do not pay again. Read the checkout with get_checkout until its status changes; if it stays the same, repeat complete_checkout exactly, with the same idempotency key.'
+  return { type: 'info', code: 'payment_in_progress', content }
 }
 
 function contents(json: Json, id: string) {

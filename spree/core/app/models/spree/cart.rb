@@ -372,15 +372,17 @@ module Spree
     def payment_session_settled?
       return false unless persisted?
 
-      accepted = payment_sessions.where(status: %w[processing completed])
-      voided = payments.where(status: Spree::Payment::INVALID_STATUSES).where(session_payment_match)
-      live = payments.valid.where(session_payment_match)
+      # Queried rather than read from loaded associations: callers decide on
+      # it under the cart's lock, where another request may just have paid.
+      accepted_money?(payment_sessions.scope.to_a, payments.scope.to_a)
+    end
 
-      # An accepted session holds the cart while it has no void or failed
-      # payment, or while a payment settled from it is still valid.
-      accepted.where.not(voided.arel.exists).exists? ||
-        accepted.where(live.arel.exists).exists? ||
-        payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
+    # The same answer from the loaded payments and sessions, for showing it:
+    # a list of carts then reads them once for the whole list.
+    #
+    # @return [Boolean]
+    def payment_in_progress?
+      accepted_money?(payment_sessions, payments)
     end
 
     # Sessions whose payment still holds money on this cart: recorded, past
@@ -702,16 +704,20 @@ module Spree
       false
     end
 
-    # Correlates a payment with the payment session it was settled from, for
-    # the EXISTS subqueries in +payment_session_settled?+.
-    def session_payment_match
-      payments_table = Spree::Payment.arel_table
-      sessions_table = Spree::PaymentSession.arel_table
+    # See +payment_session_settled?+.
+    def accepted_money?(sessions, all_payments)
+      by_session = all_payments.select { |payment| payment.response_code.present? }.
+                   group_by { |payment| [payment.response_code, payment.payment_method_id] }
 
-      same_identifier = payments_table[:response_code].eq(sessions_table[:external_id])
-      same_method = payments_table[:payment_method_id].eq(sessions_table[:payment_method_id])
+      sessions.any? do |session|
+        own = by_session.fetch([session.external_id, session.payment_method_id], [])
+        live = own.reject(&:has_invalid_status?)
 
-      same_identifier.and(same_method)
+        # An accepted session holds the cart while it has no void or failed
+        # payment, or while a payment settled from it is still valid.
+        (session.status.in?(%w[processing completed]) && (live.any? || own.empty?)) ||
+          live.any? { |payment| !payment.checkout? }
+      end
     end
   end
 end
