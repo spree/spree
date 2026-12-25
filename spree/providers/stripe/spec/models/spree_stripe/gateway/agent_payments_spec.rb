@@ -241,6 +241,13 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
         expect(cart.payments.last.failure_kind).to eq('provider_error')
       end
 
+      it 'does not ask for another payment when Stripe cannot say whether that charge stands' do
+        pay('spt_123')
+        allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::APIConnectionError, 'timed out')
+
+        expect { pay('spt_456') }.to raise_error(Spree::Core::PaymentInProgressError)
+      end
+
       it 'never charges the buyer again while that charge stands' do
         pay('spt_123')
         allow(Stripe::PaymentIntent).to receive(:retrieve).

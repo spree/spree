@@ -312,7 +312,7 @@ async function complete(
     return failure(caught, 'checkout')
   }
 
-  const handlers = await payableWith(ctx, json)
+  let handlers = await payableWith(ctx, json)
   const answer = (outcome?: ucp.NextStep, links?: ucp.UcpLink[]) =>
     ucp.checkout(json, {
       id: ucp.cartId(cart),
@@ -367,6 +367,7 @@ async function complete(
       (latest) => latest as unknown as Json,
       () => json,
     )
+    handlers = await payableWith(ctx, json)
   }
   const refusal = refusalMessage(refused)
   const message = payment ? failed(refusal.content) : refusal

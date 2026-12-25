@@ -119,7 +119,8 @@ module SpreePaypalCheckout
         paypal_order = paypal_order(payment_session.external_id)
 
         if capture_taken?(paypal_order)
-          returned = captures(paypal_order).all? { |capture| capture['status'].in?(%w[REFUNDED DECLINED FAILED]) }
+          returned = open_authorization(paypal_order).nil? &&
+                     captures(paypal_order).all? { |capture| capture['status'].in?(%w[REFUNDED DECLINED FAILED]) }
           raise (returned ? Spree::Core::GatewayError : Spree::Core::PaymentInProgressError),
                 I18n.t('spree.paypal_checkout.payment_session_errors.payment_captured')
         end

@@ -314,8 +314,9 @@ module SpreeStripe
         open_sessions
       rescue *RETRYABLE_STRIPE_ERRORS => error
         # Checkout speaks GatewayError. The unused-session job does not: it
-        # retries these, and has to see them unwrapped.
-        raise Spree::Core::GatewayError, error.message
+        # retries these, and has to see them unwrapped. An earlier session
+        # Stripe could not be asked about may have taken the money.
+        raise Spree::Core::PaymentInProgressError, error.message
       end
 
       # Cancels the sessions the new intent replaces. Each one is read again
@@ -339,7 +340,7 @@ module SpreeStripe
         discard_payment_intent(replacement_intent_id) if replacement_intent_id
         raise if error.is_a?(Spree::Core::GatewayError)
 
-        raise Spree::Core::GatewayError, error.message
+        raise Spree::Core::PaymentInProgressError, error.message
       end
 
       # @raise [Spree::Core::PaymentInProgressError] when Stripe has accepted any of the

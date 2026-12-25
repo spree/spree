@@ -545,13 +545,17 @@ describe('complete_checkout', () => {
   it('answers the changed checkout when placing it found a new total', async () => {
     let reads = 0
     const { complete } = setup({
-      [CART]: () => cartJson({ amount_due: '0.00', total: reads++ ? '60.00' : '50.00' }),
+      [CART]: () =>
+        reads++
+          ? cartJson({ amount_due: '10.00', total: '60.00', payment_methods: [] })
+          : cartJson({ amount_due: '0.00' }),
       [PLACE]: apiError(422, 'cart_changed', 'Changed'),
     })
     const checkout = await complete({ instruments: null })
 
     expect(checkout).toMatchObject({ status: 'incomplete', messages: [{ code: 'cart_changed' }] })
     expect(checkout.totals).toContainEqual(expect.objectContaining({ type: 'total', amount: 6000 }))
+    expect(checkout.ucp.payment_handlers).toEqual({})
   })
 
   it('passes on why a checkout with nothing to pay cannot be placed', async () => {
