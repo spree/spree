@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { guardedFetch } from '../src/store/guarded-fetch'
+import { guardedFetch, MAX_OPEN_LOOKUPS } from '../src/store/guarded-fetch'
 import { isPublicAddress } from '../src/store/public-address'
 
 // The guard refuses every address a test server can listen on, so the tests
@@ -15,6 +15,8 @@ import { isPublicAddress } from '../src/store/public-address'
 const network = vi.hoisted(() => ({
   names: {} as Record<string, string[][]>,
   lookups: 0,
+  /** Set to hold every lookup's answer back until it is called. */
+  held: undefined as Array<() => void> | undefined,
   treatAsPublic: undefined as string | undefined,
   ca: undefined as string | undefined,
 }))
@@ -25,11 +27,15 @@ vi.mock('node:dns', () => ({
     const answers = network.names[name]
     // The last answer stands for every lookup after it.
     const addresses = answers && (answers.length > 1 ? answers.shift() : answers[0])
-    if (!addresses) return callback(Object.assign(new Error('not found'), { code: 'ENOTFOUND' }))
-    callback(
-      null,
-      addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })),
-    )
+    const settle = () => {
+      if (!addresses) return callback(Object.assign(new Error('not found'), { code: 'ENOTFOUND' }))
+      callback(
+        null,
+        addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })),
+      )
+    }
+    if (network.held) network.held.push(settle)
+    else settle()
   },
 }))
 
@@ -80,7 +86,13 @@ afterEach(() => {
   server?.closeAllConnections()
   server?.close()
   server = undefined
-  Object.assign(network, { names: {}, lookups: 0, treatAsPublic: undefined, ca: undefined })
+  Object.assign(network, {
+    names: {},
+    lookups: 0,
+    held: undefined,
+    treatAsPublic: undefined,
+    ca: undefined,
+  })
   requests = 0
 })
 
@@ -283,5 +295,29 @@ describe('guardedFetch', () => {
       ok: false,
       error: 'unresolved_host',
     })
+  })
+})
+
+describe('names that are slow to resolve', () => {
+  it('count until they resolve, not until their fetch times out', async () => {
+    const held: Array<() => void> = []
+    network.held = held
+    const slow = await Promise.all(
+      Array.from({ length: MAX_OPEN_LOOKUPS }, (_, index) =>
+        fetchIt(`https://slow-${index}.example/`, { timeoutMs: 50 }),
+      ),
+    )
+    expect(slow.every((result) => !result.ok && result.error === 'timeout')).toBe(true)
+
+    expect(await fetchIt('https://one-more.example/')).toEqual({
+      ok: false,
+      error: 'unresolved_host',
+    })
+    expect(network.lookups).toBe(MAX_OPEN_LOOKUPS)
+
+    network.held = undefined
+    for (const settle of held) settle()
+    const address = await serve((_request, response) => response.end('{}'))
+    expect(await fetchIt(address)).toEqual({ ok: true, status: 200, body: '{}' })
   })
 })
