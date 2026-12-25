@@ -1,3 +1,15 @@
+## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
+
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so the document always names the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. Without a key the default store is used, as before. Built with the consent endpoints (step 6, build step 4).
+
+**Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
+
+**Consequences:** The key covers discovery alone. The token endpoint takes the store from the customer's grant. The authorization endpoint has only the resource address, and how it finds the store from that is settled in build step 4.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
 ## 2026-12-24: An agent payment handler lists its instruments as objects
 
 **Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.
