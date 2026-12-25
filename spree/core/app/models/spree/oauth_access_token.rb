@@ -59,11 +59,13 @@ module Spree
     # pass that check, wait while a password change revokes the person's
     # tokens (Spree::OauthResourceOwner), and then issue a token the sweep
     # never saw. Locking the owner waits for that change to commit; the token
-    # being replaced is then read again.
+    # being replaced is then read again. A deleted owner's token is refused:
+    # Doorkeeper then builds the new one with no owner at all.
     def refuse_refresh_of_revoked_token
-      resource_owner_type.safe_constantize&.lock&.find_by(id: resource_owner_id)
+      owner_class = resource_owner_type&.safe_constantize
+      owner = owner_class&.lock&.find_by(id: resource_owner_id)
       replaced = self.class.find_by(refresh_token: previous_refresh_token)
-      raise ::Doorkeeper::Errors::InvalidGrantReuse if replaced.nil? || replaced.revoked?
+      raise ::Doorkeeper::Errors::InvalidGrantReuse if owner.nil? || replaced.nil? || replaced.revoked?
     end
   end
 end

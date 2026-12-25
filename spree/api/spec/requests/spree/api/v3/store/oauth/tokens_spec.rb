@@ -175,6 +175,29 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
       expect(token.reload).not_to be_revoked
     end
 
+    it 'refuses the code and refresh token of a deleted customer' do
+      deleted = create_customer(email: 'deleted@example.com')
+      code = code_for(deleted)
+      token = token_for(deleted)
+      deleted.reload.destroy!
+
+      exchange(code)
+      expect(error).to eq('invalid_grant')
+
+      call('token', grant_type: 'refresh_token', refresh_token: token.plaintext_refresh_token)
+      expect(error).to eq('invalid_grant')
+    end
+
+    # Its owner was deleted before deletion ended the access.
+    it 'refuses a live refresh token whose owner is gone' do
+      deleted = create_customer(email: 'deleted@example.com')
+      token = token_for(deleted)
+      deleted.delete
+
+      call('token', grant_type: 'refresh_token', refresh_token: token.plaintext_refresh_token)
+      expect(error).to eq('invalid_grant')
+    end
+
     it 'needs a publishable key, and no signed-in customer where the storefront needs one' do
       exchange(code_for, key: nil)
       expect(response).to have_http_status(:unauthorized)
@@ -194,6 +217,16 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
         expect(response).to have_http_status(:ok)
         expect(token.reload).to be_revoked
       end
+    end
+
+    it 'ends the access a refresh replaced too' do
+      replaced = token_for
+      call('token', grant_type: 'refresh_token', refresh_token: replaced.plaintext_refresh_token)
+      refreshed = Spree::OauthAccessToken.by_token(response.parsed_body['access_token'])
+
+      call('revoke', token: response.parsed_body['refresh_token'])
+
+      expect([replaced, refreshed].map { |token| token.reload.revoked? }).to all(be(true))
     end
 
     it 'ends a token issued before the storefront URL changed' do

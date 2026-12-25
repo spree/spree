@@ -211,6 +211,11 @@ module Spree
           UCP_SCOPES
         end
 
+        # The consent page answers with an address to open, never a form post.
+        def response_modes_supported
+          %w[query]
+        end
+
         def custom_metadata
           {}
         end

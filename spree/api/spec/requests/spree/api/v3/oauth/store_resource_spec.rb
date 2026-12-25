@@ -111,6 +111,7 @@ RSpec.describe 'OAuth store resource', type: :request do
         'token_endpoint' => 'https://shop.example/oauth/token',
         'revocation_endpoint' => 'https://shop.example/oauth/revoke',
         'scopes_supported' => Spree::Api::Oauth::UCP_SCOPES,
+        'response_modes_supported' => ['query'],
         'code_challenge_methods_supported' => ['S256'],
         'authorization_response_iss_parameter_supported' => true,
         'client_id_metadata_document_supported' => true
@@ -161,6 +162,18 @@ RSpec.describe 'OAuth store resource', type: :request do
         expect(response).to have_http_status(:ok)
         expect(presented.reload.revoked?).to be(known)
       end
+    end
+
+    it "ends the access a refresh replaced when a staff member's refresh token is revoked" do
+      replaced = application.access_tokens.create!(
+        resource_owner: admin, scopes: 'read_products', expires_in: 3600, use_refresh_token: true,
+        resource: Spree::Api::Oauth.resource_identifier(:admin)
+      )
+      post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: replaced.plaintext_refresh_token, client_id: application.uid }
+      post '/oauth/revoke', params: { token: response.parsed_body['refresh_token'], client_id: application.uid }
+
+      expect(response).to have_http_status(:ok)
+      expect(replaced.reload).to be_revoked
     end
 
     it 'refuses a malformed verifier without failing' do
