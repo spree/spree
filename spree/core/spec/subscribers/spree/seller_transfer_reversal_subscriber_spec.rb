@@ -12,7 +12,7 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
   before { allow(Spree).to receive(:seller_transfer_reverse_workflow).and_return(workflow) }
 
   def deliver(name, record, metadata = {})
-    described_class.new.handle(
+    described_class.new.call(
       Spree::Event.new(name: name, payload: { 'id' => record.prefixed_id }, metadata: metadata, store_id: store.id)
     )
   end
@@ -87,5 +87,32 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
     deliver('payment.refunded', payment, refund_id: latest.prefixed_id)
 
     expect(workflow).to have_received(:call).once.with(order: order, amount: latest.amount, refund: latest)
+  end
+
+  # A return, claim or exchange that pays back as store credit writes no
+  # refund, so the credit is what the seller's clawback hangs off.
+  describe 'store credit issued against the order' do
+    it "reverses the seller's earning for it" do
+      credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 40)
+
+      deliver('store_credit.created', credit)
+
+      expect(workflow).to have_received(:call).with(order: order, amount: credit.amount, store_credit: credit)
+    end
+
+    it 'leaves credit that settles no order alone' do
+      deliver('store_credit.created', create_store_credit(store: store, customer: spree_customers(:jane), amount: 40))
+
+      expect(workflow).not_to have_received(:call)
+    end
+
+    it "leaves credit on the operator's own order alone" do
+      first_party = spree_orders(:other_empty)
+      credit = create_store_credit(store: store, customer: first_party.customer, refunded_order: first_party, amount: 40)
+
+      deliver('store_credit.created', credit)
+
+      expect(workflow).not_to have_received(:call)
+    end
   end
 end

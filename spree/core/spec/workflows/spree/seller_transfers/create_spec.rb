@@ -124,6 +124,77 @@ RSpec.describe Spree::SellerTransfers::Create do
     end
   end
 
+  # A return or claim can pay the customer back in store credit before the
+  # rest of the order ships. The earning must not pay the seller for money
+  # the customer already has back.
+  describe 'when store credit was already issued against the order' do
+    let(:order) { shipped_order }
+
+    before { create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 30) }
+
+    it 'holds the earning back when the reversal is refused' do
+      allow(Spree).to receive(:seller_transfer_reverse_workflow).
+        and_return(double(call: Spree::ServiceModule::Result.new(false, nil, 'refused')))
+
+      expect(described_class.call(order: order)).to be_failure
+      expect(Spree::SellerTransfer.earnings.sole).to be_pending
+    end
+
+    # 30 back on a 100 order that earns 88: the seller's share is 26.40.
+    it 'takes the seller’s share of it off what they earned' do
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(61.6)
+      expect(Spree::SellerTransfer.reversals_only.sole.store_credit).to eq(order.store_credit_refunds.sole)
+    end
+
+    it 'takes it once, however often the credit or the fulfillment is heard' do
+      described_class.call(order: order)
+      described_class.call(order: order.reload)
+      Spree::SellerTransferReversalSubscriber.new.call(
+        Spree::Event.new(name: 'store_credit.created', payload: { 'id' => order.store_credit_refunds.sole.prefixed_id },
+                         metadata: {}, store_id: store.id)
+      )
+
+      expect(seller.balance('USD')).to eq(61.6)
+    end
+  end
+
+  # The same gap for a return refunded to the card before the order finished
+  # shipping: the reversal found no earning then, so it is taken here.
+  describe 'when a return was already refunded to the card' do
+    let(:order) { shipped_order }
+    # The fixture's own payment, grown to the total the helper wrote.
+    let(:payment) { order.payments.completed.sole.tap { |payment| payment.update_columns(amount: 100) } }
+
+    it 'takes the seller’s share of it off what they earned' do
+      # Announced but not received, so the order's ratio answers rather than the line's.
+      line_item = order.line_items.sole
+      return_record = Spree::Return.create!(
+        store: store, order: order, stock_location: spree_stock_locations(:warehouse),
+        status: 'received', approved_at: 1.day.ago, received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(fulfillment_item: order.fulfillment_items.first, line_item: line_item,
+                                                      variant: line_item.variant, quantity: 1, received_quantity: 0)]
+      )
+      refund = create_refund(transaction_id: 'refund-1', payment: payment, amount: 30, originator: return_record)
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(61.6)
+      expect(Spree::SellerTransfer.reversals_only.sole.refund).to eq(refund)
+    end
+
+    # An order edit lowers the total the earning is worked out from, so its
+    # refund is already accounted for.
+    it 'leaves a refund that paid back no goods alone' do
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 30)
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(88)
+    end
+  end
+
   describe 'with the record-only provider' do
     it 'confirms the earning immediately, since nothing has to be sent' do
       result = described_class.call(order: shipped_order)
