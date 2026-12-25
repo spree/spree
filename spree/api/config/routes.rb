@@ -1286,7 +1286,7 @@ Spree::Core::Engine.add_routes do
   use_doorkeeper scope: 'oauth' do
     controllers authorizations: 'api/v3/oauth/authorizations',
                 tokens: 'api/v3/oauth/tokens',
-                token_info: '/doorkeeper/token_info',
+                token_info: 'api/v3/oauth/token_info',
                 metadata: '/spree/api/v3/oauth/server_metadata'
     skip_controllers :applications, :authorized_applications
   end

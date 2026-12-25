@@ -144,6 +144,33 @@ RSpec.describe 'OAuth store resource', type: :request do
       expect(token.reload).not_to be_revoked
     end
 
+    it "neither describes nor ends a customer's token" do
+      token = application.access_tokens.create!(resource_owner: customer, scopes: scope, expires_in: 3600, resource: resource)
+      staff = application.access_tokens.create!(
+        resource_owner: admin, scopes: 'read_products', expires_in: 3600, resource: Spree::Api::Oauth.resource_identifier(:admin)
+      )
+
+      { token => false, staff => true }.each do |presented, known|
+        get '/oauth/token/info', headers: { 'Authorization' => "Bearer #{presented.plaintext_token}" }
+        expect(response).to have_http_status(known ? :ok : :unauthorized)
+
+        post '/oauth/introspect', params: { token: presented.plaintext_token, client_id: application.uid }
+        expect(response.parsed_body['active']).to be(known)
+
+        post '/oauth/revoke', params: { token: presented.plaintext_token, client_id: application.uid }
+        expect(response).to have_http_status(:ok)
+        expect(presented.reload.revoked?).to be(known)
+      end
+    end
+
+    it 'refuses a malformed verifier without failing' do
+      code = code_for(admin, resource: Spree::Api::Oauth.resource_identifier(:admin), scopes: 'read_products')
+      post '/oauth/token', params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
+                                     redirect_uri: application.redirect_uri, code_verifier: ['x'] }
+
+      expect(response.parsed_body['error']).to eq('invalid_request')
+    end
+
     it "refuses a staff member's code asked for as the storefront's" do
       exchange(code_for(admin, resource: Spree::Api::Oauth.resource_identifier(:admin), scopes: 'read_products'), resource: resource)
 
