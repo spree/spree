@@ -1,9 +1,12 @@
-import type { Client } from '@spree/sdk'
+import type { Client, Store } from '@spree/sdk'
 import { apiError, assertNoRetries, rateLimitedResponse, STORE_API_TIMEOUT_MS } from './handler'
 import { isSpreeError } from './tools/tool'
 import * as ucp from './ucp'
 
-export type UcpProfile = ReturnType<typeof ucp.profile>
+export type UcpProfile = ReturnType<typeof ucp.profile> & {
+  /** The store's public signing key, which agents check its requests with. Left out when it has none. */
+  keys?: NonNullable<Store['signing_jwk']>[]
+}
 
 /**
  * The store's UCP profile, which the storefront serves at `/.well-known/ucp`.
@@ -67,9 +70,10 @@ export async function serveUcpProfile({ client }: { client: Client }): Promise<R
 
 async function readProfile(client: Client): Promise<UcpProfile | null> {
   const store = await client.store.get({ signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS) })
-  return store.server_side_key === true && store.storefront_url
-    ? ucp.profile(mcpAddress(store.storefront_url))
-    : null
+  if (store.server_side_key !== true || !store.storefront_url) return null
+
+  const profile = ucp.profile(mcpAddress(store.storefront_url))
+  return store.signing_jwk ? { ...profile, keys: [store.signing_jwk] } : profile
 }
 
 /** Drops the kept profile, so the next request reads the store again: the handler found the key refused. */

@@ -59,7 +59,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
-    "@spree/core": "workspace:^"
+    "@spree/core": "workspace:^",
+    "structured-headers": "^2.1.1"
   },
   "peerDependencies": {
     "@spree/sdk": ">=6.2.0-0 <7.0.0-0",

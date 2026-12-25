@@ -93,6 +93,28 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       end
     end
 
+    describe 'signing_jwk' do
+      it 'is the public signing key, the same on every read, and never the private one' do
+        get :show
+        key = json_response['signing_jwk']
+        get :show
+
+        expect(json_response['signing_jwk']).to eq(key)
+        expect(key).to eq(store.reload.signing_jwk.stringify_keys)
+        expect(key.keys).to contain_exactly('kty', 'crv', 'x', 'y', 'kid', 'use', 'alg')
+        expect(response.body).not_to include('PRIVATE KEY')
+      end
+
+      it 'is null when encryption is not set up, and the store record still answers' do
+        allow(Spree::Store).to receive(:encrypted_attributes).and_return([])
+
+        get :show
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to include('name' => 'Coffee Shop', 'signing_jwk' => nil)
+      end
+    end
+
     it 'returns the logo as a full URL' do
       store.logo.attach(io: File.open(Spree::Core::Engine.root.join('spec/fixtures/thinking-cat.jpg')), filename: 'logo.jpg')
 
@@ -124,7 +146,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
 
       expect(json_response.keys).to match_array(%w[id name seo_title meta_description meta_keywords logo_url
                                                    facebook twitter instagram customer_support_email
-                                                   storefront_url server_side_key])
+                                                   storefront_url server_side_key signing_jwk])
     end
 
     context 'with a storefront-visible custom field on the store' do

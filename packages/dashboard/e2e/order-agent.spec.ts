@@ -50,7 +50,8 @@ test.describe('the shopping agent behind an order', () => {
 
     const card = page.locator('[data-slot="card"]').filter({ hasText: /shopping agent/i })
     await expect(card).toBeVisible({ timeout: 15_000 })
-    await expect(card.getByText(/agent-\d+\.example\.com/)).toBeVisible()
+    await expect(card.getByText(`agent-${stamp}.example.com`, { exact: true })).toBeVisible()
+    await expect(card.getByText(`https://agent-${stamp}.example.com/profile`)).toBeVisible()
     await expect(card.getByText(/^verified$/i)).toBeVisible()
     await expect(card.getByText(/the buyer took this cart over/i)).toBeVisible()
   })

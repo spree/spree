@@ -39,7 +39,9 @@ module Spree
           profile_url = nil if profile_url.to_s.length > COLUMN_LIMIT
           return {} if user_agent.nil? && profile_url.nil?
 
-          { agent_user_agent: user_agent, agent_profile_url: profile_url, agent_verified: verified.to_s == 'true' }
+          # A signature proves the profile address and nothing else, so without
+          # one an agent naming itself in its user agent is not verified.
+          { agent_user_agent: user_agent, agent_profile_url: profile_url, agent_verified: profile_url.present? && verified.to_s == 'true' }
         end
       end
 

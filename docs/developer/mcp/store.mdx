@@ -213,13 +213,36 @@ A checkout's `status` tells the assistant what to do next:
 
 ### Which assistant started an order
 
-The server records the assistant on every cart it creates: the name it gives in `User-Agent`, and the UCP profile address it sends in `meta["ucp-agent"].profile`, when that is an `https` address. The order page in the admin dashboard shows them, and the order list has a **Shopping agent** filter. An assistant names itself, and the server does not check signatures yet, so every assistant is shown as not verified.
+The server records the assistant on every cart it creates: the name it gives in `User-Agent`, and the UCP profile address it sends in `meta["ucp-agent"].profile`, when that is an `https` address. The order page in the admin dashboard shows them, and the order list has a **Shopping agent** filter. An assistant names itself, so it is shown as **Not verified** unless it signed the call.
+
+### Signed calls
+
+An assistant can prove who it is by signing its calls, as UCP describes in [message signatures](https://ucp.dev/2026-08-25/specification/signatures/). The server checks the signature on every call about a checkout, and on `create_cart` and `create_checkout`. It ignores one on any other call. The signature is checked against:
+
+- the public keys in the assistant's own profile
+- your store's address for assistants: your [storefront URL](/user/settings/storefront) followed by `/mcp`. A signature made for another store is no use at yours, and neither is one made for an internal address of your storefront's server
+
+| The call | What happens |
+| --- | --- |
+| Not signed | It is served. The assistant is shown as not verified |
+| Signed correctly | It is served. A cart it creates shows the assistant as **Verified** |
+| Signed, but the signature is wrong, incomplete or out of date | It is refused with `401`, or `400` for a changed body or a kind of key the server cannot check. The answer carries UCP's error code, such as `signature_invalid` or `key_not_found` |
+| Signed, but the profile cannot be fetched | It is served as if it were not signed, so the assistant can still hand over the checkout link |
+| Signed, but it names no UCP profile | It is served as if it were not signed |
+
+Your storefront's server fetches the profile, so it takes only `https` addresses on the public internet. It follows no redirect, gives up after 5 seconds and refuses a profile over 128 KB. A profile is kept for a minute. One caller can make each server process fetch up to 10 different profiles a minute, and a process has at most 50 fetches open at once for all callers together. Beyond that, calls are served as if they were not signed.
+
+If your storefront sits behind a proxy, the proxy must pass the request's body and its `Signature`, `Signature-Input`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key` headers on unchanged.
 
 ## How an assistant finds the server
 
 An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The storefront builds it with `@spree/mcp` from your store's details.
 
-It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. A storefront whose key is not server-side serves no profile.
+It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet.
+
+The profile also publishes your store's public signing key, in `keys`, so an assistant can check that a message really came from your store. Spree creates the key pair the first time the key is read and keeps the private key encrypted, so it needs [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) to be set up. Without it, the profile is served with no key. The [store record](/api-reference/store-api/introduction) has the same key as `signing_jwk`.
+
+A storefront whose key is not server-side serves no profile.
 
 The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
 
