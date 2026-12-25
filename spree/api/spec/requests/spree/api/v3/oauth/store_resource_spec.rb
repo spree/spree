@@ -185,6 +185,14 @@ RSpec.describe 'OAuth store resource', type: :request do
       expect(response.location).to start_with('https://shop.example/account/authorize?')
     end
 
+    # A shopper has no staff account to sign in to.
+    it 'refuses a customer request for an address no store has, instead of opening staff sign-in' do
+      expect(authorize(resource: 'https://unknown.example/mcp', scope: scope)).to include('error' => 'invalid_target')
+
+      authorize(client_id: document_client, resource: 'https://unknown.example/mcp', scope: scope)
+      expect(response).to have_http_status(:bad_request)
+    end
+
     describe 'without a storefront URL' do
       before do
         stub_store_preferences(storefront_url: nil)

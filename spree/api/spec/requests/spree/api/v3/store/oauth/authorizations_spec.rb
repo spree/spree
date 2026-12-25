@@ -165,6 +165,17 @@ RSpec.describe 'Customer OAuth consent', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'refuses a session from before staff changed the email' do
+      jwt
+      customer.changed_by_staff = true
+      customer.update!(email: 'rightful@example.com')
+
+      consent(:post)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(grants).to be_empty
+    end
+
     it 'refuses a session from before a password change' do
       jwt
       customer.update!(password: 'another-secret', password_confirmation: 'another-secret')
