@@ -33,9 +33,9 @@ stack per worktree is what exhausts the machine when several runs are active.
   (`gitBranchName` on the issue, shaped like
   `feature/v-1234-b2b-order-documents`), so Linear attaches the branch and
   the pull request to the issue on its own. Without a Linear issue, fall back
-  to a `feature/`, `fix/` or `chore/` branch named after the plan.
-  Either way, when this run's pull request is not the plan's last one, keep
-  the Linear id out of the branch name.
+  to a `feature/`, `fix/` or `chore/` branch named after the plan. Do the same
+  when this run's pull request is not the plan's last one: an id in the branch
+  name would send the issue to QA early.
 - The plan has one Linear issue and one GitHub issue, and this run opens no
   others: no sub-issues, and none per phase, agent or subagent. The Linear
   issue goes to **In Progress** when implementation starts. The pull request
@@ -95,7 +95,8 @@ reason.
 
 - Before the first commit, set the Linear issue's status to **In Progress**
   (`save_issue` with `state: "In Progress"`). Create the worktree on the
-  issue's `gitBranchName` (read it with `get_issue`).
+  issue's `gitBranchName` (read it with `get_issue`), or on a branch name
+  without the Linear id when later pull requests will finish the plan.
 - Start with `/goal` so the run has a stated goal to check itself against:
   the deliverables from stage 1 plus green changed specs and green CI.
 - Follow the plan's phase order and every convention in the `AGENTS.md` files (models,

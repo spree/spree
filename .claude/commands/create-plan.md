@@ -65,8 +65,9 @@ not into a new issue.
 
 **Merging moves the Linear issue to QA. It closes nothing.** The feature's
 issues stay open until a person has tested it, then that person moves the
-Linear issue to Done and closes the GitHub issue. An agent does so only when asked.
-A sub-issue left from before this rule may be closed once its work has merged.
+Linear issue to Done and closes the GitHub issue. An agent does so only when
+asked. A sub-issue left from before this rule may be closed once its work has
+merged.
 
 - Default to one pull request per repository for the whole plan. It carries
   `Fixes V-NNNN` on its own line: in this team's Linear settings that moves
@@ -109,8 +110,8 @@ final message so the author can open it by hand.
   same link through `links` so it shows as an attachment.
 - Status follows the plan's status: `Draft` and `Design finalized` → Backlog,
   `In Progress` → In Progress, `Superseded` → Canceled. For `Implemented`
-  the merge moves it to QA, and a person moves it to Done after testing. Only
-  ever move an issue forward.
+  the merge moves it to QA, and a person moves it to Done after testing.
+  Never move an issue back out of QA, Done or Canceled.
 - Leave priority, assignee and labels unset unless the author asks.
 
 ### GitHub
