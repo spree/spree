@@ -32,6 +32,15 @@ RSpec.describe Spree::OauthAccessToken do
       expect(replaced.reload.store).to eq(store)
       expect(described_class.for_store(store)).to include(replaced)
     end
+
+    # Its client may still name another store, which was never approved.
+    it "does not fall back to the client's when its own store was deleted" do
+      other = create_store(name: 'Deleted', url: 'deleted.example.com', code: "deleted-#{SecureRandom.hex(4)}")
+      replaced.update_column(:store_id, other.id)
+      other.update_column(:deleted_at, Time.current)
+
+      expect(described_class.find(replaced.id).store).to be_nil
+    end
   end
 
   describe 'a refresh' do

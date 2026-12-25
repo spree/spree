@@ -16,7 +16,9 @@ module Spree
     validates :store, presence: true, unless: :from_document?
     validate :store_is_not_changed, on: :update
 
-    scope :for_store, ->(store) { where(store_id: [store.id, nil]) }
+    # Recognised by its marker rather than by having no store: a client read
+    # before this rule still names the store that opened it first.
+    scope :for_store, ->(store) { where(store_id: store.id).or(where.not(client_id_metadata_materialized_at: nil)) }
 
     self.table_name = 'spree_oauth_applications'
 

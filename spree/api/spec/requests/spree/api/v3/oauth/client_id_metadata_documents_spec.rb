@@ -96,6 +96,15 @@ RSpec.describe 'OAuth client ID metadata documents', type: :request do
       expect(store_reached_with(second['access_token'], store)).to eq(other_store.prefixed_id)
     end
 
+    # Written before such a client stopped belonging to the first store.
+    it 'connects a client that still names another store' do
+      connect(store)
+      client.update_column(:store_id, store.id)
+      connection = connect(other_store, scope: 'read_settings')
+
+      expect(store_reached_with(connection['access_token'], store)).to eq(other_store.prefixed_id)
+    end
+
     it 'keeps the store when a token is refreshed' do
       connection = connect(other_store, scope: 'read_settings')
       refreshed = exchange(grant_type: 'refresh_token', refresh_token: connection['refresh_token'])

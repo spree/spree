@@ -13,7 +13,7 @@ module Spree
 
     # A grant written before it recorded a store takes its client's.
     def store
-      super || application&.store
+      store_id ? super : application&.store
     end
   end
 end

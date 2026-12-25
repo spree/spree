@@ -165,7 +165,7 @@ module Spree
               metadata_document = ::Doorkeeper::OAuth::ClientIdMetadataDocument
               from_document = metadata_document.url?(client_id)
               application = from_document ? metadata_document.application(client_id) : current_store.oauth_applications.find_by(uid: client_id)
-              return if application && [nil, current_store.id].include?(application.store_id)
+              return if application && (application.from_document? || application.store_id == current_store.id)
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
