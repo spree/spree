@@ -69,6 +69,10 @@ import type {
   LogoutParams,
   Market,
   NewsletterSubscriber,
+  OauthAuthorizationParams,
+  OauthConsentRequest,
+  OauthGrant,
+  OauthRedirect,
   Order,
   OrderDocument,
   OrderGroup,
@@ -2050,6 +2054,50 @@ export class StoreClient {
     },
 
     /**
+     * Nested resource: the applications the customer connected to their account
+     */
+    oauthGrants: {
+      /**
+       * List the applications that can act for the customer in this store, one
+       * entry per application, most recent first
+       *
+       * @example
+       * ```ts
+       * const grants = await client.customer.oauthGrants.list(
+       *   {},
+       *   {
+       *     token: '<token>',
+       *   },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/list-connected-applications | API reference}
+       */
+      list: (
+        params?: ListParams,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<OauthGrant>> =>
+        this.request<PaginatedResponse<OauthGrant>>('GET', '/customers/me/oauth_grants', {
+          ...options,
+          params: transformListParams({ ...params }),
+        }),
+
+      /**
+       * Disconnect an application. Ends all its access to the customer's
+       * account in this store at once.
+       *
+       * @example
+       * ```ts
+       * await client.customer.oauthGrants.delete('oauthtok_UkLWZg9DAJ', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/disconnect-an-application | API reference}
+       */
+      delete: (id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/me/oauth_grants/${id}`, options),
+    },
+
+    /**
      * Nested resource: Credit Cards
      */
     creditCards: {
@@ -2351,6 +2399,105 @@ export class StoreClient {
           { ...options, body: params },
         ),
     },
+  }
+
+  // ============================================
+  // OAuth consent
+  // ============================================
+
+  /**
+   * The consent step of connecting an application, such as a shopping agent,
+   * to a customer's account. The storefront's `/account/authorize` page passes
+   * on the query string it was opened with. Needs a signed-in customer.
+   */
+  readonly oauth = {
+    /**
+     * Describe what an application asks for, to show the customer
+     *
+     * @example
+     * ```ts
+     * const request = await client.oauth.authorization(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/describe-what-an-application-is-asking-for | API reference}
+     */
+    authorization: (
+      params: OauthAuthorizationParams,
+      options?: RequestOptions,
+    ): Promise<OauthConsentRequest> =>
+      this.request<OauthConsentRequest>('GET', '/oauth/authorize', {
+        ...options,
+        params: { ...params },
+      }),
+
+    /**
+     * Approve the request. Send the browser to the returned `redirect_uri`.
+     *
+     * @example
+     * ```ts
+     * const redirect = await client.oauth.approve(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/approve-an-applications-request | API reference}
+     */
+    approve: (params: OauthAuthorizationParams, options?: RequestOptions): Promise<OauthRedirect> =>
+      this.request<OauthRedirect>('POST', '/oauth/authorize', { ...options, body: params }),
+
+    /**
+     * Deny the request. Send the browser to the returned `redirect_uri`, which
+     * tells the application.
+     *
+     * @example
+     * ```ts
+     * const redirect = await client.oauth.deny(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/deny-an-applications-request | API reference}
+     */
+    deny: (params: OauthAuthorizationParams, options?: RequestOptions): Promise<OauthRedirect> =>
+      this.request<OauthRedirect>('DELETE', '/oauth/authorize', {
+        ...options,
+        params: { ...params },
+      }),
   }
 
   // ============================================

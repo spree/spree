@@ -10533,6 +10533,584 @@ paths:
                   message: Gift card not found
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/oauth/authorize":
+    get:
+      summary: Describe what an application is asking for
+      operationId: oauth_authorize_get
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        What the storefront's consent page shows a signed-in customer when an
+        application, such as a shopping agent, asks to act for them: its name,
+        the scopes it wants and the storefront address the access is for.
+
+        The browser arrives at the storefront's `/account/authorize` with these
+        parameters in the address. Pass them on unchanged. An application
+        chooses its own name, so also show the host of `client_id` when that is
+        an address.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const request = await client.oauth.authorization(
+            {
+              client_id: 'https://agent.example/client.json',
+              redirect_uri: 'https://agent.example/callback',
+              response_type: 'code',
+              scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+              state: 'af0ifjsldkj',
+              code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+              code_challenge_method: 'S256',
+              resource: 'https://your-store.com/mcp',
+            },
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.oauth.authorization
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: client_id
+        in: query
+        required: true
+        description: The application's client id
+        schema:
+          type: string
+      - name: redirect_uri
+        in: query
+        required: true
+        description: Must match what the application registered
+        schema:
+          type: string
+      - name: response_type
+        in: query
+        required: true
+        description: Always `code`
+        schema:
+          type: string
+      - name: scope
+        in: query
+        required: false
+        description: Space-delimited scopes, such as `dev.ucp.shopping.order:read`.
+          Any other kind of scope is ignored
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: code_challenge
+        in: query
+        required: false
+        description: 'PKCE challenge. Required: these clients are public'
+        schema:
+          type: string
+      - name: code_challenge_method
+        in: query
+        required: false
+        description: Always `S256`
+        schema:
+          type: string
+      - name: resource
+        in: query
+        required: false
+        description: 'RFC 8707: the storefront''s `/mcp` address'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the request described
+          content:
+            application/json:
+              example:
+                client_name: Shopping Agent
+                scopes:
+                - dev.ucp.shopping.order:read
+                - dev.ucp.shopping.cart:manage
+                resource: https://shop.example/mcp
+                redirect_uri: https://agent.example/callback
+              schema:
+                "$ref": "#/components/schemas/OauthConsentRequest"
+        '401':
+          description: no signed-in customer
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: unknown application
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Unknown application.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: an address this store does not serve, or no scope a customer
+            can grant
+          content:
+            application/json:
+              example:
+                error:
+                  code: resource_invalid
+                  message: This application asked for access to an address this store
+                    does not serve.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Approve an application's request
+      operationId: oauth_authorize_create
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Gives the application access to the customer's account in this store,
+        limited to the scopes it asked for. Answers with the address to send the
+        browser to, which carries the code the application exchanges for its
+        token.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const redirect = await client.oauth.approve(
+            {
+              client_id: 'https://agent.example/client.json',
+              redirect_uri: 'https://agent.example/callback',
+              response_type: 'code',
+              scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+              state: 'af0ifjsldkj',
+              code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+              code_challenge_method: 'S256',
+              resource: 'https://your-store.com/mcp',
+            },
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.oauth.approve
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: approved
+          content:
+            application/json:
+              example:
+                redirect_uri: https://agent.example/callback?code=b5L5X6aVCxFd4RrVj50wvN2-yOX05rdJ6oROn05noGO&state=af0ifjsldkj&iss=https%3A%2F%2Fshop.example
+              schema:
+                "$ref": "#/components/schemas/OauthRedirect"
+        '422':
+          description: the request cannot be approved
+          content:
+            application/json:
+              example:
+                error:
+                  code: resource_invalid
+                  message: This application asked for access to an address this store
+                    does not serve.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OauthAuthorizationParams"
+        required: true
+    delete:
+      summary: Deny an application's request
+      operationId: oauth_authorize_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Answers with the address to send the browser to, which tells the
+        application the customer declined.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const redirect = await client.oauth.deny(
+            {
+              client_id: 'https://agent.example/client.json',
+              redirect_uri: 'https://agent.example/callback',
+              response_type: 'code',
+              scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+              state: 'af0ifjsldkj',
+              code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+              code_challenge_method: 'S256',
+              resource: 'https://your-store.com/mcp',
+            },
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.oauth.deny
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: client_id
+        in: query
+        required: true
+        description: The application's client id
+        schema:
+          type: string
+      - name: redirect_uri
+        in: query
+        required: true
+        description: Must match what the application registered
+        schema:
+          type: string
+      - name: response_type
+        in: query
+        required: true
+        description: Always `code`
+        schema:
+          type: string
+      - name: scope
+        in: query
+        required: false
+        description: Space-delimited scopes, such as `dev.ucp.shopping.order:read`.
+          Any other kind of scope is ignored
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: code_challenge
+        in: query
+        required: false
+        description: 'PKCE challenge. Required: these clients are public'
+        schema:
+          type: string
+      - name: code_challenge_method
+        in: query
+        required: false
+        description: Always `S256`
+        schema:
+          type: string
+      - name: resource
+        in: query
+        required: false
+        description: 'RFC 8707: the storefront''s `/mcp` address'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: denied
+          content:
+            application/json:
+              example:
+                redirect_uri: https://agent.example/callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&state=af0ifjsldkj&iss=https%3A%2F%2Fshop.example
+              schema:
+                "$ref": "#/components/schemas/OauthRedirect"
+  "/api/v3/store/oauth/token":
+    post:
+      summary: Exchange a code or refresh token
+      operationId: oauth_token_create
+      tags:
+      - Customers
+      security:
+      - api_key: []
+      description: |
+        The token endpoint of your store's authorization server. An application
+        calls `/oauth/token` on your storefront, which passes the request on
+        here, and gives the application the answer unchanged. Pass on the body
+        and any `Authorization` header as they came, with your publishable API
+        key and the caller's address in `X-Spree-Buyer-IP`.
+
+        Requests, answers and errors have the form OAuth 2.0 defines (RFC 6749).
+        A code or refresh token issued for another store, or to a staff member,
+        is refused with `invalid_grant`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: token issued
+          content:
+            application/json:
+              example:
+                access_token: XKEsWfOh3Oy2ssCnhBp2DZsys4ufDZe49uWxtpzwbvs
+                token_type: Bearer
+                expires_in: 7200
+                refresh_token: n5-IvKldCtU3FTROXnVLf6C_r1Qhl_HHpfsPCyIlc44
+                scope: dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage
+                created_at: 1768478400
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                  expires_in:
+                    type: integer
+                    description: In seconds
+                  refresh_token:
+                    type: string
+                  scope:
+                    type: string
+                    description: Space-delimited
+                  created_at:
+                    type: integer
+                    description: Unix time
+                required:
+                - access_token
+                - token_type
+                - expires_in
+                - refresh_token
+                - scope
+                - created_at
+        '400':
+          description: the code or refresh token is not valid here
+          content:
+            application/json:
+              example:
+                error: invalid_grant
+                error_description: The provided authorization grant is invalid, expired,
+                  revoked, does not match the redirection URI used in the authorization
+                  request, or was issued to another client.
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+                required:
+                - error
+                - error_description
+  "/api/v3/store/oauth/revoke":
+    post:
+      summary: Revoke a token
+      operationId: oauth_revoke
+      tags:
+      - Customers
+      security:
+      - api_key: []
+      description: |
+        The revocation endpoint of your store's authorization server (RFC 7009),
+        for the application itself to end its access. An application calls
+        `/oauth/revoke` on your storefront, which passes the request on here. A
+        customer disconnects an application through
+        `/api/v3/store/customers/me/oauth_grants` instead.
+
+        A token this store does not know is answered as a revoked one.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: revoked
+          content:
+            application/json:
+              example: {}
+              schema:
+                type: object
+                description: Always empty
+  "/api/v3/store/customers/me/oauth_grants":
+    get:
+      summary: List connected applications
+      operationId: customers_me_oauth_grants_list
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Returns the applications that can act for the customer in this
+        store, one entry per application, most recent first.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const grants = await client.customer.oauthGrants.list(
+            {},
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.customer.oauthGrants.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: applications found
+          content:
+            application/json:
+              example:
+                data:
+                - id: oauthtok_UkLWZg9DAJ
+                  client_name: Shopping Agent
+                  client_id: SNZ76HhkE31-p8O8Ihu1YS7m1lVoMRFgpE8Z9A5eWqX
+                  scopes:
+                  - dev.ucp.shopping.order:read
+                  - dev.ucp.shopping.cart:manage
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/OauthGrant"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+  "/api/v3/store/customers/me/oauth_grants/{id}":
+    delete:
+      summary: Disconnect an application
+      operationId: customers_me_oauth_grants_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Ends all of the application's access to the customer's account
+        in this store, from its next request.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          await client.customer.oauthGrants.delete('oauthtok_UkLWZg9DAJ', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.customer.oauthGrants.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: disconnected
+        '404':
+          description: not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Oauth access token not found
   "/api/v3/store/customers/me/payment_setup_sessions":
     post:
       summary: Create payment setup session
@@ -23887,6 +24465,55 @@ components:
       - verified_at
       - customer_id
       x-typelizer: true
+    OauthConsentRequest:
+      type: object
+      properties:
+        client_name:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        resource:
+          type: string
+          nullable: true
+        redirect_uri:
+          type: string
+      required:
+      - client_name
+      - scopes
+      - resource
+      - redirect_uri
+      x-typelizer: true
+    OauthGrant:
+      type: object
+      properties:
+        id:
+          type: string
+        client_name:
+          type: string
+        client_id:
+          type: string
+          description: The application's client id. An address when the store never
+            registered it
+        scopes:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - client_name
+      - client_id
+      - scopes
+      x-typelizer: true
+    OauthRedirect:
+      type: object
+      properties:
+        redirect_uri:
+          type: string
+      required:
+      - redirect_uri
+      x-typelizer: true
     OptionType:
       type: object
       properties:
@@ -30031,6 +30658,36 @@ components:
         refresh_token:
           type: string
           description: The refresh token to revoke.
+    OauthAuthorizationParams:
+      type: object
+      properties:
+        client_id:
+          type: string
+          description: The application's client id.
+        redirect_uri:
+          type: string
+          description: Must match what the application registered.
+        response_type:
+          type: string
+          description: Always `code`.
+        scope:
+          type: string
+          description: Space-delimited scopes, such as `dev.ucp.shopping.order:read`.
+        state:
+          type: string
+        code_challenge:
+          type: string
+          description: 'PKCE challenge. Required: these clients are public.'
+        code_challenge_method:
+          type: string
+          description: Always `S256`.
+        resource:
+          type: string
+          description: 'RFC 8707: the storefront''s `/mcp` address.'
+      required:
+      - client_id
+      - redirect_uri
+      - response_type
     RefreshTokenParams:
       type: object
       properties:

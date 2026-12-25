@@ -19,6 +19,9 @@ module Spree
     included do
       before_update :stamp_password_change, if: :password_changing?
       after_update :end_sessions_after_password_change, if: :password_changed_on_save?
+      # Nothing else ends it: a client would keep its tokens, and could still
+      # exchange a code, with nobody behind them.
+      after_destroy :revoke_oauth_access!
     end
 
     # Names the password a session was signed in with: the time it was last

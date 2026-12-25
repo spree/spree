@@ -61,6 +61,40 @@ RSpec.describe Spree::Api::Oauth do
     end
   end
 
+  describe 'the store' do
+    let(:store) { Spree::Store.new(preferred_storefront_url: 'https://www.example.com') }
+
+    before do
+      allow(Spree::Current).to receive(:store).and_return(store)
+    end
+
+    it "has one address, the storefront's /mcp" do
+      expect(described_class.resource_identifier(:store, 'https://shop.example.com')).to eq('https://www.example.com/mcp')
+      expect(described_class.resource_matches?(:store, 'https://www.example.com/mcp')).to be(true)
+      expect(described_class.resource_matches?(:store, 'HTTPS://WWW.example.com:443/mcp/')).to be(true)
+    end
+
+    it 'refuses any other address' do
+      %w[
+        https://shop.example.com/mcp https://shop.example.com/api/v3/store https://www.example.com/api/v3/store
+        https://www.example.com https://www.example.com/MCP https://www.example.com/mcp/x https://www.example.com/mcp?x=1
+        http://www.example.com/mcp https://attacker.example/mcp urn:example:mcp
+      ].each { |address| expect(described_class.resource_matches?(:store, address)).to be(false), address }
+    end
+
+    it 'is not the Admin API' do
+      expect(described_class.resource_matches?(:admin, 'https://www.example.com/mcp')).to be(false)
+      expect(described_class.resource_matches?(:store, 'https://shop.example.com/api/v3/admin')).to be(false)
+    end
+
+    it 'has no address without a storefront URL' do
+      store.preferred_storefront_url = nil
+
+      expect(described_class.resource_identifier(:store)).to be_nil
+      expect(described_class.resource_matches?(:store, '/mcp')).to be(false)
+    end
+  end
+
   describe 'origins the host app adds' do
     around do |example|
       original = Spree::Api::Config[:oauth_additional_origins]
