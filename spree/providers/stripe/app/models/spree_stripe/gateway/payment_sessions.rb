@@ -193,7 +193,9 @@ module SpreeStripe
       #
       # @param payment_session [Spree::PaymentSessions::Stripe]
       # @return [Boolean] whether the session was canceled
-      # @raise [Spree::Core::GatewayError] when Stripe refuses
+      # @raise [Spree::Core::PaymentInProgressError] when Stripe refuses because
+      #   it has accepted the payment
+      # @raise [Spree::Core::GatewayError] when Stripe refuses for another reason
       # @raise [Stripe::StripeError] when Stripe could not be asked
       def cancel_payment_session(payment_session:)
         cancel_payment_intent(payment_session.external_id)
@@ -201,7 +203,11 @@ module SpreeStripe
       rescue *RETRYABLE_STRIPE_ERRORS
         raise
       rescue Stripe::StripeError => error
-        raise Spree::Core::GatewayError, error.message unless payment_intent_unpayable?(payment_session.external_id)
+        payment_intent = find_payment_intent(payment_session.external_id)
+        if payment_intent && payment_intent.status != 'canceled'
+          raise (payment_intent_in_progress?(payment_intent) ? Spree::Core::PaymentInProgressError : Spree::Core::GatewayError),
+                error.message
+        end
 
         payment_session.cancel
       end
@@ -405,11 +411,6 @@ module SpreeStripe
         raise
       rescue Stripe::StripeError => error
         raise Spree::Core::GatewayError, error.message
-      end
-
-      def payment_intent_unpayable?(payment_intent_id)
-        payment_intent = find_payment_intent(payment_intent_id)
-        payment_intent.nil? || payment_intent.status == 'canceled'
       end
 
       # An admin payment is saved with a card and no intent. Storefront

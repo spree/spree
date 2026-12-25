@@ -236,7 +236,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         end
 
         it 'fails, keeps the earlier session, and cancels the new intent' do
-          expect { subject }.to raise_error(Spree::Core::GatewayError)
+          expect { subject }.to raise_error(Spree::Core::PaymentInProgressError)
 
           expect(gateway).to have_received(:cancel_payment_intent).with('pi_new_intent_123')
           expect(earlier.reload.status).to eq('pending')
@@ -311,8 +311,18 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       let(:status) { 'succeeded' }
 
       it 'raises and leaves the session pending while its money stands' do
-        expect { gateway.cancel_payment_session(payment_session: payment_session) }.to raise_error(Spree::Core::GatewayError)
+        expect { gateway.cancel_payment_session(payment_session: payment_session) }.to raise_error(Spree::Core::PaymentInProgressError)
         expect(payment_session.reload.status).to eq('pending')
+      end
+
+      context 'though the intent is still unpaid' do
+        let(:status) { 'requires_payment_method' }
+
+        it 'raises without calling the payment in progress' do
+          expect { gateway.cancel_payment_session(payment_session: payment_session) }.
+            to raise_error(an_instance_of(Spree::Core::GatewayError))
+          expect(payment_session.reload.status).to eq('pending')
+        end
       end
 
       context 'because the intent was already canceled' do
