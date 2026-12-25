@@ -18,7 +18,13 @@ SPREE_LOCAL_PATH = ENV['SPREE_LOCAL_PATH'] || '.'
 # scaffolded from this template.
 ADMIN_EMAIL = ENV['ADMIN_EMAIL']
 ADMIN_PASSWORD = ENV['ADMIN_PASSWORD']
-SPREE_VERSION = ENV['SPREE_VERSION'] || '~> 6.0'
+SPREE_VERSION = ENV['SPREE_VERSION'] || '~> 6.1'
+
+def unpin_image_processing
+  # Rails pins image_processing to 1.x, which Spree 6.1 does not accept.
+  # Bundler silently stays on Spree 6.0 instead of reporting the conflict.
+  gsub_file 'Gemfile', /^(\s*gem\s+['"]image_processing['"])\s*,\s*['"](?:~>|=)?\s*1(?:\.[\d.]*)?['"]/, '\1'
+end
 
 def add_gems
   say 'Adding required gems to Gemfile...', :blue
@@ -99,6 +105,7 @@ def show_success_message
 end
 
 # Main template execution
+unpin_image_processing
 add_gems
 
 after_bundle do
