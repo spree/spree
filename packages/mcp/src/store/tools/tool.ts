@@ -20,6 +20,13 @@ export interface StorefrontLinks {
    * for `checkoutUrl`, with the host's `orderPath`.
    */
   orderUrl(cart: CartCredentials): string | null
+  /**
+   * The link to one of the store's policies, by its slug: the storefront URL
+   * setting followed by `/policies/<slug>`, where the Spree storefront shows
+   * it. Null when that setting is missing or plain http outside local
+   * development.
+   */
+  policyUrl(slug: string): string | null
 }
 
 /**
@@ -87,13 +94,15 @@ export function isKeyRefusal(value: unknown): value is SpreeError {
 
 /**
  * A Store API call's failure as a refusal. A 401 here is the store asking for
- * a signed-in shopper; a refused key never reaches the agent, because the
- * handler answers 502 for it (see isKeyRefusal). An argument the API could not read comes back as a
+ * a signed-in shopper. A refused key is the store's own trouble, and reaches
+ * the agent only beside a cart already saved: the handler answers 502 for any
+ * other (see isKeyRefusal). An argument the API could not read comes back as a
  * Ruby exception's text, which tells a model nothing, so it gets a message of
  * its own.
  */
 export function refusalFor(caught: unknown): Refusal {
-  if (!isSpreeError(caught)) return { code: 'unavailable', message: UNAVAILABLE }
+  const keyRefused: boolean = isKeyRefusal(caught)
+  if (!isSpreeError(caught) || keyRefused) return { code: 'unavailable', message: UNAVAILABLE }
   if (caught.status === 401) return { status: 401, code: caught.code, message: SIGN_IN_REQUIRED }
   if (caught.code === 'invalid_request')
     return { status: caught.status, code: caught.code, message: UNREADABLE_ARGUMENTS }

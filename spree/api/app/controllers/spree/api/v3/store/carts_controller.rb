@@ -89,6 +89,15 @@ module Spree
               is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
               with the code under `discount_code`; the rest still apply.
             TEXT
+            body.attribute :fulfillments, :array, description: <<~TEXT.squish do |fulfillment|
+              Delivery choices, saved together: each fulfillment of the cart with the delivery rate to select.
+              Fulfillments not listed keep their rate. Changing the items or the address in the same request
+              gives fulfillments new ids; the choice is kept unless the cart now ships to another address.
+              A fulfillment or rate the cart no longer has refuses the whole request.
+            TEXT
+              fulfillment.attribute :id, :id, required: true, example: 'ful_abc123'
+              fulfillment.attribute :selected_delivery_rate_id, :id, required: true, example: 'dr_abc123'
+            end
           end
 
           # GET /api/v3/store/carts/:id

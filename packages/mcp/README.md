@@ -73,7 +73,7 @@ The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storef
 
 ## Tools
 
-An agent can fill a cart and start a checkout, but not pay. A checkout with items in it answers `requires_escalation` with a `continue_url`, and the shopper enters their details, chooses delivery and pays on your storefront. That link needs the `checkoutPath` option and the storefront URL setting: without both, a checkout says the shopper cannot finish it.
+An agent can fill a cart, start a checkout and enter the shopper's email, address, delivery option and discount codes, but not pay. A checkout answers `incomplete` while the agent can still send something, with a message for each gap. Then it answers `requires_escalation` with a `continue_url`, and the shopper pays on your storefront. A checkout links to the policies you have written, at `/policies/<slug>` on your storefront. That link needs the `checkoutPath` option and the storefront URL setting: without both, a checkout says the shopper cannot finish it.
 
 | Tool | What it does |
 | --- | --- |
@@ -99,7 +99,7 @@ The `orderPath` page opens for whoever holds the link, and the agent holds it to
 
 ## Your own tools
 
-`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl, orderUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl, orderUrl, policyUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
 
 ```ts
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'

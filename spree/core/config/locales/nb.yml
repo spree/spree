@@ -527,6 +527,7 @@ nb:
     default_stock_location_name: Butikkplassering
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_rate_unavailable: Dette leveringsalternativet tilbys ikke lenger. Hent handlekurven på nytt og velg en av leveringsprisene
     depth: Dybde
     description: Beskrivelse
     destination: Destinasjon

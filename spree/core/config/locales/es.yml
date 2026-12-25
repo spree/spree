@@ -532,6 +532,7 @@ es:
     default_stock_location_name: Ubicación de la tienda
     default_wishlist_name: Lista de deseos
     delivery: Entregar
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Profundidad
     description: Descripción
     destination: Destino

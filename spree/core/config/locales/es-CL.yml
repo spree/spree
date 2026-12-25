@@ -219,6 +219,7 @@ es-CL:
     coupon_code_unknown_error: Este código de cupón no se podría aplicar a la compra en este momento.
     coupon_code_used: El código de cupón que ingresaste ya fue usado. Inténtalo de nuevo.
     created_at: Creado el
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     digital_assets: Activos digitales
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.

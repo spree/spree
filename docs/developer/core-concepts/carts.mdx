@@ -152,6 +152,31 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 A code that cannot be applied does not fail the request: the cart comes back with a warning that names the code in `discount_code`. A list of more than 10 codes is refused. Without `replace_items`, `items` adds and updates lines as before and removes none.
 
+The same request can choose deliveries. `fulfillments` lists each fulfillment of the cart with the delivery rate to select:
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.update(cartId, {
+  fulfillments: [
+    { id: 'ful_xxx', selected_delivery_rate_id: 'dr_xxx' },
+    { id: 'ful_yyy', selected_delivery_rate_id: 'dr_yyy' },
+  ],
+}, { spreeToken: 'abc123' })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: abc123' \
+  -H 'Content-Type: application/json' \
+  -d '{ "fulfillments": [{ "id": "ful_xxx", "selected_delivery_rate_id": "dr_xxx" }] }'
+```
+
+</CodeGroup>
+
+A fulfillment you leave out keeps its rate. New items or a new address give the fulfillments new ids, so use the ids from the latest cart. When one request changes the items and chooses a delivery, the choice is kept; when it also ships the cart to another address, delivery starts again from the default rate. A fulfillment or rate the cart no longer has refuses the whole request.
+
 ## Handing a cart to another browser
 
 A shopping agent hands a cart to the buyer with a link to the storefront that carries the cart's id and token. The store's MCP server runs inside the storefront and builds that link from the storefront's own address. The storefront's link page shows the cart and the agent's `agent_name`, and takes the cart over only when the buyer presses Continue, so a link preview does not use the link up.

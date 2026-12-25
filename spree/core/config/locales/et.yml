@@ -427,6 +427,7 @@ et:
     default_stock_location_name: Poe asukoht
     default_wishlist_name: Soovinimekiri
     delivery: Delivery
+    delivery_rate_unavailable: Seda tarneviisi enam ei pakuta. Laadige ostukorv uuesti ja valige üks selle tarnehindadest
     depth: Sügavus
     description: Kirjeldus
     destroy: Kustuta

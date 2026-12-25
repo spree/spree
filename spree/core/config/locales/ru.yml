@@ -539,6 +539,7 @@ ru:
     default_stock_location_name: Местоположение магазина
     default_wishlist_name: Список желаний
     delivery: Доставка
+    delivery_rate_unavailable: Этот вариант доставки больше не предлагается. Прочитайте корзину ещё раз и выберите один из её тарифов доставки
     depth: Глубина
     description: Описание
     destination: Назначение

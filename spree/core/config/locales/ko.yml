@@ -371,6 +371,7 @@ ko:
     default: 기본
     default_stock_location_name: 매장 위치
     default_wishlist_name: 위시리스트
+    delivery_rate_unavailable: 이 배송 옵션은 더 이상 제공되지 않습니다. 장바구니를 다시 불러온 후 배송 요금 중 하나를 선택하세요
     depth: 높이
     description: 설명
     destroy: 삭제

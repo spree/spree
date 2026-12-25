@@ -522,6 +522,7 @@ vi:
     default_stock_location_name: Địa điểm cửa hàng
     default_wishlist_name: Danh sách yêu thích
     delivery: Giao Hàng
+    delivery_rate_unavailable: Tùy chọn giao hàng này không còn được cung cấp. Hãy đọc lại giỏ hàng và chọn một trong các mức phí giao hàng của giỏ
     depth: Sâu
     description: Miêu Tả
     destination: Đích Đến

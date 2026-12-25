@@ -513,6 +513,7 @@ da:
     default_stock_location_name: Butikslokation
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_rate_unavailable: Denne leveringsmulighed tilbydes ikke længere. Hent kurven igen, og vælg en af dens leveringspriser
     depth: Dybde
     description: Beskrivelse
     destination: Destination

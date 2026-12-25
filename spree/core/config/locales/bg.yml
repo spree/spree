@@ -504,6 +504,7 @@ bg:
     default_stock_location_name: Местоположение на магазина
     default_wishlist_name: Списък с желания
     delivery: Доставка
+    delivery_rate_unavailable: Този вариант за доставка вече не се предлага. Прочетете количката отново и изберете една от нейните тарифи за доставка
     depth: Дълбочина
     description: Описание
     destroy: Унищожи

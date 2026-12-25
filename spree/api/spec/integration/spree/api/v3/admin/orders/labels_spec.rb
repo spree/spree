@@ -2,6 +2,7 @@
 
 require 'swagger_helper'
 require 'spree/testing_support/label_provider'
+require 'ssrf_filter'
 
 RSpec.describe 'Admin Shipping Labels API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   use_record_fixtures

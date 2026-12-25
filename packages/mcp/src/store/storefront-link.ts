@@ -38,6 +38,12 @@ export function storefrontLink(
   return link.origin === base.origin ? link.href : null
 }
 
+/** The page of one of the store's policies, under the same rules as `storefrontLink`. */
+export function policyLink(storefrontUrl: string | null | undefined, slug: string): string | null {
+  const base = storefrontUrl ? secureOrigin(storefrontUrl) : null
+  return base && new URL(`/policies/${encodeURIComponent(slug)}`, base).href
+}
+
 function secureOrigin(address: string): URL | null {
   let url: URL
   try {

@@ -494,6 +494,7 @@ hu:
     default_stock_location_name: Üzlet helye
     default_wishlist_name: Kívánságlista
     delivery: Delivery
+    delivery_rate_unavailable: Ez a szállítási lehetőség már nem elérhető. Olvassa be újra a kosarat, és válasszon egyet a szállítási díjai közül
     depth: Depth
     description: Leírás
     destination: Célállomás

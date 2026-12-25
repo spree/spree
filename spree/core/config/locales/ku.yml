@@ -496,6 +496,7 @@ ku:
     default_stock_location_name: Cihê firotgeyê
     default_wishlist_name: Lîsteya Xwestekan
     delivery: Delivery
+    delivery_rate_unavailable: Ev vebijarka radestkirinê êdî nayê pêşkêşkirin. Selikê ji nû ve bixwîne û yek ji bihayên wê yên radestkirinê hilbijêre
     depth: Depth
     description: Description
     destination: Destination

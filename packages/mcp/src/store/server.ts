@@ -40,10 +40,15 @@ the only key to that cart: keep it for every later call, and never show it
 to anyone but the shopper. A cart and its checkout share one id. An update
 replaces the whole list of lines, so send every line to keep.
 
-This server takes no payment. When a checkout's status is
-requires_escalation, give the shopper its continue_url: they enter their
-details, choose delivery and pay on the store's own checkout. Once they
-continue there the checkout is theirs, and its id answers not_found here.
+A checkout also takes the buyer's email, the shipping address, discount
+codes and a delivery option for each group of items. While its status is
+incomplete, its messages say what is missing and where to put it. Ask the
+shopper for these details; never invent them. This server takes no
+payment. When the status is requires_escalation, give the shopper the
+checkout's continue_url: they pay on the store's own checkout, where what
+you saved is filled in. They can also go there earlier and enter the rest
+themselves. Once they continue there the checkout is theirs, and its id
+answers not_found here.
 This server cannot see anyone's account.
 `
 

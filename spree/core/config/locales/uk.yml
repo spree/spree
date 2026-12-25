@@ -536,6 +536,7 @@ uk:
     default_stock_location_name: Місцезнаходження магазину
     default_wishlist_name: Список бажань
     delivery: Доставка
+    delivery_rate_unavailable: Цей варіант доставки більше не пропонується. Прочитайте кошик ще раз і виберіть один із його тарифів доставки
     depth: Глибина
     description: Опис
     destination: Призначення

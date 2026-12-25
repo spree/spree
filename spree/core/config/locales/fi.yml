@@ -496,6 +496,7 @@ fi:
     default_stock_location_name: Myymälän sijainti
     default_wishlist_name: Toivelista
     delivery: Toimitus
+    delivery_rate_unavailable: Tätä toimitusvaihtoehtoa ei enää tarjota. Lue ostoskori uudelleen ja valitse jokin sen toimitushinnoista
     depth: Syvyys
     description: Kuvaus
     destination: Kohde

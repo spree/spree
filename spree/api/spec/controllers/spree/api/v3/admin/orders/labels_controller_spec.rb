@@ -1,5 +1,6 @@
 require 'spec_helper'
 require 'spree/testing_support/label_provider'
+require 'ssrf_filter'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::LabelsController, type: :controller do
   use_record_fixtures

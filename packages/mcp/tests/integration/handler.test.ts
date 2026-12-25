@@ -111,6 +111,81 @@ describe('against the Store API', () => {
     )
   })
 
+  it('takes the buyer, an address and a delivery option, until only paying is left', async () => {
+    const search = await tool('search_catalog', {
+      catalog: { filters: { in_stock: true }, pagination: { limit: 1 } },
+    })
+    const line_items = [
+      { item: { id: search.structuredContent.products[0].variants[0].id }, quantity: 1 },
+    ]
+    const started = (await tool('create_checkout', { checkout: { line_items } })).structuredContent
+    const { id } = started
+    const save = async (details: Record<string, unknown>) =>
+      (await tool('update_checkout', { id, checkout: { line_items, ...details } }))
+        .structuredContent
+    const destination = {
+      street_address: '350 Fifth Avenue',
+      address_locality: 'New York',
+      address_region: 'New York',
+      postal_code: '10118',
+      address_country: 'US',
+    }
+    const ship = (method: Record<string, unknown>) => ({
+      fulfillment: { methods: [{ type: 'shipping', ...method }] },
+    })
+
+    const nameless = await save(ship({ destinations: [destination] }))
+    expect(nameless.ucp.status).toBe('error')
+    expect(nameless.messages[0].path).toMatch(/^\$\.fulfillment\.methods\[0\]\.destinations\[0\]/)
+
+    const buyer = {
+      email: 'ada@example.com',
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      phone_number: '+12125550100',
+    }
+    const addressed = await save({
+      buyer,
+      discounts: { codes: ['NO-SUCH-CODE'] },
+      ...ship({ destinations: [destination] }),
+    })
+    expect(addressed.ucp.status).toBe('success')
+    expect(addressed.buyer).toEqual(buyer)
+    const [method] = addressed.fulfillment.methods
+    expect(method.destinations[0]).toMatchObject({
+      street_address: '350 Fifth Avenue',
+      address_region: 'NY',
+    })
+    expect(addressed.messages).toContainEqual(
+      expect.objectContaining({ code: 'discount_code_invalid', path: '$.discounts.codes[0]' }),
+    )
+
+    const moved = await save(
+      ship({ destinations: [{ ...destination, street_address: '20 W 34th Street' }] }),
+    )
+    expect(moved.buyer).toEqual(buyer)
+    const [group] = moved.fulfillment.methods[0].groups
+    const option = group.options.at(-1)
+    const chosen = await save(ship({ groups: [{ id: group.id, selected_option_id: option.id }] }))
+    expect(chosen.ucp.status).toBe('success')
+    const [saved] = chosen.fulfillment.methods[0].groups
+    const selected = saved.options.find(
+      (candidate: { id: string }) => candidate.id === saved.selected_option_id,
+    )
+    expect(selected.title).toBe(option.title)
+    expect(chosen.buyer).toEqual(buyer)
+    // The store has no checkout page here, so the only thing left to say is that.
+    expect(chosen.messages.map((message: { code: string }) => message.code)).toEqual([
+      'checkout_unavailable',
+    ])
+
+    const stale = await save(
+      ship({ groups: [{ id: 'ful_missing', selected_option_id: option.id }] }),
+    )
+    expect(stale.messages[0].path).toBe('$.fulfillment.methods[0].groups')
+    await tool('cancel_checkout', { meta: { 'idempotency-key': crypto.randomUUID() }, id })
+  })
+
   it('names a variant the store does not have', async () => {
     const answer = await tool('create_cart', {
       cart: { line_items: [{ item: { id: 'variant_missing' }, quantity: 1 }] },

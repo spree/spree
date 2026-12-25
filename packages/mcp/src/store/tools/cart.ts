@@ -1,12 +1,22 @@
 import type { Json } from '../../json'
 import { compact, isObject } from '../../json'
-import type { StoreOperations } from '../store'
+import type { Localization, StoreOperations } from '../store'
 import type { CartCredentials } from '../storefront-link'
 import type { UcpMessage } from '../ucp'
 import * as ucp from '../ucp'
+import {
+  BUYER_SCHEMA,
+  type CartDetails,
+  DetailRefused,
+  DISCOUNTS_SCHEMA,
+  FULFILLMENT_SCHEMA,
+  notApplied,
+  readDetails,
+  refusedPath,
+} from './cart-details'
 import { CONTEXT_SCHEMA, localization, META_SCHEMA, SIGNALS_SCHEMA } from './input'
 import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tool'
-import { refusalFor } from './tool'
+import { isSpreeError, refusalFor } from './tool'
 
 // The UCP cart, checkout and order tools. A Spree cart is already its own
 // checkout, so the two share one id and the same Store API calls, and differ
@@ -37,8 +47,14 @@ const LINE_ITEMS_SCHEMA: JsonSchema = {
 
 const CONTENTS_SCHEMA = {
   line_items: LINE_ITEMS_SCHEMA,
+  buyer: BUYER_SCHEMA,
+  discounts: DISCOUNTS_SCHEMA,
   context: CONTEXT_SCHEMA,
   signals: SIGNALS_SCHEMA,
+}
+
+function contentsSchema(kind: Kind) {
+  return kind === 'cart' ? CONTENTS_SCHEMA : { ...CONTENTS_SCHEMA, fulfillment: FULFILLMENT_SCHEMA }
 }
 
 function idSchema(kind: Kind): JsonSchema {
@@ -65,8 +81,8 @@ const createCart: StoreTool = {
       meta: META_SCHEMA,
       cart: {
         type: 'object',
-        description: 'The cart: line_items and context.',
-        properties: CONTENTS_SCHEMA,
+        description: 'The cart: line_items, context, buyer and discounts.',
+        properties: contentsSchema('cart'),
         required: ['line_items'],
       },
     },
@@ -79,7 +95,7 @@ const createCheckout: StoreTool = {
   name: 'create_checkout',
   title: 'Start a checkout',
   description:
-    "Start a checkout, from a cart (checkout.cart_id, whose contents are then used) or from line_items. This server takes no payment: when status is requires_escalation, give the shopper continue_url to finish on the store's own checkout. Amounts are in minor units. The answer's id is the only key to this checkout.",
+    "Start a checkout, from a cart (checkout.cart_id, whose contents are then used) or from line_items, with the buyer's email and shipping address when you know them. While status is incomplete, messages say what to send next with update_checkout. This server takes no payment: when status is requires_escalation, give the shopper continue_url to finish on the store's own checkout. Amounts are in minor units. The answer's id is the only key to this checkout.",
   effect: 'create',
   inputSchema: {
     type: 'object',
@@ -87,10 +103,11 @@ const createCheckout: StoreTool = {
       meta: META_SCHEMA,
       checkout: {
         type: 'object',
-        description: 'The checkout: cart_id, or line_items and context.',
+        description:
+          'The checkout: cart_id, or line_items and context; and buyer, fulfillment and discounts.',
         properties: {
           cart_id: { type: 'string', description: 'A cart id, as create_cart answered it.' },
-          ...CONTENTS_SCHEMA,
+          ...contentsSchema('checkout'),
         },
       },
     },
@@ -99,7 +116,7 @@ const createCheckout: StoreTool = {
   call: async (ctx, args) => {
     const { checkout } = args
     if (!isObject(checkout) || checkout.cart_id == null) return create(ctx, 'checkout', checkout)
-    return read(ctx, 'checkout', checkout.cart_id, notApplied(checkout))
+    return convert(ctx, checkout.cart_id, checkout)
   },
 }
 
@@ -116,7 +133,7 @@ const getCheckout: StoreTool = {
   name: 'get_checkout',
   title: 'Read a checkout',
   description:
-    "Read a checkout by its id: its status, lines and totals in minor units. Once the shopper continues on the store's own checkout it is theirs, and this id answers not_found.",
+    "Read a checkout by its id: its status, what is still missing, lines, delivery options and totals in minor units. Once the shopper continues on the store's own checkout it is theirs, and this id answers not_found.",
   inputSchema: readSchema('checkout'),
   call: (ctx, args) => read(ctx, 'checkout', args.id),
 }
@@ -125,7 +142,11 @@ function updateTool(kind: Kind): StoreTool {
   return {
     name: `update_${kind}`,
     title: `Update a ${kind}`,
-    description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. A context.address_country moves it to that country's market and prices, and a context.language changes its language.`,
+    description: `Replace the contents of a ${kind}. Send every line it should hold: a line left out is removed, and an empty list empties it. ${
+      kind === 'checkout'
+        ? "Also saves the buyer's email, the shipping address, the chosen delivery options and discount codes; one of these left out stays as it is. A change of lines or address can change the delivery, so check selected_option_id in the answer. The shipping address decides the market and its prices; context.address_country does not change them"
+        : "Also saves the buyer's email and discount codes; one left out stays as it is. A context.address_country moves it to that country's market and prices, unless it has a shipping address"
+    }, and a context.language changes its language.`,
     effect: 'update',
     inputSchema: {
       type: 'object',
@@ -134,8 +155,8 @@ function updateTool(kind: Kind): StoreTool {
         id: idSchema(kind),
         [kind]: {
           type: 'object',
-          description: `The whole ${kind}: every line item, and context.`,
-          properties: CONTENTS_SCHEMA,
+          description: `The whole ${kind}: every line item, and what else changes.`,
+          properties: contentsSchema(kind),
           required: ['line_items'],
         },
       },
@@ -217,27 +238,110 @@ const getOrder: StoreTool = {
 }
 
 async function create(
-  { store, checkoutUrl }: StoreToolContext,
+  ctx: StoreToolContext,
   kind: Kind,
   payload: unknown,
 ): Promise<StoreToolResult> {
+  const { store } = ctx
   const contents = readContents(payload, kind)
   if (!contents.ok) return contents.answer
+  const { details } = contents
 
+  const localized = shopper(contents)
+  // Read first, so a failure here cannot lose a cart that was just created.
+  const links = await policyLinks(ctx, kind)
   let created: Awaited<ReturnType<StoreOperations['carts']['create']>>
   try {
     created = await store.carts.create(
-      { items: contents.items },
-      localization(contents.payload.context),
+      compact({ items: contents.items, email: details.email, shipping_address: details.address }),
+      localized,
     )
   } catch (caught) {
     return failure(caught, kind)
   }
-  return present(created as unknown as Json, created, kind, checkoutUrl, contents.messages)
+
+  const cart = { id: created.id, token: created.token }
+  const messages = [...details.messages]
+  if (details.choices) {
+    messages.push(
+      notApplied('No delivery was chosen: choose from the options in this answer, by their ids.'),
+    )
+  }
+  let json = created as unknown as Json
+  // The Store API takes codes only on an update.
+  if (details.codes?.length) {
+    try {
+      const updated = await store.carts.update(cart, { discount_codes: details.codes }, localized)
+      // Only the first answer says which lines were left out.
+      json = withWarnings(updated as unknown as Json, json.warnings)
+    } catch (caught) {
+      messages.unshift(refusalMessage(caught))
+      return present(ctx, json, cart, kind, { messages, links })
+    }
+  }
+  return present(ctx, json, cart, kind, { messages, links, codes: details.codes })
+}
+
+/**
+ * A cart as its checkout. The cart's own lines, market, buyer and codes win
+ * over what is sent beside its id, as the specification asks; what the cart
+ * does not have yet is added.
+ */
+async function convert(
+  ctx: StoreToolContext,
+  id: unknown,
+  payload: Json,
+): Promise<StoreToolResult> {
+  const details = detailsOr(payload, 'checkout')
+  if ('answer' in details) return details.answer
+  const cart = ucp.parseCartId(id)
+  if (!cart || !(details.email || details.address || details.choices || details.codes?.length)) {
+    return read(ctx, 'checkout', id, details.messages)
+  }
+
+  let json: Json
+  try {
+    json = (await ctx.store.carts.get(cart)) as unknown as Json
+  } catch (caught) {
+    if (isMissing(caught)) return finished(ctx.store, cart, 'checkout', caught, ctx.orderUrl)
+    return failure(caught, 'checkout')
+  }
+  const hasCodes = ucp.heldCodes(json).length > 0
+  const codes = hasCodes ? undefined : details.codes
+  const changes = compact({
+    email: json.email ? undefined : details.email,
+    shipping_address: details.address,
+    fulfillments: details.choices,
+    discount_codes: codes,
+  })
+  const messages = [...details.messages]
+  if (Object.keys(changes).length === 0) {
+    return present(ctx, json, cart, 'checkout', {
+      messages,
+      links: await policyLinks(ctx, 'checkout'),
+    })
+  }
+
+  try {
+    const updated = await ctx.store.carts.update(cart, changes)
+    return present(ctx, updated as unknown as Json, cart, 'checkout', {
+      messages: [...messages, ...deliveryToCheck(details)],
+      links: await policyLinks(ctx, 'checkout'),
+      codes,
+    })
+  } catch (caught) {
+    if (isMissing(caught)) return notFound('checkout')
+    // The cart is still a checkout, only without what was refused.
+    messages.unshift(conversionRefusal(caught))
+    return present(ctx, json, cart, 'checkout', {
+      messages,
+      links: await policyLinks(ctx, 'checkout'),
+    })
+  }
 }
 
 async function read(
-  { store, checkoutUrl, orderUrl }: StoreToolContext,
+  ctx: StoreToolContext,
   kind: Kind,
   id: unknown,
   messages: UcpMessage[] = [],
@@ -247,39 +351,115 @@ async function read(
 
   let json: Json
   try {
-    json = (await store.carts.get(cart)) as unknown as Json
+    json = (await ctx.store.carts.get(cart)) as unknown as Json
   } catch (caught) {
     if (!isMissing(caught)) return failure(caught, kind)
-    return finished(store, cart, kind, caught, orderUrl)
+    return finished(ctx.store, cart, kind, caught, ctx.orderUrl)
   }
-  return present(json, cart, kind, checkoutUrl, messages)
+  return present(ctx, json, cart, kind, { messages, links: await policyLinks(ctx, kind) })
 }
 
 async function update(
-  { store, checkoutUrl }: StoreToolContext,
+  ctx: StoreToolContext,
   kind: Kind,
   id: unknown,
   payload: unknown,
 ): Promise<StoreToolResult> {
+  const { store } = ctx
   const cart = ucp.parseCartId(id)
   if (!cart) return notFound(kind)
   const contents = readContents(payload, kind)
   if (!contents.ok) return contents.answer
+  const { details, items } = contents
 
-  const { context } = contents.payload
+  let localized = shopper(contents)
+  let found = false
   let json: Json
   try {
-    const market = await marketFields(store, context)
+    // Moving to the country the context guesses would drop a saved address. A
+    // cart is read to see whether it has one. A checkout has no call to spare
+    // for that, so only an address moves it.
+    if (localized.country && !details.country) {
+      let country: string | undefined
+      if (kind === 'cart') {
+        country = (await store.carts.get(cart)).shipping_address?.country_code ?? localized.country
+        found = true
+      }
+      localized = { ...localized, country }
+    }
+    const market = await marketFields(store, localized)
     json = (await store.carts.update(
       cart,
-      { ...market, items: contents.items, replace_items: true },
-      localization(context),
+      compact({
+        ...market,
+        items,
+        replace_items: true,
+        email: details.email,
+        shipping_address: details.address,
+        fulfillments: details.choices,
+        discount_codes: details.codes,
+      }),
+      localized,
     )) as unknown as Json
   } catch (caught) {
-    if (isMissing(caught)) return finished(store, cart, kind, caught)
+    // One that was there a moment ago was just taken over or completed. Reading
+    // its order would be a fourth call.
+    if (isMissing(caught)) return found ? justLeft(kind) : finished(store, cart, kind, caught)
     return failure(caught, kind)
   }
-  return present(json, cart, kind, checkoutUrl, contents.messages)
+  return present(ctx, json, cart, kind, {
+    messages: [...details.messages, ...deliveryToCheck(details)],
+    links: await policyLinks(ctx, kind),
+    codes: details.codes,
+  })
+}
+
+/** The cart's market is kept here, so an address in another one is sent again to the tool that moves it. */
+function conversionRefusal(caught: unknown): UcpMessage {
+  const message = refusalMessage(caught)
+  // The Store API keeps its own code for the response and names the reason in the details.
+  const reason = isSpreeError(caught) ? caught.details?.code : undefined
+  if (String(reason) !== 'ship_address_outside_market') return message
+  const content =
+    "The cart is priced for another country than this address, so none of the details sent with it were saved. Send them all with update_checkout, which moves the checkout to the address's country if the store sells there."
+  return { ...message, content, path: '$.fulfillment.methods[0].destinations[0]' }
+}
+
+/** A choice sent with an address holds only when the cart already shipped there, which the answer shows. */
+function deliveryToCheck({ address, choices }: CartDetails): UcpMessage[] {
+  if (!address || !choices) return []
+  const content =
+    "An address and a delivery option were sent together. If the address is new, delivery started again from the store's default option: check selected_option_id, and choose again if needed."
+  return [{ type: 'info', code: 'check_delivery_option', content }]
+}
+
+/** The country and language to answer in. A shipping address says more than the context, which is a guess. */
+function shopper({ payload, details }: { payload: Json; details: CartDetails }) {
+  const given = localization(payload.context)
+  return details.country ? { ...given, country: details.country } : given
+}
+
+/**
+ * The store's policies, which a checkout links to. Read in the store's own
+ * language, whose slugs its pages answer to in any other. A checkout is worth
+ * more than its links, so a failure leaves them out.
+ */
+async function policyLinks(
+  { store, policyUrl }: StoreToolContext,
+  kind: Kind,
+): Promise<ucp.UcpLink[] | undefined> {
+  if (kind !== 'checkout') return undefined
+  try {
+    const { data } = await store.policies.list({ limit: 100 })
+    return ucp.policyLinks(data as unknown as Json[], policyUrl)
+  } catch {
+    return []
+  }
+}
+
+function withWarnings(json: Json, earlier: unknown): Json {
+  const warnings = [earlier, json.warnings].flatMap((value) => (Array.isArray(value) ? value : []))
+  return { ...json, warnings }
 }
 
 /** Answers with the cart as it was, which the specification asks for. The id is unknown from then on. */
@@ -306,14 +486,13 @@ async function cancel(
 }
 
 function present(
+  { checkoutUrl }: StoreToolContext,
   json: Json,
-  { id, token }: CartCredentials,
+  cart: CartCredentials,
   kind: Kind,
-  checkoutUrl: StoreToolContext['checkoutUrl'],
-  messages: UcpMessage[],
+  answer: { messages: UcpMessage[]; links?: ucp.UcpLink[]; codes?: string[] },
 ): StoreToolResult {
-  const cart = { id, token }
-  const details = { id: ucp.cartId(cart), continueUrl: checkoutUrl(cart), messages }
+  const details = { ...answer, id: ucp.cartId(cart), continueUrl: checkoutUrl(cart) }
   return kind === 'cart' ? ucp.cart(json, details) : ucp.checkout(json, details)
 }
 
@@ -361,8 +540,7 @@ async function purchase(store: StoreOperations, cart: CartCredentials): Promise<
  * the cart where it is. A language sent without a country changes only the
  * language, when the store sells in it.
  */
-async function marketFields(store: StoreOperations, context: unknown) {
-  const { country, locale } = localization(context)
+async function marketFields(store: StoreOperations, { country, locale }: Localization) {
   if (!country) {
     if (!locale) return {}
     const { data } = await store.markets.list()
@@ -388,7 +566,7 @@ type Contents =
       ok: true
       payload: Json
       items: Array<{ variant_id: string; quantity: number }>
-      messages: UcpMessage[]
+      details: CartDetails
     }
   | { ok: false; answer: StoreToolResult }
 
@@ -448,23 +626,26 @@ function readContents(payload: unknown, kind: Kind): Contents {
     quantities.set(id, total)
   }
 
+  const details = detailsOr(payload, kind)
+  if ('answer' in details) return { ok: false, answer: details.answer }
+
   return {
     ok: true,
     payload,
     items: [...quantities].map(([variant_id, quantity]) => ({ variant_id, quantity })),
-    messages: notApplied(payload),
+    details,
   }
 }
 
-/** What an agent may send that the buyer enters on the store's checkout for now. */
-const BUYER_ENTERS = ['buyer', 'fulfillment', 'discounts', 'payment']
-
-function notApplied(payload: Json): UcpMessage[] {
-  return BUYER_ENTERS.filter((field) => payload[field] != null).map((field) => ({
-    type: 'info',
-    code: 'not_applied',
-    content: `${field} was not saved. The buyer enters it on the store's own checkout.`,
-  }))
+/** The details a payload carries, or the refusal that says which one cannot be read. */
+function detailsOr(payload: Json, kind: Kind): CartDetails | { answer: StoreToolResult } {
+  try {
+    return readDetails(payload, kind)
+  } catch (caught) {
+    if (!(caught instanceof DetailRefused)) throw caught
+    const options = { severity: 'recoverable', path: caught.path } as const
+    return { answer: ucp.error('invalid', caught.message, kind, options) }
+  }
 }
 
 /**
@@ -484,18 +665,39 @@ function isMissing(caught: unknown): boolean {
 
 /** The Store API's own refusal, in its own words, which the agent can correct and retry. */
 function failure(caught: unknown, capability: Kind | 'order'): StoreToolResult {
+  const { code, content, severity, path } = refusalMessage(caught)
+  return ucp.error(code, content, capability, { severity, path })
+}
+
+function refusalMessage(caught: unknown): UcpMessage {
   const refusal = refusalFor(caught)
   if (refusal.code === 'variant_not_found') {
-    return ucp.error(
-      'item_unavailable',
-      'One of these variants is not for sale here. Look the products up again with lookup_catalog, then send the lines without it.',
-      capability,
-      { severity: 'recoverable', path: '$.line_items' },
-    )
+    return {
+      type: 'error',
+      code: 'item_unavailable',
+      content:
+        'One of these variants is not for sale here. Look the products up again with lookup_catalog, then send the lines without it.',
+      severity: 'recoverable',
+      path: '$.line_items',
+    }
   }
-  return ucp.error(refusal.code || 'invalid', refusal.message, capability, {
+  const fields = isSpreeError(caught) ? Object.keys(caught.details ?? {}) : []
+  return compact({
+    type: 'error',
+    code: refusal.code || 'invalid',
+    content: refusal.message,
     severity: 'recoverable',
-  })
+    path: fields.map(refusedPath).find((path) => path !== undefined),
+  }) as unknown as UcpMessage
+}
+
+/** For a cart that was there earlier in the same call. */
+function justLeft(kind: Kind) {
+  return ucp.error(
+    'not_found',
+    `The buyer has just completed this ${kind} or continued it on the store's own checkout, so nothing was changed. Look for its order with get_order before starting a new one.`,
+    kind,
+  )
 }
 
 function notFound(kind: Kind) {

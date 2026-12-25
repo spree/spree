@@ -33,10 +33,28 @@ export const CAPABILITIES = {
     spec: 'shopping/checkout',
     schema: 'shopping/checkout.json',
   },
+  discount: {
+    name: 'dev.ucp.shopping.discount',
+    spec: 'shopping/extensions/discount',
+    schema: 'shopping/discount.json',
+    extends: ['dev.ucp.shopping.cart', 'dev.ucp.shopping.checkout'],
+  },
+  fulfillment: {
+    name: 'dev.ucp.shopping.fulfillment',
+    spec: 'shopping/extensions/fulfillment',
+    schema: 'shopping/fulfillment.json',
+    extends: ['dev.ucp.shopping.checkout'],
+  },
   order: { name: 'dev.ucp.shopping.order', spec: 'shopping/order', schema: 'shopping/order.json' },
 } as const
 
-export type Capability = keyof typeof CAPABILITIES
+export type Capability = Exclude<keyof typeof CAPABILITIES, 'discount' | 'fulfillment'>
+
+/** The extensions whose fields a capability's answers carry. */
+const EXTENSIONS: Partial<Record<Capability, Array<keyof typeof CAPABILITIES>>> = {
+  cart: ['discount'],
+  checkout: ['discount', 'fulfillment'],
+}
 
 export type Severity =
   | 'recoverable'
@@ -52,12 +70,15 @@ export interface UcpMessage {
   path?: string
 }
 
-/** The `ucp` block every answer carries. It names only the capability the operation belongs to. */
+/** The `ucp` block every answer carries. It names the capability the operation belongs to, and its extensions. */
 export function envelope(capability: Capability, status: 'success' | 'error' = 'success') {
+  const active = [capability, ...(EXTENSIONS[capability] ?? [])]
   return {
     version: UCP_VERSION,
     status,
-    capabilities: { [CAPABILITIES[capability].name]: [{ version: UCP_VERSION }] },
+    capabilities: Object.fromEntries(
+      active.map((name) => [CAPABILITIES[name].name, [{ version: UCP_VERSION }]]),
+    ),
     // A checkout must say how it can be paid, and nothing is paid here yet.
     ...(capability === 'checkout' ? { payment_handlers: {} } : {}),
   }
@@ -151,6 +172,7 @@ export function profile(endpoint: string) {
               version: UCP_VERSION,
               spec: `${SPEC}/specification/${capability.spec}`,
               schema: `${SPEC}/schemas/${capability.schema}`,
+              ...('extends' in capability ? { extends: capability.extends } : {}),
             },
           ],
         ]),
@@ -265,34 +287,214 @@ interface CartDetails {
   /** Where the buyer goes on, when the store has such a page. */
   continueUrl?: string | null
   messages?: UcpMessage[]
+  /** The discount codes the agent just sent. A refused one stays in the list, beside its warning. */
+  codes?: string[]
+  /** The store's policies, for a checkout. */
+  links?: UcpLink[]
 }
 
 /** @param json - a Store API cart */
-export function cart(json: Json, { id, continueUrl, messages = [] }: CartDetails) {
+export function cart(json: Json, { id, continueUrl, messages = [], codes }: CartDetails) {
+  const discounts = cartDiscounts(json, codes)
   return compact({
     ucp: envelope('cart'),
     ...contents(json, id),
-    messages: presentList([...messages, ...warnings(json)]),
+    buyer: buyer(json),
+    discounts,
+    messages: presentList([...messages, ...warnings(json, discounts?.codes)]),
     continue_url: continueUrl,
   })
 }
 
 /**
- * A Store API cart as its checkout. The buyer's details, delivery and payment
- * are entered on the store's own checkout for now, so one with items in it is
- * handed to the buyer.
+ * A Store API cart as its checkout. Nothing is paid here yet, so one the
+ * agent has filled in is handed to the buyer.
  */
-export function checkout(json: Json, { id, continueUrl, messages = [] }: CartDetails) {
-  const next = nextStep(json, continueUrl)
+export function checkout(
+  json: Json,
+  { id, continueUrl, messages = [], codes, links }: CartDetails,
+) {
+  const fulfillment = checkoutFulfillment(json)
+  const discounts = cartDiscounts(json, codes)
+  const next = nextStep(json, fulfillment, continueUrl)
   return checkoutObject(json, id, next.status, {
-    messages: presentList([next.message, ...messages, ...warnings(json)]),
+    buyer: buyer(json),
+    fulfillment,
+    discounts,
+    links: links ?? [],
+    messages: presentList([...next.messages, ...messages, ...warnings(json, discounts?.codes)]),
     continue_url: continueUrl,
   })
 }
 
 /** The answer to a cancellation: the checkout as it was. Its link opens nothing any more. */
 export function canceledCheckout(json: Json, id: string) {
-  return checkoutObject(json, id, 'canceled', { messages: presentList(warnings(json)) })
+  const discounts = cartDiscounts(json)
+  return checkoutObject(json, id, 'canceled', {
+    buyer: buyer(json),
+    fulfillment: checkoutFulfillment(json),
+    discounts,
+    messages: presentList(warnings(json, discounts?.codes)),
+  })
+}
+
+export interface UcpLink {
+  type: string
+  url: string
+  title?: string
+}
+
+/** Link types by the slugs a store gives the policies it starts with, and their usual variants. */
+const LINK_TYPES: Record<string, string> = {
+  'terms-and-conditions': 'terms_of_service',
+  'return-policy': 'refund_policy',
+  'returns-policy': 'refund_policy',
+}
+
+/**
+ * The store's policies as links. One with no text yet is left out. A policy
+ * the specification has no type for goes under its own name, which it allows.
+ */
+export function policyLinks(policies: Json[], urlFor: (slug: string) => string | null): UcpLink[] {
+  return policies.flatMap((policy) => {
+    const slug = present(policy.slug)
+    const url = slug && present(policy.body) ? urlFor(slug) : null
+    if (!slug || !url) return []
+    const type = LINK_TYPES[slug] ?? slug.replace(/-/g, '_')
+    return [compact({ type, url, title: present(policy.name) }) as unknown as UcpLink]
+  })
+}
+
+/** Who the buyer is. Spree keeps their name and phone number with the shipping address. */
+function buyer(json: Json) {
+  const address = isObject(json.shipping_address) ? json.shipping_address : {}
+  const known = compact({
+    email: present(json.email),
+    first_name: present(address.first_name),
+    last_name: present(address.last_name),
+    phone_number: present(address.phone),
+  })
+  return Object.keys(known).length > 0 ? known : undefined
+}
+
+/** The codes a Store API cart holds, with one that waits for the cart to qualify. */
+export function heldCodes(json: Json): string[] {
+  const codes = [...list(json.discounts).map(({ code }) => code), json.coupon_code]
+  const held = codes.flatMap((code) => present(code) ?? [])
+  return [...new Map(held.map((code) => [code.toLowerCase(), code])).values()]
+}
+
+function cartDiscounts(json: Json, sent?: string[]) {
+  const codes = sent ?? heldCodes(json)
+  const applied = list(json.discounts).flatMap((promotion) => {
+    const amount = Math.abs(minor(promotion.amount, json.currency) ?? 0)
+    const code = present(promotion.code)
+    if (amount === 0) return []
+    return [{ title: promotion.name, amount, ...(code ? { code } : { automatic: true }) }]
+  })
+  return codes.length > 0 || applied.length > 0 || sent ? { codes, applied } : undefined
+}
+
+/** What the Store API asks for only when something has to be delivered. */
+const DELIVERY_REQUIREMENTS: readonly unknown[] = [
+  'ship_address_required',
+  'delivery_method_required',
+  'delivery_unavailable',
+]
+
+/**
+ * How the checkout is delivered: one shipping method to the cart's one
+ * address, a group per parcel and an option per delivery rate. Undefined for
+ * a cart with nothing to deliver.
+ */
+function checkoutFulfillment(json: Json) {
+  const parcels = list(json.fulfillments).filter((parcel) => parcel.fulfillment_type !== 'digital')
+  const address = isObject(json.shipping_address) ? json.shipping_address : undefined
+  const needsDelivery = list(json.requirements).some(({ code }) =>
+    DELIVERY_REQUIREMENTS.includes(code),
+  )
+  if (parcels.length === 0 && !needsDelivery) return undefined
+
+  const groups = parcels.map((parcel) => {
+    const options = deliveryOptions(parcel, json.currency)
+    const selected = options.find((option) => option.id === parcel.selected_delivery_rate_id)
+    return {
+      id: parcel.id,
+      line_item_ids: lineIds(parcel),
+      options,
+      selected_option_id: selected?.id ?? null,
+    }
+  })
+  const lines = groups.length > 0 ? groups.flatMap((group) => group.line_item_ids) : undefined
+
+  return {
+    methods: [
+      compact({
+        id: 'shipping',
+        type: 'shipping',
+        line_item_ids: [...new Set(lines ?? list(json.items).map((line) => line.id))],
+        destinations: address ? [destination(address)] : undefined,
+        selected_destination_id: address?.id,
+        groups: presentList(groups),
+      }),
+    ],
+  }
+}
+
+function lineIds(parcel: Json) {
+  return [...new Set(list(parcel.items).map((item) => item.item_id))]
+}
+
+/**
+ * The rates an agent can choose. Left out are one whose price the store sets
+ * later, and one collected at a pickup point the buyer picks on a map.
+ */
+function deliveryOptions(parcel: Json, currency: unknown) {
+  return list(parcel.delivery_rates).flatMap((rate) => {
+    // The Store API's total is the cost less its discount, before any tax added on top.
+    const price = minor(rate.total ?? rate.cost, currency)
+    const method = isObject(rate.delivery_method) ? rate.delivery_method : {}
+    if (price === undefined || rate.unpriced === true || method.pickup_point === true) return []
+    const cost = minor(rate.cost, currency) ?? price
+    const tax = price === 0 ? 0 : (minor(rate.additional_tax_total, currency) ?? 0)
+    return [
+      compact({
+        id: rate.id,
+        title: rate.name,
+        carrier: present(rate.carrier),
+        latest_fulfillment_time: endOfDay(rate.estimated_delivery_date),
+        totals: totalRows([
+          ['fulfillment', cost],
+          ['discount', price - cost],
+          ['tax', tax],
+          ['total', price + tax],
+        ]),
+      }),
+    ]
+  })
+}
+
+/** The end of a day given as a date alone. Its start would read as the day before in the Americas. */
+function endOfDay(date: unknown): string | undefined {
+  return timestamp(
+    typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T23:59:59Z` : date,
+  )
+}
+
+function destination(address: Json) {
+  return compact({
+    id: address.id,
+    type: 'shipping_address',
+    first_name: present(address.first_name),
+    last_name: present(address.last_name),
+    street_address: present(address.address1),
+    extended_address: present(address.address2),
+    address_locality: present(address.city),
+    address_region: present(address.state_code) ?? present(address.state_name),
+    postal_code: present(address.postal_code),
+    address_country: present(address.country_code),
+    phone_number: present(address.phone),
+  })
 }
 
 interface OrderDetails {
@@ -339,44 +541,92 @@ function checkoutObject(json: Json, id: string, status: CheckoutStatus, rest: Js
   })
 }
 
+const DESTINATIONS = '$.fulfillment.methods[0].destinations'
+const GROUPS = '$.fulfillment.methods[0].groups'
+
+/** What the Store API still asks for that an agent can send, and where. Anything else is the buyer's. */
+const AGENT_CAN_SEND: Record<string, { code?: string; path: string }> = {
+  email_required: { path: '$.buyer.email' },
+  ship_address_required: { path: DESTINATIONS },
+  ship_address_outside_market: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
+  delivery_unavailable: { code: 'address_undeliverable', path: `${DESTINATIONS}[0]` },
+  delivery_method_required: { path: GROUPS },
+  not_available_in_market: { code: 'item_unavailable', path: '$.line_items' },
+  order_minimum_not_met: { path: '$.line_items' },
+}
+
 function nextStep(
   json: Json,
+  fulfillment: ReturnType<typeof checkoutFulfillment>,
   continueUrl: string | null | undefined,
-): { status: CheckoutStatus; message: UcpMessage } {
+): { status: CheckoutStatus; messages: UcpMessage[] } {
+  const stop = (code: string, content: string, severity: Severity, path?: string): UcpMessage =>
+    compact({ type: 'error', code, content, severity, path }) as unknown as UcpMessage
+
   if (list(json.items).length === 0) {
+    const content = 'The checkout has no items. Add line_items with update_checkout.'
     return {
       status: 'incomplete',
-      message: {
-        type: 'error',
-        code: 'empty_cart',
-        content: 'The checkout has no items. Add line_items with update_checkout.',
-        severity: 'recoverable',
-        path: '$.line_items',
-      },
+      messages: [stop('empty_cart', content, 'recoverable', '$.line_items')],
     }
   }
   // Escalating promises a page to send the buyer to, and this store has none.
   if (!continueUrl) {
+    const content =
+      'The buyer cannot finish here: this store takes no payment through agents and has no web checkout to send them to.'
     return {
       status: 'incomplete',
-      message: {
-        type: 'error',
-        code: 'checkout_unavailable',
-        content:
-          'The buyer cannot finish here: this store takes no payment through agents and has no web checkout to send them to.',
-        severity: 'unrecoverable',
-      },
+      messages: [stop('checkout_unavailable', content, 'unrecoverable')],
     }
   }
+
+  const groups = list(fulfillment?.methods[0].groups)
+  const requirements = list(json.requirements)
+  const needsAddress = requirements.some(({ code }) => code === 'ship_address_required')
+  const missing = requirements.flatMap((requirement) => {
+    const code = String(requirement.code)
+    // Paying is what the buyer is handed over for.
+    if (code === 'payment_required') return []
+    // With no parcels there is no option to choose: the address comes first, or nothing ships to it.
+    if (code === 'delivery_method_required' && groups.length === 0) {
+      if (needsAddress) return []
+      if (isObject(json.shipping_address)) {
+        const content =
+          'Nothing in this checkout can be delivered to this address. Send another address or other items.'
+        return [stop('address_undeliverable', content, 'recoverable', `${DESTINATIONS}[0]`)]
+      }
+    }
+    const sendable = AGENT_CAN_SEND[code]
+    const content = String(requirement.message)
+    return sendable
+      ? [stop(sendable.code ?? code, content, 'recoverable', sendable.path)]
+      : [stop(code, content, 'requires_buyer_input')]
+  })
+  const undecided = groups.flatMap((group, index) => {
+    if (group.selected_option_id !== null) return []
+    const path = `${GROUPS}[${index}].selected_option_id`
+    return list(group.options).length > 0
+      ? [stop('delivery_method_required', 'Choose a delivery option.', 'recoverable', path)]
+      : [
+          stop(
+            'delivery_choice_required',
+            "The buyer chooses this delivery on the store's own checkout.",
+            'requires_buyer_input',
+            path,
+          ),
+        ]
+  })
+
+  const messages = [...missing, ...undecided]
+  if (messages.some(({ severity }) => severity !== 'recoverable'))
+    return { status: 'requires_escalation', messages }
+  if (messages.length > 0) return { status: 'incomplete', messages }
+
+  const content =
+    "This store takes no payment through agents. Give the buyer continue_url to pay on the store's own checkout; everything saved here is kept."
   return {
     status: 'requires_escalation',
-    message: {
-      type: 'error',
-      code: 'buyer_handoff',
-      content:
-        "The buyer enters their details, chooses delivery and pays on the store's own checkout. Give them continue_url; the items are kept as they are.",
-      severity: 'requires_buyer_input',
-    },
+    messages: [stop('buyer_handoff', content, 'requires_buyer_input')],
   }
 }
 
@@ -533,10 +783,31 @@ function totalRows(rows: Array<[type: string, amount: number | undefined]>) {
   })
 }
 
-/** What the Store API says changed in a cart, such as a line that sold out, with the line it is about. */
-function warnings(json: Json): UcpMessage[] {
+/** The specification's codes for a refused discount code. Any other refusal is `discount_code_invalid`. */
+const DISCOUNT_REFUSALS: Record<string, string> = {
+  coupon_code_expired: 'discount_code_expired',
+  coupon_code_already_applied: 'discount_code_already_applied',
+  coupon_code_better_exists: 'discount_code_combination_disallowed',
+  discount_code_not_kept: 'discount_code_combination_disallowed',
+  coupon_code_not_eligible: 'discount_code_user_ineligible',
+}
+
+/** What the Store API says changed in a cart, such as a line that sold out, with the line or code it is about. */
+function warnings(json: Json, codes: string[] = []): UcpMessage[] {
   const lines = list(json.items)
   return list(json.warnings).map((warning) => {
+    const refused = present(warning.discount_code)
+    if (refused) {
+      const position = codes.findIndex(
+        (code) => code.trim().toLowerCase() === refused.toLowerCase(),
+      )
+      return compact({
+        type: 'warning',
+        code: DISCOUNT_REFUSALS[String(warning.code)] ?? 'discount_code_invalid',
+        content: warning.message,
+        path: position < 0 ? '$.discounts.codes' : `$.discounts.codes[${position}]`,
+      }) as unknown as UcpMessage
+    }
     const index = lines.findIndex((line) =>
       warning.line_item_id
         ? line.id === warning.line_item_id

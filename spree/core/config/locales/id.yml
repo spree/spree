@@ -494,6 +494,7 @@ id:
     default_stock_location_name: Lokasi toko
     default_wishlist_name: Daftar Keinginan
     delivery: Pengiriman
+    delivery_rate_unavailable: Opsi pengiriman ini tidak lagi ditawarkan. Baca ulang keranjang dan pilih salah satu tarif pengirimannya
     depth: Kedalaman
     description: Deskripsi
     destination: Tujuan

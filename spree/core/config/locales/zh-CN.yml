@@ -516,6 +516,7 @@ zh-CN:
     default_stock_location_name: 店铺地点
     default_wishlist_name: 心愿单
     delivery: 配送
+    delivery_rate_unavailable: 此配送选项已不再提供。请重新读取购物车并选择其中一种配送费率
     depth: 长
     description: 描述
     destination: 目的地
