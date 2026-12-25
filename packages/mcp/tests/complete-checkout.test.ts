@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultStoreTools } from '../src/store'
 import { guardedFetch } from '../src/store/guarded-fetch'
 import {
   apiError,
@@ -142,6 +143,21 @@ describe('the status of a checkout with nothing missing', () => {
     expect((await setup({ [CART]: free }).read()).status).toBe('ready_for_complete')
   })
 
+  it.each([{}, { amount_due: '0.00' }])(
+    'is handed to the buyer when the host leaves complete_checkout out',
+    async (due) => {
+      const tools = defaultStoreTools.filter(({ name }) => name !== 'complete_checkout')
+      const checkout = await setup({ [CART]: cartJson(due) }, { tools }).read()
+
+      expect(checkout).toMatchObject({
+        status: 'requires_escalation',
+        continue_url: LINK,
+        messages: [{ code: 'buyer_handoff' }],
+      })
+      expect(checkout.ucp.payment_handlers).toEqual({})
+    },
+  )
+
   it.each([undefined, () => LINK])(
     'sends a buyer who must sign in to the store, when it has a checkout',
     async (page) => {
@@ -198,6 +214,7 @@ describe('the ways to pay an agent is offered', () => {
       () =>
         agentDeclares({ [HANDLER.name]: [{ id: 'x', available_instruments: [{ type: 'iou' }] }] }),
     ],
+    ['a profile that declares no way to pay', () => agentDeclares(undefined)],
     [
       'a profile that cannot be read',
       () => fetched.mockResolvedValue({ ok: false } as Awaited<ReturnType<typeof guardedFetch>>),
@@ -241,7 +258,7 @@ describe('complete_checkout', () => {
     }
   })
 
-  it('gives each call its own key, the same again for a repeated attempt', async () => {
+  it('gives only the charge a key, the same again for a repeated attempt', async () => {
     const { complete, calls } = setup(PAID)
     const keys = () =>
       calls.splice(0).flatMap(({ headers }) => headers.get('idempotency-key') ?? [])
@@ -251,7 +268,7 @@ describe('complete_checkout', () => {
     const repeated = keys()
     await complete({ key: 'another-key' })
 
-    expect(new Set(first).size).toBe(3)
+    expect(first).toHaveLength(1)
     expect(repeated).toEqual(first)
     expect(keys().some((key) => first.includes(key))).toBe(false)
     expect(first.join()).not.toContain('agent-key')
@@ -300,6 +317,17 @@ describe('complete_checkout', () => {
     expect(await complete()).toMatchObject({
       status: 'incomplete',
       messages: [{ code: 'email_required' }],
+    })
+    expect(asked()).toEqual([CART])
+  })
+
+  it('charges nothing when reading the cart just took a line off it', async () => {
+    const warnings = [{ code: 'line_item_removed', message: 'Hat sold out', line_item_id: 'li_2' }]
+    const { complete, asked } = setup({ ...PAID, [CART]: cartJson({ warnings }) })
+
+    expect(await complete()).toMatchObject({
+      status: 'ready_for_complete',
+      messages: [{ type: 'warning', code: 'line_item_removed' }],
     })
     expect(asked()).toEqual([CART])
   })
@@ -386,8 +414,28 @@ describe('complete_checkout', () => {
       { [PAY]: () => apiError(409, 'completion_in_progress', 'Busy') },
     ],
     [
+      'another request holds the cart too long',
+      { [PAY]: () => apiError(409, 'cart_already_updated', 'Busy') },
+    ],
+    [
       'the same call is still running',
       { [PAY]: () => apiError(409, 'idempotency_key_in_progress', 'Busy') },
+    ],
+    [
+      'the provider already has an earlier payment for the cart',
+      {
+        [PAY]: () =>
+          Response.json(
+            {
+              error: {
+                code: 'gateway_error',
+                message: 'Already paying',
+                details: { code: 'payment_in_progress' },
+              },
+            },
+            { status: 422 },
+          ),
+      },
     ],
     ['the provider has not settled it', { [SETTLE]: session('processing') }],
     ['settling it fails', { [SETTLE]: down }],
@@ -410,6 +458,26 @@ describe('complete_checkout', () => {
     const { complete } = setup({ ...PAID, [CART]: cartJson({ payment_in_progress: true }) })
 
     expect((await complete()).status).toBe('completed')
+  })
+
+  it.each([
+    [
+      'the order cannot be placed yet',
+      '0.00',
+      { [PLACE]: () => apiError(422, 'cart_cannot_complete', 'Sold out') },
+    ],
+    [
+      'the key was used for something else',
+      '50.00',
+      { [PAY]: () => apiError(422, 'idempotency_key_reused', 'Used') },
+    ],
+  ])('stays in progress for a payment already taken when %s', async (_name, due, routes) => {
+    const cart = cartJson({ payment_in_progress: true, amount_due: due })
+
+    expect(await setup({ ...PAID, ...routes, [CART]: cart }).complete()).toMatchObject({
+      status: 'complete_in_progress',
+      messages: [{ code: 'payment_in_progress' }],
+    })
   })
 
   it('leaves the checkout as it is for an update sent meanwhile', async () => {

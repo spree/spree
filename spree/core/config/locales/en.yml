@@ -957,6 +957,7 @@ en:
       weight_rule:
         description: Limits the delivery method to packages within a weight range
         name: Weight
+    delivery_option_changed: The delivery option or its price changed. Check the new total before you pay
     delivery_rate_unavailable: This delivery option is no longer offered. Read the cart again and choose one of its delivery rates
     delivery_rates:
       quoted_after_review: Quoted after review

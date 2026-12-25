@@ -934,6 +934,7 @@ nl:
       weight_rule:
         description: Beperkt de verzendmethode tot pakketten binnen een gewichtsbereik
         name: Gewicht
+    delivery_option_changed: De bezorgoptie of de prijs ervan is gewijzigd. Controleer het nieuwe totaal voordat u betaalt
     delivery_rate_unavailable: Deze bezorgoptie wordt niet meer aangeboden. Lees de winkelwagen opnieuw en kies een van de bezorgtarieven
     delivery_rates:
       quoted_after_review: Prijs na beoordeling

@@ -456,6 +456,7 @@ fa:
     default_stock_location_name: محل فروشگاه
     default_wishlist_name: فهرست علاقه‌مندی‌ها
     delivery: تحویل
+    delivery_option_changed: گزینه تحویل یا قیمت آن تغییر کرده است. پیش از پرداخت، مبلغ کل جدید را بررسی کنید
     delivery_rate_unavailable: این گزینه تحویل دیگر ارائه نمی‌شود. سبد خرید را دوباره بخوانید و یکی از نرخ‌های تحویل آن را انتخاب کنید
     depth: عمق
     description: توضیح

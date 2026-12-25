@@ -112,6 +112,7 @@ export function buildServer<Context>(
   signal: AbortSignal,
   links: StorefrontLinks,
 ): Server {
+  const canComplete = tools.some((tool) => tool.name === 'complete_checkout')
   const server = new Server(
     {
       name: 'spree-store',
@@ -146,7 +147,10 @@ export function buildServer<Context>(
     const meta = isObject(args.meta) ? args.meta : undefined
     let answer: StoreToolResult
     try {
-      answer = await tool.call({ ...callFor(meta), meta, context, signal, ...links }, args)
+      answer = await tool.call(
+        { ...callFor(meta), meta, context, signal, canComplete, ...links },
+        args,
+      )
     } catch (caught) {
       // Only the host's code throws, in a custom tool: the
       // package's own tools turn every failure into an answer.

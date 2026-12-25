@@ -298,11 +298,11 @@ module SpreeStripe
       # call: the cart already has its payment.
       #
       # @return [Array<Spree::PaymentSessions::Stripe>]
-      # @raise [Spree::Core::GatewayError] when a payment is already under way
+      # @raise [Spree::Core::PaymentInProgressError] when a payment is already under way
       def replaceable_sessions(order)
         sessions = order.payment_sessions.where(payment_method: self)
         if sessions.exists?(status: 'completed')
-          raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
+          raise Spree::Core::PaymentInProgressError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
         end
 
         # A failed confirm leaves the intent payable. It is canceled with the
@@ -342,14 +342,14 @@ module SpreeStripe
         raise Spree::Core::GatewayError, error.message
       end
 
-      # @raise [Spree::Core::GatewayError] when Stripe has accepted any of the
+      # @raise [Spree::Core::PaymentInProgressError] when Stripe has accepted any of the
       #   sessions' intents, or a charge for one is still in flight
       def refuse_if_payment_in_progress(payment_sessions)
         payment_sessions.each do |payment_session|
           payment_intent = find_payment_intent(payment_session.external_id)
           next unless payment_intent && payment_intent_in_progress?(payment_intent)
 
-          raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
+          raise Spree::Core::PaymentInProgressError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress')
         end
       end
 

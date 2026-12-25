@@ -326,6 +326,15 @@ async function complete(
   if (current.status !== 'ready_for_complete' && current.status !== 'complete_in_progress') {
     return answer(undefined, await policyLinks(ctx, 'checkout'))
   }
+  // Reading the cart just took a line or a code off it, so the shopper has not
+  // confirmed this total. The next read no longer says so.
+  if (
+    current.status === 'ready_for_complete' &&
+    Array.isArray(json.warnings) &&
+    json.warnings.length > 0
+  ) {
+    return answer(undefined, await policyLinks(ctx, 'checkout'))
+  }
 
   const payment = ucp.owesNothing(json) ? undefined : readPayment(json, handlers, payload)
   if (payment && 'problem' in payment) {
@@ -343,6 +352,8 @@ async function complete(
 
   const { refused } = attempt
   if (isMissing(refused)) return finished(store, cart, 'checkout', refused, orderUrl)
+  // A payment taken earlier still stands, whatever this call was refused for.
+  if (current.status === 'complete_in_progress') return current
   const refusal = refusalMessage(refused)
   const message = payment ? failed(refusal.content) : refusal
   return answer({ status: 'incomplete', messages: [message] })
@@ -350,6 +361,7 @@ async function complete(
 
 /** How this agent can pay a cart. Its profile is fetched only when the store offers something to match. */
 async function payableWith(ctx: StoreToolContext, json: Json): Promise<ucp.PaymentHandlers> {
+  if (!ctx.canComplete) return {}
   const offered = ucp.paymentHandlers(json.payment_methods)
   if (Object.keys(offered).length === 0) return offered
   return ucp.paymentHandlers(json.payment_methods, await ctx.agentProfile())
@@ -621,7 +633,8 @@ async function present(
 ): Promise<StoreToolResult> {
   const details = { ...answer, id: ucp.cartId(cart), continueUrl: ctx.checkoutUrl(cart) }
   if (kind === 'cart') return ucp.cart(json, details)
-  return ucp.checkout(json, { ...details, handlers: await payableWith(ctx, json) })
+  const handlers = await payableWith(ctx, json)
+  return ucp.checkout(json, { ...details, handlers, canComplete: ctx.canComplete })
 }
 
 function placedCheckout(

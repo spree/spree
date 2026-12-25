@@ -409,6 +409,7 @@ pt:
     default_stock_location_name: Localização da loja
     default_wishlist_name: Lista de desejos
     delivery: Entrega
+    delivery_option_changed: A opção de entrega ou o seu preço mudou. Verifique o novo total antes de pagar
     delivery_rate_unavailable: Esta opção de entrega já não está disponível. Leia novamente o carrinho e escolha uma das suas tarifas de entrega
     depth: Espessura
     description: Descrição

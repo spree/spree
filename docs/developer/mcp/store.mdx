@@ -222,6 +222,7 @@ When a checkout is `ready_for_complete`, the assistant shows the shopper the tot
 - The ways to pay are in the checkout's `ucp.payment_handlers`. They come from the payment methods the cart can use, so your [payment method rules](/user/settings/payments) apply. An assistant that names its profile sees only the ones its profile lists too.
 - An assistant sends one instrument, with a credential a payment provider issued for your store. It never sends a card number. The credential goes to the payment provider and appears in no answer.
 - A checkout with nothing left to pay, such as one a discount or a gift card covers, takes no instrument.
+- When something changed since the shopper last saw the checkout, such as an item that sold out or a new delivery price, nothing is charged. The answer says what changed, and the assistant asks the shopper to confirm the new total.
 - The call needs a unique key in `meta["idempotency-key"]`. The same call sent again with the same key never charges twice. A new attempt after a declined payment needs a new key.
 
 | What happens | The checkout's status |

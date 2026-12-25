@@ -465,6 +465,19 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['payment_in_progress']).to be(true)
       end
 
+      it 'still reads a cart whose payment session belongs to an uninstalled provider' do
+        payment_session = Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_1', status: 'processing', currency: cart.currency, cart: cart, amount: cart.total,
+          payment_method: Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store)
+        )
+        payment_session.update_column(:type, 'Uninstalled::PaymentSession')
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['payment_in_progress']).to be(true)
+      end
+
       it 'returns only the requested fields, the id, expanded associations, the token and warnings' do
         get :show, params: { id: cart.prefixed_id, fields: 'total', expand: 'items' }
 
@@ -819,6 +832,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(offered_rates).to contain_exactly(['Standard', '5.00'])
         expect(selected_rate_name).to eq('Standard')
         expect(json_response['delivery_total']).to eq('5.00')
+        expect(json_response['warnings'].pluck('code')).to eq(['delivery_option_changed'])
       end
 
       it 'leaves delivery options alone when no delivery method changed' do

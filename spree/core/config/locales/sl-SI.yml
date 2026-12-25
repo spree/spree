@@ -376,6 +376,7 @@ sl-SI:
     default_stock_location_name: Lokacija trgovine
     default_wishlist_name: Seznam želja
     delivery: Delivery
+    delivery_option_changed: Možnost dostave ali njena cena se je spremenila. Pred plačilom preverite nov skupni znesek
     delivery_rate_unavailable: Ta možnost dostave ni več na voljo. Znova preberite košarico in izberite eno od njenih cen dostave
     depth: Globina
     description: Opis

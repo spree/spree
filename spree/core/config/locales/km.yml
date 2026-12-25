@@ -500,6 +500,7 @@ km:
     default_stock_location_name: ទីតាំងហាង
     default_wishlist_name: បញ្ជីប្រាថ្នា
     delivery: ដឹកជញ្ជូន
+    delivery_option_changed: ជម្រើសដឹកជញ្ជូន ឬតម្លៃរបស់វាបានផ្លាស់ប្តូរ។ សូមពិនិត្យមើលតម្លៃសរុបថ្មីមុនពេលបង់ប្រាក់
     delivery_rate_unavailable: ជម្រើសដឹកជញ្ជូននេះលែងមានផ្តល់ជូនទៀតហើយ។ សូមអានកន្ត្រកម្តងទៀត ហើយជ្រើសរើសអត្រាដឹកជញ្ជូនមួយរបស់វា
     depth: ជម្រៅ
     description: ពិពណ៌នា

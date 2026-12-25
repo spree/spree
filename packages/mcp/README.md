@@ -114,7 +114,7 @@ A proxy in front of your storefront must pass the body and the `Signature`, `Sig
 
 ## Your own tools
 
-`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, agentProfile, checkoutUrl, orderUrl, policyUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, agentProfile, canComplete, checkoutUrl, orderUrl, policyUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
 
 ```ts
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'
@@ -137,7 +137,7 @@ const handler = createStoreMcpHandler({
 })
 ```
 
-The handler throws when it is created for two tools with one name. To replace a built-in tool, leave it out of the list and add your own under its name.
+The handler throws when it is created for two tools with one name. To replace a built-in tool, leave it out of the list and add your own under its name. Without `complete_checkout`, a checkout with nothing missing hands the shopper the `continue_url`.
 
 ## What the handler refuses
 

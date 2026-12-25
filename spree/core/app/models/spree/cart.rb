@@ -374,7 +374,10 @@ module Spree
 
       # Queried rather than read from loaded associations: callers decide on
       # it under the cart's lock, where another request may just have paid.
-      accepted_money?(payment_sessions.scope.to_a, payments.scope.to_a)
+      # Only the columns, so a session left by an uninstalled provider, whose
+      # class no longer loads, cannot break the cart.
+      accepted_money?(payment_sessions.scope.pluck(:status, :external_id, :payment_method_id),
+                      payments.scope.pluck(:status, :response_code, :payment_method_id))
     end
 
     # The same answer from the loaded payments and sessions, for showing it:
@@ -382,7 +385,10 @@ module Spree
     #
     # @return [Boolean]
     def payment_in_progress?
-      accepted_money?(payment_sessions, payments)
+      accepted_money?(payment_sessions.map { |session| [session.status, session.external_id, session.payment_method_id] },
+                      payments.map { |payment| [payment.status, payment.response_code, payment.payment_method_id] })
+    rescue ActiveRecord::SubclassNotFound
+      payment_session_settled?
     end
 
     # Sessions whose payment still holds money on this cart: recorded, past
@@ -512,8 +518,9 @@ module Spree
 
     # Quotes the delivery options again when {#delivery_rates_stale?}. The
     # customer's choice is kept while its method is still offered; otherwise
-    # the default rate takes its place and the totals follow. Callers hold the
-    # cart's lock.
+    # the default rate takes its place and the totals follow. A choice or a
+    # price that moved is recorded in +warnings+, so nobody pays a total the
+    # customer has not seen. Callers hold the cart's lock.
     #
     # @return [Boolean] whether the options were quoted again
     def refresh_stale_delivery_rates!
@@ -522,10 +529,14 @@ module Spree
       pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
         [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
       end
+      quoted = chosen_delivery
 
       rebuild_fulfillments!
       restore_pickup_points(pickup_points)
       recalculate_totals!
+      return true if chosen_delivery == quoted
+
+      self.warnings |= [{ code: 'delivery_option_changed', message: I18n.t('spree.delivery_option_changed') }]
       true
     end
 
@@ -704,19 +715,27 @@ module Spree
       false
     end
 
-    # See +payment_session_settled?+.
-    def accepted_money?(sessions, all_payments)
-      by_session = all_payments.select { |payment| payment.response_code.present? }.
-                   group_by { |payment| [payment.response_code, payment.payment_method_id] }
+    # What the customer chose for delivery and what it costs them.
+    def chosen_delivery
+      [delivery_total, fulfillments.reload.map { |fulfillment| fulfillment.delivery_method&.id }.tally]
+    end
 
-      sessions.any? do |session|
-        own = by_session.fetch([session.external_id, session.payment_method_id], [])
-        live = own.reject(&:has_invalid_status?)
+    # See +payment_session_settled?+.
+    #
+    # @param sessions [Array<Array>] each session's status, external id and payment method id
+    # @param all_payments [Array<Array>] each payment's status, response code and payment method id
+    def accepted_money?(sessions, all_payments)
+      statuses = all_payments.select { |_, response_code, _| response_code.present? }.
+                 group_by { |_, response_code, payment_method_id| [response_code, payment_method_id] }.
+                 transform_values { |rows| rows.map(&:first) }
+
+      sessions.any? do |status, external_id, payment_method_id|
+        own = statuses.fetch([external_id, payment_method_id], [])
+        live = own - Spree::Payment::INVALID_STATUSES
 
         # An accepted session holds the cart while it has no void or failed
         # payment, or while a payment settled from it is still valid.
-        (session.status.in?(%w[processing completed]) && (live.any? || own.empty?)) ||
-          live.any? { |payment| !payment.checkout? }
+        (status.in?(%w[processing completed]) && (live.any? || own.empty?)) || (live - ['checkout']).any?
       end
     end
   end

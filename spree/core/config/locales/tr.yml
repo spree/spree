@@ -510,6 +510,7 @@ tr:
     default_stock_location_name: Mağaza konumu
     default_wishlist_name: İstek Listesi
     delivery: Teslimat
+    delivery_option_changed: Teslimat seçeneği veya ücreti değişti. Ödemeden önce yeni toplamı kontrol edin
     delivery_rate_unavailable: Bu teslimat seçeneği artık sunulmuyor. Sepeti yeniden okuyun ve teslimat ücretlerinden birini seçin
     depth: Derinlik
     description: Açıklama

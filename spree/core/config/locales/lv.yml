@@ -466,6 +466,7 @@ lv:
     default_stock_location_name: Veikala atrašanās vieta
     default_wishlist_name: Vēlmju saraksts
     delivery: Piegāde
+    delivery_option_changed: Mainījās piegādes iespēja vai tās cena. Pirms maksāšanas pārbaudiet jauno kopsummu
     delivery_rate_unavailable: Šī piegādes iespēja vairs netiek piedāvāta. Nolasiet grozu vēlreiz un izvēlieties vienu no tā piegādes tarifiem
     depth: Dziļums
     description: Apraksts

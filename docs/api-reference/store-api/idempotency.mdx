@@ -124,6 +124,7 @@ Only a final answer is cached. These responses are **not cached**, so a retry wi
 - `5xx` server errors
 - `429` rate limits and `425` responses
 - `409` errors saying another request held the cart for the moment (`cart_already_updated`, `completion_in_progress`)
+- `gateway_error` with `payment_in_progress` in `details.code`, since an earlier payment held the cart
 
 ## SDK Usage
 

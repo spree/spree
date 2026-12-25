@@ -91,18 +91,26 @@ export interface StoreOperations {
       localization?: Localization,
     ): ReturnType<Client['carts']['update']>
     delete(cart: CartCredentials): ReturnType<Client['carts']['delete']>
-    /** Places the order. Every call that pays takes a key, so a repeated one never pays twice. */
-    complete(cart: CartCredentials, idempotencyKey: string): ReturnType<Client['carts']['complete']>
+    /**
+     * Places the order. Safe to repeat without a key; with one, the first
+     * answer is read back for a day, even a refusal that no longer holds.
+     */
+    complete(
+      cart: CartCredentials,
+      idempotencyKey?: string,
+    ): ReturnType<Client['carts']['complete']>
     paymentSessions: {
+      /** May charge the shopper, so it takes a key: a repeated call never pays twice. */
       create(
         cart: CartCredentials,
         params: CreatePaymentSessionParams,
         idempotencyKey: string,
       ): ReturnType<Client['carts']['paymentSessions']['create']>
+      /** Reads the payment's outcome from its provider. Safe to repeat, as `carts.complete` is. */
       complete(
         cart: CartCredentials,
         sessionId: string,
-        idempotencyKey: string,
+        idempotencyKey?: string,
       ): ReturnType<Client['carts']['paymentSessions']['complete']>
     }
   }

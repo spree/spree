@@ -722,6 +722,11 @@ module Spree
     # other, but not a refusal: the gateway never answered.
     class GatewayConnectionError < GatewayError; end
 
+    # A new payment refused because an earlier one for the same purchase was
+    # accepted or is still being taken. Nothing was charged by the refused
+    # call, but the buyer must not be asked to pay another way.
+    class PaymentInProgressError < GatewayError; end
+
     class DestroyWithOrdersError < StandardError; end
   end
 end

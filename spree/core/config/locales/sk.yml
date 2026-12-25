@@ -474,6 +474,7 @@ sk:
     default_stock_location_name: Miesto obchodu
     default_wishlist_name: Zoznam želaní
     delivery: Doručenie
+    delivery_option_changed: Spôsob doručenia alebo jeho cena sa zmenili. Pred zaplatením skontrolujte novú celkovú sumu
     delivery_rate_unavailable: Táto možnosť doručenia sa už neponúka. Načítajte košík znova a vyberte jednu z jeho sadzieb doručenia
     depth: Hĺbka
     description: Popis

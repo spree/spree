@@ -245,6 +245,7 @@ es-MX:
     credit_card: Tarjeta de crédito
     default: Por omisión
     delivery: Envío
+    delivery_option_changed: La opción de entrega o su precio cambió. Revisa el nuevo total antes de pagar
     delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.

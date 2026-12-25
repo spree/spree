@@ -214,7 +214,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         end
 
         it 'fails without canceling it, and cancels the new intent' do
-          expect { subject }.to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress'))
+          expect { subject }.to raise_error(Spree::Core::PaymentInProgressError)
 
           expect(gateway).not_to have_received(:cancel_payment_intent).with('pi_earlier_123')
           expect(gateway).to have_received(:cancel_payment_intent).with('pi_new_intent_123')

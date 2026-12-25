@@ -58,9 +58,11 @@ export function readPayment(
 }
 
 /**
- * Pays, then places the order. The Store API binds an idempotency key to one
- * call, so each call gets its own, made from the agent's: repeating the whole
- * attempt reads back what was done and carries on from there.
+ * Pays, then places the order. Only the charge carries an idempotency key,
+ * made from the agent's, so repeating the whole attempt never pays twice. The
+ * Store API would read a key's first answer back for a day, a refusal or a
+ * payment not settled yet included. Settling and placing are safe to repeat,
+ * so they run again and carry on from what is true now.
  *
  * @param payment - undefined for a cart that owes nothing
  */
@@ -70,18 +72,16 @@ export async function payAndPlace(
   payment: Payment | undefined,
   { idempotencyKey, hasWebCheckout }: { idempotencyKey: string; hasWebCheckout: boolean },
 ): Promise<Attempt> {
-  const keyFor = (call: string) =>
-    createHash('sha256')
-      .update(JSON.stringify([call, idempotencyKey]))
-      .digest('hex')
-
   if (payment) {
-    const stopped = await pay(store, cart, payment, keyFor, hasWebCheckout)
+    const key = createHash('sha256')
+      .update(JSON.stringify(['pay', idempotencyKey]))
+      .digest('hex')
+    const stopped = await pay(store, cart, payment, key, hasWebCheckout)
     if (stopped) return stopped
   }
 
   try {
-    return { placed: (await store.carts.complete(cart, keyFor('complete'))) as unknown as Json }
+    return { placed: (await store.carts.complete(cart)) as unknown as Json }
   } catch (caught) {
     const { code } = refusalFor(caught)
     if (code === 'payment_returned') {
@@ -98,7 +98,7 @@ async function pay(
   store: StoreOperations,
   cart: CartCredentials,
   { paymentMethodId, instrument }: Payment,
-  keyFor: (call: string) => string,
+  key: string,
   hasWebCheckout: boolean,
 ): Promise<Attempt | undefined> {
   let session: { id: string; status: string }
@@ -106,7 +106,7 @@ async function pay(
     session = await store.carts.paymentSessions.create(
       cart,
       { payment_method_id: paymentMethodId, external_data: { agent_instrument: instrument } },
-      keyFor('pay'),
+      key,
     )
   } catch (caught) {
     return isUnsettled(caught) ? inProgress() : { refused: caught }
@@ -115,8 +115,7 @@ async function pay(
   // A decline is known at once. Anything else is settled by the second call.
   if (session.status !== 'failed') {
     try {
-      const id = session.id
-      session = await store.carts.paymentSessions.complete(cart, id, keyFor('settle'))
+      session = await store.carts.paymentSessions.complete(cart, session.id)
     } catch {
       return inProgress()
     }
@@ -158,15 +157,23 @@ async function pay(
   }
 }
 
+/** The Store API's codes for a cart that another request holds, maybe to pay for it. */
+const HELD_CODES: readonly string[] = [
+  'completion_in_progress',
+  'idempotency_key_in_progress',
+  'cart_already_updated',
+]
+
 /**
  * Whether a failed call may still have done its work, or is doing it now: no
- * answer came, the store broke down on the way, or the same call or another
- * attempt holds the cart. A Store API 429 did nothing.
+ * answer came, the store broke down on the way, the same call or another
+ * attempt holds the cart, or the provider has an earlier payment for it. A
+ * Store API 429 did nothing.
  */
 function isUnsettled(caught: unknown): boolean {
-  const { status, code } = refusalFor(caught)
+  const { status, code, detail } = refusalFor(caught)
   if (status === undefined || status >= 500) return true
-  return code === 'completion_in_progress' || code === 'idempotency_key_in_progress'
+  return HELD_CODES.includes(code) || detail === 'payment_in_progress'
 }
 
 function inProgress(): Attempt {

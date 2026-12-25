@@ -269,7 +269,7 @@ module SpreePaypalCheckout
       def refuse_if_already_paid!(order)
         return unless order.payment_sessions.exists?(payment_method: self, status: 'completed')
 
-        raise Spree::Core::GatewayError, I18n.t('spree.paypal_checkout.payment_session_errors.payment_in_progress')
+        raise Spree::Core::PaymentInProgressError, I18n.t('spree.paypal_checkout.payment_session_errors.payment_in_progress')
       end
 
       # Only the payable ones are canceled; a failed session's order can no

@@ -373,6 +373,7 @@ pt-BR:
     currency: Moeda
     currency_not_supported_by_store: não é compatível com esta loja
     default_stock_location_name: Local da loja
+    delivery_option_changed: A opção de entrega ou o preço dela mudou. Confira o novo total antes de pagar
     delivery_rate_unavailable: Esta opção de entrega não está mais disponível. Leia o carrinho novamente e escolha uma das tarifas de entrega dele
     depth: Profundidade
     destination: Destino

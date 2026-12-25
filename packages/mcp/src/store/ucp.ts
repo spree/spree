@@ -96,12 +96,14 @@ export function envelope(
  * Store API lists. Each is passed on as its payment provider declares it.
  *
  * @param agent - the agent's own profile, which leaves only the handlers and
- *   instruments it declares too. Null for a profile that could not be read,
- *   which leaves none; undefined for an agent that named none.
+ *   instruments it declares too: none when it declares no handler. Null for a
+ *   profile that could not be read, which leaves none; undefined for an agent
+ *   that named none.
  */
 export function paymentHandlers(methods: unknown, agent?: Json | null): PaymentHandlers {
   if (agent === null) return {}
   const declared = isObject(agent?.ucp) ? agent.ucp.payment_handlers : undefined
+  if (agent && !isObject(declared)) return {}
 
   const handlers: PaymentHandlers = {}
   for (const { name, instruments, ...rest } of offeredHandlers(methods)) {
@@ -364,6 +366,8 @@ interface CartDetails {
   links?: UcpLink[]
   /** How this agent can pay a checkout. */
   handlers?: PaymentHandlers
+  /** False when the server offers no tool that places an order, so only the buyer can finish. */
+  canComplete?: boolean
   /** Where an attempt to pay left the checkout, in place of what the cart alone says. */
   outcome?: NextStep
 }
@@ -389,11 +393,20 @@ export function cart(json: Json, { id, continueUrl, messages = [], codes }: Cart
 /** A Store API cart as its checkout. */
 export function checkout(
   json: Json,
-  { id, continueUrl, messages = [], codes, links, handlers = {}, outcome }: CartDetails,
+  {
+    id,
+    continueUrl,
+    messages = [],
+    codes,
+    links,
+    handlers = {},
+    canComplete = true,
+    outcome,
+  }: CartDetails,
 ) {
   const fulfillment = checkoutFulfillment(json)
   const discounts = cartDiscounts(json, codes)
-  const next = outcome ?? nextStep(json, fulfillment, continueUrl, handlers)
+  const next = outcome ?? nextStep(json, fulfillment, continueUrl, handlers, canComplete)
   return checkoutObject(json, id, next.status, {
     ucp: envelope('checkout', 'success', handlers),
     buyer: buyer(json),
@@ -639,6 +652,7 @@ function nextStep(
   fulfillment: ReturnType<typeof checkoutFulfillment>,
   continueUrl: string | null | undefined,
   handlers: PaymentHandlers,
+  canComplete: boolean,
 ): NextStep {
   const stop = (code: string, content: string, severity: Severity, path?: string): UcpMessage =>
     compact({ type: 'error', code, content, severity, path }) as unknown as UcpMessage
@@ -703,7 +717,7 @@ function nextStep(
 
   const messages = [...missing, ...undecided, ...signIn]
   const needsBuyer = messages.some(({ severity }) => severity !== 'recoverable')
-  const payable = owesNothing(json) || Object.keys(handlers).length > 0
+  const payable = canComplete && (owesNothing(json) || Object.keys(handlers).length > 0)
   // Escalating promises a page to send the buyer to, and this store has none.
   if (!continueUrl && (needsBuyer || !payable)) {
     const content =
@@ -718,7 +732,7 @@ function nextStep(
   if (payable) return { status: 'ready_for_complete', messages }
 
   const content =
-    "This checkout cannot be paid through this agent. Give the buyer continue_url to pay on the store's own checkout; everything saved here is kept."
+    "This checkout cannot be completed through this agent. Give the buyer continue_url to finish on the store's own checkout; everything saved here is kept."
   return {
     status: 'requires_escalation',
     messages: [stop('buyer_handoff', content, 'requires_buyer_input')],
@@ -728,7 +742,7 @@ function nextStep(
 /** Said of a checkout whose payment the store has, or may have, taken. */
 export function paymentInProgress(): UcpMessage {
   const content =
-    'The store is processing the payment. Do not pay again. Read the checkout with get_checkout until its status changes; if it stays the same, repeat complete_checkout exactly, with the same idempotency key.'
+    'The store is processing the payment. Do not pay again. Read the checkout with get_checkout until its status is completed. If it stays the same or goes back to ready_for_complete, repeat complete_checkout exactly, with the same instrument and idempotency key.'
   return { type: 'info', code: 'payment_in_progress', content }
 }
 
