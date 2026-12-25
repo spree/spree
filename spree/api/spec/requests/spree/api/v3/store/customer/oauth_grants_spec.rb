@@ -30,6 +30,14 @@ RSpec.describe "A customer's connected applications", type: :request do
     delete "/api/v3/store/customers/me/oauth_grants/#{token.prefixed_id}", headers: headers
   end
 
+  it_behaves_like 'a list without N+1 queries' do
+    subject { get '/api/v3/store/customers/me/oauth_grants', headers: headers }
+
+    let(:json_response) { response.parsed_body }
+
+    before { %w[One Two Three].each { |name| token_for(client: register(name)) } }
+  end
+
   it 'lists each application once, without its token' do
     token_for
     token = token_for
@@ -38,7 +46,7 @@ RSpec.describe "A customer's connected applications", type: :request do
     expect(listed.pluck('id')).to contain_exactly(token.prefixed_id, other.prefixed_id)
     expect(listed.find { |grant| grant['id'] == token.prefixed_id }).to eq(
       'id' => token.prefixed_id, 'client_name' => 'Agent', 'client_id' => application.uid,
-      'scopes' => [scope], 'created_at' => token.created_at.iso8601(3)
+      'scopes' => [scope]
     )
   end
 
@@ -85,6 +93,20 @@ RSpec.describe "A customer's connected applications", type: :request do
 
     expect(response).to have_http_status(:not_found)
     expect(token.reload).not_to be_revoked
+  end
+
+  it 'refuses a session from before staff changed the email' do
+    headers
+    customer.changed_by_staff = true
+    customer.update!(email: 'rightful@example.com')
+    token = token_for
+
+    disconnect(token)
+    expect(response).to have_http_status(:unauthorized)
+    expect(token.reload).not_to be_revoked
+
+    get '/api/v3/store/customers/me/oauth_grants', headers: headers
+    expect(response).to have_http_status(:unauthorized)
   end
 
   it 'needs a signed-in customer' do

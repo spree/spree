@@ -189,8 +189,10 @@ RSpec.describe 'OAuth store resource', type: :request do
     it 'refuses a customer request for an address no store has, instead of opening staff sign-in' do
       expect(authorize(resource: 'https://unknown.example/mcp', scope: scope)).to include('error' => 'invalid_target')
 
-      authorize(client_id: document_client, resource: 'https://unknown.example/mcp', scope: scope)
-      expect(response).to have_http_status(:bad_request)
+      [scope, "read_products #{scope}", nil].each do |requested|
+        authorize(client_id: document_client, resource: 'https://unknown.example/mcp', scope: requested)
+        expect(response).to have_http_status(:bad_request)
+      end
     end
 
     describe 'without a storefront URL' do

@@ -59,7 +59,6 @@ describe('customer.oauthGrants', () => {
       client_name: 'agent.example: Shopping Agent',
       client_id: request.client_id,
       scopes: ['dev.ucp.shopping.order:read'],
-      created_at: '2026-12-25T10:00:00.000Z',
     }
     let deleted: string | undefined
     server.use(

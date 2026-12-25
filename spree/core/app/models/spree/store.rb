@@ -542,7 +542,7 @@ module Spree
       return if origin.blank?
 
       text = Spree.mysql? ? 'CHAR' : 'TEXT'
-      where("CAST(#{quoted_table_name}.preferences AS #{text}) LIKE ?", "%#{sanitize_sql_like(origin.split('://').last)}%").
+      where("CAST(#{quoted_table_name}.preferences AS #{text}) LIKE ? ESCAPE '!'", "%#{sanitize_sql_like(origin.split('://').last, '!')}%").
         order(:id).find { |store| store.preferred_storefront_url == origin }
     end
 

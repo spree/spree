@@ -711,6 +711,12 @@ describe Spree::Store, type: :model, without_global_store: true do
       expect(described_class.with_storefront_url('https://www.shop.example:8443')).to eq(store)
     end
 
+    it 'finds a host with an underscore' do
+      underscored = create_store(name: 'Under', url: 'under.example.com', code: 'under', preferred_storefront_url: 'https://my_shop.example')
+
+      expect(described_class.with_storefront_url('https://my_shop.example')).to eq(underscored)
+    end
+
     it 'finds nothing for any other origin' do
       ['http://www.shop.example:8443', 'https://shop.example:8443', 'https://www_shop.example:8443', 'https://%', '', nil].each do |origin|
         expect(described_class.with_storefront_url(origin)).to be_nil
