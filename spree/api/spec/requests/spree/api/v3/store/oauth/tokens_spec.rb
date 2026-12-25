@@ -100,8 +100,40 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
       call('token', grant_type: 'authorization_code', code: ['x'])
       expect(response).to have_http_status(:bad_request)
 
+      exchange(code_for, code_verifier: ['x'])
+      expect(error).to eq('invalid_request')
+
       call('token', grant_type: 'password', username: 'x', password: 'y')
       expect(error).to eq('unsupported_grant_type')
+    end
+
+    it 'ends the token a code was exchanged for when the code is presented again' do
+      code = code_for
+      exchange(code)
+      token = Spree::OauthAccessToken.by_token(response.parsed_body['access_token'])
+
+      exchange(code)
+
+      expect(error).to eq('invalid_grant')
+      expect(token.reload).to be_revoked
+    end
+
+    it "runs the host app's hooks" do
+      calls = []
+      allow(Doorkeeper.config).to receive_messages(
+        before_successful_authorization: ->(*) { calls << :before },
+        after_successful_authorization: ->(_controller, context) { calls << context.issued_token.resource_owner }
+      )
+
+      exchange(code_for)
+      expect(calls).to eq([:before, customer])
+    end
+
+    it 'takes only the content type a host app insists on' do
+      allow(Doorkeeper.config).to receive(:enforce_content_type).and_return(true)
+
+      post '/api/v3/store/oauth/token', params: { client_id: application.uid }, as: :json, headers: { 'X-Spree-Api-Key' => api_key.token }
+      expect(response).to have_http_status(:unsupported_media_type)
     end
 
     # Answers are kept for callers who present a credential, as a client with
@@ -162,6 +194,15 @@ RSpec.describe 'Customer OAuth tokens', type: :request do
         expect(response).to have_http_status(:ok)
         expect(token.reload).to be_revoked
       end
+    end
+
+    it 'ends a token issued before the storefront URL changed' do
+      token = token_for
+      stub_store_preferences(storefront_url: 'https://new.example')
+
+      call('revoke', token: token.plaintext_refresh_token)
+
+      expect(token.reload).to be_revoked
     end
 
     it 'answers an unknown token as a revoked one' do

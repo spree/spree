@@ -2,18 +2,23 @@ module Spree
   module Api
     module V3
       module Oauth
-        # Doorkeeper's token endpoint, for staff. A customer's code or refresh
-        # token is exchanged through the store's storefront, at
-        # {Store::Oauth::TokensController}.
+        # Doorkeeper's token endpoints, for staff. A customer's code or token is
+        # handled through the store's storefront, at
+        # {Store::Oauth::TokensController}, and is unknown here.
         class TokensController < ::Doorkeeper::TokensController
           before_action :refuse_customer_credential, only: :create
 
           private
 
           def refuse_customer_credential
-            return unless Spree::Api::Oauth.customer_credential?(Spree::Api::Oauth.presented_credential(params))
+            credential = Spree::Api::Oauth.presented_credential(params)
+            raise Spree::Api::Oauth.invalid_grant if Spree::Api::Oauth.customer_credential?(credential)
+          end
 
-            handle_token_exception(Spree::Api::Oauth.invalid_grant)
+          # What revocation and introspection act on.
+          def revocable_token
+            found = super
+            found unless Spree::Api::Oauth.customer_credential?(found&.token)
           end
         end
       end

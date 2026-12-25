@@ -452,7 +452,13 @@ module Spree
         #
         # @param params [ActionController::Parameters]
         # @return [Spree::OauthAccessGrant, Spree::OauthAccessToken, nil]
+        # @raise [Doorkeeper::Errors::InvalidRequest] for a PKCE verifier sent
+        #   as a list or a map, which Doorkeeper would fail on
         def presented_credential(params)
+          unless params[:code_verifier].nil? || params[:code_verifier].is_a?(String)
+            raise ::Doorkeeper::Errors::InvalidRequest, ::Doorkeeper::OAuth::InvalidRequestResponse.new(reason: :unknown)
+          end
+
           case params[:grant_type]
           when 'authorization_code' then Spree::OauthAccessGrant.by_token(params[:code].to_s)
           when 'refresh_token' then Spree::OauthAccessToken.by_refresh_token(params[:refresh_token].to_s)

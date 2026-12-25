@@ -66,6 +66,7 @@ RSpec.describe 'OAuth Protected Resource Metadata', type: :request,
   path '/api/v3/oauth/authorization-server/store' do
     get "Describe a store's authorization server" do
       tags 'OAuth'
+      admin_sdk_example 'oauth-discovery/store-authorization-server'
       produces 'application/json'
       description <<~DESC
         RFC 8414. For customers, a store's authorization server is its

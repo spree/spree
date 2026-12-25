@@ -31259,6 +31259,24 @@ paths:
       operationId: oauth_authorization_server_store_authorization_server
       tags:
       - OAuth
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const response = await fetch('https://your-store.com/api/v3/oauth/authorization-server/store', {
+            headers: { 'x-spree-api-key': 'pk_xxx' },
+          })
+          const metadata = await response.json()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /api/v3/oauth/authorization-server/store
       description: |
         RFC 8414. For customers, a store's authorization server is its
         storefront, which serves this document as its own at
