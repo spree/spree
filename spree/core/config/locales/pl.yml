@@ -538,7 +538,7 @@ pl:
     default_stock_location_name: Lokalizacja sklepu
     default_wishlist_name: Lista życzeń
     delivery: Dostawa
-    delivery_option_changed: Opcja dostawy lub jej cena uległa zmianie. Przed zapłatą sprawdź nową kwotę łączną
+    delivery_option_changed: Opcja dostawy, jej cena lub kwota łączna uległa zmianie. Przed zapłatą sprawdź nową kwotę łączną
     delivery_rate_unavailable: Ta opcja dostawy nie jest już oferowana. Odczytaj koszyk ponownie i wybierz jedną z jego stawek dostawy
     depth: Głębokość
     description: Opis

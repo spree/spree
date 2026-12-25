@@ -519,7 +519,7 @@ ar:
     default_stock_location_name: موقع المتجر
     default_wishlist_name: قائمة الأمنيات
     delivery: " التوصيل "
-    delivery_option_changed: تغيّر خيار التوصيل أو سعره. راجع الإجمالي الجديد قبل الدفع
+    delivery_option_changed: تغيّر خيار التوصيل أو سعره أو الإجمالي. راجع الإجمالي الجديد قبل الدفع
     delivery_rate_unavailable: خيار التوصيل هذا لم يعد متاحًا. اقرأ السلة من جديد واختر أحد أسعار التوصيل الخاصة بها
     depth: " العمق "
     description: الوصف

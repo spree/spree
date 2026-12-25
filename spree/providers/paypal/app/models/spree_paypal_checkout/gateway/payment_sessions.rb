@@ -111,6 +111,7 @@ module SpreePaypalCheckout
       #
       # @return [Boolean] whether the session was canceled
       # @raise [Spree::Core::PaymentInProgressError] when PayPal has taken the money
+      # @raise [Spree::Core::GatewayError] when it took the money and gave all of it back
       # @raise [StandardError] PayPal's own error when it could not be asked
       def cancel_payment_session(payment_session:)
         return payment_session.cancel unless payment_session.complete_attempted?
@@ -118,7 +119,9 @@ module SpreePaypalCheckout
         paypal_order = paypal_order(payment_session.external_id)
 
         if capture_taken?(paypal_order)
-          raise Spree::Core::PaymentInProgressError, I18n.t('spree.paypal_checkout.payment_session_errors.payment_captured')
+          returned = captures(paypal_order).all? { |capture| capture['status'].in?(%w[REFUNDED DECLINED FAILED]) }
+          raise (returned ? Spree::Core::GatewayError : Spree::Core::PaymentInProgressError),
+                I18n.t('spree.paypal_checkout.payment_session_errors.payment_captured')
         end
 
         authorization = open_authorization(paypal_order)

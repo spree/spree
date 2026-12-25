@@ -14,6 +14,8 @@ const INSTRUMENTS = '$.payment.instruments'
 
 export interface Payment {
   paymentMethodId: string
+  /** What the checkout owed when it was read, so a total that rises meanwhile is never charged. */
+  amount?: string
   /** The UCP instrument as the agent sent it. Its credential is never put in an answer or a log. */
   instrument: Json
 }
@@ -54,7 +56,8 @@ export function readPayment(
     const content = "The instrument needs a credential, as the handler's specification describes."
     return problem(content, `${path}.credential`)
   }
-  return { paymentMethodId, instrument }
+  const amount = typeof json.amount_due === 'string' ? json.amount_due : undefined
+  return { paymentMethodId, amount, instrument }
 }
 
 /**
@@ -92,7 +95,7 @@ export async function payAndPlace(
 async function pay(
   store: StoreOperations,
   cart: CartCredentials,
-  { paymentMethodId, instrument }: Payment,
+  { paymentMethodId, amount, instrument }: Payment,
   key: string,
   hasWebCheckout: boolean,
 ): Promise<Attempt | undefined> {
@@ -100,7 +103,11 @@ async function pay(
   try {
     session = await store.carts.paymentSessions.create(
       cart,
-      { payment_method_id: paymentMethodId, external_data: { agent_instrument: instrument } },
+      {
+        payment_method_id: paymentMethodId,
+        amount,
+        external_data: { agent_instrument: instrument },
+      },
       key,
     )
   } catch (caught) {
@@ -112,6 +119,9 @@ async function pay(
     try {
       session = await store.carts.paymentSessions.complete(cart, session.id)
     } catch (caught) {
+      const { detail, message } = refusalFor(caught)
+      // Staff have to give the money back, and the Store API's message says so.
+      if (detail === 'payment_return_pending') return notReturned(message, hasWebCheckout)
       return isReturned(caught) ? returned() : inProgress()
     }
   }
@@ -182,6 +192,23 @@ function returned(): Attempt {
   const content =
     'The order could not be placed, so the payment is being returned to the buyer. Read the checkout with get_checkout to see what to change before paying again, with a new idempotency key.'
   return incomplete(failed(content))
+}
+
+/** The payment was taken, no order came of it, and it is not on its way back: never one to retry. */
+function notReturned(content: string, hasWebCheckout: boolean): Attempt {
+  return {
+    outcome: {
+      status: hasWebCheckout ? 'requires_escalation' : 'incomplete',
+      messages: [
+        {
+          type: 'error',
+          code: 'payment_return_pending',
+          content,
+          severity: 'requires_buyer_review',
+        },
+      ],
+    },
+  }
 }
 
 function inProgress(): Attempt {

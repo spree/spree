@@ -374,7 +374,7 @@ ko:
     default: 기본
     default_stock_location_name: 매장 위치
     default_wishlist_name: 위시리스트
-    delivery_option_changed: 배송 옵션 또는 요금이 변경되었습니다. 결제하기 전에 새 합계를 확인하세요
+    delivery_option_changed: 배송 옵션, 요금 또는 합계가 변경되었습니다. 결제하기 전에 새 합계를 확인하세요
     delivery_rate_unavailable: 이 배송 옵션은 더 이상 제공되지 않습니다. 장바구니를 다시 불러온 후 배송 요금 중 하나를 선택하세요
     depth: 높이
     description: 설명

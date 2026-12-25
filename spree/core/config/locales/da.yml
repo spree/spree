@@ -516,7 +516,7 @@ da:
     default_stock_location_name: Butikslokation
     default_wishlist_name: Ønskeliste
     delivery: Levering
-    delivery_option_changed: Leveringsmuligheden eller dens pris er ændret. Tjek den nye total, før du betaler
+    delivery_option_changed: Leveringsmuligheden, dens pris eller totalen er ændret. Tjek den nye total, før du betaler
     delivery_rate_unavailable: Denne leveringsmulighed tilbydes ikke længere. Hent kurven igen, og vælg en af dens leveringspriser
     depth: Dybde
     description: Beskrivelse

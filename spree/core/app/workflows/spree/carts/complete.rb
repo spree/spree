@@ -158,9 +158,9 @@ module Spree
       def guard_stale_delivery_rates
         return if cart.payment_session_settled?
 
-        chosen_before = cart.chosen_deliveries
+        quoted_before = [cart.total, cart.chosen_deliveries]
         return unless cart.refresh_stale_delivery_rates!
-        return if cart.chosen_deliveries == chosen_before
+        return if [cart.total, cart.chosen_deliveries] == quoted_before
 
         failure(cart, code: 'cart_changed', current_total: cart.total)
       rescue Spree::Tax::ProviderError => e

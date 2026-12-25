@@ -1542,6 +1542,19 @@ module Spree
         expect(result.error.value[:code]).to eq('cart_changed')
       end
 
+      it 'refuses the cart when quoting the same delivery again moved its total' do
+        chosen_method.update!(tracking_url: 'https://tracking.example.com/:tracking')
+        allow(ready_cart).to receive(:recalculate_totals!).and_wrap_original do |original|
+          original.call
+          ready_cart.update_columns(total: ready_cart.total + 2)
+        end
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_changed')
+      end
+
       it 'refuses the cart when its chosen delivery was repriced' do
         chosen_method.calculator.update!(preferred_amount: 30)
 

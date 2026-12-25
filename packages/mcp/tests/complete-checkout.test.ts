@@ -251,6 +251,7 @@ describe('complete_checkout', () => {
     expect(asked()).toEqual([CART, PAY, SETTLE, PLACE])
     expect(calls.find(({ path }) => path.endsWith('/payment_sessions'))?.body).toEqual({
       payment_method_id: 'pm_1',
+      amount: '50.00',
       external_data: { agent_instrument: INSTRUMENT },
     })
     for (const { headers } of calls.slice(1)) {
@@ -525,6 +526,32 @@ describe('complete_checkout', () => {
       status: 'incomplete',
       messages: [{ code: 'payment_failed', content: expect.stringContaining('returned') }],
     })
+  })
+
+  it('sends the buyer to the store when it still has to give the payment back', async () => {
+    const { complete } = setup({
+      ...PAID,
+      [SETTLE]: because('processing_error', 'payment_return_pending'),
+    })
+
+    expect(await complete()).toMatchObject({
+      status: 'requires_escalation',
+      messages: [
+        { code: 'payment_return_pending', content: 'Refused', severity: 'requires_buyer_review' },
+      ],
+    })
+  })
+
+  it('answers the changed checkout when placing it found a new total', async () => {
+    let reads = 0
+    const { complete } = setup({
+      [CART]: () => cartJson({ amount_due: '0.00', total: reads++ ? '60.00' : '50.00' }),
+      [PLACE]: apiError(422, 'cart_changed', 'Changed'),
+    })
+    const checkout = await complete({ instruments: null })
+
+    expect(checkout).toMatchObject({ status: 'incomplete', messages: [{ code: 'cart_changed' }] })
+    expect(checkout.totals).toContainEqual(expect.objectContaining({ type: 'total', amount: 6000 }))
   })
 
   it('passes on why a checkout with nothing to pay cannot be placed', async () => {

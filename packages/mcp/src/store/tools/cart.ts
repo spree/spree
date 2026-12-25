@@ -361,6 +361,13 @@ async function complete(
   if (isMissing(refused)) return finished(store, cart, 'checkout', refused, orderUrl)
   // A payment taken earlier still stands, whatever this call was refused for.
   if (current.status === 'complete_in_progress') return current
+  // Placing quoted the checkout again, so the shopper confirms what it is now.
+  if (refusalFor(refused).code === 'cart_changed') {
+    json = await store.carts.get(cart).then(
+      (latest) => latest as unknown as Json,
+      () => json,
+    )
+  }
   const refusal = refusalMessage(refused)
   const message = payment ? failed(refusal.content) : refusal
   return answer({ status: 'incomplete', messages: [message] })

@@ -479,6 +479,12 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
         with('AUTHORIZ123456789', request_id: "#{payment_session.prefixed_id}-void")
     end
 
+    it 'does not call a payment that was fully refunded in progress' do
+      allow(gateway).to receive(:paypal_order).and_return(captured_order(status: 'REFUNDED'))
+
+      expect { cancel }.to raise_error(an_instance_of(Spree::Core::GatewayError))
+    end
+
     it 'refuses a captured order' do
       allow(gateway).to receive(:paypal_order).and_return(captured_order)
 

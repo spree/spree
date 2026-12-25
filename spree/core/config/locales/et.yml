@@ -430,7 +430,7 @@ et:
     default_stock_location_name: Poe asukoht
     default_wishlist_name: Soovinimekiri
     delivery: Delivery
-    delivery_option_changed: Tarneviis või selle hind muutus. Kontrollige enne maksmist uut kogusummat
+    delivery_option_changed: Tarneviis, selle hind või kogusumma muutus. Kontrollige enne maksmist uut kogusummat
     delivery_rate_unavailable: Seda tarneviisi enam ei pakuta. Laadige ostukorv uuesti ja valige üks selle tarnehindadest
     depth: Sügavus
     description: Kirjeldus
