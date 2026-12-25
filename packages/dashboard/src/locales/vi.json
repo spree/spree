@@ -5311,7 +5311,15 @@
             "agent_address_mismatch": "Cửa hàng trực tuyến của bạn cung cấp địa chỉ khác cho trợ lý AI. Hãy kiểm tra xem nó đã kết nối với cửa hàng này chưa.",
             "policies_missing": "Viết chính sách cửa hàng của bạn.",
             "delivery_methods_missing": "Thêm một phương thức giao hàng.",
-            "provider_unavailable": "Spree không thể kiểm tra nhà cung cấp thanh toán này. {{message}}"
+            "provider_unavailable": "Spree không thể kiểm tra nhà cung cấp thanh toán này. {{message}}",
+            "stripe_profile_met": "Hồ sơ Stripe của bạn đã sẵn sàng.",
+            "stripe_profile_unmet": "Tạo hồ sơ Stripe cho tài khoản này.",
+            "stripe_country_met": "Stripe nhận thanh toán từ đại lý AI tại quốc gia của bạn.",
+            "stripe_country_unmet": "Stripe không nhận thanh toán từ đại lý AI tại quốc gia của tài khoản bạn.",
+            "stripe_country_unknown": "Spree không thể đọc quốc gia của tài khoản Stripe của bạn. Hãy kiểm tra xem Stripe có nhận thanh toán từ đại lý AI tại đó không.",
+            "stripe_agents": "Kết nối trong Stripe từng đại lý AI mà bạn muốn bán hàng qua đó. Spree không thể kiểm tra việc này giúp bạn.",
+            "stripe_apple_pay_met": "Apple Pay được cung cấp cho đại lý AI.",
+            "stripe_apple_pay_optional": "Để cung cấp Apple Pay cho đại lý AI, hãy thêm mã định danh người bán Apple Pay vào phương thức thanh toán này và thêm chứng chỉ của chúng trong Stripe."
           },
           "steps": {
             "storefront": {

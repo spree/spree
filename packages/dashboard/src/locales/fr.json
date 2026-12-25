@@ -5314,7 +5314,15 @@
             "agent_address_mismatch": "Votre vitrine donne une autre adresse aux assistants IA. Vérifiez qu'elle est connectée à cette boutique.",
             "policies_missing": "Rédigez les politiques de votre boutique.",
             "delivery_methods_missing": "Ajoutez un mode de livraison.",
-            "provider_unavailable": "Spree n'a pas pu vérifier ce prestataire de paiement. {{message}}"
+            "provider_unavailable": "Spree n'a pas pu vérifier ce prestataire de paiement. {{message}}",
+            "stripe_profile_met": "Votre profil Stripe est prêt.",
+            "stripe_profile_unmet": "Créez un profil Stripe pour ce compte.",
+            "stripe_country_met": "Stripe accepte les paiements des agents IA dans votre pays.",
+            "stripe_country_unmet": "Stripe n'accepte pas les paiements des agents IA dans le pays de votre compte.",
+            "stripe_country_unknown": "Spree n'a pas pu lire le pays de votre compte Stripe. Vérifiez que Stripe y accepte les paiements des agents IA.",
+            "stripe_agents": "Connectez dans Stripe chaque agent IA par lequel vous souhaitez vendre. Spree ne peut pas le vérifier pour vous.",
+            "stripe_apple_pay_met": "Apple Pay est proposé aux agents IA.",
+            "stripe_apple_pay_optional": "Pour proposer Apple Pay aux agents IA, ajoutez vos identifiants de marchand Apple Pay à ce moyen de paiement et leurs certificats dans Stripe."
           },
           "steps": {
             "storefront": {

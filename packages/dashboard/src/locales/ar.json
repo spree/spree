@@ -5347,7 +5347,15 @@
             "agent_address_mismatch": "تعطي واجهة متجرك عنوانًا آخر لمساعدي الذكاء الاصطناعي. تأكد من أنها متصلة بهذا المتجر.",
             "policies_missing": "اكتب سياسات متجرك.",
             "delivery_methods_missing": "أضف طريقة توصيل.",
-            "provider_unavailable": "تعذّر على Spree التحقق من مزود الدفع هذا. {{message}}"
+            "provider_unavailable": "تعذّر على Spree التحقق من مزود الدفع هذا. {{message}}",
+            "stripe_profile_met": "ملفك التعريفي في Stripe جاهز.",
+            "stripe_profile_unmet": "أنشئ ملفًا تعريفيًا في Stripe لهذا الحساب.",
+            "stripe_country_met": "يقبل Stripe المدفوعات من وكلاء الذكاء الاصطناعي في بلدك.",
+            "stripe_country_unmet": "لا يقبل Stripe المدفوعات من وكلاء الذكاء الاصطناعي في بلد حسابك.",
+            "stripe_country_unknown": "تعذّر على Spree قراءة بلد حسابك في Stripe. تأكد من أن Stripe يقبل فيه المدفوعات من وكلاء الذكاء الاصطناعي.",
+            "stripe_agents": "اربط في Stripe كل وكيل ذكاء اصطناعي تريد البيع من خلاله. لا يستطيع Spree التحقق من ذلك نيابةً عنك.",
+            "stripe_apple_pay_met": "‏Apple Pay متاح لوكلاء الذكاء الاصطناعي.",
+            "stripe_apple_pay_optional": "لإتاحة Apple Pay لوكلاء الذكاء الاصطناعي، أضف معرّفات التاجر الخاصة بك في Apple Pay إلى طريقة الدفع هذه وأضف شهاداتها في Stripe."
           },
           "steps": {
             "storefront": {

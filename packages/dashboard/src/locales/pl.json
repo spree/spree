@@ -5368,7 +5368,15 @@
             "agent_address_mismatch": "Twoja witryna podaje asystentom AI inny adres. Sprawdź, czy jest połączona z tym sklepem.",
             "policies_missing": "Napisz polityki sklepu.",
             "delivery_methods_missing": "Dodaj metodę dostawy.",
-            "provider_unavailable": "Spree nie może sprawdzić tego dostawcy płatności. {{message}}"
+            "provider_unavailable": "Spree nie może sprawdzić tego dostawcy płatności. {{message}}",
+            "stripe_profile_met": "Twój profil Stripe jest gotowy.",
+            "stripe_profile_unmet": "Utwórz profil Stripe dla tego konta.",
+            "stripe_country_met": "Stripe przyjmuje płatności od agentów AI w Twoim kraju.",
+            "stripe_country_unmet": "Stripe nie przyjmuje płatności od agentów AI w kraju Twojego konta.",
+            "stripe_country_unknown": "Spree nie może odczytać kraju Twojego konta Stripe. Sprawdź, czy Stripe przyjmuje tam płatności od agentów AI.",
+            "stripe_agents": "Połącz w Stripe każdego agenta AI, przez którego chcesz sprzedawać. Spree nie może tego sprawdzić za Ciebie.",
+            "stripe_apple_pay_met": "Apple Pay jest oferowane agentom AI.",
+            "stripe_apple_pay_optional": "Aby oferować Apple Pay agentom AI, dodaj do tej metody płatności swoje identyfikatory sprzedawcy Apple Pay, a w Stripe ich certyfikaty."
           },
           "steps": {
             "storefront": {

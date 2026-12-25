@@ -5311,7 +5311,15 @@
             "agent_address_mismatch": "Je storefront geeft AI-assistenten een ander adres. Controleer of deze met deze winkel is verbonden.",
             "policies_missing": "Schrijf je winkelbeleid.",
             "delivery_methods_missing": "Voeg een bezorgmethode toe.",
-            "provider_unavailable": "Spree kon deze betaalprovider niet controleren. {{message}}"
+            "provider_unavailable": "Spree kon deze betaalprovider niet controleren. {{message}}",
+            "stripe_profile_met": "Je Stripe-profiel is klaar.",
+            "stripe_profile_unmet": "Maak een Stripe-profiel aan voor dit account.",
+            "stripe_country_met": "Stripe accepteert in jouw land betalingen van AI-agents.",
+            "stripe_country_unmet": "Stripe accepteert in het land van je account geen betalingen van AI-agents.",
+            "stripe_country_unknown": "Spree kon het land van je Stripe-account niet lezen. Controleer of Stripe daar betalingen van AI-agents accepteert.",
+            "stripe_agents": "Koppel in Stripe elke AI-agent waarmee je wilt verkopen. Spree kan dit niet voor je controleren.",
+            "stripe_apple_pay_met": "Apple Pay wordt aan AI-agents aangeboden.",
+            "stripe_apple_pay_optional": "Om Apple Pay aan AI-agents aan te bieden, voeg je je Apple Pay-verkopers-ID's toe aan deze betaalmethode en de certificaten ervan in Stripe."
           },
           "steps": {
             "storefront": {

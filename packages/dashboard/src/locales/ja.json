@@ -5310,7 +5310,15 @@
             "agent_address_mismatch": "ストアフロントが AI アシスタントに別のアドレスを伝えています。このストアに接続されているか確認してください。",
             "policies_missing": "ストアポリシーを作成してください。",
             "delivery_methods_missing": "配送方法を追加してください。",
-            "provider_unavailable": "Spree がこの決済プロバイダーを確認できませんでした。{{message}}"
+            "provider_unavailable": "Spree がこの決済プロバイダーを確認できませんでした。{{message}}",
+            "stripe_profile_met": "Stripe プロフィールの準備ができています。",
+            "stripe_profile_unmet": "このアカウントの Stripe プロフィールを作成してください。",
+            "stripe_country_met": "Stripe はお住まいの国で AI エージェントからの支払いを受け付けています。",
+            "stripe_country_unmet": "Stripe はアカウントの国では AI エージェントからの支払いを受け付けていません。",
+            "stripe_country_unknown": "Spree が Stripe アカウントの国を読み取れませんでした。その国で Stripe が AI エージェントからの支払いを受け付けているか確認してください。",
+            "stripe_agents": "販売に使う AI エージェントをそれぞれ Stripe で接続してください。Spree では確認できません。",
+            "stripe_apple_pay_met": "Apple Pay を AI エージェントに提供しています。",
+            "stripe_apple_pay_optional": "AI エージェントに Apple Pay を提供するには、この決済方法に Apple Pay の加盟店 ID を追加し、Stripe にその証明書を追加してください。"
           },
           "steps": {
             "storefront": {

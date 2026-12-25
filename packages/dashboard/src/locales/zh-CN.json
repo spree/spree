@@ -5299,7 +5299,15 @@
             "agent_address_mismatch": "您的店面向 AI 助手提供了其他地址。请检查它是否已连接到此商店。",
             "policies_missing": "撰写商店政策。",
             "delivery_methods_missing": "添加配送方式。",
-            "provider_unavailable": "Spree 无法检查此付款服务商。{{message}}"
+            "provider_unavailable": "Spree 无法检查此付款服务商。{{message}}",
+            "stripe_profile_met": "您的 Stripe 资料已就绪。",
+            "stripe_profile_unmet": "为此账户创建 Stripe 资料。",
+            "stripe_country_met": "Stripe 在您所在的国家/地区接受 AI 代理付款。",
+            "stripe_country_unmet": "Stripe 在您账户所在的国家/地区不接受 AI 代理付款。",
+            "stripe_country_unknown": "Spree 无法读取您 Stripe 账户所在的国家/地区。请检查 Stripe 是否在当地接受 AI 代理付款。",
+            "stripe_agents": "在 Stripe 中连接您想用于销售的每个 AI 代理。Spree 无法替您检查此项。",
+            "stripe_apple_pay_met": "Apple Pay 已向 AI 代理提供。",
+            "stripe_apple_pay_optional": "要向 AI 代理提供 Apple Pay，请将您的 Apple Pay 商家标识符添加到此付款方式，并在 Stripe 中添加其证书。"
           },
           "steps": {
             "storefront": {

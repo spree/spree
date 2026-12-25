@@ -1078,7 +1078,15 @@
             "agent_address_mismatch": "Tu storefront da otra dirección a los asistentes de IA. Comprueba que esté conectado a esta tienda.",
             "policies_missing": "Escribe las políticas de tu tienda.",
             "delivery_methods_missing": "Añade un método de entrega.",
-            "provider_unavailable": "Spree no pudo comprobar este proveedor de pago. {{message}}"
+            "provider_unavailable": "Spree no pudo comprobar este proveedor de pago. {{message}}",
+            "stripe_profile_met": "Tu perfil de Stripe está listo.",
+            "stripe_profile_unmet": "Crea un perfil de Stripe para esta cuenta.",
+            "stripe_country_met": "Stripe acepta pagos de agentes de IA en tu país.",
+            "stripe_country_unmet": "Stripe no acepta pagos de agentes de IA en el país de tu cuenta.",
+            "stripe_country_unknown": "Spree no pudo leer el país de tu cuenta de Stripe. Comprueba que Stripe acepte allí pagos de agentes de IA.",
+            "stripe_agents": "Conecta en Stripe cada agente de IA con el que quieras vender. Spree no puede comprobarlo por ti.",
+            "stripe_apple_pay_met": "Apple Pay se ofrece a los agentes de IA.",
+            "stripe_apple_pay_optional": "Para ofrecer Apple Pay a los agentes de IA, añade tus identificadores de comerciante de Apple Pay a este método de pago y sus certificados en Stripe."
           },
           "steps": {
             "storefront": {

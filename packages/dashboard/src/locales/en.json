@@ -5311,7 +5311,15 @@
             "agent_address_mismatch": "Your storefront gives AI assistants another address. Check that it is connected to this store.",
             "policies_missing": "Write your store policies.",
             "delivery_methods_missing": "Add a delivery method.",
-            "provider_unavailable": "Spree could not check this payment provider. {{message}}"
+            "provider_unavailable": "Spree could not check this payment provider. {{message}}",
+            "stripe_profile_met": "Your Stripe profile is ready.",
+            "stripe_profile_unmet": "Create a Stripe profile for this account.",
+            "stripe_country_met": "Stripe takes payments from AI agents in your country.",
+            "stripe_country_unmet": "Stripe does not take payments from AI agents in your account's country.",
+            "stripe_country_unknown": "Spree could not read your Stripe account's country. Check that Stripe takes payments from AI agents there.",
+            "stripe_agents": "Connect each AI agent you want to sell through in Stripe. Spree cannot check this for you.",
+            "stripe_apple_pay_met": "Apple Pay is offered to AI agents.",
+            "stripe_apple_pay_optional": "To offer Apple Pay to AI agents, add your Apple Pay merchant identifiers to this payment method and their certificates in Stripe."
           },
           "steps": {
             "storefront": {

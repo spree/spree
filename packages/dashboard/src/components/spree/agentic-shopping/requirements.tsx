@@ -11,12 +11,15 @@ export function GuideStatus({ status }: { status: AgenticShoppingStatus }) {
 }
 
 /**
- * What a requirement says: the dashboard's words for its code, or the API's
- * message for a code it has none for, such as one from a provider gem.
+ * What a requirement says: the dashboard's words for its code, in this status
+ * or in any, or the API's message for a code it has none for, such as one from
+ * a provider gem.
  */
-export function requirementText({ code, message }: AgentPaymentRequirement): string {
-  const key = `${KEY}.requirements.${code}`
-  return i18n.exists(key) ? i18n.t(key, { message }) : message
+export function requirementText({ code, status, message }: AgentPaymentRequirement): string {
+  const key = [`${code}_${status}`, code]
+    .map((name) => `${KEY}.requirements.${name}`)
+    .find((name) => i18n.exists(name))
+  return key ? i18n.t(key, { message }) : message
 }
 
 /**
