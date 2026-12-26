@@ -61,9 +61,9 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
     out = groupParts.join(decimal)
   }
   // A comma in a locale that neither groups nor decimals with it (`de-CH`:
-  // `'` and `.`) is the other common mark, read by the same rule. Dropped as a
-  // stray character instead, `3,80` would read as 380.
-  if (decimal === '.' && group !== ',' && !out.includes('.')) {
+  // `'` and `.`, `fa`: `٬` and `٫`) is the other common mark, read by the same
+  // rule. Dropped as a stray character instead, `3,80` would read as 380.
+  if (decimal !== ',' && group !== ',' && !out.includes('.') && !out.includes(decimal)) {
     const commaParts = out.split(',')
     if (commaParts.length === 2 && commaParts[1].replace(/\D/g, '').length !== 3) {
       out = commaParts.join('.')

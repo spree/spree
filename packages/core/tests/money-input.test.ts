@@ -32,6 +32,21 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('3.80', 'de-CH')).toBe('3.80')
   })
 
+  it('reads a lone comma as the decimal in a locale that writes its own marks', () => {
+    // fa and ar-EG group with `٬` and use `٫` as the decimal.
+    for (const locale of ['fa', 'ar-EG']) {
+      expect(normalizeMoneyInput('19,99', locale)).toBe('19.99')
+      expect(normalizeMoneyInput('0,5', locale)).toBe('0.5')
+      expect(normalizeMoneyInput('1234,56', locale)).toBe('1234.56')
+      expect(normalizeMoneyInput('-19,99 €', locale)).toBe('-19.99')
+      expect(normalizeMoneyInput('19.99', locale)).toBe('19.99')
+      expect(normalizeMoneyInput('1,234', locale)).toBe('1234')
+      expect(normalizeMoneyInput('1,234,567', locale)).toBe('1234567')
+      expect(normalizeMoneyInput('1,234.56', locale)).toBe('1234.56')
+      expect(normalizeMoneyInput('1,234٫56', locale)).toBe('1234.56')
+    }
+  })
+
   it('handles fr narrow-space grouping', () => {
     // fr groups with U+202F (narrow no-break space) and uses a comma decimal.
     expect(normalizeMoneyInput('1 234,56', 'fr')).toBe('1234.56')
@@ -86,6 +101,16 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput("1'234.50", 'de-CH')).toBe(true)
     expect(isMoneyInput('-5', 'en')).toBe(true)
     expect(isMoneyInput(' 0 ', 'en')).toBe(true)
+  })
+
+  it('reads a typed comma the same way in a locale that writes its own marks', () => {
+    for (const locale of ['fa', 'ar-EG']) {
+      expect(isMoneyInput('19,99', locale)).toBe(true)
+      expect(isMoneyInput('0,5', locale)).toBe(true)
+      expect(isMoneyInput('1,234', locale)).toBe(true)
+      expect(isMoneyInput('1234,567', locale)).toBe(false)
+      expect(isMoneyInput('1,234,56', locale)).toBe(false)
+    }
   })
 
   it('refuses text that normalizeMoneyInput would quietly blank or truncate', () => {
