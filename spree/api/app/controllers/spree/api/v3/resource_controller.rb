@@ -338,7 +338,9 @@ module Spree
         # Also decodes Stripe-style prefixed IDs found in keys like `*_id_eq`,
         # `*_id_in`, `*_id_not_eq`, etc. so SPA filters can pass prefixed IDs.
         def ransack_params
-          rp = params[:q]&.to_unsafe_h || params[:q] || {}
+          # A `q` sent as anything but a hash (`q=foo`) filters nothing.
+          q = params[:q]
+          rp = q.respond_to?(:to_unsafe_h) ? q.to_unsafe_h : {}
           rp = decode_prefixed_id_predicates(rp)
           rp = decode_api_type_predicates(rp)
           sort_value = sort_param
@@ -444,18 +446,18 @@ module Spree
 
         # Sort parameter from the request
         def sort_param
-          params[:sort]
+          string_param(:sort)
         end
 
         # Pagination parameters
         # @return [Integer] the current page number
         def page
-          params[:page]&.to_i || 1
+          string_param(:page)&.to_i || 1
         end
 
         # @return [Integer] the number of items per page
         def limit
-          limit_param = params[:limit]&.to_i || 25
+          limit_param = string_param(:limit)&.to_i || 25
           [limit_param, 100].min # Max 100 per page
         end
 

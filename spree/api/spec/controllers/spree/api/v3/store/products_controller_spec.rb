@@ -701,6 +701,14 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(json_response['meta']['pages']).to be >= 2
       end
 
+      # `sort[]=-price` and `limit[]=1` arrive as an Array, `page[a]=2` as a Hash.
+      it 'ignores sort, page and limit sent as an array or a hash' do
+        get :index, params: { sort: ['-price'], page: { a: '2' }, limit: ['1'] }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['meta']).to include('page' => 1, 'limit' => 25)
+      end
+
       it 'sorts by best selling' do
         product.update!(units_sold_count: 10, revenue: 100)
         product2.update!(units_sold_count: 50, revenue: 500)

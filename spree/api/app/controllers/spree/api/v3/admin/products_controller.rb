@@ -354,7 +354,9 @@ module Spree
           def collection
             return @collection if @collection.present?
 
-            filters = params[:q]&.to_unsafe_h || params[:q] || {}
+            # A `q` sent as anything but a hash (`q=foo`) filters nothing.
+            q = params[:q]
+            filters = q.respond_to?(:to_unsafe_h) ? q.to_unsafe_h : {}
             # Decode Stripe-style prefixed IDs in `*_id_in`/`id_eq`/etc. so SPA
             # filters can pass `prod_…` keys; the search provider expects raw
             # IDs because it goes straight to Ransack on the underlying scope.
