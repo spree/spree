@@ -799,6 +799,8 @@ nl:
     channels: Verkoopkanalen
     checkout: Afrekenen
     checkout_requirements:
+      company_activation_required: Je hebt een actief bedrijfsaccount nodig om in deze winkel te bestellen
+      company_selection_required: Kies voor welk bedrijf deze bestelling is
       company_unavailable: Je kunt niet meer voor dit bedrijf kopen. Verwijder het of kies een ander bedrijf.
       custom_field_invalid: "%{label} is ongeldig"
       custom_field_required: "%{label} is verplicht"

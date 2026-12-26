@@ -113,6 +113,7 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   it 'is empty without a store' do
     expect(described_class.for_buyer(store: nil, customer: customer)).to eq([])
   end
+
   # An inactive company has no agreements — its catalogs neither price nor
   # narrow, whichever way the buyer reaches them
   # (docs/plans/6.1-b2b-company-activation.md).
@@ -137,8 +138,8 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
     # A buyer whose second membership is on a not-yet-activated business is
     # still unambiguous.
     it 'resolves the one active membership past an inactive second one' do
-      pending_company = create(:company, store: store)
-      create(:company_membership, company: pending_company, customer: customer)
+      pending_company = Spree::Company.create!(name: 'Acme Corp 21', store: store)
+      Spree::CompanyMembership.create!(company: pending_company, customer: customer)
 
       with_company_activation_policy(inactive: [pending_company]) do
         Spree::Current.reset_catalog_memos

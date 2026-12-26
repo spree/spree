@@ -163,7 +163,7 @@ test.describe('settings / channels', () => {
   })
 
   // Prices and checkout only for members of an active company — the trade
-  // store posture company self-registration feeds.
+  // store posture company accounts use.
   test('limits a channel to company members', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)

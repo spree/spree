@@ -813,6 +813,8 @@ sv:
     channels: Försäljningskanaler
     checkout: Kassa
     checkout_requirements:
+      company_activation_required: Du behöver ett aktivt företagskonto för att beställa i den här butiken
+      company_selection_required: Välj vilket företag beställningen gäller
       company_unavailable: Du kan inte längre handla åt det här företaget. Ta bort det eller välj ett annat företag.
       custom_field_invalid: "%{label} är ogiltigt"
       custom_field_required: "%{label} är obligatoriskt"

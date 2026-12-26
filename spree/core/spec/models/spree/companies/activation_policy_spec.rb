@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:policy) { described_class.new }
-  let(:customer) { create(:customer) }
+  let(:customer) { spree_customers(:jane) }
 
   describe '#active?' do
     it 'activates every company by default' do
-      expect(policy.active?(build(:company))).to be(true)
+      expect(policy.active?(Spree::Company.new)).to be(true)
     end
   end
 
@@ -21,60 +23,52 @@ RSpec.describe Spree::Companies::ActivationPolicy, type: :model do
     end
 
     it 'answers nil for a member of an active company' do
-      create(:company_membership, company: create(:company, store: store), customer: customer)
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 21', store: store), customer: customer)
 
       expect(policy.pricing_access_code(user: customer, store: store)).to be_nil
     end
 
-    # Customers are global, companies store-scoped: a membership elsewhere
-    # must not unlock this store's prices.
+    # Left over from an installation that ran several stores.
     it 'does not count a membership in another store' do
-      create(:company_membership, company: create(:company, store: create(:store)), customer: customer)
+      other_company = Spree::Company.create!(name: 'Acme Corp 22', store: spree_stores(:other))
+      Spree::CompanyMembership.new(company: other_company, customer: customer, role: other_company.buyer_role).save!(validate: false)
 
       expect(policy.pricing_access_code(user: customer, store: store)).to eq('company_required')
     end
 
     it 'requires standing over an ACTIVE company, not just any standing' do
-      company = create(:company, store: store)
-      create(:company_membership, company: company, customer: customer)
+      company = Spree::Company.create!(name: 'Acme Corp 23', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
 
       with_company_activation_policy(inactive: [company]) do
-        code = Spree.company_activation_policy_class.new.
+        code = Spree.company_activation_policy.
                pricing_access_code(user: customer, store: store)
 
         expect(code).to eq('company_required')
       end
+    end
+
+    # Prices are for buyers, as `sole_standing_for` and the cart have it.
+    it 'withholds prices from a member whose role cannot buy' do
+      company = Spree::Company.create!(name: 'Acme Corp 40', store: store)
+      viewer = company.roles.create!(name: 'viewer', permissions: %w[read_company_profile])
+      Spree::CompanyMembership.create!(company: company, customer: customer, role: viewer)
+
+      expect(policy.pricing_access_code(user: customer, store: store)).to eq('company_required')
     end
 
     # A conforming policy suspends whole subtrees, so a member's standing
     # over a division must not slip past a suspended root.
     it 'stays gated when only the root of the tree is suspended' do
-      root = create(:company, store: store)
-      division = create(:company, store: store, kind: 'division', parent: root)
-      create(:company_membership, company: division, customer: customer)
+      root = Spree::Company.create!(name: 'Acme Corp 24', store: store)
+      division = Spree::Company.create!(name: 'Acme Corp 25', store: store, kind: 'division', parent: root)
+      Spree::CompanyMembership.create!(company: division, customer: customer)
 
       with_company_activation_policy(inactive: [root]) do
-        code = Spree.company_activation_policy_class.new.
+        code = Spree.company_activation_policy.
                pricing_access_code(user: customer, store: store)
 
         expect(code).to eq('company_required')
-      end
-    end
-  end
-
-  describe '#first_active' do
-    let(:companies) { create_list(:company, described_class::PAGE_SIZE + 2, store: store) }
-    let(:relation) { Spree::Company.where(id: companies.map(&:id)) }
-
-    it 'stops at the limit' do
-      expect(policy.first_active(relation, limit: 2)).to eq(companies.first(2))
-    end
-
-    it 'pages past inactive companies to find active ones' do
-      with_company_activation_policy(inactive: companies.first(described_class::PAGE_SIZE + 1)) do
-        found = Spree.company_activation_policy_class.new.first_active(relation, limit: 2)
-
-        expect(found).to eq([companies.last])
       end
     end
   end

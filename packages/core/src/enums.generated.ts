@@ -447,6 +447,10 @@ export type PickupStockPolicy = (typeof PICKUP_STOCK_POLICIES)[number]
 export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] as const
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
 
+/** The built-in values of `PricingAccess`. Extensions may add more. */
+export const PRICING_ACCESSES = ['login_required', 'company_required'] as const
+export type PricingAccess = (typeof PRICING_ACCESSES)[number] | (string & {})
+
 /** Every value of `ProductMarketAvailability`. */
 export const PRODUCT_MARKET_AVAILABILITIES = ['all', 'all_except', 'only'] as const
 export type ProductMarketAvailability = (typeof PRODUCT_MARKET_AVAILABILITIES)[number]
@@ -616,7 +620,7 @@ export const STOREFRONT_ACCESSES = [
   'public',
   'prices_hidden',
   'login_required',
-  'approval_required',
+  'company_required',
 ] as const
 export type StorefrontAccess = (typeof STOREFRONT_ACCESSES)[number]
 

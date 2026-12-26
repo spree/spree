@@ -62,18 +62,23 @@ module Spree
       def completion_requirements
         errors = stock_errors + quantity_rule_errors + assortment_errors + payment_rule_errors
         errors << req('address', 'email', I18n.t('spree.guest_checkout_not_allowed'), code: 'guest_checkout_not_allowed') if @cart.guest_checkout_disallowed?
-        # Signed-in buyers only: a guest's actionable gate is authentication
-        # (guest_checkout_disallowed? above), not company registration.
-        errors << company_requirement if @cart.customer && @cart.company_activation_missing? && !keyed_in_by_staff?
+        errors << company_requirement if company_requirement_unmet?
         errors
       end
 
-      # Two distinct remediations behind one gate: a buyer whose standing
-      # covers an active company merely has to say which node the order is
-      # for (the same test that shows them prices — a nil pricing_access
-      # code), while everyone else has to join a company or await
-      # activation. One code for both would send the multi-company buyer to
-      # a "join or register your business" page.
+      # Signed-in buyers only: a guest's remedy is signing in, which
+      # guest_checkout_not_allowed already says. A buyer who lost the company
+      # their cart names is told so by company_unavailable.
+      def company_requirement_unmet?
+        return false if @cart.customer.nil? || keyed_in_by_staff? || @cart.company_standing_lost?
+
+        @cart.company_activation_missing?
+      end
+
+      # Two remedies, two codes: a buyer who may buy for an active company
+      # (the same test that shows them prices) only has to say which one the
+      # order is for, while everyone else has to join one or wait for
+      # activation.
       def company_requirement
         access_code = Spree.company_activation_policy.
                       pricing_access_code(user: @cart.customer, store: @cart.store)

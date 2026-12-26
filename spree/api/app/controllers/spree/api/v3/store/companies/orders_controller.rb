@@ -12,6 +12,8 @@ module Spree
             include Spree::Api::V3::Store::PurchaseLookup
             include Spree::Api::V3::Store::CompanyOrders
 
+            renders_receipts!
+
             protected
 
             def model_class

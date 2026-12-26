@@ -76013,6 +76013,7 @@ components:
           - public
           - prices_hidden
           - login_required
+          - company_required
         guest_checkout:
           type: boolean
           nullable: true
@@ -93202,6 +93203,7 @@ components:
           - public
           - prices_hidden
           - login_required
+          - company_required
         guest_checkout:
           type: boolean
         always_include_confirm_step:
@@ -99835,7 +99837,10 @@ components:
           - public
           - prices_hidden
           - login_required
-          description: What anonymous visitors can see. Null inherits the store setting.
+          - company_required
+          description: What visitors can see. Under company_required, signed-in buyers
+            without an active company also get no prices or checkout. Null inherits
+            the store setting.
           nullable: true
         guest_checkout:
           type: boolean
@@ -99912,7 +99917,10 @@ components:
           - public
           - prices_hidden
           - login_required
-          description: What anonymous visitors can see. Null inherits the store setting.
+          - company_required
+          description: What visitors can see. Under company_required, signed-in buyers
+            without an active company also get no prices or checkout. Null inherits
+            the store setting.
           nullable: true
         guest_checkout:
           type: boolean
@@ -106489,7 +106497,9 @@ components:
           - public
           - prices_hidden
           - login_required
-          description: The store-wide default for what anonymous visitors can see.
+          - company_required
+          description: The store-wide default for what visitors can see. Under company_required,
+            signed-in buyers without an active company also get no prices or checkout.
             Channels fall back to it when they don't set their own.
         storefront_url:
           type: string

@@ -1155,6 +1155,7 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: cart_AvSiZSs1ig
                   token: cart_token_filled
                   email:
@@ -1226,6 +1227,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -1298,6 +1300,7 @@ paths:
                   po_number_required: false
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: cart_FzIiJLGX8N
                   token: cart_token_other_filled
                   email:
@@ -1369,6 +1372,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Canvas Tote
@@ -1536,6 +1540,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_KBJ6jH5Q8Y
                 token: jBrNbC8FSNyavqebdqu7e3uL
                 email:
@@ -1719,6 +1724,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -1935,6 +1941,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -2006,6 +2013,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2197,6 +2205,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email: shopper@example.com
@@ -2261,6 +2270,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2472,6 +2482,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: s1YJgwon8ycMUG9EDDHXECs8
                 email:
@@ -2543,6 +2554,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -2676,6 +2688,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R1001
                 email: shopper@example.com
                 customer_note:
@@ -2752,6 +2765,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Jacket
@@ -3030,6 +3044,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3103,6 +3118,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3257,6 +3273,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3328,6 +3345,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3482,6 +3500,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email: shopper@example.com
@@ -3543,6 +3562,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -3887,6 +3907,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -3982,6 +4003,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -4143,6 +4165,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -4242,6 +4265,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -4390,6 +4414,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -4461,6 +4486,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Shirt
@@ -4494,6 +4520,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Wool Scarf
@@ -4667,6 +4694,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -4742,6 +4770,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Shirt
@@ -4881,6 +4910,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_LYd8ERpHOn
                 token: cart_token_empty
                 email:
@@ -5586,6 +5616,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -5681,6 +5712,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -5802,6 +5834,7 @@ paths:
                 po_number_required: false
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: cart_AvSiZSs1ig
                 token: cart_token_filled
                 email:
@@ -5873,6 +5906,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Candlestick
@@ -7420,6 +7454,7 @@ paths:
                     full_name: Jane Doe
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: R123456789
                   email: jane.buyer@example.com
                   customer_note:
@@ -7466,6 +7501,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -9650,6 +9686,7 @@ paths:
                   company_name:
                   po_document_filename:
                   po_document_byte_size:
+                  pricing_access:
                   number: R123456789
                   email: shopper@example.com
                   customer_note:
@@ -9696,6 +9733,7 @@ paths:
                     seller_id:
                     preorder: false
                     preorder_ships_at:
+                    pricing_access:
                     quantity: 1
                     currency: USD
                     name: Denim Shirt
@@ -9986,6 +10024,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: shopper@example.com
                 customer_note:
@@ -10032,6 +10071,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -14714,6 +14754,7 @@ paths:
                 company_name:
                 po_document_filename:
                 po_document_byte_size:
+                pricing_access:
                 number: R123456789
                 email: guest@example.com
                 customer_note:
@@ -14767,6 +14808,7 @@ paths:
                   seller_id:
                   preorder: false
                   preorder_ships_at:
+                  pricing_access:
                   quantity: 1
                   currency: USD
                   name: Denim Shirt
@@ -16222,6 +16264,7 @@ paths:
               example:
                 data:
                 - id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   name: Shirt
                   slug: shirt
                   gift_card: false
@@ -16529,6 +16572,7 @@ paths:
               example:
                 data:
                 - id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   name: Shirt
                   slug: shirt
                   gift_card: false
@@ -16563,6 +16607,7 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_krSudRKT9M
+                  pricing_access:
                   name: Cap
                   slug: cap
                   gift_card: false
@@ -16688,6 +16733,7 @@ paths:
             application/json:
               example:
                 id: prod_AWVQ8Fs1ig
+                pricing_access:
                 name: Shirt
                 slug: shirt
                 gift_card: false
@@ -17846,6 +17892,7 @@ paths:
                 variant:
                   id: variant_FLVApruGX8
                   product_id: prod_FLVApruGX8
+                  pricing_access:
                   gift_card: false
                   sku: LINEN-SHIRT
                   barcode:
@@ -17935,6 +17982,7 @@ paths:
                 variant:
                   id: variant_AWVQ8Fs1ig
                   product_id: prod_AWVQ8Fs1ig
+                  pricing_access:
                   gift_card: false
                   sku: SHIRT
                   barcode:
@@ -18944,6 +18992,16 @@ components:
         po_document_byte_size:
           type: number
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         number:
           type: string
           deprecated: true
@@ -23373,6 +23431,16 @@ components:
         preorder_ships_at:
           type: string
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         quantity:
           type: number
         currency:
@@ -25903,6 +25971,16 @@ components:
         po_document_byte_size:
           type: number
           nullable: true
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         number:
           type: string
         email:
@@ -28149,6 +28227,16 @@ components:
       properties:
         id:
           type: string
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         name:
           type: string
         slug:
@@ -29882,6 +29970,16 @@ components:
           type: string
         product_id:
           type: string
+        pricing_access:
+          anyOf:
+          - type: string
+            enum:
+            - login_required
+            - company_required
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
         gift_card:
           type: boolean
           description: True when the variant is a gift card denomination; its price

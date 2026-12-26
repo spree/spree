@@ -99,7 +99,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     it 'shows prices to a member of an active company' do
-      create(:company_membership, company: create(:company, store: store), customer: user)
+      Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 21', store: store), customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"
 
       get :index
@@ -110,8 +110,8 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     it 'keeps prices null while the company is not policy-active' do
-      company = create(:company, store: store)
-      create(:company_membership, company: company, customer: user)
+      company = Spree::Company.create!(name: 'Acme Corp 22', store: store)
+      Spree::CompanyMembership.create!(company: company, customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"
 
       with_company_activation_policy(inactive: [company]) do
@@ -244,7 +244,7 @@ RSpec.describe Spree::Api::V3::Store::OrdersController, type: :controller do
     # Money already taken is the buyer's record of purchase — the posture
     # protects catalog prices, never a receipt.
     it 'still shows a gated customer the totals of their own completed order' do
-      order = create(:completed_order_with_totals, store: store, channel: channel, customer: user)
+      order = spree_orders(:placed).tap { |order| order.update!(channel: channel, customer: user) }
       request.headers['Authorization'] = "Bearer #{jwt_token}"
 
       get :show, params: { id: order.prefixed_id }, as: :json

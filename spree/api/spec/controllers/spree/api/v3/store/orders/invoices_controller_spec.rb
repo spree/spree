@@ -37,6 +37,14 @@ RSpec.describe Spree::Api::V3::Store::Orders::InvoicesController, type: :control
       expect(json_response['data'].first.keys).not_to include('source', 'sent_at', 'uploaded_by_id', 'metadata')
     end
 
+    it 'shows amounts to a buyer the storefront no longer shows prices to' do
+      store.default_channel.update!(preferred_storefront_access: 'company_required')
+
+      get :index, params: { order_id: order.prefixed_id }, as: :json
+
+      expect(json_response['data'].first['total']).to be_present
+    end
+
     it "lists a guest order's invoices for the holder of its token" do
       guest_order = spree_orders(:other_placed).tap { |order| order.update!(customer: nil) }
       guest_invoice = create_invoice(guest_order, number: 'INV-2026-0002')

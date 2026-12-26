@@ -130,36 +130,46 @@ module Spree
     # Scoped to the store: a membership at a company in another store must
     # never resolve to that business here, and its agreement decide this sale.
     #
+    # Only companies the activation policy answers active for count: a buyer
+    # whose second membership is on a company not yet active is still
+    # unambiguous, and an inactive company must not price or exempt a sale
+    # (docs/plans/6.1-b2b-company-activation.md).
+    #
     # @param store [Spree::Store, nil]
     # @param customer [Object, nil]
     # @return [Spree::Company, nil]
     def self.sole_standing_for(store:, customer:)
-      return nil if store.nil?
+      policy = Spree.company_activation_policy
+      # Lazy, so a policy that reads the database is asked about no more
+      # companies than "exactly one, or not" needs.
+      active_companies = purchasable_for(store: store, customer: customer).lazy.select { |company| policy.active?(company) }.first(2)
+
+      active_companies.one? ? active_companies.first : nil
+    end
+
+    # The companies the customer holds a membership on and may buy for,
+    # whether or not the activation policy lets them trade.
+    #
+    # @param store [Spree::Store, nil]
+    # @param customer [Object, nil]
+    # @return [Array<Spree::Company>]
+    def self.purchasable_for(store:, customer:)
+      return [] if store.nil?
       # Matching a bare id would resolve a company for anything answering
       # #id — an admin user sharing an id with a customer, a value object off
       # a request — so the type is checked rather than assumed. Standing is a
       # customer's fact about a business, and nothing else has it.
-      return nil unless customer.is_a?(Spree.customer_class)
+      return [] unless customer.is_a?(Spree.customer_class)
 
-      # Only the companies the customer may buy for, counting keys inherited
-      # from a membership higher up: a member who may not buy browses and buys
-      # as an individual. A customer holds a handful of memberships at most,
-      # so the keys are read in Ruby, where write implies read.
-      companies = Spree::CompanyMembership.
-                  eager_load(:company).
-                  where(customer_id: customer.id, table_name => { store_id: store.id }).
-                  map(&:company).uniq.
-                  select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
-
-      # Only policy-active companies count: a buyer whose second membership
-      # is on a not-yet-approved business is still unambiguous, and an
-      # inactive company must not price or exempt a sale
-      # (docs/plans/6.1-b2b-company-activation.md). The question is
-      # still "exactly one, or not", so the walk stops at the second active
-      # node.
-      active_companies = Spree.company_activation_policy.first_active(companies, limit: 2)
-
-      active_companies.one? ? active_companies.first : nil
+      # Counting keys inherited from a membership higher up: a member who may
+      # not buy browses and buys as an individual. A customer holds a handful
+      # of memberships at most, so the keys are read in Ruby, where write
+      # implies read.
+      Spree::CompanyMembership.
+        eager_load(:company).
+        where(customer_id: customer.id, table_name => { store_id: store.id }).
+        map(&:company).uniq.
+        select { |company| company.purchasable_by?(customer) }
     end
 
     # @return [Array<Spree::Company>] parent chain, nearest first (leaf → root)

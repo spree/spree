@@ -1609,6 +1609,7 @@
           "inherit": "Overnemen van winkel",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"
@@ -2639,6 +2640,7 @@
           "help": "Standaardinstelling voor de hele winkel voor wat anonieme bezoekers kunnen zien. Kanalen kunnen dit overschrijven. Als prijzen verborgen zijn, moeten gasten inloggen om af te rekenen.",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"

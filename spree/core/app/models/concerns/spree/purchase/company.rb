@@ -96,27 +96,28 @@ module Spree
         resolved_company&.legal_entity
       end
 
-      # Whether a +company_required+ channel must refuse completion: the
-      # sale resolves to no company, or to a named node the buyer no longer
-      # stands over or the policy has not activated (an inactive sole standing
-      # already resolves to nothing). The staff exemption lives with the
-      # checkout requirement that consumes this
-      # (docs/plans/6.1-b2b-company-activation.md).
+      # Whether the sale's company may use its agreements on it: tax
+      # exemptions and payment terms. A placed order is not asked again:
+      # deactivating a company months later must not restate a sale that was
+      # legitimate when placed (docs/plans/6.1-b2b-company-activation.md).
+      #
+      # @param node [Spree::Company, nil] the resolved company, when the caller already read it
+      # @return [Boolean] false when the sale is for no company
+      def company_active?(node = resolved_company)
+        return false if node.nil?
+        return true if is_a?(Spree::Order) && completed?
+
+        Spree.company_activation_policy.active?(node)
+      end
+
+      # Whether a +company_required+ channel must refuse completion. The staff
+      # exemption lives with the checkout requirement that consumes this.
       #
       # @return [Boolean]
       def company_activation_missing?
         return false if channel.blank? || !channel.storefront_company_required?
 
-        node = resolved_company
-        return true if node.nil?
-        # Standing is re-read here rather than trusted from the cart: the
-        # column is validated when it is written, and a membership revoked
-        # afterwards leaves a cart still naming the company. Completing on it
-        # would attribute the sale — and its exemptions — to a business the
-        # buyer no longer belongs to.
-        return true unless customer&.standing_for?(node)
-
-        !Spree.company_activation_policy.active?(node)
+        !company_active?
       end
 
       private
@@ -136,8 +137,7 @@ module Spree
         return if company.nil?
         return errors.add(:company, :invalid) unless company.purchasable_by?(customer)
         # Distinct from :invalid so a storefront can tell "not yours" from
-        # "not yet activated" — the latter is the awaiting-approval state the
-        # registration flow renders.
+        # "not active".
         return if Spree.company_activation_policy.active?(company)
 
         errors.add(:company, :not_active)

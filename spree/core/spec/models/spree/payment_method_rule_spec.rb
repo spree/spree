@@ -144,6 +144,15 @@ describe Spree::PaymentMethodRule, type: :model do
       expect(rule.eligible?(cart.reload)).to be(true)
     end
 
+    it 'stops offering company terms once the policy deactivates the company' do
+      rule = described_class.new(payment_method: payment_method, preferred_company_ids: [company.id])
+      cart.update_columns(customer_id: member.id, company_id: company.id)
+
+      with_company_activation_policy(inactive: [company]) do
+        expect(rule.eligible?(cart.reload)).to be(false)
+      end
+    end
+
     it 'matches a listed company or any company above the purchase' do
       rule = described_class.new(payment_method: payment_method, preferred_company_ids: [company.id])
       cart.update_columns(customer_id: member.id, company_id: division.id)

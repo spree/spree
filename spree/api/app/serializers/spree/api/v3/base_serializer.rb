@@ -32,8 +32,8 @@ module Spree
         end
 
         # Drops the inherited display_* money attributes, keeping labels, and
-        # the storefront-only +pricing_access+ code. Emails use it alone: their templates format amounts with the `money`
-        # Liquid filter.
+        # the storefront-only +pricing_access+ code. Emails use it alone:
+        # their templates format amounts with the `money` Liquid filter.
         def self.without_display_money
           _attributes.delete_if { |key, _| display_money?(key) || key == :pricing_access }
         end
@@ -41,8 +41,7 @@ module Spree
         # Declares the +pricing_access+ reason code on a payload that nulls
         # prices — +login_required+ | +company_required+ | a code the
         # registered activation policy supplies — so a storefront renders
-        # "sign in" / "register your business" from the code instead of
-        # interpreting bare nulls. Null when prices are visible.
+        # the right prompt from the code instead of interpreting bare nulls. Null when prices are visible.
         #
         # Store API only: event payloads render these serializers without
         # the request's gating params, and back-office surfaces drop it.
