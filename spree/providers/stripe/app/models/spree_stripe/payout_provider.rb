@@ -41,7 +41,7 @@ module SpreeStripe
     # moment the rescue is needed.
     # Metadata key holding the account an earning's transfer was sent to.
     # See {.sending_to}.
-    SENDING_TO_KEY = 'stripe_sending_to'
+    SENDING_TO_KEY = 'stripe_sending_to'.freeze
 
     AMBIGUOUS_ERRORS = [
       Stripe::APIConnectionError,

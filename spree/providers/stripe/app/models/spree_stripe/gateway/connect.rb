@@ -72,7 +72,6 @@ module SpreeStripe
         # Asked for here because this is the moment it starts to matter.
         ensure_connect_webhook_endpoint
 
-
         account_id = payout_account_for(seller) || open_connect_account(seller)
 
         begin

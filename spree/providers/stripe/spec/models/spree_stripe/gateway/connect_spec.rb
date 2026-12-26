@@ -162,11 +162,12 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     # one; the old account is no longer on file.
     context 'for a payout made on an account the seller was moved off' do
       let!(:payout) do
-        create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_old', status: 'completed')
+        Spree::SellerPayout.create!(amount: 40, provider: 'Spree::PayoutProvider::System', seller: seller,
+                                    currency: 'USD', reference: 'po_old', status: 'completed')
       end
       let!(:earning) do
-        create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
-                                             order: create(:order, store: store, seller: seller))
+        create_seller_transfer(status: 'completed', seller: seller, payout: payout, amount: 40,
+                               order: spree_orders(:empty).tap { |order| order.update!(seller: seller) })
       end
 
       before { seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_new') }
@@ -235,9 +236,9 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       end
 
       it 'ignores a payout made for another store' do
-        other_store = create(:store)
-        other_seller = create(:seller, :approved, store: other_store)
-        create(:seller_payout, seller: other_seller, currency: 'USD', reference: 'po_other', status: 'completed')
+        other_seller = spree_sellers(:lakeside).tap { |record| record.update_columns(store_id: spree_stores(:other).id) }
+        Spree::SellerPayout.create!(amount: 40, provider: 'Spree::PayoutProvider::System', seller: other_seller,
+                                    currency: 'USD', reference: 'po_other', status: 'completed')
 
         deliver('payout.failed', 'po_other')
 
@@ -486,10 +487,10 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # Its balance and in-flight events belong to the old account; moving the
       # reference would settle them out of the new one and orphan the events.
       context 'when money is still tied to the old account' do
-        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'USD') }
+        let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 100) } }
 
         it 'refuses while transferred earnings are not yet paid out' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'completed')
 
           expect do
             gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
@@ -500,7 +501,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'refuses while a payout is still owed' do
-          create(:seller_payout, seller: seller, amount: 10, currency: 'USD', status: 'processing')
+          Spree::SellerPayout.create!(amount: 10, provider: 'Spree::PayoutProvider::System', seller: seller,
+                                      currency: 'USD', status: 'processing')
 
           expect do
             gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
@@ -510,7 +512,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         # A transfer recorded while the new account was being opened.
         it 'refuses when money is recorded while the new account is opened' do
           allow(Stripe::Account).to receive(:create) do
-            create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+            create_seller_transfer(seller: seller, order: order, amount: 10, status: 'completed')
             Stripe::StripeObject.construct_from(id: 'acct_fresh')
           end
 
@@ -523,7 +525,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
         # Completed without anything being sent to Stripe.
         it 'replaces it when the only completed earning is zero' do
-          create(:seller_transfer, seller: seller, order: order, amount: 0, currency: 'USD', status: 'completed')
+          create_seller_transfer(seller: seller, order: order, amount: 0, status: 'completed')
 
           gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
 
@@ -533,7 +535,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         # Stripe refused it outright, so nothing moved; it is retried to the
         # new account once that one is payable.
         it 'replaces it when a transfer was only refused' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'processing')
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'processing')
 
           gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
 
@@ -543,8 +545,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         # Stripe may have accepted it before the account became unreachable,
         # and its answer is not recorded yet.
         it 'refuses while a transfer to the old account is still in flight' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending',
-                                   metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'pending',
+                                 metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
 
           expect do
             gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
@@ -555,8 +557,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
         # A retry of a refused transfer keeps the row `processing` while it is sent.
         it 'refuses while a retried transfer to the old account is in flight' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'processing',
-                                   metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'processing',
+                                 metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
 
           expect do
             gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
@@ -565,8 +567,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
         it 'refuses when a transfer to the old account starts while the new account is opened' do
           allow(Stripe::Account).to receive(:create) do
-            create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending',
-                                     metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+            create_seller_transfer(seller: seller, order: order, amount: 10, status: 'pending',
+                                   metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
             Stripe::StripeObject.construct_from(id: 'acct_fresh')
           end
 
@@ -579,7 +581,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
         # Never sent anywhere: it follows the seller to the new account.
         it 'replaces it when an earning was never sent' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'pending')
 
           gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
 
@@ -587,7 +589,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'refuses while a transfer is unresolved' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'unresolved')
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'unresolved')
 
           expect do
             gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
@@ -595,7 +597,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'replaces it when earnings are only waiting to be sent' do
-          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
+          create_seller_transfer(seller: seller, order: order, amount: 10, status: 'pending')
 
           gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
 
@@ -607,8 +609,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # been paid into: those earnings are not the old account's.
       it 'links to the account that already replaced it, whatever that account holds' do
         seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
-        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
-        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+        order = spree_orders(:empty).tap { |record| record.update!(seller: seller, total: 100) }
+        create_seller_transfer(seller: seller, order: order, amount: 10, status: 'completed')
         allow(Stripe::AccountLink).to receive(:create) do |params, _options|
           Stripe::StripeObject.construct_from(url: "https://connect.stripe.com/setup/#{params[:account]}")
         end
@@ -625,8 +627,8 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         stale = Spree::Seller.includes(:external_references).find(seller.id)
         stale.external_references.load
         Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
-        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
-        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+        order = spree_orders(:empty).tap { |record| record.update!(seller: seller, total: 100) }
+        create_seller_transfer(seller: seller, order: order, amount: 10, status: 'completed')
 
         expect(gateway.send(:replace_unreachable_account, stale, 'acct_old')).to eq('acct_winner')
         expect(Stripe::Account).not_to have_received(:create)
