@@ -103,6 +103,16 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput(' 0 ', 'en')).toBe(true)
   })
 
+  it('reads a typed comma the same way in a locale that writes its own marks', () => {
+    for (const locale of ['fa', 'ar-EG']) {
+      expect(isMoneyInput('19,99', locale)).toBe(true)
+      expect(isMoneyInput('0,5', locale)).toBe(true)
+      expect(isMoneyInput('1,234', locale)).toBe(true)
+      expect(isMoneyInput('1234,567', locale)).toBe(false)
+      expect(isMoneyInput('1,234,56', locale)).toBe(false)
+    }
+  })
+
   it('refuses text that normalizeMoneyInput would quietly blank or truncate', () => {
     expect(isMoneyInput('abc', 'en')).toBe(false)
     expect(isMoneyInput('12abc', 'en')).toBe(false)
