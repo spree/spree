@@ -25,6 +25,10 @@ module Spree
         self.class.model_class
       end
 
+      # Its search params are a report query, not Ransack filters; the
+      # members it reads are checked through `required_key_scopes`.
+      def restrict_search_params_to(_permissions); end
+
       # The key scopes of the members the query groups or filters by — the
       # same list the reporting endpoint checks (see
       # Spree::Reporting::Query#required_key_scopes).

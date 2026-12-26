@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require 'ssrf_filter'
 require 'spree/testing_support/label_provider'
 require 'ssrf_filter'
 

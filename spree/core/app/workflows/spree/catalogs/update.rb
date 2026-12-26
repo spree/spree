@@ -38,9 +38,10 @@ module Spree
 
         @price_list_attributes = attrs.key?(:price_list) ? attrs[:price_list] : nil
         @assignables = attrs[:assignables]
+        @retain_assignable = attrs[:retain_assignable]
         @order_minimums = attrs[:order_minimums]
 
-        catalog.assign_attributes(attrs.except(:price_list, :assignables, :order_minimums))
+        catalog.assign_attributes(attrs.except(:price_list, :assignables, :retain_assignable, :order_minimums))
       end
 
       def save_catalog
@@ -68,7 +69,9 @@ module Spree
       def apply_assignments
         return if @assignables.nil?
 
-        result = Spree::Catalogs::SetAssignments.call(catalog: catalog, assignables: @assignables)
+        result = Spree::Catalogs::SetAssignments.call(
+          catalog: catalog, assignables: @assignables, retain: @retain_assignable
+        )
         failure(catalog, result.error) unless result.success?
       end
 
