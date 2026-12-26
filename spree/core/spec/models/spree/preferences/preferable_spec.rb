@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 describe Spree::Preferences::Preferable, type: :model do
+  use_record_fixtures
+
   before :all do
     ActiveRecord::Migration.suppress_messages do
       ActiveRecord::Migration.create_table(:preferable_spec_records, force: true) { |t| t.json :preferences }
@@ -433,7 +435,7 @@ describe Spree::Preferences::Preferable, type: :model do
       end
     end
     let(:record) { preferable_class.new }
-    let(:channel) { create(:channel) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1') }
 
     it 'decodes prefixed ids to the raw primary keys it stores' do
       record.set_preference(:channel_ids, [channel.prefixed_id])
@@ -451,7 +453,7 @@ describe Spree::Preferences::Preferable, type: :model do
     end
 
     it 'refuses an id outside the declared scope' do
-      other_channel = create(:channel, store: create(:store))
+      other_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: spree_stores(:other))
       expect { record.set_preference(:channel_ids, [other_channel.prefixed_id]) }.to raise_error(ActiveRecord::RecordNotFound)
     end
 
@@ -570,7 +572,7 @@ describe Spree::Preferences::Preferable, type: :model do
       end
 
       it 'refuses an id outside the declared scope' do
-        other_channel = create(:channel, store: create(:store))
+        other_channel = Spree::Channel.create!(name: 'Channel 3', code: 'channel-3', store: spree_stores(:other))
 
         expect { record.assign_preferences({ 'channel_ids' => [other_channel.prefixed_id] }) }
           .to raise_error(Spree::Preferences::InvalidPreferences, %r{/preferences/channel_ids})

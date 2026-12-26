@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::DeliveriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:fulfillment) { order.fulfillments.first }
 
   before { request.headers.merge!(headers) }
@@ -87,7 +89,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DeliveriesController, type: :contr
     end
 
     it 'refuses one a label minted' do
-      label = create(:shipping_label, :with_delivery, owner: fulfillment)
+      label = Spree::ShippingLabel.create!(owner: fulfillment, store: store, source: 'purchased', status: 'purchased', carrier: 'ups')
+      Spree::Delivery.create!(owner: fulfillment, store: store, shipping_label: label, tracking_number: '1Z879E930346834440')
 
       delete :destroy, params: {
         order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, id: label.delivery.prefixed_id
@@ -138,7 +141,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DeliveriesController, type: :contr
   # Every lookup runs through the store's own order, so an id from elsewhere
   # is missing rather than denied.
   it 'answers 404 for a fulfillment on another store order' do
-    other = create(:order_ready_to_ship, store: create(:store))
+    other = Spree::Order.create!(email: 'buyer@example.com', store: spree_stores(:other), status: 'placed', completed_at: Time.current)
+    other.fulfillments.create!(stock_location: spree_stock_locations(:warehouse))
 
     get :index, params: { order_id: other.prefixed_id, fulfillment_id: other.fulfillments.first.prefixed_id }, as: :json
 

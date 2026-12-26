@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Api::V3::Store::DataRequestDownloadsController, type: :controller do
   include_context 'API v3 Store'
 
-  let(:data_request) { create(:data_request, store: store, customer: user) }
+  let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
 
   describe 'GET #show' do
     context 'once the export is ready' do

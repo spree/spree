@@ -7,7 +7,7 @@ RSpec.describe 'Admin Exports API', type: :request, swagger_doc: 'api-reference/
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:product_export) do
-    create(:export, type: 'Spree::Exports::Products', store: store, user: admin_user)
+    Spree::Export.create!(format: 'csv', type: 'Spree::Exports::Products', store: store, user: admin_user)
   end
 
   path '/api/v3/admin/exports' do

@@ -30,8 +30,12 @@ module KlaviyoHelpers
   end
 
   def recording_integration(key: klaviyo_private_api_key, list_id: klaviyo_list_id)
-    build(:klaviyo_integration, store: @default_store, preferred_klaviyo_private_api_key: key,
-                                preferred_default_newsletter_list_id: list_id)
+    Spree::Integrations::Klaviyo.new(
+      active: false,
+      store: @default_store,
+      preferred_klaviyo_private_api_key: key,
+      preferred_default_newsletter_list_id: list_id
+    )
   end
 end
 

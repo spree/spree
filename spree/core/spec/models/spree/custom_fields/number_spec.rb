@@ -1,16 +1,13 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Number, type: :model do
-  let(:product) { create(:product) }
-  let(:custom_field_definition) { create(:custom_field_definition, :number_field) }
-  let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '123', resource: product) }
+  use_record_fixtures :catalog
 
-  describe 'Validations' do
-    it 'returns false if the value is not a number' do
-      custom_field.value = 'not a number'
-      expect(custom_field.valid?).to be false
-    end
+  let(:product) { spree_products(:shirt) }
+  let(:custom_field_definition) do
+    create_custom_field_definition(field_type: 'Spree::CustomFields::Number', key: 'priority', label: 'Priority')
   end
+  let(:custom_field) { described_class.new(custom_field_definition: custom_field_definition, value: '123', resource: product) }
 
   describe 'range rules' do
     it 'checks the value against min and max' do

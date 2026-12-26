@@ -142,6 +142,7 @@ module Spree
       tax_identifiers: :default,
       data_requests: :default,
       data_feeds: :default,
+      oauth: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|

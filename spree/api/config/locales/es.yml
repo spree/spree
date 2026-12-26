@@ -4,6 +4,12 @@ es:
     api:
       cannot_delete: "%{model} no se puede eliminar"
       current_password_invalid: La contraseña actual no es válida o falta
+      errors:
+        data_feed_busy: Se están descargando demasiados archivos de feeds en este momento. Inténtelo de nuevo en un minuto.
+        data_feed_inactive: Este feed está desactivado. Actívelo para generar sus archivos.
+        data_feed_not_queued: No se pudo iniciar la generación de los archivos. Inténtelo de nuevo en unos minutos.
+        data_feed_not_ready: Este feed aún no tiene un archivo para ese país e idioma. Se genera en segundo plano; inténtelo de nuevo en unos minutos.
+        data_feed_server_side_key_required: Los feeds de productos solo se leen con una clave publicable del lado del servidor.
       newsletter_verification_token_invalid: El token de verificación del boletín no es válido o ha caducado.
       password_reset_requested: Si existe una cuenta para ese correo electrónico, se han enviado las instrucciones para restablecer la contraseña.
       password_reset_token_invalid: El token para restablecer la contraseña no es válido o ha caducado.

@@ -7,9 +7,7 @@ RSpec.describe 'Seller Onboarding API', type: :request, swagger_doc: 'api-refere
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   path '/api/v3/seller/onboarding' do
     get 'Get onboarding checklist' do
@@ -82,7 +80,7 @@ RSpec.describe 'Seller Onboarding API', type: :request, swagger_doc: 'api-refere
       response '200', 'submitted for review' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:seller) { create(:seller, :onboarding, store: store) }
+        let(:seller) { Spree::Seller.create!(name: 'Acme Outlet', status: 'onboarding', store: store) }
 
         schema '$ref' => '#/components/schemas/SellerOnboardingResponse'
 
@@ -96,9 +94,9 @@ RSpec.describe 'Seller Onboarding API', type: :request, swagger_doc: 'api-refere
       response '422', 'something required is still outstanding' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:seller) { create(:seller, :onboarding, store: store) }
+        let(:seller) { Spree::Seller.create!(name: 'Acme Outlet', status: 'onboarding', store: store) }
 
-        before { create(:accept_terms_requirement, store: store, required: true) }
+        before { Spree::SellerRequirements::AcceptTerms.create!(store: store, required: true) }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

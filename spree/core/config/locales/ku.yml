@@ -413,6 +413,9 @@ ku:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Di Bihayê de Tê de Ye)"
     adjustments_deleted: Sererastkirin Hatin Jêbirin
+    agent_payments:
+      amount_exceeds_owed: Dayîn ji mîqdara ku ji bo vê selikê maye zêdetir e.
+      purchase_not_payable: Ajanên AI nikarin heqê vê selikê bidin. Kiryar dikare li ser rûpela dayîna dikanê bide.
     all: All
     amount: Amount
     api_key_mailer:
@@ -496,6 +499,7 @@ ku:
     default_stock_location_name: Cihê firotgeyê
     default_wishlist_name: Lîsteya Xwestekan
     delivery: Delivery
+    delivery_rate_unavailable: Ev vebijarka radestkirinê êdî nayê pêşkêşkirin. Selikê ji nû ve bixwîne û yek ji bihayên wê yên radestkirinê hilbijêre
     depth: Depth
     description: Description
     destination: Destination

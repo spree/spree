@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Commissions::CalculateLine do
+  use_record_fixtures
+
   subject(:calculate) { described_class }
 
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:order) { create(:order, store: store, currency: 'USD') }
-  let(:line_item) { create(:line_item, order: order, price: 100, quantity: 1) }
-  let(:rate) { create(:commission_rate, store: store, kind: 'percentage', value: 10) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(currency: 'USD') } }
+  let(:line_item) { Spree::LineItem.create!(order: order, price: 100, quantity: 1, variant: spree_variants(:shirt)) }
+  let(:rate) { Spree::CommissionRate.create!(name: 'Commission rate 1', store: store, kind: 'percentage', value: 10) }
 
   def call(**overrides)
     calculate.call(
@@ -21,7 +23,7 @@ RSpec.describe Spree::Commissions::CalculateLine do
   end
 
   it 'charges a percentage of every unit sold' do
-    three = create(:line_item, order: order, price: 100, quantity: 3)
+    three = Spree::LineItem.create!(order: order, price: 100, quantity: 3, variant: spree_variants(:cap))
 
     expect(call(line_item: three).amount).to eq(30)
   end
@@ -29,8 +31,8 @@ RSpec.describe Spree::Commissions::CalculateLine do
   # Charging a flat fee once per line would let the shopper set the fee: three
   # cameras in one line would earn a third of three bought one at a time.
   it 'charges a flat fee for every unit sold' do
-    three = create(:line_item, order: order, price: 100, quantity: 3)
-    fixed = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 2.5 })
+    three = Spree::LineItem.create!(order: order, price: 100, quantity: 3, variant: spree_variants(:cap))
+    fixed = Spree::CommissionRate.create!(name: 'Flat fee', store: store, kind: 'fixed', amounts: { 'USD' => 2.5 })
 
     expect(call(rate: fixed, line_item: three).amount).to eq(7.5)
   end
@@ -38,9 +40,9 @@ RSpec.describe Spree::Commissions::CalculateLine do
   # The invariant behind charging per unit: what the marketplace earns is a
   # property of the sale, not of how the shopper happened to group their cart.
   it 'earns the same whether units share a line or not' do
-    fixed = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 2.5 })
-    together = create(:line_item, order: order, price: 100, quantity: 3)
-    separately = create_list(:line_item, 3, order: order, price: 100, quantity: 1)
+    fixed = Spree::CommissionRate.create!(name: 'Flat fee', store: store, kind: 'fixed', amounts: { 'USD' => 2.5 })
+    together = Spree::LineItem.create!(order: order, price: 100, quantity: 3, variant: spree_variants(:cap))
+    separately = Array.new(3) { Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, price: 100, quantity: 1) }
 
     grouped = call(rate: fixed, line_item: together).amount
     split = separately.sum { |item| call(rate: fixed, line_item: item).amount }
@@ -49,9 +51,11 @@ RSpec.describe Spree::Commissions::CalculateLine do
   end
 
   it 'caps a flat fee that multiplied past the cap' do
-    ten = create(:line_item, order: order, price: 100, quantity: 10)
-    fixed = create(:commission_rate, :fixed, store: store, amounts: { 'USD' => 2.5 },
-                   bounds: { 'USD' => { max_amount: 12 } })
+    ten = Spree::LineItem.create!(order: order, price: 100, quantity: 10, variant: spree_variants(:cap))
+    fixed = Spree::CommissionRate.create!(
+      name: 'Flat fee', store: store, kind: 'fixed',
+      amounts: { 'USD' => 2.5 }, bounds: { 'USD' => { max_amount: 12 } }
+    )
 
     expect(call(rate: fixed, line_item: ten).amount).to eq(12)
   end
@@ -78,7 +82,13 @@ RSpec.describe Spree::Commissions::CalculateLine do
       line_item.update_columns(additional_tax_total: 20)
 
       expect(call.amount).to eq(10)
-      expect(call(rate: create(:commission_rate, :gross_base, store: store, value: 10)).amount).to eq(12)
+      expect(call(rate: Spree::CommissionRate.create!(
+        name: 'Commission rate 2',
+        kind: 'percentage',
+        tax_inclusive: true,
+        store: store,
+        value: 10
+      )).amount).to eq(12)
     end
 
     it 'charges on what the customer actually paid, after discounts' do
@@ -96,15 +106,25 @@ RSpec.describe Spree::Commissions::CalculateLine do
 
   describe 'floor and cap' do
     it 'lifts a commission to the floor' do
-      floored = create(:commission_rate, store: store, value: 1,
-                       bounds: { 'USD' => { min_amount: 5 } })
+      floored = Spree::CommissionRate.create!(
+        name: 'Commission rate 3',
+        kind: 'percentage',
+        store: store,
+        value: 1,
+        bounds: { 'USD' => { min_amount: 5 } }
+      )
 
       expect(call(rate: floored).amount).to eq(5)
     end
 
     it 'holds a commission to the cap' do
-      capped = create(:commission_rate, store: store, value: 50,
-                      bounds: { 'USD' => { max_amount: 20 } })
+      capped = Spree::CommissionRate.create!(
+        name: 'Commission rate 4',
+        kind: 'percentage',
+        store: store,
+        value: 50,
+        bounds: { 'USD' => { max_amount: 20 } }
+      )
 
       expect(call(rate: capped).amount).to eq(20)
     end
@@ -115,10 +135,21 @@ RSpec.describe Spree::Commissions::CalculateLine do
     it 'leaves a sale unbounded in a currency the rate set no bounds for' do
       allow_any_instance_of(Spree::Store).to receive(:supported_currencies_list).
         and_return([::Money::Currency.find('USD'), ::Money::Currency.find('EUR')])
-      capped = create(:commission_rate, store: store, value: 50,
-                      bounds: { 'USD' => { max_amount: 20 } })
-      euro_order = create(:order, store: store, currency: 'EUR')
-      euro_item = create(:line_item, order: euro_order, price: 100, quantity: 1, currency: 'EUR')
+      capped = Spree::CommissionRate.create!(
+        name: 'Commission rate 5',
+        kind: 'percentage',
+        store: store,
+        value: 50,
+        bounds: { 'USD' => { max_amount: 20 } }
+      )
+      euro_order = spree_orders(:other_empty).tap { |order| order.update!(currency: 'EUR') }
+      euro_item = Spree::LineItem.create!(
+        order: euro_order,
+        price: 100,
+        quantity: 1,
+        currency: 'EUR',
+        variant: spree_variants(:cap)
+      )
 
       expect(call(rate: capped, order: euro_order, line_item: euro_item).amount).to eq(50)
     end
@@ -126,10 +157,21 @@ RSpec.describe Spree::Commissions::CalculateLine do
     it 'applies each currency its own cap' do
       allow_any_instance_of(Spree::Store).to receive(:supported_currencies_list).
         and_return([::Money::Currency.find('USD'), ::Money::Currency.find('EUR')])
-      capped = create(:commission_rate, store: store, value: 50,
-                      bounds: { 'USD' => { max_amount: 20 }, 'EUR' => { max_amount: 30 } })
-      euro_order = create(:order, store: store, currency: 'EUR')
-      euro_item = create(:line_item, order: euro_order, price: 100, quantity: 1, currency: 'EUR')
+      capped = Spree::CommissionRate.create!(
+        name: 'Commission rate 6',
+        kind: 'percentage',
+        store: store,
+        value: 50,
+        bounds: { 'USD' => { max_amount: 20 }, 'EUR' => { max_amount: 30 } }
+      )
+      euro_order = spree_orders(:other_empty).tap { |order| order.update!(currency: 'EUR') }
+      euro_item = Spree::LineItem.create!(
+        order: euro_order,
+        price: 100,
+        quantity: 1,
+        currency: 'EUR',
+        variant: spree_variants(:cap)
+      )
 
       expect(call(rate: capped).amount).to eq(20)
       expect(call(rate: capped, order: euro_order, line_item: euro_item).amount).to eq(30)
@@ -155,7 +197,13 @@ RSpec.describe Spree::Commissions::CalculateLine do
     end
 
     it 'prefers an explicit rate override to anything the tax engine says' do
-      overridden = create(:commission_rate, store: store, value: 10, commission_tax_rate: 0.19)
+      overridden = Spree::CommissionRate.create!(
+        name: 'Commission rate 7',
+        kind: 'percentage',
+        store: store,
+        value: 10,
+        commission_tax_rate: 0.19
+      )
       # Stubbed on the class: the order builds a fresh provider per call, so
       # stubbing one returned instance would leave the real engine in play and
       # pass for the wrong reason.
@@ -174,7 +222,7 @@ RSpec.describe Spree::Commissions::CalculateLine do
 
   describe 'rounding' do
     it 'rounds each part half-up to the currency, then sums them' do
-      odd = create(:commission_rate, store: store, value: 3.33)
+      odd = Spree::CommissionRate.create!(name: 'Commission rate 8', kind: 'percentage', store: store, value: 3.33)
       line = call(rate: odd, commission_tax: Spree::CommissionTax.new(rate: 0.21))
 
       # 100 * 3.33% = 3.33; 3.33 * 21% = 0.6993 -> 0.70
@@ -188,9 +236,15 @@ RSpec.describe Spree::Commissions::CalculateLine do
     it 'follows the currency to its own minor unit' do
       allow_any_instance_of(Spree::Store).to receive(:supported_currencies_list).
         and_return([::Money::Currency.find('USD'), ::Money::Currency.find('JPY')])
-      yen_order = create(:order, store: store, currency: 'JPY')
-      yen_item = create(:line_item, order: yen_order, price: 1000, quantity: 1, currency: 'JPY')
-      odd = create(:commission_rate, store: store, value: 3.33)
+      yen_order = spree_orders(:other_empty).tap { |order| order.update!(currency: 'JPY') }
+      yen_item = Spree::LineItem.create!(
+        order: yen_order,
+        price: 1000,
+        quantity: 1,
+        currency: 'JPY',
+        variant: spree_variants(:cap)
+      )
+      odd = Spree::CommissionRate.create!(name: 'Commission rate 9', kind: 'percentage', store: store, value: 3.33)
 
       line = call(rate: odd, order: yen_order, line_item: yen_item)
 
@@ -199,7 +253,7 @@ RSpec.describe Spree::Commissions::CalculateLine do
   end
 
   it 'commissions a delivery when handed a fulfillment' do
-    fulfillment = create(:fulfillment, order: order, cost: 50)
+    fulfillment = Spree::Fulfillment.create!(order: order, cost: 50, stock_location: spree_stock_locations(:warehouse))
 
     line = call(line_item: nil, fulfillment: fulfillment)
 
@@ -215,7 +269,7 @@ RSpec.describe Spree::Commissions::CalculateLine do
   # Both would silently commission the item and drop the delivery.
   it 'refuses to price an item and a delivery at once' do
     result = calculate.call(rate: rate, seller: seller, order: order,
-                            line_item: line_item, fulfillment: create(:fulfillment, order: order))
+                            line_item: line_item, fulfillment: spree_fulfillments(:empty_parcel))
 
     expect(result).to be_failure
   end

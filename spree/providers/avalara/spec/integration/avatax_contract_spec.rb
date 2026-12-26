@@ -7,6 +7,8 @@ require 'spec_helper'
 #
 # Recording: see the README. Never hand-author a cassette.
 RSpec.describe 'AvaTax API contract', :vcr do
+  use_record_fixtures
+
   # Every recorded response echoes back the line number the recording sent, and
   # each of these cassettes was recorded against a line item that happened to be
   # id 1. VCR never matches on body, so the played-back number is fixed while the
@@ -18,7 +20,9 @@ RSpec.describe 'AvaTax API contract', :vcr do
   SECOND_RECORDED_LINE_ITEM_ID = 2
 
   def recorded_line_item(cart, **attributes)
-    create(:line_item, { id: RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 100 }.merge(attributes))
+    Spree::LineItem.create!(
+      { id: RECORDED_LINE_ITEM_ID, cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 100 }.merge(attributes)
+    )
   end
 
   let(:credentials) do
@@ -26,33 +30,52 @@ RSpec.describe 'AvaTax API contract', :vcr do
       preferred_license_key: ENV.fetch('AVATAX_LICENSE_KEY', 'recorded'),
       preferred_company_code: ENV.fetch('AVATAX_COMPANY_CODE', 'AVALARA_COMPANY') }
   end
-  let(:integration) { create(:avalara_integration, :active, store: @default_store, **credentials) }
+  let(:integration) do
+    SpreeAvalara::Integration.create!(store: @default_store, **credentials).tap { |record| record.update_column(:active, true) }
+  end
   let(:provider) { SpreeAvalara::TaxProvider.new }
 
   def us_cart(state: 'WA', zipcode: '98109', city: 'Seattle')
-    address = create(:address, city: city, state_code: state, country_code: 'US', zipcode: zipcode)
-    cart = create(:cart, store: @default_store, ship_address: address, bill_address: address)
+    address = Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      address2: 'Northwest',
+      phone: '555-555-0199',
+      city: city,
+      state_code: state,
+      country_code: 'US',
+      zipcode: zipcode
+    )
+    cart = spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) }
     recorded_line_item(cart)
-    create(:stock_location, store: @default_store, default: true, country_code: 'US',
-                            state_code: 'CA', city: 'Irvine', zipcode: '92614', address1: '2000 Main Street')
+    create_stock_location(
+      name: 'Location 1',
+      store: @default_store,
+      default: true,
+      state_code: 'CA',
+      city: 'Irvine',
+      zipcode: '92614',
+      address1: '2000 Main Street'
+    )
     cart.reload
   end
 
   describe 'ping' do
-    # Deliberately without the :active trait, which answers can_connect? with a
-    # stub — this example is about the real call.
+    # Deliberately not the integration above, which is active without having
+    # connected — this example is about the real call.
     # About the ping alone: this cassette holds no company lookup, which the
     # company examples below record as part of the whole connection test.
     it 'reports an authenticated account', vcr: { cassette_name: 'ping/authenticated' } do
-      connected = build(:avalara_integration, store: @default_store, **credentials)
+      connected = SpreeAvalara::Integration.new(store: @default_store, **credentials)
       allow(connected.client).to receive(:company_exists?).and_return(true)
 
       expect(connected.can_connect?).to be(true)
     end
 
     it 'reports a rejected key', vcr: { cassette_name: 'ping/unauthorized' } do
-      rejected = build(:avalara_integration, store: @default_store, **credentials,
-                                             preferred_license_key: 'deliberately-wrong')
+      rejected = SpreeAvalara::Integration.new(store: @default_store, **credentials, preferred_license_key: 'deliberately-wrong')
 
       expect(rejected.can_connect?).to be(false)
       expect(rejected.connection_error_message).to be_present
@@ -61,14 +84,13 @@ RSpec.describe 'AvaTax API contract', :vcr do
 
   describe 'the company code' do
     it 'connects when the account holds the company', vcr: { cassette_name: 'company/found' } do
-      connected = build(:avalara_integration, store: @default_store, **credentials)
+      connected = SpreeAvalara::Integration.new(store: @default_store, **credentials)
 
       expect(connected.can_connect?).to be(true)
     end
 
     it 'refuses a company code the account does not hold', vcr: { cassette_name: 'company/not_found' } do
-      mistyped = build(:avalara_integration, store: @default_store, **credentials,
-                                             preferred_company_code: 'NO_SUCH_COMPANY')
+      mistyped = SpreeAvalara::Integration.new(store: @default_store, **credentials, preferred_company_code: 'NO_SUCH_COMPANY')
 
       expect(mistyped.can_connect?).to be(false)
       expect(mistyped.connection_error_message).to include('NO_SUCH_COMPANY')
@@ -98,7 +120,14 @@ RSpec.describe 'AvaTax API contract', :vcr do
     # the wrong line shows up as a wrong figure.
     it 'prices a US sale line by line', vcr: { cassette_name: 'estimate/us_multi_line' } do
       cart = us_cart(state: 'NY', zipcode: '10001', city: 'New York')
-      second = create(:line_item, id: SECOND_RECORDED_LINE_ITEM_ID, cart: cart, order: nil, price: 40)
+      second = Spree::LineItem.create!(
+        variant: spree_variants(:shirt),
+        quantity: 1,
+        id: SECOND_RECORDED_LINE_ITEM_ID,
+        cart: cart,
+        order: nil,
+        price: 40
+      )
       first = cart.line_items.find(RECORDED_LINE_ITEM_ID)
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
 
@@ -157,17 +186,40 @@ RSpec.describe 'AvaTax API contract', :vcr do
     # evidence next to the same sale taxed at 23% with nothing changed but the
     # registration.
     def eu_cart
-      market = create(:market, store: @default_store, tax_inclusive: true, currency: 'PLN')
+      market = create_market(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 1',
+        store: @default_store,
+        tax_inclusive: true,
+        currency: 'PLN'
+      )
       market.update!(country_codes: ['PL'])
-      create(:stock_location, store: @default_store, default: true, country_code: 'PL', state_code: nil,
-                              city: 'Warszawa', zipcode: '00-838', address1: 'Prosta 51')
-      address = create(:address, country_code: 'DE', state_code: nil, city: 'Berlin',
-                                 zipcode: '10117', address1: 'Unter den Linden 1')
+      create_stock_location(
+        name: 'Location 2',
+        store: @default_store,
+        default: true,
+        country_code: 'PL',
+        state_code: nil,
+        city: 'Warszawa',
+        zipcode: '00-838',
+        address1: 'Prosta 51'
+      )
+      address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        country_code: 'DE',
+        state_code: nil,
+        city: 'Berlin',
+        zipcode: '10117',
+        address1: 'Unter den Linden 1'
+      )
       # A store instance memoizes its markets' currencies — see the inclusive
       # example above.
       store = Spree::Store.find(@default_store.id)
-      cart = create(:cart, store: store, ship_address: address, bill_address: address,
-                           market: market, currency: 'PLN')
+      cart = spree_carts(:other_empty).tap { |cart| cart.update!(ship_address: address, bill_address: address, market: market, currency: 'PLN') }
       recorded_line_item(cart)
       cart.reload
     end
@@ -236,19 +288,42 @@ RSpec.describe 'AvaTax API contract', :vcr do
     # sale is an export, and an export is not taxed at 23%.
     it 'reports the VAT that is already inside a gross price',
        vcr: { cassette_name: 'estimate/pl_tax_inclusive' } do
-      market = create(:market, store: @default_store, tax_inclusive: true, currency: 'PLN')
+      market = create_market(
+        countries: [Spree::Country.by_iso('DE')],
+        name: 'Market 2',
+        store: @default_store,
+        tax_inclusive: true,
+        currency: 'PLN'
+      )
       market.update!(country_codes: ['PL'])
-      address = create(:address, country_code: 'PL', state_code: nil, city: 'Warszawa',
-                                 zipcode: '00-526', address1: 'Krucza 16')
-      create(:stock_location, store: @default_store, default: true, country_code: 'PL', state_code: nil,
-                              city: 'Warszawa', zipcode: '00-838', address1: 'Prosta 51')
+      address = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        country_code: 'PL',
+        state_code: nil,
+        city: 'Warszawa',
+        zipcode: '00-526',
+        address1: 'Krucza 16'
+      )
+      create_stock_location(
+        name: 'Location 3',
+        store: @default_store,
+        default: true,
+        country_code: 'PL',
+        state_code: nil,
+        city: 'Warszawa',
+        zipcode: '00-838',
+        address1: 'Prosta 51'
+      )
       # A store instance memoizes the currencies its markets support, and this
       # one was loaded before the Polish market existed — so the cart is built
       # against a freshly read store rather than a stale copy. Per-request in a
       # real app, which is why nothing outside a spec sees it.
       store = Spree::Store.find(@default_store.id)
-      cart = create(:cart, store: store, ship_address: address, bill_address: address,
-                           market: market, currency: 'PLN')
+      cart = Spree::Cart.create!(store: store, ship_address: address, bill_address: address, market: market, currency: 'PLN')
       recorded_line_item(cart)
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
       sent = nil
@@ -281,17 +356,36 @@ RSpec.describe 'AvaTax API contract', :vcr do
   end
 
   describe 'the document lifecycle' do
-    let(:destination) { create(:address, city: 'New York', state_code: 'NY', country_code: 'US', zipcode: '10001') }
-    let(:order) do
-      create(:order, store: @default_store, completed_at: Time.current,
-                     ship_address: destination, bill_address: destination)
+    let(:destination) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '4 Lovely Street',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        city: 'New York',
+        state_code: 'NY',
+        country_code: 'US',
+        zipcode: '10001'
+      )
     end
-    let!(:sold) { create(:line_item, order: order, cart: nil, price: 100) }
+    let(:order) do
+      spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current, ship_address: destination, bill_address: destination) }
+    end
+    let!(:sold) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, order: order, cart: nil, price: 100) }
 
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
-      create(:stock_location, store: @default_store, default: true, country_code: 'US',
-                              state_code: 'CA', city: 'Irvine', zipcode: '92614', address1: '2000 Main Street')
+      create_stock_location(
+        name: 'Location 4',
+        store: @default_store,
+        default: true,
+        state_code: 'CA',
+        city: 'Irvine',
+        zipcode: '92614',
+        address1: '2000 Main Street'
+      )
       # The void URL carries the document code, and VCR matches on the URI, so a
       # generated order number would never replay.
       order.update_column(:number, 'R-AVALARA-LIFECYCLE')
@@ -327,19 +421,51 @@ RSpec.describe 'AvaTax API contract', :vcr do
   # Avalara ignores keys it does not recognise without erroring, so a bill-to
   # address is only shown accepted by the document coming back carrying it.
   describe 'the bill-to address' do
-    let(:ship_to) { create(:address, city: 'New York', state_code: 'NY', country_code: 'US', zipcode: '10001') }
+    let(:ship_to) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '5 Lovely Street',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        city: 'New York',
+        state_code: 'NY',
+        country_code: 'US',
+        zipcode: '10001'
+      )
+    end
     let(:bill_to) do
-      create(:address, city: 'Boston', state_code: 'MA', country_code: 'US', zipcode: '02108', address1: '24 Beacon Street')
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        city: 'Boston',
+        state_code: 'MA',
+        country_code: 'US',
+        zipcode: '02108',
+        address1: '24 Beacon Street'
+      )
     end
     let(:order) do
-      create(:order, store: @default_store, completed_at: Time.current, ship_address: ship_to, bill_address: bill_to)
+      spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current, ship_address: ship_to, bill_address: bill_to) }
     end
 
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
-      create(:stock_location, store: @default_store, default: true, country_code: 'US', state_code: 'CA',
-                              city: 'Irvine', zipcode: '92614', address1: '2000 Main Street', admin_name: 'WH-IRVINE')
-      create(:line_item, order: order, cart: nil, price: 100)
+      create_stock_location(
+        name: 'Location 5',
+        store: @default_store,
+        default: true,
+        state_code: 'CA',
+        city: 'Irvine',
+        zipcode: '92614',
+        address1: '2000 Main Street',
+        admin_name: 'WH-IRVINE'
+      )
+      Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, order: order, cart: nil, price: 100)
       # A document of its own when recorded: refiling a committed code answers
       # with no document to read. VCR never matches on the body, so the replayed
       # code does not matter.
@@ -360,15 +486,27 @@ RSpec.describe 'AvaTax API contract', :vcr do
   end
 
   describe 'refund' do
-    let(:destination) { create(:address, city: 'New York', state_code: 'NY', country_code: 'US', zipcode: '10001') }
+    let(:destination) do
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '7 Lovely Street',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        city: 'New York',
+        state_code: 'NY',
+        country_code: 'US',
+        zipcode: '10001'
+      )
+    end
     # Sold well in the past, so the tax-date override has something to prove: a
     # credit taxed as of today would silently use today's rates.
     let(:sold_on) { Time.utc(2024, 1, 15, 12, 0, 0) }
     let(:order) do
-      create(:order, store: @default_store, completed_at: sold_on,
-                     ship_address: destination, bill_address: destination)
+      spree_orders(:empty).tap { |order| order.update!(completed_at: sold_on, ship_address: destination, bill_address: destination) }
     end
-    let(:line_item) { create(:line_item, order: order, cart: nil, price: 100, quantity: 2) }
+    let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, cart: nil, price: 100, quantity: 2) }
     # One unit of the two back, with the 8.88 of New York tax the sale charged on it.
     let(:return_items) do
       [instance_double(Spree::ReturnLineItem, line_item: line_item, credited_quantity: 1,
@@ -378,8 +516,15 @@ RSpec.describe 'AvaTax API contract', :vcr do
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
       allow(SpreeAvalara).to receive(:post_sale_record).and_return(instance_double(Spree::Return, number: 'RET1'))
-      create(:stock_location, store: @default_store, default: true, country_code: 'US',
-                              state_code: 'CA', city: 'Irvine', zipcode: '92614', address1: '2000 Main Street')
+      create_stock_location(
+        name: 'Location 6',
+        store: @default_store,
+        default: true,
+        state_code: 'CA',
+        city: 'Irvine',
+        zipcode: '92614',
+        address1: '2000 Main Street'
+      )
       line_item.update_column(:pre_tax_amount, 200)
     end
 
@@ -444,18 +589,41 @@ RSpec.describe 'AvaTax API contract', :vcr do
     RECORDED_EXCHANGE_LINE_ID = 1
 
     let(:exchange) do
-      build(:received_exchange, order: create(:shipped_order)).tap do |record|
-        record.exchange_line_items.first.id = RECORDED_EXCHANGE_LINE_ID
-        record.save!
-        record.exchange_line_items.each { |line| line.update!(received_quantity: line.quantity) }
-      end
+      Spree::Exchange.create!(
+        order: spree_orders(:shipped),
+        store: @default_store,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        exchange_line_items: [Spree::ExchangeLineItem.new(
+          id: RECORDED_EXCHANGE_LINE_ID,
+          fulfillment_item: spree_fulfillment_items(:shipped),
+          line_item: spree_line_items(:shipped),
+          original_variant: spree_variants(:shipped_goods),
+          new_variant: spree_variants(:cap),
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
     end
     let(:order) { exchange.order }
     let(:lines) { exchange.exchange_line_items.to_a }
 
     before do
       allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration)
-      destination = create(:address, city: 'New York', state_code: 'NY', country_code: 'US', zipcode: '10001')
+      destination = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '8 Lovely Street',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        city: 'New York',
+        state_code: 'NY',
+        country_code: 'US',
+        zipcode: '10001'
+      )
       order.update_columns(ship_address_id: destination.id, bill_address_id: destination.id,
                            number: "R-EXCHANGE-#{Time.now.to_i}")
       exchange.stock_location.update!(country_code: 'US', state_code: 'CA', city: 'Irvine',
@@ -479,15 +647,35 @@ RSpec.describe 'AvaTax API contract', :vcr do
     before { allow(SpreeAvalara::Integration).to receive(:active_for).and_return(integration) }
 
     it 'resolves a deliverable address', vcr: { cassette_name: 'address/resolved' } do
-      address = build(:address, address1: '410 Terry Ave N', city: 'Seattle',
-                                state_code: 'WA', country_code: 'US', zipcode: '98109')
+      address = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        address1: '410 Terry Ave N',
+        city: 'Seattle',
+        state_code: 'WA',
+        country_code: 'US',
+        zipcode: '98109'
+      )
 
       expect(service.call(address: address, store: @default_store)).to be_success
     end
 
     it 'refuses an address Avalara cannot place', vcr: { cassette_name: 'address/unresolved' } do
-      address = build(:address, address1: 'Nowhere at all', city: 'Nowhere',
-                                state_code: 'WA', country_code: 'US', zipcode: '00000')
+      address = Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address2: 'Northwest',
+        phone: '555-555-0199',
+        address1: 'Nowhere at all',
+        city: 'Nowhere',
+        state_code: 'WA',
+        country_code: 'US',
+        zipcode: '00000'
+      )
 
       result = service.call(address: address, store: @default_store)
 

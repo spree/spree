@@ -1,16 +1,39 @@
 import type { SpreeError } from '@spree/sdk'
 import type { Json } from '../../json'
-import type { CartCredentials } from '../checkout-link'
 import type { StoreOperations } from '../store'
+import type { CartCredentials } from '../storefront-link'
 
 /** A JSON Schema, as a tool's input is described to the agent. */
 export type JsonSchema = Json
+
+/** The links to the storefront's pages for a cart. */
+export interface StorefrontLinks {
+  /**
+   * The link that opens a cart in the storefront's checkout, for a UCP
+   * `continue_url`. Null when the store has no storefront URL setting, the
+   * setting is plain http outside local development, or the host's
+   * `checkoutPath` is missing or failed.
+   */
+  checkoutUrl(cart: CartCredentials): string | null
+  /**
+   * The link to the order a cart became, for a UCP `permalink_url`. Null as
+   * for `checkoutUrl`, with the host's `orderPath`.
+   */
+  orderUrl(cart: CartCredentials): string | null
+  /**
+   * The link to one of the store's policies, by its slug: the storefront URL
+   * setting followed by `/policies/<slug>`, where the Spree storefront shows
+   * it. Null when that setting is missing or plain http outside local
+   * development.
+   */
+  policyUrl(slug: string): string | null
+}
 
 /**
  * What a tool runs with. Nothing here depends on MCP: UCP's REST binding will
  * call the same tools, reading `meta` from its own headers.
  */
-export interface StoreToolContext<Context = unknown> {
+export interface StoreToolContext<Context = unknown> extends StorefrontLinks {
   /** The Store API operations, and nothing else. */
   store: StoreOperations
   /** UCP request metadata, such as the agent's profile address. */
@@ -22,13 +45,6 @@ export interface StoreToolContext<Context = unknown> {
    * it to any other service a tool calls; `store` calls already carry it.
    */
   signal: AbortSignal
-  /**
-   * The link that opens a cart in the storefront's checkout, for a UCP
-   * `continue_url`. Null when the store has no storefront URL setting, the
-   * setting is plain http outside local development, or the host passed no
-   * `checkoutPath`.
-   */
-  checkoutUrl(cart: CartCredentials): string | null
 }
 
 /**
@@ -42,6 +58,8 @@ export interface StoreTool<Context = unknown> {
   title?: string
   description: string
   inputSchema: JsonSchema
+  /** What the tool changes, for clients that ask before a change. Left out by one that only reads. */
+  effect?: 'create' | 'update' | 'delete'
   call(input: StoreToolContext<Context>, args: Json): Promise<StoreToolResult>
 }
 
@@ -76,13 +94,15 @@ export function isKeyRefusal(value: unknown): value is SpreeError {
 
 /**
  * A Store API call's failure as a refusal. A 401 here is the store asking for
- * a signed-in shopper; a refused key never reaches the agent, because the
- * handler answers 502 for it (see isKeyRefusal). An argument the API could not read comes back as a
+ * a signed-in shopper. A refused key is the store's own trouble, and reaches
+ * the agent only beside a cart already saved: the handler answers 502 for any
+ * other (see isKeyRefusal). An argument the API could not read comes back as a
  * Ruby exception's text, which tells a model nothing, so it gets a message of
  * its own.
  */
 export function refusalFor(caught: unknown): Refusal {
-  if (!isSpreeError(caught)) return { code: 'unavailable', message: UNAVAILABLE }
+  const keyRefused: boolean = isKeyRefusal(caught)
+  if (!isSpreeError(caught) || keyRefused) return { code: 'unavailable', message: UNAVAILABLE }
   if (caught.status === 401) return { status: 401, code: caught.code, message: SIGN_IN_REQUIRED }
   if (caught.code === 'invalid_request')
     return { status: caught.status, code: caught.code, message: UNREADABLE_ARGUMENTS }

@@ -65,6 +65,13 @@ For anything else, paste **Your store's MCP address** into wherever that assista
 
 Signing in brings up an approval screen listing the permissions the agent has asked for. Tick the ones you want it to have and click **Allow access**. Approving fewer than it asked for is allowed, and the agent simply works without the rest.
 
+Above the permissions, the screen shows two addresses:
+
+- **Application address** - The website the agent comes from, such as `claude.ai`. It appears only for an agent that identifies itself by its own address instead of a Client ID from your store.
+- **Store address** - The store the agent wants to reach. It should be your own.
+
+<Warning>An agent chooses its own name, so check the **Application address** as well. If you do not recognize it, click **Cancel**.</Warning>
+
 Three limits apply to every connection, whoever makes it.
 
 **An agent never gets more permissions than the person connecting it.** The approval screen offers only the permissions you hold yourself. Anything the agent asked for that your role does not include is listed as withheld and cannot be approved. Someone on a merchandiser role connecting the same agent as an owner is offered a much shorter list.
@@ -90,6 +97,8 @@ That person loses access immediately and everyone else stays connected. The agen
 <Note>Approving more permissions for an agent you have already connected is done by revoking your own access and connecting again, because the approval screen appears only when a connection is made.</Note>
 
 ### Removing an Agent Entirely
+
+<Note>An agent that connected by its own address was never registered, so it has no entry under **OAuth clients**. Revoke the access of each person connected through it, and it leaves the list.</Note>
 
 Deleting the agent's registration disconnects everybody at once and leaves nothing for anyone to reconnect to.
 

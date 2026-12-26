@@ -2,13 +2,15 @@ require 'spec_helper'
 
 module Spree
   describe Fulfillments::Create do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 2) }
+    let(:order) { spree_orders(:ready_to_ship_pair) }
     let(:source_shipment) { order.fulfillments.first }
     let(:stock_location) { source_shipment.stock_location }
-    let(:line_items) { order.line_items.sort_by(&:id) }
+    let(:line_items) { order.line_items.sort_by(&:created_at) }
 
     let(:execute) { subject.call(**params) }
     let(:params) { { order: order, stock_location: stock_location } }
@@ -19,7 +21,7 @@ module Spree
     # left for its goods — so its units must be on offer, and the stock it
     # released on cancellation must be promised again.
     describe 'after a fulfillment is canceled' do
-      let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 1) }
+      let(:order) { spree_orders(:ready_to_ship) }
       let(:variant) { line_items.first.variant }
 
       before { Spree.fulfillment_cancel_workflow.call(fulfillment: source_shipment) }
@@ -35,7 +37,7 @@ module Spree
 
       it 'lets the order be shipped again' do
         execute
-        # The factory never puts the goods on the shelf, and a dispatch the
+        # The fixtures never put the goods on the shelf, and a dispatch the
         # shelf cannot cover is refused — so stock it, as a real placement did.
         fulfillment.stock_location.stock_level_or_create(variant).update_column(:count_on_hand, 10)
 
@@ -47,31 +49,27 @@ module Spree
     end
 
     describe 'moving all unfulfilled items (items omitted)' do
-      it 'creates a fulfillment holding every unshipped unit and destroys the drained source' do
+      it 'moves every unshipped unit into one open fulfillment and destroys the drained source', :aggregate_failures do
         expect(execute.success?).to eq(true)
         expect(fulfillment).to be_kind_of(Spree::Fulfillment)
         expect(order.reload.shipments).to contain_exactly(fulfillment)
         expect(fulfillment.inventory_units.sum(:quantity)).to eq(line_items.sum(&:quantity))
+        expect(fulfillment.address_id).to eq(order.ship_address_id)
+
+        # No longer derived from the order's payment state — a new fulfillment
+        # starts unfulfilled and stays there until someone hands it over.
+        expect(fulfillment.state).to eq('unfulfilled')
       end
 
       it 'keeps the order total unchanged' do
         # Shipment cost must match what the rate calculator would produce —
         # pending fulfillments get re-priced by the standard rate machinery
         # (same as /split), so only a calculator-aligned cost is stable.
-        order = create(:order_ready_to_ship, store: store, line_items_count: 2, shipment_cost: 10)
+        source_shipment.update_columns(cost: 10)
+        order.recalculate_totals!
 
         expect { subject.call(order: order, stock_location: order.fulfillments.first.stock_location) }.
           not_to change { order.reload.total }
-      end
-
-      # No longer derived from the order's payment state — a new fulfillment
-      # starts unfulfilled and stays there until someone hands it over.
-      it 'starts unfulfilled' do
-        expect(fulfillment.state).to eq('unfulfilled')
-      end
-
-      it 'assigns the order ship address' do
-        expect(fulfillment.address_id).to eq(order.ship_address_id)
       end
     end
 
@@ -104,7 +102,7 @@ module Spree
       end
 
       context 'with a quantity larger than a single unit' do
-        let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 1) }
+        let(:order) { spree_orders(:ready_to_ship) }
 
         before { line_items.first.inventory_units.first.update!(quantity: 3) }
 
@@ -122,14 +120,14 @@ module Spree
     # that line's units. The line's own unit is backordered here, which sorts
     # the in-stock replacement ahead of it.
     describe 'with an exchange replacement on the line' do
-      let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 1) }
+      let(:order) { spree_orders(:ready_to_ship) }
       let(:line_item) { line_items.first }
       let(:params) { { order: order, stock_location: stock_location, items: [{ line_item: line_item, quantity: 1 }] } }
       let!(:replacement_fulfillment) do
         order.fulfillments.create!(stock_location: stock_location, cost: 0).tap do |parcel|
           parcel.add_delivery_method(source_shipment.delivery_method, true)
           parcel.fulfillment_items.create!(
-            order: order, line_item: line_item, variant: create(:variant, product: line_item.product),
+            order: order, line_item: line_item, variant: create_variant(sku: 'SKU-1', product: line_item.product),
             quantity: 1, status: 'on_hand', replacement: true
           )
         end
@@ -187,7 +185,7 @@ module Spree
 
     describe 'stock handling' do
       let(:variant) { line_items.first.variant }
-      let(:other_stock_location) { create(:stock_location, name: 'External 3PL', backorderable_default: true) }
+      let(:other_stock_location) { create_stock_location(name: 'External 3PL') }
       let(:params) { { order: order, stock_location: other_stock_location } }
 
       # Moving units between fulfillments moves the promise, not the goods —
@@ -222,7 +220,7 @@ module Spree
     end
 
     describe 'delivery method' do
-      let(:delivery_method) { create(:delivery_method) }
+      let(:delivery_method) { spree_delivery_methods(:ups) }
       let(:params) { { order: order, stock_location: stock_location, delivery_method: delivery_method } }
 
       it 'keeps the delivery method selected through the rate refresh' do
@@ -239,7 +237,7 @@ module Spree
       end
 
       it 'inherits the first non-nil method when draining sources with different carriers' do
-        other_method = create(:delivery_method)
+        other_method = spree_delivery_methods(:fedex)
         second_source = order.shipments.create!(stock_location: stock_location)
         second_source.add_delivery_method(other_method, true)
         line_items.last.inventory_units.update_all(shipment_id: second_source.id)
@@ -277,7 +275,7 @@ module Spree
       end
 
       it 'prices the carrier rate at the given cost' do
-        params[:delivery_method] = create(:delivery_method)
+        params[:delivery_method] = spree_delivery_methods(:dhl)
 
         expect(execute.success?).to eq(true)
         expect(fulfillment.selected_shipping_rate.cost).to eq(BigDecimal('7.42'))
@@ -370,10 +368,10 @@ module Spree
       end
 
       it 'freezes the inherited cost and carrier, keeping the order total unchanged' do
-        delivery_method = create(:delivery_method)
+        delivery_method = create_delivery_method(name: 'UPS Ground 4')
         params[:delivery_method] = delivery_method
 
-        # Settle factory-persisted totals before measuring invariance.
+        # Settle the fixture's totals before measuring invariance.
         order.recalculate_totals!
         original_total = order.reload.total
         source_shipment_cost = source_shipment.reload.cost
@@ -386,7 +384,7 @@ module Spree
       end
 
       context 'when the order is not paid' do
-        let(:order) { create(:order_ready_to_ship, store: store, with_payment: false) }
+        let(:order) { spree_orders(:placed) }
 
         it 'bypasses the paid-order readiness gate' do
           order.payments.delete_all
@@ -412,7 +410,7 @@ module Spree
 
     describe 'failures' do
       it 'rejects a non-completed order' do
-        incomplete = create(:order_with_line_items, store: store)
+        incomplete = spree_orders(:draft)
         result = subject.call(order: incomplete, stock_location: stock_location)
 
         expect(result.success?).to eq(false)
@@ -447,7 +445,7 @@ module Spree
       end
 
       it 'rejects an order with nothing left to fulfill' do
-        shipped = create(:shipped_order, store: store)
+        shipped = spree_orders(:shipped)
         result = subject.call(order: shipped, stock_location: shipped.shipments.first.stock_location)
 
         expect(result.success?).to eq(false)

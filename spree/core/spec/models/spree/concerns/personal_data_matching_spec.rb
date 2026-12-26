@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 describe Spree::PersonalDataMatching do
+  use_record_fixtures
+
   subject(:matcher) { Class.new { include Spree::PersonalDataMatching }.new }
 
   describe '#with_email' do
-    let!(:order) { create(:order).tap { |order| order.update_columns(email: 'Ada@Example.com') } }
+    let!(:order) { spree_orders(:empty).tap { |order| order.update_columns(email: 'Ada@Example.com') } }
 
     it 'matches the address whatever its casing' do
       expect(matcher.send(:with_email, Spree::Order, 'ada@example.com')).to eq([order])

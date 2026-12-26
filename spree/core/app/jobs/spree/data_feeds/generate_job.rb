@@ -24,6 +24,7 @@ module Spree
         @data_feed = Spree::DataFeed.find_by(id: data_feed_id)
         return unless @data_feed&.active?
 
+        previous_fallbacks = Mobility.store_based_fallbacks
         Spree::Current.store = @data_feed.store
         Spree::Locales::SetFallbackLocaleForStore.new.call(store: @data_feed.store)
 
@@ -31,6 +32,10 @@ module Spree
         return if @superseded
 
         step :generate
+      ensure
+        # Nothing clears them between two jobs of one worker thread, and a later
+        # job would write a category's translated permalink from them.
+        Mobility.store_based_fallbacks = previous_fallbacks if previous_fallbacks
       end
 
       private
@@ -48,23 +53,46 @@ module Spree
       # markets and languages, so a file is never kept without being written.
       def generate
         targets = @data_feed.file_targets
-        targets.each do |market, locale|
-          # Stops once the feed is turned off or deleted: its files went with it.
-          break unless still_active?
-
-          @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
+        # Listed before any is written, so whoever watches the run sees every
+        # file it has left to write.
+        list_files(targets)
+        targets.each do |target|
+          # Listed again, since turning the feed off and on deletes the files.
+          file = list_files([target]).first
+          # None once the feed is turned off, deleted or moved to another market.
+          file&.generate
         end
-        return unless still_active?
-
-        # Read again too: a language restored during the run keeps its file.
-        kept = (targets + @data_feed.reload.file_targets).map { |market, locale| [market.id, locale] }
-        @data_feed.files.each do |file|
-          file.destroy! unless kept.include?([file.market_id, file.locale])
-        end
+        delete_files_except(targets)
       end
 
-      def still_active?
-        Spree::DataFeed.active.exists?(id: @data_feed.id)
+      # Under the feed's lock, so a file another run lists for a market chosen
+      # meanwhile is never taken for one left over.
+      def delete_files_except(targets)
+        @data_feed.with_lock do
+          next unless @data_feed.active?
+
+          # Read again too: a language restored during the run keeps its file.
+          kept = (targets + @data_feed.file_targets).map { |market, locale| [market.id, locale] }
+          @data_feed.files.each do |file|
+            file.destroy! unless kept.include?([file.market_id, file.locale])
+          end
+        end
+      rescue ActiveRecord::RecordNotFound
+        nil # Deleted since the run started, and its files with it.
+      end
+
+      # Under the feed's lock, as the cleanup after a change is, so no file is
+      # listed again once the feed is turned off or moved to another market.
+      #
+      # @return [Array<Spree::DataFeedFile>] none for a feed that is off or gone
+      def list_files(targets)
+        @data_feed.with_lock do
+          next [] unless @data_feed.active?
+
+          (targets & @data_feed.file_targets).map { |market, locale| @data_feed.files.find_or_create_by!(market: market, locale: locale) }
+        end
+      rescue ActiveRecord::RecordNotFound
+        [] # Deleted since the run started.
       end
     end
   end

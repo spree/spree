@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::TransactionLine do
+  use_record_fixtures
+
   # Deliberately small, hand-built payloads: this spec pins the code paths, not
   # what AvaTax actually sends. The shapes are Phase 7's question, and cassettes
   # settle them.
@@ -32,7 +34,7 @@ RSpec.describe SpreeAvalara::TransactionLine do
     described_class.new(payload: line(**payload_overrides), context: context)
   end
 
-  let(:item) { build_stubbed(:line_item) }
+  let(:item) { Spree::LineItem.new(id: 1) }
 
   describe '.from_response' do
     it 'builds one line per response line and carries the request context' do
@@ -65,7 +67,7 @@ RSpec.describe SpreeAvalara::TransactionLine do
   end
 
   describe '#to_tax_line_attributes' do
-    let(:cart) { create(:cart, store: @default_store) }
+    let(:cart) { spree_carts(:empty) }
 
     it 'writes a row core accepts, scoped to this provider' do
       attributes = build_line.to_tax_line_attributes(item: item, owner: cart)
@@ -84,7 +86,7 @@ RSpec.describe SpreeAvalara::TransactionLine do
     end
 
     it 'keys an order owner as an order' do
-      order = create(:order, store: @default_store)
+      order = spree_orders(:empty)
 
       expect(build_line.to_tax_line_attributes(item: item, owner: order)).to include(order: order)
     end
@@ -252,7 +254,7 @@ RSpec.describe SpreeAvalara::TransactionLine do
       # reverse-charges.
       it 'is reverse_charge for a cross-border service to a registered buyer' do
         context = { identifier_sent: true, ship_from_country: 'DE', ship_to_country: 'FR' }
-        fee = build_stubbed(:fee)
+        fee = Spree::Fee.new(id: 1, kind: 'handling')
 
         expect(build_line(zero_vat, context).taxability_reason(fee)).to eq('reverse_charge')
       end
@@ -292,7 +294,7 @@ RSpec.describe SpreeAvalara::TransactionLine do
         it 'does not reverse-charge a service sold out of the union either' do
           context = { identifier_sent: true, ship_from_country: 'PL', ship_to_country: 'US' }
 
-          expect(build_line(zero_vat, context).taxability_reason(build_stubbed(:fee))).
+          expect(build_line(zero_vat, context).taxability_reason(Spree::Fee.new(id: 1, kind: 'handling'))).
             not_to eq('reverse_charge')
         end
 

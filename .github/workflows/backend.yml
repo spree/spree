@@ -120,12 +120,12 @@ jobs:
               total_shards: 1,
               procs: 2,
             }
-    # Images come from outside Docker Hub, which rate-limits the anonymous
-    # pulls these runners make: Postgres from the AWS mirror of Docker's
-    # official images, and Meilisearch from its GitHub release (a step below).
+    # Images come from outside Docker Hub and AWS's public registry, which both
+    # limit the anonymous pulls these runners make: Postgres from Google's
+    # mirror of Docker Hub, and Meilisearch from its GitHub release (a step below).
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -305,7 +305,7 @@ jobs:
           if-no-files-found: ignore
 
   brakeman:
-    name: 'Security scan (Brakeman)'
+    name: 'Security scan and translations'
     runs-on: ubuntu-latest
     env:
       DB: postgres
@@ -343,6 +343,13 @@ jobs:
             echo "--- Running Brakeman on $project ---"
             bundle exec brakeman --ensure-latest -p $project
           done
+
+      # Also when Brakeman found something: the two checks are unrelated.
+      - name: Check for missing translations
+        if: ${{ !cancelled() }}
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/spree/Gemfile
+        run: scripts/lint/translations
 
       - name: Upload Brakeman reports
         if: always()

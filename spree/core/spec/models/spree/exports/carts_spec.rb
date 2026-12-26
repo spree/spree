@@ -1,19 +1,29 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::Carts, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
-  let(:customer) { create(:user) }
+  let(:user) { spree_admin_users(:admin) }
+  let(:customer) { spree_customers(:jane) }
   let!(:abandoned) do
-    create(:cart_with_line_items, store: store, email: 'buyer@example.com', customer: customer, accept_marketing: true,
-                                  bill_address: create(:address, firstname: 'Ada', lastname: 'Lovelace')).tap do |cart|
+    Spree::Cart.create!(
+      store: store, currency: 'USD', email: 'buyer@example.com', customer: customer, accept_marketing: true,
+      bill_address: spree_addresses(:home).tap { |address| address.update!(first_name: 'Ada', last_name: 'Lovelace') }
+    ).tap do |cart|
+      cart.line_items.create!(variant: spree_variants(:cap), quantity: 1, price: 10)
+      cart.recalculate_totals!
       cart.update_columns(created_at: Time.utc(2026, 11, 2, 12, 0), updated_at: 2.days.ago)
     end
   end
-  let!(:guest) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 2.days.ago) } }
-  let!(:active) { create(:cart, store: store, email: 'browsing@example.com') }
+  let!(:guest) { Spree::Cart.create!(store: store, currency: 'USD').tap { |cart| cart.update_columns(updated_at: 2.days.ago) } }
+  let!(:active) { Spree::Cart.create!(store: store, currency: 'USD', email: 'browsing@example.com') }
   let!(:completed) do
-    create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
+    Spree::Cart.create!(
+      currency: 'USD',
+      store: store,
+      email: 'done@example.com'
+    ).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
   end
 
   def export_rows(search_params: nil, record_selection: 'filtered', creator: user)
@@ -46,8 +56,8 @@ RSpec.describe Spree::Exports::Carts, type: :model do
   end
 
   it "writes a signed-in customer's email and name when the cart has none of its own" do
-    member = create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
-    cart = create(:cart, store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
+    member = create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
+    cart = Spree::Cart.create!(currency: 'USD', store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
 
     row = export_rows(search_params: { search: 'member@' }).find { |line| line['Cart ID'] == cart.prefixed_id }
 
@@ -71,8 +81,8 @@ RSpec.describe Spree::Exports::Carts, type: :model do
   end
 
   it 'writes a cart once when several of its lines match a filter through its items' do
-    seller = create(:seller, :approved, store: store)
-    create(:line_item, cart: abandoned, order: nil)
+    seller = spree_sellers(:northwind)
+    Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, cart: abandoned, order: nil)
     abandoned.line_items.update_all(seller_id: seller.id)
 
     rows = export_rows(search_params: { line_items_seller_id_eq: seller.prefixed_id })
@@ -89,29 +99,35 @@ RSpec.describe Spree::Exports::Carts, type: :model do
   end
 
   it "never includes another store's carts" do
-    create(:cart, store: create(:store), email: 'elsewhere@example.com')
+    Spree::Cart.create!(currency: 'USD', store: spree_stores(:other), email: 'elsewhere@example.com')
 
     expect(export_rows.pluck('Email')).not_to include('elsewhere@example.com')
   end
 
   it 'is empty for a creator who may not read orders' do
-    catalog_staff = create(:admin_user, :without_admin_role).tap do |staff|
-      create(:role_user, user: staff, role: create(:role, name: 'Catalog', resource: store, permissions: %w[read_products]))
+    catalog_staff = Spree.admin_user_class.create!(email: 'staff@example.com', password: 'secret123').tap do |staff|
+      Spree::RoleUser.create!(
+        user: staff,
+        role: Spree::Role.create!(name: 'Catalog', resource: store, permissions: %w[read_products])
+      )
     end
 
     expect(export_rows(creator: catalog_staff)).to be_empty
   end
 
   it 'lists the carts for a creator who may read orders' do
-    support_staff = create(:admin_user, :without_admin_role).tap do |staff|
-      create(:role_user, user: staff, role: create(:role, name: 'Support', resource: store, permissions: %w[read_orders]))
+    support_staff = Spree.admin_user_class.create!(email: 'staff@example.com', password: 'secret123').tap do |staff|
+      Spree::RoleUser.create!(
+        user: staff,
+        role: Spree::Role.create!(name: 'Support', resource: store, permissions: %w[read_orders])
+      )
     end
 
     expect(export_rows(creator: support_staff).size).to eq(3)
   end
 
   it 'cannot be run by a seller' do
-    export = described_class.new(store: store, seller: create(:seller, store: store))
+    export = described_class.new(store: store, seller: spree_sellers(:newcomer))
 
     expect(export).not_to be_valid
     expect(export.errors).to include(:type)

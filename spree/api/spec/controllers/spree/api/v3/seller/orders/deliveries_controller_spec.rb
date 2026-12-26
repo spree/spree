@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::Orders::DeliveriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -14,7 +16,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::DeliveriesController, type: :cont
     )
   end
 
-  let!(:order) { create(:order_ready_to_ship, store: store, seller: seller) }
+  let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment) { order.fulfillments.first }
 
   before do
@@ -53,7 +55,7 @@ RSpec.describe Spree::Api::V3::Seller::Orders::DeliveriesController, type: :cont
   # A fulfillment on somebody else's order reads as missing rather than
   # denied, whatever id the seller sends.
   it 'answers 404 for another seller order' do
-    other = create(:order_ready_to_ship, store: store)
+    other = spree_orders(:other_ready_to_ship)
 
     get :index, params: { order_id: other.prefixed_id, fulfillment_id: other.fulfillments.first.prefixed_id }, as: :json
 

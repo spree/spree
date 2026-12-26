@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe 'Store tax identifiers', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Store authenticated'
 
   describe 'the customer own registration' do
@@ -42,8 +44,8 @@ RSpec.describe 'Store tax identifiers', type: :request do
     # be told which one. Guessing meant a DELETE removed whichever row came back
     # first — not the buyer's choice, and not predictable.
     it 'refuses to guess which registration was meant' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat')
-      create(:tax_identifier, owner: user, kind: 'gb_vat', value: 'GB123456789')
+      Spree::TaxIdentifier.create!(value: 'DE100000016', owner: user, kind: 'eu_vat')
+      Spree::TaxIdentifier.create!(owner: user, kind: 'gb_vat', value: 'GB123456789')
 
       delete '/api/v3/store/customers/me/tax_identifier', headers: headers, as: :json
 
@@ -54,13 +56,13 @@ RSpec.describe 'Store tax identifiers', type: :request do
   end
 
   describe 'a checkout override on the cart' do
-    let(:cart) { create(:cart_with_line_items, line_items_count: 1, store: store, customer: user) }
+    let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
     let(:profile_vat_number) { eu_vat_number(2) }
     let(:override_vat_number) { eu_vat_number(3) }
     let(:entered_vat_number) { eu_vat_number(4) }
 
     it 'reads the customer registration when the cart has no override' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
+      Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: profile_vat_number)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: headers.merge('x-spree-token' => cart.token), as: :json
@@ -73,7 +75,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
     # The inherited registration is the account's, and the cart token proves
     # possession of the cart only.
     it 'keeps the customer registration from a caller holding only the cart token' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
+      Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: profile_vat_number)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
@@ -83,8 +85,8 @@ RSpec.describe 'Store tax identifiers', type: :request do
     end
 
     it 'keeps the customer registration from another signed-in customer holding the cart token' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
-      other_jwt = Spree::Api::V3::TestingSupport.generate_jwt(create(:user))
+      Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: profile_vat_number)
+      other_jwt = Spree::Api::V3::TestingSupport.generate_jwt(spree_customers(:jane))
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: api_key_headers.merge('Authorization' => "Bearer #{other_jwt}", 'x-spree-token' => cart.token), as: :json
@@ -95,8 +97,8 @@ RSpec.describe 'Store tax identifiers', type: :request do
 
     # The cart keeps its customer and company columns when the customer goes.
     it 'does not fall back to the cart token once the customer is deleted' do
-      company = create(:company, store: store)
-      create(:tax_identifier, owner: company, kind: 'eu_vat', value: profile_vat_number)
+      company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+      Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: profile_vat_number)
       cart.update_columns(company_id: company.id, customer_id: Spree.customer_class.maximum(:id) + 1)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
@@ -108,7 +110,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
 
     it "reads a guest cart's override with only the cart token" do
       cart.update_columns(customer_id: nil)
-      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+      Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
@@ -119,7 +121,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
 
     # Whoever started the cart keeps its token after the customer adopts it.
     it "keeps a customer's cart override from a caller holding only the cart token" do
-      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+      Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
@@ -129,8 +131,8 @@ RSpec.describe 'Store tax identifiers', type: :request do
     end
 
     it 'prefers the cart override over the customer registration' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
-      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+      Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: profile_vat_number)
+      Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: headers.merge('x-spree-token' => cart.token), as: :json
@@ -139,8 +141,8 @@ RSpec.describe 'Store tax identifiers', type: :request do
     end
 
     it 'clears only the override, leaving the customer registration alone' do
-      profile = create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
-      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+      profile = Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: profile_vat_number)
+      Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
       delete "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
              headers: headers.merge('x-spree-token' => cart.token), as: :json
@@ -151,7 +153,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
     end
 
     it 'has nothing of its own to delete when the registration is inherited' do
-      create(:tax_identifier, owner: user, kind: 'eu_vat')
+      Spree::TaxIdentifier.create!(value: 'DE100000137', owner: user, kind: 'eu_vat')
 
       delete "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
              headers: headers.merge('x-spree-token' => cart.token), as: :json
@@ -164,7 +166,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
     # used to relabel the number already there under a regime it was not issued
     # for.
     it 'refuses to relabel the existing number under a new kind' do
-      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+      Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
       put "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           params: { kind: 'gb_vat' },
@@ -198,8 +200,13 @@ RSpec.describe 'Store tax identifiers', type: :request do
     describe 'the re-costing it triggers' do
       let(:line_item) { cart.line_items.first }
       let!(:tax_rate) do
-        create(:tax_rate, store: store, country_code: cart.tax_country&.iso,
-                          tax_category: line_item.tax_category, amount: 0.1)
+        Spree::TaxRate.create!(
+          name: 'Tax Rate 1',
+          store: store,
+          country_code: cart.tax_country&.iso,
+          tax_category: line_item.tax_category,
+          amount: 0.1
+        )
       end
 
       it 'happens when a registration is entered' do
@@ -216,7 +223,7 @@ RSpec.describe 'Store tax identifiers', type: :request do
       end
 
       it 'happens when the override is cleared' do
-        create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+        Spree::TaxIdentifier.create!(owner: cart, kind: 'eu_vat', value: override_vat_number)
 
         delete "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
                headers: headers.merge('x-spree-token' => cart.token), as: :json
@@ -245,11 +252,11 @@ RSpec.describe 'Store tax identifiers', type: :request do
   end
 
   describe 'the snapshot on a placed order' do
-    let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+    let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
     let(:snapshot_vat_number) { eu_vat_number(5) }
 
     it 'is readable and cannot be written' do
-      create(:tax_identifier, :on_order, owner: order, value: snapshot_vat_number)
+      Spree::TaxIdentifier.create!(owner: order, kind: 'eu_vat', source: 'customer', value: snapshot_vat_number)
 
       get "/api/v3/store/orders/#{order.prefixed_id}/tax_identifier", headers: headers, as: :json
 

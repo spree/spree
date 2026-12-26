@@ -14,9 +14,8 @@ import {
 } from '@spree/dashboard-ui'
 import { CircleAlertIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 import { PermissionGrid, permissionKeyLabel } from '../../../../components/spree/permission-picker'
 import {
   useApproveOauthAuthorization,
@@ -24,25 +23,18 @@ import {
   useOauthAuthorization,
 } from '../../../../hooks/use-oauth'
 import { usePermissionCatalog } from '../../../../hooks/use-roles'
-
-// Passed through to the authorization server untouched. Validated only for
-// shape — whether the request is authorizable is the server's call, and
-// re-deriving PKCE or the audience here would be a way to get it wrong.
-const authorizeSearchSchema = z.object({
-  client_id: z.string(),
-  redirect_uri: z.string(),
-  response_type: z.string().default('code'),
-  scope: z.string().optional(),
-  state: z.string().optional(),
-  code_challenge: z.string().optional(),
-  code_challenge_method: z.string().optional(),
-  resource: z.string().optional(),
-})
+import { authorizeSearchSchema } from '../../../../schemas/oauth-authorize'
 
 export const Route = createFileRoute('/_authenticated/$storeId/oauth/authorize')({
   validateSearch: authorizeSearchSchema,
   component: OauthAuthorizePage,
 })
+
+function urlHost(value: string | null | undefined): string | null {
+  if (!value || !URL.canParse(value)) return null
+
+  return new URL(value).host || null
+}
 
 function OauthAuthorizePage() {
   const { t } = useTranslation()
@@ -102,6 +94,14 @@ function OauthAuthorizePage() {
     }
   }
 
+  // Any assistant can ask to connect, and its name is whatever it says it is.
+  // Its client id, when that is an address, and the store address it asked
+  // for are what the merchant can check.
+  const hosts = [
+    { label: t('admin.pages.oauth.authorize.client_host'), host: urlHost(search.client_id) },
+    { label: t('admin.pages.oauth.authorize.resource_host'), host: urlHost(data?.resource) },
+  ].filter(({ host }) => host)
+
   const pending = approve.isPending || deny.isPending
 
   // The grid draws its rows from the permission catalog, so a screen without
@@ -152,6 +152,16 @@ function OauthAuthorizePage() {
               </div>
             ) : (
               <>
+                {hosts.length > 0 ? (
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
+                    {hosts.map(({ label, host }) => (
+                      <Fragment key={label}>
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="break-all font-medium">{host}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                ) : null}
                 <div className="flex flex-col gap-3">
                   {/* The same grid the role editor and API-key picker use, so
                       a merchant reads one layout everywhere permissions are

@@ -6,7 +6,9 @@ RSpec.describe 'Seller Authentication API', type: :request, swagger_doc: 'api-re
   include_context 'API v3 Seller'
 
   let!(:existing_seller_user) do
-    create(:admin_user, :without_admin_role, email: 'seller@example.com', password: 'password123').tap do |user|
+    Spree.admin_user_class.create!(
+      email: 'seller@example.com', password: 'password123', first_name: 'Sam', last_name: 'Seller'
+    ).tap do |user|
       seller.add_user(user, seller_role)
     end
   end
@@ -82,8 +84,10 @@ RSpec.describe 'Seller Authentication API', type: :request, swagger_doc: 'api-re
 
       response '200', 'refresh successful' do
         let(:refresh_token_record) do
-          create(:refresh_token, :for_admin, user: existing_seller_user,
-                                             audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)
+          Spree::RefreshToken.create!(
+            user: existing_seller_user, expires_at: Spree::RefreshToken.default_expiry.from_now,
+            audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER
+          )
         end
 
         # rswag drives requests through Rack::Test, whose cookie jar can't sign

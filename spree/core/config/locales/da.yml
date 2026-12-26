@@ -428,6 +428,9 @@ da:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (inkluderet i prisen)"
     adjustments_deleted: Reguleringer slettet
+    agent_payments:
+      amount_exceeds_owed: Betalingen er på mere, end der mangler at blive betalt for denne indkøbskurv.
+      purchase_not_payable: AI-agenter kan ikke betale for denne indkøbskurv. Køberen kan betale i butikkens kasse.
     all: Alle
     amount: Beløb
     api_key_mailer:
@@ -513,6 +516,7 @@ da:
     default_stock_location_name: Butikslokation
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_rate_unavailable: Denne leveringsmulighed tilbydes ikke længere. Hent kurven igen, og vælg en af dens leveringspriser
     depth: Dybde
     description: Beskrivelse
     destination: Destination

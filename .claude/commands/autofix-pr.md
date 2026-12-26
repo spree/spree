@@ -130,7 +130,8 @@ does; fix the job, not the aggregate. Then reproduce locally before fixing:
   flaky; see below.
 - **Ruby lint:** `scripts/lint/rubocop`, then `scripts/lint/rubocop --fix`
   for files new on this branch.
-- **Backend / Security scan (Brakeman):** the log lists each warning with its
+- **Backend / Security scan and translations:** Brakeman and
+  `scripts/lint/translations`; the log lists each warning with its
   file and line; `gh run download <run-id> --name brakeman-reports` has the
   full report. Fix it like any other security finding. Never add it to an
   ignore file to get green.

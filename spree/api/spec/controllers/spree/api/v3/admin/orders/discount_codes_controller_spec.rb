@@ -1,22 +1,37 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::DiscountCodesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let(:store) { @default_store }
   let!(:promotion) do
-    create(:promotion_with_item_total_rule, :with_line_item_adjustment,
-           code: 'save5', kind: :coupon_code, store: store,
-           item_total_threshold_amount: 30, adjustment_rate: 5)
+    Spree::Promotion.create!(name: 'Save 5', code: 'save5', kind: :coupon_code, store: store, starts_at: 1.hour.ago).tap do |promotion|
+      Spree::Promotion::Rules::ItemTotal.create!(
+        promotion: promotion, preferred_operator_min: 'gte', preferred_operator_max: 'lte',
+        preferred_amount_min: 30, preferred_amount_max: 130
+      )
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 5)
+      )
+    end
+  end
+
+  def draft_order(price:)
+    spree_orders(:draft).tap do |order|
+      order.line_items.first.update!(price: price)
+      order.recalculate_totals!
+    end
   end
 
   before { request.headers.merge!(headers) }
 
   describe 'POST #create' do
     context 'with a qualifying draft order' do
-      let(:order) { create(:order_with_line_items, store: store, line_items_price: 50) }
+      let(:order) { draft_order(price: 50) }
 
       it 'applies the code and returns the order' do
         post :create, params: { order_id: order.prefixed_id, code: 'SAVE5' }, as: :json
@@ -28,7 +43,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountCodesController, type: :co
     end
 
     context 'with a draft order below the promotion threshold' do
-      let(:order) { create(:order_with_line_items, store: store, line_items_price: 10) }
+      let(:order) { draft_order(price: 10) }
 
       it 'keeps the code pending without discount rows' do
         post :create, params: { order_id: order.prefixed_id, code: 'save5' }, as: :json
@@ -40,7 +55,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountCodesController, type: :co
     end
 
     context 'with an unknown code' do
-      let(:order) { create(:order_with_line_items, store: store, line_items_price: 50) }
+      let(:order) { draft_order(price: 50) }
 
       it 'rejects and does not persist the code' do
         post :create, params: { order_id: order.prefixed_id, code: 'bogus' }, as: :json
@@ -51,7 +66,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountCodesController, type: :co
     end
 
     context 'with a completed order' do
-      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:order) { spree_orders(:placed) }
 
       it 'refuses — completed orders take manual discounts only' do
         post :create, params: { order_id: order.prefixed_id, code: 'save5' }, as: :json
@@ -63,7 +78,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DiscountCodesController, type: :co
   end
 
   describe 'DELETE #destroy' do
-    let(:order) { create(:order_with_line_items, store: store, line_items_price: 50) }
+    let(:order) { draft_order(price: 50) }
 
     it 'removes the promotion and clears the stored code' do
       order.update!(coupon_code: 'save5')

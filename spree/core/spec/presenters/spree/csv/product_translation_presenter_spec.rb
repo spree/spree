@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CSV::ProductTranslationPresenter do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
   let(:presenter) { described_class.new(product, 'de') }
 
   before do

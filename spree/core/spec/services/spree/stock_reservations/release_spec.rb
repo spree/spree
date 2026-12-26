@@ -1,14 +1,24 @@
 require 'spec_helper'
 
 describe Spree::StockReservations::Release do
-  let(:order) { create(:order) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft_pair) }
+
+  def reserve(line_item, quantity: 1)
+    Spree::StockReservation.create!(
+      order: line_item.order,
+      line_item: line_item,
+      stock_level: line_item.variant.stock_levels.first,
+      quantity: quantity,
+      expires_at: 10.minutes.from_now
+    )
+  end
 
   it 'deletes every reservation belonging to the order' do
-    other_order = create(:order)
-    reservation_a = create(:stock_reservation, order: order)
-    line_item_b = create(:line_item, order: order)
-    reservation_b = create(:stock_reservation, order: order, line_item: line_item_b)
-    untouched = create(:stock_reservation, order: other_order)
+    reservation_a = reserve(spree_line_items(:draft_pair_first))
+    reservation_b = reserve(spree_line_items(:draft_pair_second))
+    untouched = reserve(spree_line_items(:draft))
 
     expect { described_class.call(order: order) }.to change(Spree::StockReservation, :count).by(-2)
     expect(Spree::StockReservation.where(id: [reservation_a.id, reservation_b.id])).to be_empty
@@ -16,7 +26,7 @@ describe Spree::StockReservations::Release do
   end
 
   it 'gives the held units back to the level' do
-    reservation = create(:stock_reservation, order: order, quantity: 4)
+    reservation = reserve(spree_line_items(:draft_pair_first), quantity: 4)
     level = reservation.stock_level
     expect(level.reload.reserved_count).to eq(4)
 

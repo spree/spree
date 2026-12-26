@@ -1,13 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCards::Apply do
+  use_record_fixtures
+
   subject { described_class.call(gift_card: gift_card, order: order) }
 
   let(:store) { Spree::Store.default }
-  let(:order) { create(:order_with_totals, store: store, customer: order_user, line_items_price: 30) }
-  let(:order_user) { create(:user, store: store) }
+  let(:order) { order_worth(30) }
+  let(:order_user) { spree_customers(:jane) }
 
-  let(:gift_card) { create(:gift_card, amount: 50, store: store, customer: gift_card_user) }
+  # The user's order and cart, of one line at the given price.
+  def order_worth(amount, order = spree_orders(:unpacked), **attributes)
+    order.line_items.sole.update!(price: amount)
+    order.update!(customer: order_user, item_total: amount, total: amount, **attributes)
+    order.reload
+  end
+
+  def cart_worth(amount, cart = spree_carts(:filled))
+    cart.line_items.sole.update!(price: amount)
+    cart.update!(customer: order_user, item_total: amount, total: amount)
+    cart.reload
+  end
+
+  let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: store, customer: gift_card_user) }
   let(:gift_card_user) { nil }
   let(:store_credit_payment) { order.payments.store_credits.last }
   let(:store_credit) { store_credit_payment.source }
@@ -41,8 +56,8 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the order has applied store credit' do
-    let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
-    let!(:store_credit) { create(:store_credit, customer: order.customer, amount: 10, store: store) }
+    let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
+    let!(:store_credit) { create_store_credit(customer: order.customer, amount: 10, store: store) }
 
     before do
       order.add_store_credit_payments
@@ -61,7 +76,7 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the order is completed' do
-    let(:order) { create(:completed_order_with_totals, store: store, customer: order_user, line_items_price: 30) }
+    let(:order) { order_worth(30, spree_orders(:placed)) }
 
     it 'refuses it and leaves the card balance alone' do
       expect { subject }.not_to change(Spree::StoreCredit, :count)
@@ -88,7 +103,10 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the order buys a gift card' do
-    before { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
+    before do
+      gift_card_product = spree_products(:shirt).tap { |product| product.update!(gift_card: true) }
+      Spree::LineItem.create!(order: order, variant: gift_card_product.default_variant, quantity: 1, price: 10)
+    end
 
     it 'refuses, so one balance cannot buy another' do
       expect { subject }.not_to change(Spree::StoreCredit, :count)
@@ -99,8 +117,8 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the gift card has a different currency' do
-    let(:gift_card) { create(:gift_card, amount: 50, store: store, customer: gift_card_user, currency: 'USD') }
-    let(:order) { create(:order, store: store, customer: order_user, currency: 'EUR') }
+    let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: store, customer: gift_card_user, currency: 'USD') }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: order_user, currency: 'EUR') } }
 
     it 'responds with an error' do
       expect(subject).to be_failure
@@ -109,7 +127,7 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the gift card is assigned to a user' do
-    let(:gift_card_user) { create(:user) }
+    let(:gift_card_user) { spree_customers(:sam) }
     let(:order_user) { nil }
 
     context 'with valid user' do
@@ -133,7 +151,7 @@ RSpec.describe Spree::GiftCards::Apply do
     end
 
     context 'with another user order' do
-      let(:order_user) { create(:user, store: store) }
+      let(:order_user) { spree_customers(:ana) }
 
       it 'responds with an error' do
         expect(subject).to be_failure
@@ -143,13 +161,20 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when applied concurrently to multiple orders' do
-    let(:gift_card) { create(:gift_card, amount: 100, store: store) }
-    let(:users) { Array.new(5) { create(:user) } }
+    let(:gift_card) { Spree::GiftCard.create!(amount: 100, store: store) }
+    let(:users) do
+      Array.new(5) do
+        create_customer(email: "customer#{SecureRandom.hex(3)}@example.com")
+      end
+    end
     let(:orders) do
       users.map do |user|
-        order = create(:order_with_totals, store: store, customer: user, line_items_price: 80)
-        order.update_columns(total: 80, item_total: 80)
-        order
+        Spree::Order.create!(
+          store: store,
+          customer: user,
+          email: user.email,
+          line_items: [Spree::LineItem.new(variant: spree_variants(:shirt), quantity: 1, price: 80, currency: 'USD')]
+        ).tap { |order| order.update_columns(total: 80, item_total: 80) }
       end
     end
 
@@ -210,10 +235,9 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the gift card is already held by another open cart' do
-    let(:other_cart) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 50) }
+    let(:other_cart) { cart_worth(50) }
 
     before do
-      other_cart.update_column(:total, 50)
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other_cart)).to be_success
     end
 
@@ -261,11 +285,10 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when a hold no longer carries this card' do
-    let!(:other_cart) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 50) }
-    let!(:replacement_card) { create(:gift_card, amount: 50, store: store) }
+    let!(:other_cart) { cart_worth(50) }
+    let!(:replacement_card) { Spree::GiftCard.create!(amount: 50, store: store) }
 
     before do
-      other_cart.update_column(:total, 50)
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other_cart)).to be_success
     end
 
@@ -290,14 +313,13 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when several carts hold the card' do
-    let!(:first_hold) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 10) }
-    let!(:second_hold) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 10) }
+    let!(:first_hold) { cart_worth(10) }
+    let!(:second_hold) { cart_worth(10, spree_carts(:other_filled)) }
 
     # Applying twice would move the card rather than leave both holding it,
     # so the second hold is attached directly — the state this workflow has
     # to cope with when older data or an extension left two rows behind.
     before do
-      [first_hold, second_hold].each { |hold| hold.update_column(:total, 10) }
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: first_hold)).to be_success
       second_hold.update_column(:gift_card_id, gift_card.id)
     end
@@ -336,10 +358,9 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when a hold claims completion after the list is gathered' do
-    let!(:other_cart) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 50) }
+    let!(:other_cart) { cart_worth(50) }
 
     before do
-      other_cart.update_column(:total, 50)
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other_cart)).to be_success
     end
 
@@ -361,10 +382,9 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'lock ordering' do
-    let(:other_cart) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 50) }
+    let(:other_cart) { cart_worth(50) }
 
     before do
-      other_cart.update_column(:total, 50)
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other_cart)).to be_success
     end
 
@@ -406,10 +426,9 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the other cart is mid-completion' do
-    let(:other_cart) { create(:cart_with_line_items, store: store, customer: order_user, line_items_price: 50) }
+    let(:other_cart) { cart_worth(50) }
 
     before do
-      other_cart.update_column(:total, 50)
       expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other_cart)).to be_success
       other_cart.update_column(:completing_at, Time.current)
     end
@@ -435,10 +454,9 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when a draft order from an in-flight checkout holds the card' do
-    let(:completing_cart) { create(:cart, store: store, customer: order_user) }
+    let(:completing_cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: order_user) } }
     let!(:draft_order) do
-      create(:order_with_totals, store: store, customer: order_user, cart: completing_cart, status: 'draft', line_items_price: 50).tap do |draft|
-        draft.update_column(:total, 50)
+      order_worth(50, spree_orders(:other_unpacked), cart: completing_cart).tap do |draft|
         expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: draft)).to be_success
       end
     end
@@ -466,8 +484,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   context 'when the gift card is held by a completed order' do
     let!(:completed_order) do
-      create(:order_with_totals, store: store, customer: order_user, line_items_price: 50).tap do |other|
-        other.update_column(:total, 50)
+      order_worth(50, spree_orders(:other_unpacked)).tap do |other|
         expect(Spree.gift_card_apply_workflow.call(gift_card: gift_card, order: other)).to be_success
         other.update_column(:completed_at, Time.current)
       end
@@ -482,10 +499,15 @@ RSpec.describe Spree::GiftCards::Apply do
   end
 
   context 'when the order belongs to a non-default store' do
-    let(:other_store) { create(:store, default: false) }
-    let(:order_user) { create(:user, store: other_store) }
-    let(:order) { create(:order_with_totals, store: other_store, customer: order_user, line_items_price: 30) }
-    let(:gift_card) { create(:gift_card, amount: 50, store: other_store, customer: gift_card_user) }
+    let(:other_store) { spree_stores(:other) }
+    let(:order_user) { create_customer(email: 'customer2@example.com', store: other_store) }
+    let(:order) do
+      product = spree_products(:elsewhere).tap { |product| product.default_variant.update!(track_inventory: false) }
+      Spree::Order.create!(store: other_store, customer: order_user, email: order_user.email).tap do |order|
+        Spree::LineItem.create!(order: order, variant: product.default_variant, quantity: 1, price: 30)
+      end
+    end
+    let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: other_store, customer: gift_card_user) }
 
     it 'applies the gift card to the order' do
       expect { subject }.to change(Spree::StoreCredit, :count).by(1)
@@ -515,7 +537,13 @@ RSpec.describe Spree::GiftCards::Apply do
     end
 
     context 'when a StoreCredit payment method already exists for the order store' do
-      let!(:existing_payment_method) { create(:store_credit_payment_method, store: other_store) }
+      let!(:existing_payment_method) do
+        Spree::PaymentMethod::StoreCredit.create!(
+          name: 'Store Credit 2',
+          auto_capture: true,
+          store: other_store
+        )
+      end
 
       it 'reuses the existing payment method without creating a duplicate' do
         expect { subject }.not_to change(Spree::PaymentMethod::StoreCredit, :count)

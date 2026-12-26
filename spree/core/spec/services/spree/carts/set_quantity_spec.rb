@@ -2,11 +2,13 @@ require 'spec_helper'
 
 module Spree
   describe Carts::SetQuantity do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:cart) { create(:cart, store: store) }
-    let(:line_item) { create(:line_item, cart: cart, order: nil) }
+    let(:cart) { spree_carts(:empty) }
+    let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, cart: cart, order: nil) }
 
     before { allow(Spree::Deprecation).to receive(:warn) }
 

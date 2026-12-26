@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::TaxIdentifiersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
   let(:vat_number) { eu_vat_number(0) }
-  let!(:eu) { create(:tax_identifier, owner: user, kind: 'eu_vat', value: vat_number) }
-  let!(:gb) { create(:tax_identifier, owner: user, kind: 'gb_vat', value: 'GB123456789') }
+  let!(:eu) { Spree::TaxIdentifier.create!(owner: user, kind: 'eu_vat', value: vat_number) }
+  let!(:gb) { Spree::TaxIdentifier.create!(owner: user, kind: 'gb_vat', value: 'GB123456789') }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -27,7 +29,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::TaxIdentifiersController, type: 
 
     it 'lists nobody else\'s' do
       other_vat_number = eu_vat_number(1)
-      create(:tax_identifier, owner: create(:user), kind: 'eu_vat', value: other_vat_number)
+      Spree::TaxIdentifier.create!(owner: spree_customers(:jane), kind: 'eu_vat', value: other_vat_number)
 
       get :index
 

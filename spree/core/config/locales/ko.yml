@@ -305,6 +305,9 @@ ko:
         ignore_notice: 비밀번호 재설정을 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다. 비밀번호는 변경되지 않습니다.
         instructions: "%{store_name} 관리자 계정의 비밀번호 재설정 요청을 받았습니다. 아래 버튼을 클릭하여 새 비밀번호를 설정하세요."
         subject: 비밀번호 재설정 안내
+    agent_payments:
+      amount_exceeds_owed: 결제 금액이 이 장바구니의 남은 결제 금액보다 많습니다.
+      purchase_not_payable: AI 에이전트는 이 장바구니를 결제할 수 없습니다. 구매자는 스토어의 결제 페이지에서 결제할 수 있습니다.
     all: 전체
     amount: 액수
     api_key_mailer:
@@ -371,6 +374,7 @@ ko:
     default: 기본
     default_stock_location_name: 매장 위치
     default_wishlist_name: 위시리스트
+    delivery_rate_unavailable: 이 배송 옵션은 더 이상 제공되지 않습니다. 장바구니를 다시 불러온 후 배송 요금 중 하나를 선택하세요
     depth: 높이
     description: 설명
     destroy: 삭제

@@ -1,0 +1,5 @@
+large:
+  option_type: capacity
+  name: large
+  label: L
+  position: 1

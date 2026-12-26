@@ -5,7 +5,15 @@ require 'swagger_helper'
 RSpec.describe 'Admin Custom Field Definition Translations API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+  let!(:definition) do
+    create_custom_field_definition(
+      store: store,
+      key: 'zone',
+      label: 'Zone',
+      field_type: 'Spree::CustomFields::Choice',
+      validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }] }
+    )
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   before { configure_supported_locales(store, %w[en de fr]) }

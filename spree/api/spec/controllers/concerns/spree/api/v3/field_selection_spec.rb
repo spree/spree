@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token

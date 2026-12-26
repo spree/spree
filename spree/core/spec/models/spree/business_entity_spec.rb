@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::BusinessEntity, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   it 'leaves a store without an entity until the merchant adds one' do
@@ -10,10 +12,20 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   end
 
   it "makes a store's first entity its default, and keeps one default" do
-    first = create(:business_entity, store: store)
+    first = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
     expect(first).to be_default
 
-    second = create(:business_entity, store: store)
+    second = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 2 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
     expect(second).not_to be_default
 
     second.update!(default: true)
@@ -21,14 +33,24 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   end
 
   it 'refuses to leave the store without a default' do
-    default = create(:business_entity, store: store)
+    default = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 3 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '3 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
 
     expect(default.update(default: false)).to be(false)
     expect(default.reload.destroy).to be(false)
   end
 
   it 'records the id a tax or accounting system knows the company by' do
-    entity = create(:business_entity, store: store)
+    entity = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 4 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '4 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
     entity.set_external_id('avalara', 'EU-GMBH')
 
     expect(entity.external_id_for('avalara')).to eq('EU-GMBH')
@@ -37,7 +59,11 @@ RSpec.describe Spree::BusinessEntity, type: :model do
 
   describe '#missing_details_for' do
     it 'needs an address for every document' do
-      entity = create(:business_entity, :without_address, store: store)
+      entity = Spree::BusinessEntity.create!(
+        name: 'Acme Trading 5 GmbH',
+        registration_number: 'HRB 123456',
+        store: store
+      )
 
       expect(entity.missing_details_for('receipt')).to eq([:address])
       expect(entity.can_issue?('invoice')).to be(false)
@@ -45,8 +71,13 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     end
 
     it 'needs a tax number on the invoices and credit notes of an EU company' do
-      address = build(:address, country: Spree::Country.by_iso('DE'), first_name: nil, last_name: nil, company: nil)
-      entity = create(:business_entity, store: store, address: address)
+      address = Spree::Address.new(address1: '6 Lovely Street', city: 'Berlin', country_code: 'DE', postal_code: '10115')
+      entity = Spree::BusinessEntity.create!(
+        name: 'Acme Trading 6 GmbH',
+        registration_number: 'HRB 123456',
+        store: store,
+        address: address
+      )
 
       expect(entity.missing_details_for('invoice')).to eq([:tax_identifier])
       expect(entity.missing_details_for('credit_note')).to eq([:tax_identifier])
@@ -58,19 +89,36 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     end
 
     it 'needs no tax number outside the EU' do
-      expect(create(:business_entity, store: store).can_issue?('invoice')).to be(true)
+      expect(Spree::BusinessEntity.create!(
+        name: 'Acme Trading 7 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '7 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      ).can_issue?('invoice')).to be(true)
     end
   end
 
   it 'needs the number in every number format' do
-    entity = build(:business_entity, store: store, preferred_invoice_number_format: 'INV-{year}')
+    entity = Spree::BusinessEntity.new(
+      name: 'Acme Trading 8 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '8 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      preferred_invoice_number_format: 'INV-{year}'
+    )
 
     expect(entity).not_to be_valid
     expect(entity.errors[:invoice_number_format]).to be_present
   end
 
   it 'replaces its tax identifiers' do
-    entity = create(:business_entity, store: store, tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'DE 811907980' }])
+    entity = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 9 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '9 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'DE 811907980' }]
+    )
     entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'gb_vat', value: 'GB123456789' }])
 
     expect(entity.reload.tax_identifiers.pluck(:kind, :value)).to contain_exactly(%w[eu_vat PL5252344078], %w[gb_vat GB123456789])
@@ -79,7 +127,13 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   describe 'a company registered for VAT in several EU countries' do
     let(:entity) do
       numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' }]
-      create(:business_entity, store: store, tax_identifiers_attributes: numbers)
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 10 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '10 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store,
+        tax_identifiers_attributes: numbers
+      )
     end
 
     it 'holds one EU VAT number per country' do
@@ -105,7 +159,13 @@ RSpec.describe Spree::BusinessEntity, type: :model do
 
     it 'still holds one number of a kind that names no country' do
       numbers = [{ kind: 'gb_vat', value: 'GB123456789' }, { kind: 'gb_vat', value: 'GB987654321' }]
-      entity = build(:business_entity, store: store, tax_identifiers_attributes: numbers)
+      entity = Spree::BusinessEntity.new(
+        name: 'Acme Trading 11 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '11 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store,
+        tax_identifiers_attributes: numbers
+      )
 
       expect(entity).not_to be_valid
       expect(entity.errors.full_messages.join).to include('is a second UK VAT number')
@@ -167,30 +227,65 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   end
 
   it 'cannot be deleted once it has issued an invoice' do
-    create(:business_entity, store: store)
-    entity = create(:business_entity, store: store)
-    order = create(:completed_order_with_totals, store: store)
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 12 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '12 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+    entity = Spree::BusinessEntity.create!(
+      name: 'Acme Trading 13 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '13 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+    order = spree_orders(:placed)
     order.market.update!(business_entity: entity)
-    create(:invoice, order: order)
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: entity,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'INV-2026-0001',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      net_total: 81.30,
+      tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
 
     expect(entity.destroy).to be(false)
   end
 
   describe 'issuing' do
-    let!(:default_entity) { create(:business_entity, store: store) }
+    let!(:default_entity) do
+      Spree::BusinessEntity.create!(
+        name: 'Acme Trading 14 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '14 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      )
+    end
 
     it 'issues for the market it is assigned to, and the default entity otherwise' do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
       expect(Spree::Invoice.issuer_for(order)).to eq(default_entity)
 
-      entity = create(:business_entity, store: store)
+      entity = Spree::BusinessEntity.create!(
+        name: 'Acme Trading 15 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '15 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      )
       order.market.update!(business_entity: entity)
       expect(Spree::Invoice.issuer_for(order.reload)).to eq(entity)
     end
 
     it 'gives consumers the document it is set to, and business buyers an invoice' do
       entity = default_entity
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
 
       expect(entity.document_kind_for(order)).to eq('receipt')
       entity.consumer_document = 'invoice'
@@ -198,20 +293,31 @@ RSpec.describe Spree::BusinessEntity, type: :model do
       entity.consumer_document = 'none'
       expect(entity.document_kind_for(order)).to be_nil
 
-      create(:tax_identifier, owner: order)
+      Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: order)
       expect(entity.document_kind_for(order.reload)).to eq('invoice')
     end
 
     it 'gives an invoice to a buyer who asked for one, also once the request is fulfilled' do
-      entity = create(:business_entity, store: store)
-      order = create(:completed_order_with_totals, store: store)
-      create(:invoice_request, order: order, status: 'fulfilled')
+      entity = Spree::BusinessEntity.create!(
+        name: 'Acme Trading 16 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '16 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      )
+      order = spree_orders(:placed)
+      Spree::InvoiceRequest.create!(order: order, store: store, status: 'fulfilled', company_name: 'Acme GmbH', tax_id: 'DE123456789')
 
       expect(entity.document_kind_for(order)).to eq('invoice')
     end
 
     it 'refuses a consumer document it does not know' do
-      entity = build(:business_entity, store: store, consumer_document: 'fiscal_receipt')
+      entity = Spree::BusinessEntity.new(
+        name: 'Acme Trading 17 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '17 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store,
+        consumer_document: 'fiscal_receipt'
+      )
 
       expect(entity).not_to be_valid
       expect(entity.errors[:consumer_document]).to be_present

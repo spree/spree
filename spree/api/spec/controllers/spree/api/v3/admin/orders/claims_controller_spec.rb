@@ -1,12 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:shipped_order, store: store, line_items_count: 2) }
+  let!(:order) { spree_orders(:shipped_pair) }
   let(:line_item) { order.line_items.first }
+
+  def open_claim(**attributes)
+    Spree::Claim.create!(
+      order: order, store: store,
+      claim_line_items_attributes: [{ line_item: line_item, quantity: 1, refund_amount: line_item.price }], **attributes
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
@@ -24,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
     end
 
     it 'records a reason from the store' do
-      reason = create(:claim_reason, store: store)
+      reason = Spree::ClaimReason.create!(name: 'Claim Reason 1', store: store)
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -37,7 +46,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
     end
 
     it 'rejects a reason belonging to another store' do
-      foreign = create(:claim_reason, store: create(:store))
+      foreign = Spree::ClaimReason.create!(name: 'Claim Reason 2', store: spree_stores(:other))
 
       post :create, params: {
         order_id: order.prefixed_id,
@@ -51,10 +60,13 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
 
   describe 'PATCH #update' do
     it "refuses another store's reason" do
-      claim = create(:claim, order: order)
+      claim = open_claim
 
       patch :update, params: { order_id: order.prefixed_id, id: claim.prefixed_id,
-                               reason_id: create(:claim_reason, store: create(:store)).prefixed_id }, as: :json
+                               reason_id: Spree::ClaimReason.create!(
+                                 name: 'Claim Reason 3',
+                                 store: spree_stores(:other)
+                               ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -62,7 +74,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
 
   describe 'PATCH #approve' do
     it 'approves an open claim' do
-      claim = create(:claim, store: store, order: order)
+      claim = open_claim
 
       patch :approve, params: { order_id: order.prefixed_id, id: claim.prefixed_id }, as: :json
 
@@ -72,7 +84,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
   end
 
   describe 'PATCH #resolve' do
-    let(:claim) { create(:approved_claim, store: store, order: order) }
+    let(:claim) { open_claim(status: 'approved', approved_at: Time.current) }
 
     it 'resolves with a store credit refund' do
       patch :resolve, params: {
@@ -89,7 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
     end
 
     context 'with a key that may handle orders but not refund them' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_orders]) }
       let(:headers) { api_key_headers }
 
       it 'refuses a refund resolution' do
@@ -103,7 +115,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
     # A claim opened without per-item amounts has nothing to refund; the
     # dashboard collects them at creation, and the API says so plainly.
     it 'refuses a refund when no amount was recorded on the claim' do
-      empty = create(:claim, store: store, order: order)
+      empty = open_claim
       empty.claim_line_items.each { |line| line.update!(refund_amount: 0) }
       Spree::Claims::Approve.call(claim: empty)
 
@@ -164,7 +176,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
 
   describe 'PATCH #deny' do
     it 'denies an open claim with a reason' do
-      claim = create(:claim, store: store, order: order)
+      claim = open_claim
 
       patch :deny, params: {
         order_id: order.prefixed_id,

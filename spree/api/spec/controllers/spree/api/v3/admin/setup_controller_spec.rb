@@ -14,7 +14,7 @@ RSpec.describe Spree::Api::V3::Admin::SetupController, type: :controller do
     end
 
     context 'when an admin user exists' do
-      before { create(:admin_user) }
+      before { Spree.admin_user_class.create!(email: 'admin@example.com', password: 'secret123') }
 
       it 'reports setup as not required' do
         get :show, as: :json
@@ -59,7 +59,7 @@ RSpec.describe Spree::Api::V3::Admin::SetupController, type: :controller do
     # Same posture as the rest of the flow: it exists only while the
     # installation is unclaimed.
     it 'is gone once an admin exists' do
-      create(:admin_user)
+      Spree.admin_user_class.create!(email: 'admin@example.com', password: 'secret123')
 
       get :countries, as: :json
 
@@ -285,7 +285,7 @@ RSpec.describe Spree::Api::V3::Admin::SetupController, type: :controller do
     end
 
     context 'when an admin already exists' do
-      before { create(:admin_user) }
+      before { Spree.admin_user_class.create!(email: 'admin@example.com', password: 'secret123') }
 
       it 'returns 404 even with a valid token' do
         post :create, params: valid_params, as: :json

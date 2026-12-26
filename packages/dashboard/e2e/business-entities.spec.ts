@@ -115,6 +115,8 @@ test.describe('business entities', () => {
     await rowButton(page, name).click()
     await expect(sheet.locator('#business-entity-name')).toHaveValue(name, { timeout: 15_000 })
     await expect(sheet.locator(AVALARA_CODE)).toHaveValue('')
+    // A stubbed request can still be in flight when the page closes.
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
   test('holds one EU VAT number per country', async ({ page }) => {

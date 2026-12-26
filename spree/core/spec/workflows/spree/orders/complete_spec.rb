@@ -2,20 +2,28 @@ require 'spec_helper'
 
 module Spree
   describe Orders::Complete do
+    use_record_fixtures
+
     after { Spree.hooks.unregister('orders.complete.validate') }
 
     let(:store) { @default_store }
     let(:order) do
-      Spree::Order.create(email: 'test@example.com').tap do |order|
-        order.line_items.create!(variant: create(:variant), quantity: 1, price: 10)
+      Spree::Order.create(email: 'test@example.com', ship_address: spree_addresses(:home)).tap do |order|
+        order.line_items.create!(variant: spree_variants(:large_mug), quantity: 1, price: 10)
       end
+    end
+
+    def ten_off_order(**attributes)
+      promotion = Spree::Promotion.create!(kind: :automatic, starts_at: 1.hour.ago, store: store, **attributes)
+      Spree::Promotion::Actions::CreateAdjustment.create!(promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10))
+      promotion
     end
 
     # Regression: the rollup writes its vocabulary (none/authorized/...) via
     # update_columns, so the model's validation must accept it — otherwise the
     # first derived value poisons the order and completion 422s forever.
     it 'completes an order whose rollup already wrote a derived payment status' do
-      draft = create(:order_ready_to_ship, store: store)
+      draft = spree_orders(:ready_to_ship)
       draft.update_columns(status: 'draft', completed_at: nil, payment_status: 'authorized')
 
       result = described_class.call(order: draft, payment_pending: true)
@@ -25,7 +33,7 @@ module Spree
     end
 
     it 'places a draft with a negotiated line at the negotiated price' do
-      draft = create(:order_ready_to_ship, store: store, line_items_count: 1)
+      draft = spree_orders(:ready_to_ship)
       draft.update_columns(status: 'draft', completed_at: nil)
       line_item = draft.line_items.first
       line_item.update_columns(price: 7.2, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE)
@@ -38,8 +46,8 @@ module Spree
     end
 
     it 'places a draft in a three-decimal currency priced to the thousandth' do
-      create(:market, store: store, currency: 'KWD', countries: [create(:country, iso: 'KW', iso3: 'KWT', name: 'Kuwait')])
-      draft = create(:order_ready_to_ship, store: store, line_items_count: 1)
+      create_market(name: 'Market 1', store: store, currency: 'KWD', countries: [Spree::Country.by_iso('KW')])
+      draft = spree_orders(:ready_to_ship)
       draft.update_columns(status: 'draft', completed_at: nil, currency: 'KWD')
       draft.line_items.first.update_columns(currency: 'KWD', price: BigDecimal('2.125'))
       Spree::Carts::RecalculateTotals.call(cart: draft.reload)
@@ -52,11 +60,11 @@ module Spree
     end
 
     it 'processes every payment recorded on a draft, not only the last one' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
-      check_method = create(:check_payment_method, store: store)
-      first = create(:payment, order: draft, payment_method: check_method, amount: 4, response_code: nil)
-      second = create(:payment, order: draft, payment_method: check_method, amount: draft.total - 4, response_code: nil)
+      check_method = Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store)
+      first = create_payment(order: draft, payment_method: check_method, amount: 4, response_code: nil)
+      second = create_payment(order: draft, payment_method: check_method, amount: draft.total - 4, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -65,11 +73,11 @@ module Spree
     end
 
     it 'never charges more than the order total across its payments' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil, total: BigDecimal('49.99'))
-      check_method = create(:check_payment_method, store: store)
-      first = create(:payment, order: draft, payment_method: check_method, amount: 40, response_code: nil)
-      second = create(:payment, order: draft, payment_method: check_method, amount: 40, response_code: nil)
+      check_method = Spree::PaymentMethod::Check.create!(name: 'Check 2', store: store)
+      first = create_payment(order: draft, payment_method: check_method, amount: 40, response_code: nil)
+      second = create_payment(order: draft, payment_method: check_method, amount: 40, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -79,13 +87,19 @@ module Spree
     end
 
     it 'charges a payment for what a refund on a captured one left owing' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
-      check_method = create(:check_payment_method, store: store)
-      captured = create(:payment, order: draft, payment_method: check_method, amount: draft.total, status: 'completed', response_code: nil)
-      create(:refund, payment: captured, amount: 10)
+      check_method = Spree::PaymentMethod::Check.create!(name: 'Check 3', store: store)
+      captured = create_payment(
+        order: draft,
+        payment_method: check_method,
+        amount: draft.total,
+        status: 'completed',
+        response_code: nil
+      )
+      create_refund(transaction_id: 'refund-1', payment: captured, amount: 10)
       draft.update_columns(payment_total: draft.total - 10)
-      top_up = create(:payment, order: draft, payment_method: check_method, amount: 10, response_code: nil)
+      top_up = create_payment(order: draft, payment_method: check_method, amount: 10, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -94,11 +108,11 @@ module Spree
     end
 
     it 'leaves a payment uncharged once the others cover the order' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
       draft.update_columns(status: 'draft', completed_at: nil)
-      check_method = create(:check_payment_method, store: store)
-      create(:payment, order: draft, payment_method: check_method, amount: draft.total, response_code: nil)
-      spare = create(:payment, order: draft, payment_method: check_method, amount: 1, response_code: nil)
+      check_method = Spree::PaymentMethod::Check.create!(name: 'Check 4', store: store)
+      create_payment(order: draft, payment_method: check_method, amount: draft.total, response_code: nil)
+      spare = create_payment(order: draft, payment_method: check_method, amount: 1, response_code: nil)
 
       result = described_class.call(order: draft)
 
@@ -110,10 +124,12 @@ module Spree
     # first would stay charged on a draft that was never placed.
     describe 'a draft its payments do not cover' do
       let(:draft) do
-        create(:order_with_line_items, store: store).tap { |order| order.update_columns(status: 'draft', completed_at: nil) }
+        spree_orders(:draft).tap { |order| order.update_columns(status: 'draft', completed_at: nil) }
       end
-      let(:check_method) { create(:check_payment_method, store: store) }
-      let!(:payment) { create(:payment, order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil) }
+      let(:check_method) { Spree::PaymentMethod::Check.create!(name: 'Check 5', store: store) }
+      let!(:payment) do
+        create_payment(order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil)
+      end
 
       it 'is refused, naming the shortfall, before any payment is charged' do
         result = described_class.call(order: draft)
@@ -133,15 +149,21 @@ module Spree
       end
 
       it 'counts a payment already captured toward the total' do
-        create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
+        create_payment(order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
 
         expect(described_class.call(order: draft)).to be_success
         expect(payment.reload.status).to be_in(%w[pending completed])
       end
 
       it 'counts a capture the provider has yet to confirm toward the total' do
-        awaiting = create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'requested', response_code: nil)
-        create(:payment_capture_event, :requested, payment: awaiting, amount: 5)
+        awaiting = create_payment(
+          order: draft,
+          payment_method: check_method,
+          amount: 5,
+          status: 'requested',
+          response_code: nil
+        )
+        Spree::PaymentCaptureEvent.create!(payment: awaiting, amount: 5, status: 'requested', transaction_id: 'capture-1')
 
         expect(described_class.call(order: draft)).to be_success
       end
@@ -158,7 +180,7 @@ module Spree
 
     # The path company certificates take: unpinned, it resolves live at credit.
     describe 'tax exemptions' do
-      let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
+      let(:draft) { spree_orders(:ready_to_ship).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
 
       def resolving(claims)
         allow(Spree.tax_resolve_exemptions_service).to receive(:new).
@@ -191,7 +213,7 @@ module Spree
     # Every way an order is placed comes through here, staff and agents
     # completing a draft included, so the sale is filed here.
     describe 'filing the sale with the tax engine' do
-      let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
+      let(:draft) { spree_orders(:ready_to_ship).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
       let(:filed) { [] }
       let(:provider) { instance_double(Spree::TaxProvider::Internal, estimate: nil) }
 
@@ -244,7 +266,7 @@ module Spree
     end
 
     describe 'stock' do
-      let(:draft) { create(:order_ready_to_ship, store: store, line_items_count: 1) }
+      let(:draft) { spree_orders(:ready_to_ship) }
       let(:fulfillment) { draft.fulfillments.first }
       let(:variant) { fulfillment.fulfillment_items.first.variant }
       let(:stock_level) { fulfillment.stock_location.stock_level(variant) }
@@ -275,8 +297,18 @@ module Spree
     # A buyer who switched method, or checked out in a second tab, leaves a
     # session behind that could still be paid after placement (V-3726).
     describe 'payment sessions left unused' do
-      let(:draft) { create(:order_ready_to_ship, store: store) }
-      let!(:unused_session) { create(:bogus_payment_session, order: draft) }
+      let(:draft) { spree_orders(:ready_to_ship) }
+      let!(:unused_session) do
+        Spree::PaymentSessions::Bogus.create!(
+          order: draft,
+          payment_method: spree_payment_methods(:credit_card),
+          status: 'pending',
+          amount: draft.total,
+          currency: 'USD',
+          external_id: 'bogus_1',
+          external_data: { 'client_secret' => 'bogus_secret_1' }
+        )
+      end
 
       before { draft.update_columns(status: 'draft', completed_at: nil) }
 
@@ -310,8 +342,8 @@ module Spree
     end
 
     describe 'a staff draft holding a limited promotion' do
-      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
-      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 2, name: 'Spring sale') }
+      let(:draft) { spree_orders(:draft) }
+      let(:promotion) { ten_off_order(name: 'Spring sale', usage_limit: 2) }
 
       before do
         promotion.activate(order: draft)
@@ -326,7 +358,7 @@ module Spree
       end
 
       it 'refuses it once another order took the last redemption' do
-        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        other_order = spree_orders(:other_draft)
         promotion.activate(order: other_order)
         other_order.recalculate_totals!
         other_order.update_columns(status: 'placed', completed_at: Time.current)
@@ -340,7 +372,7 @@ module Spree
       end
 
       it 'places it while another staff draft holding the promotion is unplaced' do
-        other_draft = create(:order_with_line_items, store: store, line_items_count: 1)
+        other_draft = spree_orders(:other_draft)
         promotion.activate(order: other_draft)
         other_draft.recalculate_totals!
         promotion.update_column(:usage_limit, 1)
@@ -355,7 +387,7 @@ module Spree
       end
 
       it 'recounts the promotion when a staff draft is placed through the deprecated Order#finalize!' do
-        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        other_order = spree_orders(:other_draft)
         promotion.activate(order: other_order)
         other_order.recalculate_totals!
         other_order.update_columns(status: 'placed', completed_at: Time.current)
@@ -389,10 +421,10 @@ module Spree
     end
 
     describe 'a staff draft holding a once-per-customer promotion' do
-      let(:customer) { create(:user) }
-      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1, customer: customer) }
+      let(:customer) { spree_customers(:jane) }
+      let(:draft) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
       let(:promotion) do
-        create(:promotion, :with_order_adjustment, kind: :automatic, store: store, name: 'Welcome').tap do |promotion|
+        ten_off_order(name: 'Welcome').tap do |promotion|
           promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
         end
       end
@@ -404,10 +436,10 @@ module Spree
       end
 
       it "refuses it while the customer's checkout holding the promotion is being completed" do
-        checkout = create(:order_with_line_items, store: store, line_items_count: 1, customer: customer)
+        checkout = spree_orders(:other_draft).tap { |order| order.update!(customer: customer) }
         promotion.activate(order: checkout)
         checkout.recalculate_totals!
-        checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+        checkout.update_columns(cart_id: spree_carts(:empty).id, status: 'draft', completed_at: nil)
 
         result = described_class.call(order: draft, payment_pending: true)
 
@@ -417,8 +449,8 @@ module Spree
     end
 
     describe 'market availability' do
-      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
-      let(:market) { create(:market, store: store, name: 'Europe') }
+      let(:draft) { spree_orders(:draft) }
+      let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
 
       before { draft.update_columns(market_id: market.id) }
 
@@ -475,10 +507,10 @@ module Spree
     # Checkout's requirements refuse a cart with no shipping address; a staff
     # draft reaches here without them.
     describe 'shipping address' do
-      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+      let(:draft) { spree_orders(:draft) }
 
       # Something in the store ships to an address, so goods need one.
-      before { create(:delivery_method, store: store) }
+      before { create_delivery_method(name: 'UPS Ground 1', store: store) }
 
       it 'refuses to place a draft that ships with no shipping address' do
         draft.update_columns(ship_address_id: nil)
@@ -491,9 +523,10 @@ module Spree
       end
 
       it 'places a digital-only draft with no shipping address' do
-        product = create(:digital_product, store: store)
+        product = spree_products(:shirt)
+        product.update!(delivery_profile: Spree::DeliveryProfiles::Digital.find_or_create_by!(name: 'Digital', store: store))
         digital = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft')
-        create(:line_item, order: digital, variant: product.default_variant)
+        Spree::LineItem.create!(quantity: 1, price: 10, order: digital, variant: product.default_variant)
 
         result = described_class.call(order: digital.reload, payment_pending: true)
 
@@ -503,8 +536,11 @@ module Spree
 
       it 'places a pickup draft with no shipping address' do
         pickup = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
-                                      preferred_stock_location: create(:stock_location, pickup_enabled: true))
-        create(:line_item, order: pickup, variant: create(:product, store: store).default_variant)
+                                      preferred_stock_location: create_stock_location(
+                                        name: 'Location 1',
+                                        pickup_enabled: true
+                                      ))
+        Spree::LineItem.create!(quantity: 1, price: 10, order: pickup, variant: spree_products(:shirt).default_variant)
 
         result = described_class.call(order: pickup.reload, payment_pending: true)
 
@@ -515,8 +551,11 @@ module Spree
       # A shipping warehouse named as a routing preference is not pickup.
       it 'refuses a draft preferring a warehouse without pickup and no shipping address' do
         shipped = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
-                                       preferred_stock_location: create(:stock_location, pickup_enabled: false))
-        create(:line_item, order: shipped, variant: create(:product, store: store).default_variant)
+                                       preferred_stock_location: create_stock_location(
+                                         name: 'Location 2',
+                                         pickup_enabled: false
+                                       ))
+        Spree::LineItem.create!(quantity: 1, price: 10, order: shipped, variant: spree_products(:shirt).default_variant)
 
         result = described_class.call(order: shipped.reload, payment_pending: true)
 
@@ -527,7 +566,7 @@ module Spree
     end
 
     describe 'the validate hook' do
-      let(:order) { create(:order_with_line_items, store: store) }
+      let(:order) { spree_orders(:draft) }
 
       it 'lets a handler refuse the placement' do
         Spree.hooks.register('orders.complete.validate') { |workflow| workflow.reject!('quote changed') }
@@ -569,7 +608,7 @@ module Spree
     # Two completions racing: the second waits on the lock while the first
     # places the order, then must not place it, or announce it, again.
     it 'neither places nor announces again an order another completion placed first' do
-      order = create(:order_with_line_items, store: store)
+      order = spree_orders(:draft)
       allow(order).to receive(:with_lock).and_wrap_original do |original, *args, &block|
         Spree::Order.where(id: order.id).update_all(status: 'placed', completed_at: Time.current)
         original.call(*args, &block)
@@ -586,7 +625,7 @@ module Spree
     end
 
     it 'does not place again an order another completion placed and someone canceled while it waited' do
-      order = create(:order_with_line_items, store: store)
+      order = spree_orders(:draft)
       allow(order).to receive(:with_lock).and_wrap_original do |original, *args, &block|
         Spree::Order.where(id: order.id).update_all(status: 'canceled', completed_at: Time.current, canceled_at: Time.current)
         original.call(*args, &block)
@@ -622,7 +661,7 @@ module Spree
     end
 
     it 'leaves the fulfillment unfulfilled until someone hands it over' do
-      Spree::Fulfillment.create(order: order, stock_location: create(:stock_location))
+      Spree::Fulfillment.create(order: order, stock_location: create_stock_location(name: 'Location 3'))
       order.shipments.reload
 
       allow(order).to receive_messages(paid?: true, complete?: true)
@@ -667,7 +706,7 @@ module Spree
     end
 
     context 'events', :events do
-      let(:order) { create(:order_with_line_items, store: store) }
+      let(:order) { spree_orders(:draft) }
 
       it 'publishes order.placed with the deprecated order.completed alias' do
         expect(order).to receive(:publish_event).with('order.placed', kind_of(Hash), hash_including(:notify_customer)).at_least(:once)
@@ -692,8 +731,13 @@ module Spree
     # has no links, so link creation moving after the publish would turn into
     # silence rather than a failure. Pin the ordering here.
     describe 'digital links and order.placed' do
-      let(:digital_variant) { create(:variant) }
-      let!(:digital_asset) { create(:digital_asset, variant: digital_variant) }
+      let(:digital_variant) { spree_variants(:large_hoodie) }
+      let!(:digital_asset) do
+        Spree::DigitalAsset.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          variant: digital_variant
+        )
+      end
 
       before do
         order.line_items.create!(variant: digital_variant, quantity: 2, price: 10)
@@ -728,13 +772,27 @@ module Spree
     # An order raised from the admin never passes through a cart, so this is
     # the only place its sale gets filed under whoever made it.
     describe 'filing the sale under its seller' do
-      let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-      let(:other_seller) { create(:seller, :approved, store: store, name: 'Quill Books') }
+      let(:seller) do
+        Spree::Seller.create!(
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store,
+          name: 'Sparks Audio'
+        )
+      end
+      let(:other_seller) do
+        Spree::Seller.create!(
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store,
+          name: 'Quill Books'
+        )
+      end
 
-      # A draft order raised in the back office, whose sellers the caller
-      # decides. Nil is the operator's own goods.
+      # A draft order of two items raised in the back office, whose sellers the
+      # caller decides. Nil is the operator's own goods.
       def draft_for(*sellers, paid: true)
-        draft = create(:order_ready_to_ship, store: store, line_items_count: sellers.size)
+        draft = spree_orders(:ready_to_ship_pair)
         draft.update_columns(status: 'draft', completed_at: nil, payment_status: nil)
         draft.line_items.reload.each_with_index do |line_item, index|
           assigned = sellers[index]
@@ -745,7 +803,7 @@ module Spree
         draft.payments.destroy_all
         # Settled before the division, as the money always is: the operator
         # took one payment against the whole order.
-        create(:payment, order: draft, status: 'completed', amount: draft.reload.total) if paid
+        create_payment(response_code: 'BGS-12', order: draft, status: 'completed', amount: draft.reload.total) if paid
         draft.reload
       end
 
@@ -806,8 +864,9 @@ module Spree
         expect(validated).to eq([draft.id])
       end
 
-      it 'divides an order holding two sellers goods into one order each' do
+      it 'divides an order holding two sellers goods into one order each', :aggregate_failures do
         draft = draft_for(seller, other_seller)
+        expected_total = draft.total
 
         result = described_class.call(order: draft, payment_pending: true)
 
@@ -816,25 +875,11 @@ module Spree
         expect(group).to be_a(Spree::OrderGroup)
         expect(group.orders.reload.map(&:seller_id)).to match_array([seller.id, other_seller.id])
         expect(group.orders.map(&:status).uniq).to eq(['placed'])
-      end
 
-      # The customer authorised one amount, so the children's totals have to
-      # add back up to it rather than each being re-derived.
-      it 'keeps the children totalling what the order was worth' do
-        draft = draft_for(seller, other_seller)
-        expected_total = draft.total
-
-        group = described_class.call(order: draft, payment_pending: true).value
-
+        # The customer authorised one amount, so the children's totals and their
+        # shares of the payment have to add back up to it rather than each being
+        # re-derived.
         expect(group.orders.reload.sum(&:total)).to eq(expected_total)
-      end
-
-      it 'records each child\'s share of the payment' do
-        draft = draft_for(seller, other_seller)
-        expected_total = draft.total
-
-        group = described_class.call(order: draft, payment_pending: true).value
-
         expect(group.payment_splits.sum(:authorized_amount)).to eq(expected_total)
       end
 
@@ -853,7 +898,7 @@ module Spree
       end
 
       it 'commissions each seller on their own order', :events do
-        create(:commission_rate, store: store, value: 15)
+        Spree::CommissionRate.create!(name: 'Commission rate 1', kind: 'percentage', store: store, value: 15)
         draft = draft_for(seller, other_seller)
 
         group = described_class.call(order: draft, payment_pending: true).value
@@ -924,21 +969,16 @@ module Spree
         expect(announced).to eq(0)
       end
 
-      it 'divides once when the completion is replayed' do
-        draft = draft_for(seller, other_seller)
-        described_class.call(order: draft, payment_pending: true)
-
-        expect { described_class.call(order: draft.reload, payment_pending: true) }.
-          not_to change(Spree::OrderGroup, :count)
-      end
-
       # A retried completion must not report one seller's order where the
       # first run reported the whole purchase.
-      it 'answers a replay with the group it made the first time' do
+      it 'answers a replay with the group it made the first time', :aggregate_failures do
         draft = draft_for(seller, other_seller)
         group = described_class.call(order: draft, payment_pending: true).value
 
-        replayed = described_class.call(order: draft.reload, payment_pending: true)
+        replayed = nil
+
+        expect { replayed = described_class.call(order: draft.reload, payment_pending: true) }.
+          not_to change(Spree::OrderGroup, :count)
 
         expect(replayed).to be_success
         expect(replayed.value).to eq(group)

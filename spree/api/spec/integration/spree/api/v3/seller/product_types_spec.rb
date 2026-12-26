@@ -8,10 +8,10 @@ RSpec.describe 'Seller Product Types API', type: :request, swagger_doc: 'api-ref
   # Types are read under their own key, which the shared context's
   # products-only role omits.
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[write_products read_product_types])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products read_product_types])
   end
 
-  let!(:product_type) { create(:product_type, store: store, name: 'Apparel') }
+  let!(:product_type) { Spree::ProductType.create!(store: store, name: 'Apparel') }
 
   path '/api/v3/seller/product_types' do
     get 'List product types' do

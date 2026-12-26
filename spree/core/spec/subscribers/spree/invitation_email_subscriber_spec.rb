@@ -3,10 +3,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::InvitationEmailSubscriber do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:inviter) { create(:admin_user) }
-  let(:invitee) { create(:admin_user) }
-  let(:invitation) { create(:invitation, email: 'invited@example.com', inviter: inviter, resource: store, skip_email: true) }
+  let(:inviter) { spree_admin_users(:admin) }
+  let(:invitee) { spree_admin_users(:other_admin) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      email: 'invited@example.com',
+      inviter: inviter,
+      resource: store,
+      skip_email: true
+    )
+  end
 
   let(:subscriber) { described_class.new }
 

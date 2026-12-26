@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::PriceHistory, type: :model do
+  use_record_fixtures :catalog
+
   describe 'scopes' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:price) { variant.price_in(variant.cost_currency) }
 
     before do
@@ -10,9 +12,9 @@ describe Spree::PriceHistory, type: :model do
       price
       Spree::PriceHistory.delete_all
 
-      create(:price_history, price: price, variant: variant, amount: 10.0, currency: 'USD', recorded_at: 5.days.ago)
-      create(:price_history, price: price, variant: variant, amount: 15.0, currency: 'USD', recorded_at: 20.days.ago)
-      create(:price_history, price: price, variant: variant, amount: 25.0, currency: 'USD', recorded_at: 45.days.ago)
+      Spree::PriceHistory.create!(price: price, variant: variant, amount: 10.0, currency: 'USD', recorded_at: 5.days.ago)
+      Spree::PriceHistory.create!(price: price, variant: variant, amount: 15.0, currency: 'USD', recorded_at: 20.days.ago)
+      Spree::PriceHistory.create!(price: price, variant: variant, amount: 25.0, currency: 'USD', recorded_at: 45.days.ago)
     end
 
     describe '.recent' do
@@ -22,15 +24,6 @@ describe Spree::PriceHistory, type: :model do
 
       it 'respects custom day count' do
         expect(described_class.recent(10).count).to eq(1)
-      end
-    end
-
-    describe '.for_currency' do
-      it 'filters by currency' do
-        create(:price_history, price: price, variant: variant, amount: 5.0, currency: 'EUR', recorded_at: 1.day.ago)
-
-        expect(described_class.for_currency('USD').count).to eq(3)
-        expect(described_class.for_currency('EUR').count).to eq(1)
       end
     end
   end

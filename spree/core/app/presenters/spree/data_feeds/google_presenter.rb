@@ -20,6 +20,9 @@ module Spree
         custom_label_3 custom_label_4 mobile_link additional_image_link
       ].freeze
 
+      # Optional attributes whose value names an amount with its currency.
+      PRICED_ATTRIBUTES = %w[sale_price shipping].freeze
+
       # @return [String] RSS XML feed for Google Merchant Center
       def call
         @item_count = 0
@@ -44,24 +47,8 @@ module Spree
       end
 
       def build_items(xml)
-        products.includes(
-          :primary_media, :seller,
-          storefront_custom_fields: :custom_field_definition,
-          variants: [
-            :primary_media, :prices, :seller,
-            { storefront_custom_fields: :custom_field_definition },
-            { option_values: :option_type },
-            { stock_levels: [:stock_location, :active_stock_reservations] }
-          ]
-        ).preload(:product_publications).find_each do |product|
-          # Select from the preloaded variants, so their custom fields, media
-          # and option values come without a query per variant.
-          active_ids = product.variants.active(currency).reorder(nil).ids
-          feed_variants = product.variants.select { |variant| active_ids.include?(variant.id) }
-
-          feed_variants.each do |variant|
-            build_item(xml, product, variant, single_variant: feed_variants.one?)
-          end
+        each_variant do |product, variant, single_variant|
+          build_item(xml, product, variant, single_variant: single_variant)
         end
       end
 
@@ -94,8 +81,7 @@ module Spree
         xml['g'].price "#{amount} #{currency}"
         availability_status = availability(product, variant)
         xml['g'].availability availability_status
-        # A pre-order is available when it ships.
-        available_from = (variant.preorder_ships_at if availability_status == 'preorder') || product.available_on
+        available_from = availability_status == 'preorder' ? preorder_date(product, variant) : product.available_on
         xml['g'].availability_date available_from.xmlschema if available_from.present?
       end
 
@@ -103,29 +89,18 @@ module Spree
         product.storefront_custom_fields.each do |custom_field|
           key = attribute_key(custom_field)
           next unless OPTIONAL_ATTRIBUTES.include?(key)
+          next if PRICED_ATTRIBUTES.include?(key) && in_another_currency?(custom_field.text_value)
 
           append_g_element(xml, key, custom_field.text_value)
         end
       end
 
-      # Google wants one GTIN per variant, never shared between variants. The
-      # variant's barcode comes first, then its own `gtin` custom field. The
-      # product's `gtin` field is used only when the product has one variant
-      # in the feed, since it cannot tell several variants apart. A value
-      # that is not a valid GTIN is skipped rather than sent.
-      def gtin_for(product, variant, single_variant:)
-        candidates = [variant.barcode, gtin_custom_field_value(variant)]
-        candidates << gtin_custom_field_value(product) if single_variant
-
-        candidates.filter_map { |value| Spree::Gtin.normalize(value) }.first
-      end
-
-      def gtin_custom_field_value(record)
-        record.storefront_custom_fields.find { |custom_field| attribute_key(custom_field) == 'gtin' }&.text_value
-      end
-
-      def attribute_key(custom_field)
-        custom_field.custom_field_definition.key.parameterize.underscore
+      # A custom field holds one value for every market, but a file holds one
+      # currency: Google rejects an item whose sale price is in another.
+      def in_another_currency?(value)
+        # A shipping value may name a service such as "2 Day" before the amount.
+        named_currency = value.to_s.scan(/\d\s*([a-z]{3})\b/i).flatten.reverse.find { |code| ::Money::Currency.find(code) }
+        named_currency.present? && !named_currency.casecmp?(currency)
       end
 
       def append_g_element(xml, name, value)
@@ -136,14 +111,6 @@ module Spree
         parent << node
       end
 
-      # Google expects plain text in g:description, not markup. Memoized per
-      # product: this is called once per variant, and stripping the markup
-      # parses the whole description each time.
-      def plain_description(product)
-        @plain_descriptions ||= {}
-        @plain_descriptions[product.id] ||= Spree::RichTextHelper.to_plain_text(product.description)
-      end
-
       def format_title(product, variant)
         parts = [product.name]
         variant.option_values.each do |option_value|
@@ -152,24 +119,19 @@ module Spree
         parts.join(' - ')
       end
 
-      def image_link(variant, product)
-        image = variant.primary_media || product.primary_media
-        return if image.nil?
-
-        Rails.application.routes.url_helpers.cdn_image_url(image.attachment.variant(:xlarge))
+      # Google requires a date with 'preorder' and with 'backorder', and Spree
+      # has no restock date to give.
+      def availability(product, variant)
+        case availability_for(product, variant)
+        when :in_stock then 'in stock'
+        when :preorder then preorder_date(product, variant) ? 'preorder' : 'out of stock'
+        else 'out of stock'
+        end
       end
 
-      def availability(product, variant)
-        return 'out of stock' unless sold_in_market?(variant, product)
-
-        quantifier = quantifier_for(variant, product)
-        return 'out of stock' unless quantifier.can_supply?
-        # A pre-order ships later, even with stock on hand.
-        return 'preorder' if variant.preorder?
-        return 'out of stock' unless launched?(product)
-
-        # Google wants a ship date with 'backorder', and Spree has none to give.
-        quantifier.total_on_hand.positive? ? 'in stock' : 'out of stock'
+      # When the pre-order ships or, with no ship date, when its product launches.
+      def preorder_date(product, variant)
+        variant.preorder_ships_at || (product.available_on if product.available_on&.future?)
       end
     end
   end

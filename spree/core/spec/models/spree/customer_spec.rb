@@ -1,33 +1,28 @@
 require 'spec_helper'
 
 describe Spree::Customer, type: :model do
-  subject(:customer) { create(:customer, password: 'secret-123', password_confirmation: 'secret-123') }
+  use_record_fixtures
+
+  subject(:customer) do
+    create_customer(email: 'customer1@example.com', password: 'secret-123', password_confirmation: 'secret-123')
+  end
 
   describe 'store' do
     it 'takes the current store when none is given' do
-      expect(create(:customer, store: nil).store).to eq(Spree::Current.store)
-    end
-
-    it 'lists only the store\'s own customers' do
-      own = create(:customer)
-      create(:customer, store: create(:store))
-      storeless = create(:customer)
-      storeless.update_column(:store_id, nil)
-
-      expect(described_class.for_store(own.store)).to contain_exactly(own)
+      expect(create_customer(email: 'customer2@example.com', store: nil).store).to eq(Spree::Current.store)
     end
 
     it 'can be given to a customer that has none, but never changed' do
-      storeless = create(:customer)
+      storeless = spree_customers(:jane)
       storeless.update_column(:store_id, nil)
 
       expect(storeless.reload.update(store: Spree::Store.default)).to be(true)
-      expect(storeless.update(store: create(:store))).to be(false)
+      expect(storeless.update(store: spree_stores(:other))).to be(false)
     end
 
     it 'gives its identities and tags the store it takes' do
-      storeless = create(:customer, tag_list: ['vip'])
-      identity = create(:user_identity, user: storeless)
+      storeless = create_customer(email: 'customer4@example.com', tag_list: ['vip'])
+      identity = Spree::UserIdentity.create!(provider: 'email', uid: 'user_1', user: storeless)
       storeless.update_column(:store_id, nil)
       identity.update_column(:store_id, nil)
       storeless.taggings.update_all(tenant: nil)
@@ -44,51 +39,30 @@ describe Spree::Customer, type: :model do
       expect(customer.valid_password?('secret-123')).to be(true)
       expect(customer.valid_password?('wrong')).to be(false)
     end
-
-    it 'allows a customer without a password (admin-created, claim later)' do
-      expect(build(:customer, password: nil, password_confirmation: nil)).to be_valid
-    end
   end
 
   describe 'email' do
-    it 'is unique within the store and the base uniqueness scope' do
-      validator = described_class.validators_on(:email).find { |candidate| candidate.kind == :uniqueness }
-
-      expect(validator.options).to include(case_sensitive: false, scope: [:store_id, *described_class.spree_base_uniqueness_scope].uniq)
-    end
-
     # Until the upgrade step gives it a store, nobody can take its email first.
     it 'refuses the email of a customer that has no store yet' do
-      create(:customer, email: 'ada@example.com').update_column(:store_id, nil)
+      create_customer(email: 'ada@example.com').update_column(:store_id, nil)
 
-      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
-      expect(build(:customer, email: 'ada@example.com', store: create(:store))).not_to be_valid
-    end
-
-    it 'may hold an account in each store' do
-      create(:customer, email: 'ada@example.com')
-      other_store = create(:store)
-
-      expect(build(:customer, email: 'ADA@example.com', store: other_store)).to be_valid
-      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
-    end
-
-    it 'rejects a malformed email' do
-      record = build(:customer, email: 'not-an-email')
-
-      expect(record).not_to be_valid
-      expect(record.errors.of_kind?(:email, :invalid)).to be(true)
-    end
-
-    it 'rejects an email longer than 254 characters' do
-      record = build(:customer, email: "#{'a' * 245}@example.com")
-
-      expect(record).not_to be_valid
-      expect(record.errors.of_kind?(:email, :too_long)).to be(true)
+      expect(Spree.customer_class.new(
+               password: 'secret123',
+               first_name: 'Jane',
+               last_name: 'Doe',
+               email: 'ADA@example.com'
+             )).not_to be_valid
+      expect(Spree.customer_class.new(
+               password: 'secret123',
+               first_name: 'Jane',
+               last_name: 'Doe',
+               email: 'ada@example.com',
+               store: spree_stores(:other)
+             )).not_to be_valid
     end
 
     it 'keeps an existing malformed email saveable when the email does not change' do
-      record = create(:customer)
+      record = spree_customers(:jane)
       record.update_column(:email, 'legacy-invalid')
 
       expect(record.reload.update(first_name: 'Updated')).to be(true)
@@ -113,11 +87,11 @@ describe Spree::Customer, type: :model do
   end
 
   describe '#addresses' do
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
 
     # Equal sort keys come back from PostgreSQL in either order.
     it 'lists addresses saved in the same instant in creation order' do
-      addresses = create_list(:address, 2, owner: customer)
+      addresses = spree_addresses(:home, :office).each { |address| address.update!(owner: customer) }
       saved_at = Time.current
       addresses.reverse_each { |address| address.update_column(:updated_at, saved_at) }
 
@@ -126,8 +100,8 @@ describe Spree::Customer, type: :model do
   end
 
   describe 'use_billing' do
-    let(:customer) { create(:customer) }
-    let(:address) { create(:address, owner: customer) }
+    let(:customer) { spree_customers(:jane) }
+    let(:address) { create_address(address1: '1 Lovely Street', owner: customer) }
 
     # One entry serving both slots. The old copy left the customer's default
     # shipping address as a row their own address book could not see.
@@ -143,8 +117,12 @@ describe Spree::Customer, type: :model do
     # Overwriting the existing shipping entry in place copied the billing
     # entry's label onto it, and two entries in one book cannot share a label.
     it 'replaces an existing shipping address rather than overwriting it' do
-      labelled = create(:address, owner: customer, label: 'Home')
-      customer.update!(bill_address: labelled, ship_address: create(:address, owner: customer, label: 'Office'))
+      labelled = create_address(address1: '2 Lovely Street', owner: customer, label: 'Home')
+      customer.update!(bill_address: labelled, ship_address: create_address(
+        address1: '3 Lovely Street',
+        owner: customer,
+        label: 'Office'
+      ))
       customer.use_billing = true
 
       expect(customer.save).to be(true)

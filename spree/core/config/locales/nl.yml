@@ -718,6 +718,9 @@ nl:
         ignore_notice: Als je geen nieuw wachtwoord hebt aangevraagd, kun je deze e-mail veilig negeren. Je wachtwoord wordt niet gewijzigd.
         instructions: We hebben een verzoek ontvangen om het wachtwoord van je %{store_name}-beheerdersaccount opnieuw in te stellen. Klik op de knop hieronder om een nieuw wachtwoord te kiezen.
         subject: Instructies voor het opnieuw instellen van het wachtwoord
+    agent_payments:
+      amount_exceeds_owed: De betaling is hoger dan het bedrag dat voor deze winkelwagen nog openstaat.
+      purchase_not_payable: AI-agents kunnen deze winkelwagen niet betalen. De koper kan betalen bij het afrekenen in de winkel.
     all: Alle
     amount: Bedrag
     any: Alle
@@ -931,6 +934,7 @@ nl:
       weight_rule:
         description: Beperkt de verzendmethode tot pakketten binnen een gewichtsbereik
         name: Gewicht
+    delivery_rate_unavailable: Deze bezorgoptie wordt niet meer aangeboden. Lees de winkelwagen opnieuw en kies een van de bezorgtarieven
     delivery_rates:
       quoted_after_review: Prijs na beoordeling
     depth: Diepte

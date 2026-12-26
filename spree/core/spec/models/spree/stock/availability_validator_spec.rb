@@ -3,10 +3,11 @@ require 'spec_helper'
 module Spree
   module Stock
     describe AvailabilityValidator, type: :model do
+      use_record_fixtures
+
       subject { described_class.new }
 
-      let!(:order) { create(:order_with_line_item_quantity, line_items_quantity: 5) }
-      let!(:line_item) { order.line_items.first }
+      let!(:line_item) { spree_line_items(:unpacked).tap { |line_item| line_item.update_column(:quantity, 5) } }
       let(:inventory_unit) { double('InventoryUnit') }
       let(:inventory_units) { [inventory_unit] }
 

@@ -4,6 +4,12 @@ fi:
     api:
       cannot_delete: "%{model} ei voi poistaa"
       current_password_invalid: Nykyinen salasana on virheellinen tai puuttuu
+      errors:
+        data_feed_busy: Syötetiedostoja ladataan juuri nyt liian monta. Yritä uudelleen minuutin kuluttua.
+        data_feed_inactive: Tämä syöte on poistettu käytöstä. Ota se käyttöön, jotta sen tiedostot luodaan.
+        data_feed_not_queued: Tiedostojen luontia ei voitu käynnistää. Yritä uudelleen muutaman minuutin kuluttua.
+        data_feed_not_ready: Tällä syötteellä ei ole vielä tiedostoa tälle maalle ja kielelle. Se luodaan taustalla; yritä uudelleen muutaman minuutin kuluttua.
+        data_feed_server_side_key_required: Tuotesyötteitä voi lukea vain palvelinpuolen julkisella avaimella.
       newsletter_verification_token_invalid: Uutiskirjeen vahvistustunnus on virheellinen tai vanhentunut.
       password_reset_requested: Jos kyseiselle sähköpostille on tili, salasanan nollausohjeet on lähetetty.
       password_reset_token_invalid: Salasanan nollaustunnus on virheellinen tai vanhentunut.

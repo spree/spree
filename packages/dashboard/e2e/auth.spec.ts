@@ -1,5 +1,13 @@
+import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { getCredentials } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
 
 test.describe('admin authentication', () => {
   test('signs in via the login form and lands on the dashboard', async ({ page }) => {
@@ -57,5 +65,43 @@ test.describe('admin authentication', () => {
 
     await expect(page.getByText(/invalid reset link/i)).toBeVisible()
     await expect(page.getByRole('link', { name: /request a new reset link/i })).toBeVisible()
+  })
+
+  test('keeps the request through sign-in and asks which store to connect', async ({ page }) => {
+    const suffix = Date.now()
+    const email = `two-stores-${suffix}@example.com`
+    const password = 'secret-password-123'
+    const seeded = JSON.parse(
+      runRailsBootstrap(
+        `
+        user = Spree.admin_user_class.create!(email: '${email}', password: '${password}')
+        first = Spree::Store.default
+        second = Spree::Store.create!(first.slice(:mail_from_address, :default_currency, :default_locale).merge(name: 'CI Second ${suffix}', url: 'second-${suffix}.example.com', code: 'second-${suffix}'))
+        [first, second].each { |store| store.add_user(user) }
+        puts({ second: second.prefixed_id }.to_json)
+      `,
+        railsEnv,
+      ),
+    ) as { second: string }
+    const query = new URLSearchParams({
+      client_id: `https://agent-${suffix}.example/client.json`,
+      redirect_uri: `https://agent-${suffix}.example/callback`,
+      response_type: 'code',
+      state: 'kept-state',
+    })
+
+    await page.goto(`/connect?${query}`)
+    await page.getByLabel(/email/i).fill(email)
+    await page.getByLabel(/password/i).fill(password)
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+
+    await expect(page.getByRole('heading', { name: 'Choose a store' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.getByRole('link', { name: `CI Second ${suffix}` }).click()
+
+    await expect(page).toHaveURL(new RegExp(`/${seeded.second}/oauth/authorize`))
+    await expect(page).toHaveURL(/state=kept-state/)
+    await expect(page.getByRole('heading', { name: 'Authorize application' })).toBeVisible()
   })
 })

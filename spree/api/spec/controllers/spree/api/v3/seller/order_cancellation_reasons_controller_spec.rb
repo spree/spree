@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::OrderCancellationReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staffer@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -20,7 +22,7 @@ RSpec.describe Spree::Api::V3::Seller::OrderCancellationReasonsController, type:
   end
 
   describe 'GET #index' do
-    let!(:reason) { create(:order_cancellation_reason, store: store, name: 'Out of stock') }
+    let!(:reason) { Spree::OrderCancellationReason.create!(store: store, name: 'Out of stock') }
 
     it 'lists the marketplace’s reasons' do
       get :index, as: :json
@@ -32,7 +34,7 @@ RSpec.describe Spree::Api::V3::Seller::OrderCancellationReasonsController, type:
     # A withdrawn reason must not be offered: a seller filing against it would
     # be using vocabulary the operator has retired.
     it 'leaves out retired reasons' do
-      create(:order_cancellation_reason, store: store, name: 'Obsolete', active: false)
+      Spree::OrderCancellationReason.create!(store: store, name: 'Obsolete', active: false)
 
       get :index, as: :json
 
@@ -40,8 +42,8 @@ RSpec.describe Spree::Api::V3::Seller::OrderCancellationReasonsController, type:
     end
 
     it 'leaves out another store’s reasons' do
-      other_store = create(:store)
-      create(:order_cancellation_reason, store: other_store, name: 'Elsewhere')
+      other_store = spree_stores(:other)
+      Spree::OrderCancellationReason.create!(store: other_store, name: 'Elsewhere')
 
       get :index, as: :json
 

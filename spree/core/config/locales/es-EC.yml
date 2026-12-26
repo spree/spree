@@ -101,6 +101,9 @@ es-EC:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (incluido en el precio)"
+    agent_payments:
+      amount_exceeds_owed: El pago supera el monto pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     api_key_mailer:
       secret_key_created:
         action: Revisar claves API
@@ -144,6 +147,7 @@ es-EC:
     compare_at_amount: Monto de comparación
     compare_at_price: Precio de comparación
     coupon_code_used: El código de cupón que ingresaste ya fue utilizado. Por favor, inténtalo de nuevo.
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Ancho
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.

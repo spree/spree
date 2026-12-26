@@ -6,9 +6,18 @@ RSpec.describe 'Seller Invitation Acceptance API', type: :request, swagger_doc: 
   include_context 'API v3 Seller'
 
   let(:inviter) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(
+      email: 'owner@acme.test', password: 'secret123', first_name: 'Sam', last_name: 'Seller'
+    ).tap { |user| seller.add_user(user) }
   end
-  let(:invitation) { create(:invitation, resource: seller, inviter: inviter, email: 'newcomer@acme.test') }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: seller.default_user_role,
+      resource: seller,
+      inviter: inviter,
+      email: 'newcomer@acme.test'
+    )
+  end
 
   path '/api/v3/seller/auth/invitations/{id}/lookup' do
     parameter name: :id, in: :path, type: :string, description: 'Invitation ID from the emailed link'

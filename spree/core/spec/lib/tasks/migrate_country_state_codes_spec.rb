@@ -7,6 +7,8 @@ unless defined?(Spree::CountryStateCodeMigrator)
 end
 
 RSpec.describe Spree::CountryStateCodeMigrator do
+  use_record_fixtures
+
   subject(:migrate) { described_class.new.call }
 
   # Countries and states are reference data in 6.0, so the rows this task reads
@@ -51,7 +53,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
   end
 
   describe 'addresses' do
-    let(:address) { create(:address) }
+    let(:address) { spree_addresses(:home) }
 
     it 'names the country and state by code' do
       as_legacy_row(address, country_id: country_id, state_id: state_id)
@@ -74,7 +76,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
   end
 
   describe 'delivery zone members' do
-    let(:delivery_zone) { create(:delivery_zone) }
+    let(:delivery_zone) { Spree::DeliveryZone.create!(name: 'Delivery Zone 1') }
 
     it 'names a country member by code' do
       member = delivery_zone.members.create!(member_type: 'country', country_code: 'US')
@@ -101,7 +103,12 @@ RSpec.describe Spree::CountryStateCodeMigrator do
   describe 'other consumers' do
     it 'names a market country by code' do
       # DE rather than US — the default store's bootstrap market owns US.
-      market = create(:market, store: @default_store, country_codes: ['DE'])
+      market = create_market(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 1',
+        store: @default_store,
+        country_codes: ['DE']
+      )
       market_country = market.market_countries.first
       as_legacy_row(market_country, country_id: country_id)
 
@@ -111,7 +118,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
     end
 
     it 'names a stock location country and state by code' do
-      stock_location = create(:stock_location)
+      stock_location = create_stock_location(name: 'Location 1')
       as_legacy_row(stock_location, country_id: country_id, state_id: state_id)
 
       migrate
@@ -121,7 +128,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
     end
 
     it 'names a store default country by code' do
-      store = create(:store)
+      store = spree_stores(:other)
       # Clears what creation wrote so the backfill is what puts the code back.
       store.update_columns(default_country_id: country_id, default_country_code: nil)
 
@@ -141,7 +148,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
 
     it 'rewrites them to the code the gem now uses' do
       gauteng = insert_state(country_id: za_id, abbr: 'GT', name: 'Gauteng')
-      address = create(:address)
+      address = spree_addresses(:home)
       as_legacy_row(address, country_id: za_id, state_id: gauteng)
 
       migrate
@@ -151,7 +158,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
 
     it 'upcases a lower-case legacy code' do
       lower = insert_state(country_id: za_id, abbr: 'wc', name: 'Western Cape')
-      address = create(:address)
+      address = spree_addresses(:home)
       as_legacy_row(address, country_id: za_id, state_id: lower)
 
       migrate
@@ -161,7 +168,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
   end
 
   describe 'resumability' do
-    let!(:address) { create(:address) }
+    let!(:address) { spree_addresses(:home) }
 
     before { as_legacy_row(address, country_id: country_id, state_id: state_id) }
 
@@ -179,7 +186,7 @@ RSpec.describe Spree::CountryStateCodeMigrator do
     # An interrupted run leaves some rows filled and some empty; the next run
     # has to pick up only what is missing.
     it 'fills only the rows that are still missing a code' do
-      other = create(:address)
+      other = spree_addresses(:office)
       migrate
       as_legacy_row(other, country_id: country_id, state_id: state_id)
 

@@ -3,13 +3,37 @@ require 'spec_helper'
 # A signed delivery, parsed and then run through core's jobs as the webhook
 # endpoint enqueues them.
 RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:draft) }
   let(:minor_units) { SpreeAdyen::Amounts.to_adyen(order.total, order.currency) }
   let(:amount) { { 'value' => minor_units, 'currency' => order.currency } }
 
   before { order.fulfillments.each { |fulfillment| fulfillment.update_column(:status, 'ready') } if order.respond_to?(:fulfillments) }
+
+  def open_session(manual_capture:)
+    Spree::PaymentSessions::Adyen.create!(
+      order: order,
+      payment_method: gateway,
+      amount: order.total,
+      currency: order.currency,
+      external_id: 'CS0000000000SESSION',
+      external_data: { 'manual_capture' => manual_capture }
+    )
+  end
 
   def deliver(name, received_at: Time.current, **overrides)
     result = gateway.parse_webhook_event(
@@ -31,8 +55,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   end
 
   it 'settles the session from a signed authorisation, with the PSP reference on the payment' do
-    session = create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                             external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => true })
+    session = open_session(manual_capture: true)
 
     deliver('authorisation')
 
@@ -42,10 +65,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   end
 
   context 'with a payment Adyen has only received' do
-    let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => true })
-    end
+    let!(:session) { open_session(manual_capture: true) }
     let!(:payment) do
       received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
                                         session_status: 'paymentPending', payments_count: 1)
@@ -75,10 +95,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   end
 
   context 'with a held payment that settled authorized before the switch for Adyen capturing it was turned on' do
-    let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
-    end
+    let!(:session) { open_session(manual_capture: false) }
     let(:klarna) { { paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' } } }
 
     before do
@@ -96,10 +113,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   end
 
   context 'with a payment Adyen had only received when the switch for Adyen capturing it was turned on' do
-    let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
-    end
+    let!(:session) { open_session(manual_capture: false) }
 
     before do
       received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
@@ -116,10 +130,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   end
 
   context 'with a held payment Adyen authorised after the order was placed' do
-    let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
-    end
+    let!(:session) { open_session(manual_capture: false) }
     let!(:payment) do
       received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
                                         session_status: 'paymentPending', payments_count: 1)
@@ -143,10 +154,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
   # A double charge (SANDBOX-V2-1X): Adyen cannot cancel a session
   # Spree replaced, so a second tab paid it after the order was placed.
   context 'with a second session paid after the order was paid through another' do
-    let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
-    end
+    let!(:session) { open_session(manual_capture: false) }
     let!(:refund) do
       stub_request(:post, "#{AdyenHelpers::CHECKOUT_URL}/payments/PSPAUTH000000001/refunds").
         with(body: hash_including('amount' => amount)).
@@ -155,7 +163,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
     before do
       allow(Rails.error).to receive(:report)
-      create(:payment, order: order, amount: order.total, status: 'completed')
+      create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
       order.update_columns(completed_at: Time.current)
       session.cancel
     end
@@ -183,7 +191,12 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     let!(:payment) { adyen_session_payment(gateway: gateway, order: order, status: 'requested', psp_reference: 'PSPAUTH000000001') }
 
     it 'completes a requested capture on CAPTURE' do
-      capture_event = create(:payment_capture_event, :requested, payment: payment, transaction_id: 'PSPMODIFICATION1', amount: payment.amount)
+      capture_event = Spree::PaymentCaptureEvent.create!(
+        payment: payment,
+        status: 'requested',
+        transaction_id: 'PSPMODIFICATION1',
+        amount: payment.amount
+      )
 
       deliver('capture')
 
@@ -199,7 +212,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
     it 'fails a requested refund on REFUND_FAILED' do
       payment.update_columns(status: 'completed')
-      refund = create(:refund, :requested, payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
 
       deliver('refund_failed', reason: 'Account closed')
 
@@ -212,7 +225,12 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
       expect { deliver('capture') }.to have_enqueued_job(Spree::Payments::HandleModificationWebhookJob)
       expect(payment.reload).to be_processing
 
-      capture_event = create(:payment_capture_event, :requested, payment: payment, transaction_id: 'PSPMODIFICATION1', amount: payment.amount)
+      capture_event = Spree::PaymentCaptureEvent.create!(
+        payment: payment,
+        status: 'requested',
+        transaction_id: 'PSPMODIFICATION1',
+        amount: payment.amount
+      )
       payment.update_columns(status: 'requested')
       deliver('capture')
 

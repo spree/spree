@@ -467,6 +467,9 @@ cs:
         ignore_notice: Pokud jste o obnovení hesla nežádali, můžete tento e-mail bez obav ignorovat. Vaše heslo nebude změněno.
         instructions: Obdrželi jsme žádost o obnovení hesla k vašemu administrátorskému účtu %{store_name}. Kliknutím na tlačítko níže si zvolte nové heslo.
         subject: Pokyny k obnovení hesla
+    agent_payments:
+      amount_exceeds_owed: Platba je vyšší než částka, kterou u tohoto košíku zbývá zaplatit.
+      purchase_not_payable: Agenti AI nemohou tento košík zaplatit. Kupující může zaplatit v pokladně obchodu.
     all: Vše
     amount: Množství
     api_key_mailer:
@@ -555,6 +558,7 @@ cs:
     default_stock_location_name: Místo obchodu
     default_wishlist_name: Seznam přání
     delivery: Dodávka
+    delivery_rate_unavailable: Tato možnost doručení již není nabízena. Načtěte košík znovu a vyberte jednu z jeho sazeb doručení
     depth: Hloubka
     description: Popis
     destination: Cíl

@@ -2,12 +2,14 @@ require 'spec_helper'
 
 module Spree
   describe Order, type: :model do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:order) { create(:order, store: store) }
-    let(:shirt) { create(:variant) }
+    let(:order) { spree_orders(:empty) }
+    let(:shirt) { spree_variants(:large_mug) }
 
     context 'adds item to cart and activates promo' do
-      let(:promotion) { create(:promotion, name: 'Huhu', kind: :automatic) }
+      let(:promotion) { Spree::Promotion.create!(code: 'CODE-1', starts_at: 1.hour.ago, name: 'Huhu', kind: :automatic) }
       let(:calculator) { Calculator::FlatPercentItemTotal.new(preferred_flat_percent: 10) }
       let!(:action) { Promotion::Actions::CreateAdjustment.create(promotion: promotion, calculator: calculator) }
 

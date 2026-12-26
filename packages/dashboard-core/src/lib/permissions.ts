@@ -77,6 +77,7 @@ export const Subject = {
   Invitation: 'invitation',
   Market: 'market',
   BusinessEntity: 'business_entity',
+  DataFeed: 'data_feed',
   WebhookEndpoint: 'webhook_endpoint',
   EmailTemplate: 'email_template',
   WebhookDelivery: 'webhook_delivery',

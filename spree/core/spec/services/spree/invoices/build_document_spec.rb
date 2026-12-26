@@ -1,12 +1,39 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invoices::BuildDocument do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
-  let(:entity) { create(:business_entity, store: store) }
+  let(:order) { spree_orders(:placed_pair) }
+  let(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
 
   def build(kind: 'invoice', **options)
     described_class.new(order: order, issuer: entity, kind: kind, number: 'INV-1', issued_on: Date.new(2026, 12, 2), **options).call
+  end
+
+  def uploaded_invoice(number, **attributes)
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: entity,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: number,
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      net_total: 81.30,
+      tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' },
+      **attributes
+    )
   end
 
   before do
@@ -104,7 +131,10 @@ RSpec.describe Spree::Invoices::BuildDocument do
 
     it 'prints both numbers for an order shipped from two countries' do
       ship_from('DE')
-      second = create(:fulfillment, order: order, stock_location: create(:stock_location))
+      second = Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:shop)).tap do |parcel|
+        parcel.fulfillment_items.create!(line_item: order.line_items.last, variant: order.line_items.last.variant, quantity: 1)
+      end
+      order.fulfillments.reset
       ship_from('GR', shipped: second)
 
       expect(printed).to contain_exactly('DE811907980', 'EL094259216', 'CHE-123.456.789')
@@ -124,14 +154,14 @@ RSpec.describe Spree::Invoices::BuildDocument do
 
     it 'prints on a credit note the numbers of the document it corrects' do
       ship_from('DE')
-      original = create(:invoice, order: order, number: 'INV-1', issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'DE811907980' }])
+      original = uploaded_invoice('INV-1', issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'DE811907980' }])
       ship_from('GR')
 
       expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to eq(['DE811907980'])
       # A document that printed no number gives nothing to repeat.
       original.update_columns(issuer_tax_identifiers: [])
       expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to contain_exactly('EL094259216', 'CHE-123.456.789')
-      expect(printed(kind: 'credit_note', original: create(:invoice, order: order, number: 'INV-0'), amount: 5.to_d)).
+      expect(printed(kind: 'credit_note', original: uploaded_invoice('INV-0'), amount: 5.to_d)).
         to contain_exactly('EL094259216', 'CHE-123.456.789')
     end
   end
@@ -168,8 +198,8 @@ RSpec.describe Spree::Invoices::BuildDocument do
   end
 
   it "names a company's order after the legal entity whose tax number it carries" do
-    division = create(:company_division, store: store, name: 'Purchasing')
-    division.parent.update!(name: 'Nordwind Handel GmbH')
+    company = Spree::Company.create!(store: store, name: 'Nordwind Handel GmbH')
+    division = Spree::Company.create!(store: store, name: 'Purchasing', kind: 'division', parent: company)
     order.update_columns(company_id: division.id)
     order.bill_address.update_columns(company: nil)
 
@@ -177,7 +207,7 @@ RSpec.describe Spree::Invoices::BuildDocument do
   end
 
   it 'prints the company a buyer asked to be invoiced as' do
-    request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
+    request = Spree::InvoiceRequest.create!(order: order, store: store, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
 
     expect(build(invoice_request: request).buyer).to have_attributes(
       name: 'Nordwind Handel GmbH', tax_ids: [have_attributes(kind: nil, value: 'DE811907980')]
@@ -193,7 +223,7 @@ RSpec.describe Spree::Invoices::BuildDocument do
   it 'spreads a credit note across the VAT rates, to the cent' do
     order.tax_lines.create!(line_item: order.line_items.first, amount: 2.30, rate: 0.23, included: false, label: 'VAT')
     order.update_columns(total: order.total + 2.30)
-    original = create(:invoice, order: order, number: 'INV-1')
+    original = uploaded_invoice('INV-1')
 
     document = described_class.new(order: order, issuer: entity, kind: 'credit_note', number: 'CN-1',
                                    issued_on: Date.current, original: original, amount: 10.01.to_d).call

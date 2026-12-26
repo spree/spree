@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::NumberSequence do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe '.next_value' do
@@ -23,7 +25,7 @@ RSpec.describe Spree::NumberSequence do
     end
 
     it 'counts each store separately' do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
       described_class.next_value(store: store, resource_type: 'order', start_at: 1)
 
       expect(described_class.next_value(store: other_store, resource_type: 'order', start_at: 1)).to eq(1)
@@ -41,15 +43,13 @@ RSpec.describe Spree::NumberSequence do
     # Transactional tests pin one shared connection, and a transaction never
     # blocks on its own FOR UPDATE — threads interleave freely and the test
     # both proves nothing and flakes. Real parallel connections need the
-    # transaction wrapper off, so this group creates and removes its own rows.
+    # transaction wrapper off, so this group removes the counters it leaves
+    # behind. The store is a fixture, which the examples after this one need.
     self.use_transactional_tests = false
 
-    let!(:concurrent_store) { create(:store) }
+    let!(:concurrent_store) { spree_stores(:other) }
 
-    after do
-      described_class.where(store: concurrent_store).delete_all
-      concurrent_store.really_destroy!
-    end
+    after { described_class.where(store: concurrent_store).delete_all }
 
     it 'never hands out the same value twice' do
       values = Concurrent::Array.new

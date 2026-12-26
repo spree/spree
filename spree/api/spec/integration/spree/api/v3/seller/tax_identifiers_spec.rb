@@ -5,9 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Seller Tax Identifiers API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
   let(:vat_number) { eu_vat_number(0) }
 
   path '/api/v3/seller/tax_identifiers' do

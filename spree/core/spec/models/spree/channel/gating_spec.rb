@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Channel::Gating, type: :model do
-  let(:store) { create(:store) }
-  let(:channel) { create(:channel, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
   describe '#resolved_storefront_access' do
     it 'defaults to public when neither channel nor store override it' do

@@ -23,7 +23,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'delivery methods found' do
-        before { create(:delivery_method, name: 'UPS Ground') }
+        before { create_delivery_method(name: 'UPS Ground') }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -65,7 +65,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{id}' do
-    let(:delivery_method) { create(:delivery_method, name: 'UPS Ground') }
+    let(:delivery_method) { create_delivery_method(name: 'UPS Ground') }
     let(:id) { delivery_method.prefixed_id }
 
     patch 'Update delivery method' do
@@ -132,7 +132,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
       filter_parameters_for
 
       response '200', 'delivery zones found' do
-        let!(:delivery_zone) { create(:delivery_zone, store: store, name: 'US North-East') }
+        let!(:delivery_zone) { Spree::DeliveryZone.create!(store: store, name: 'US North-East') }
 
         schema SwaggerSchemaHelpers.paginated('DeliveryZone')
 
@@ -182,7 +182,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_zones/{id}' do
-    let(:delivery_zone) { create(:delivery_zone, store: store, name: 'US North-East') }
+    let(:delivery_zone) { Spree::DeliveryZone.create!(store: store, name: 'US North-East') }
     let(:id) { delivery_zone.prefixed_id }
 
     patch 'Update delivery zone' do
@@ -223,7 +223,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules' do
-    let(:delivery_method) { create(:delivery_method) }
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
 
     get 'List delivery method rules' do
@@ -296,7 +296,7 @@ RSpec.describe 'Admin Delivery Settings API', type: :request, swagger_doc: 'api-
   end
 
   path '/api/v3/admin/delivery_methods/{delivery_method_id}/rules/{id}' do
-    let(:delivery_method) { create(:delivery_method) }
+    let(:delivery_method) { create_delivery_method(name: "UPS Ground #{SecureRandom.hex(3)}") }
     let(:delivery_method_id) { delivery_method.prefixed_id }
     let(:rule) do
       Spree::DeliveryMethodRules::ItemTotalRule.create!(delivery_method: delivery_method, preferred_minimum_amount: '25')

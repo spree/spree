@@ -1,3 +1,31 @@
+## 2026-12-24: An agent payment handler lists its instruments as objects
+
+**Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.
+
+**Decision:** Each instrument is an object with a `type`, and `config` or `constraints` when the handler's schema asks for them, as the Universal Commerce Protocol lists `available_instruments`. The Store and Admin APIs return the same objects.
+
+**Why:** `@spree/mcp` can pass a provider's instruments on as they are, with no knowledge of any one provider.
+
+**Rejected:** type names with the values kept in the handler's own `config`, which would make `@spree/mcp` rebuild Stripe's shape.
+
+**Consequences:** The field was in no release, so nothing is deprecated. A provider gem written against the unreleased contract returns objects instead of strings.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in V-3935.
+
+## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
+
+**Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
+
+**Decision:** The storefront serves the `openai` feed at its own address, `/{country}/{locale}/feeds/{slug}.jsonl`, as it serves Google's, and the merchant enters that address in OpenAI's portal. The feed covers one market per store, by default the one that sells to the United States.
+
+**Why:** Both services then work the same way for the merchant. Spree stores no OpenAI credential and has no second way to deliver a file.
+
+**Rejected:** an SFTP upload job.
+
+**Consequences:** OpenAI decides when it fetches the file, and Spree cannot show whether it was accepted. A storefront that already serves feeds must accept `.jsonl` addresses.
+
+**Plans amended:** `6.2-product-feeds.md`.
+
 ## 2026-12-22: The 5.6 upgrade moves images inline, gives 5.x delivery methods a profile, and lists staff left without a role
 
 **Context:** Upgrading a 5.6.1 store with `db:migrate` and `spree:upgrade` (V-3931) failed in five places. The roles migration copied a role for each further store while the global unique index on the role's name was still in place. `INSERT … ON CONFLICT DO NOTHING` dropped every copy, so the staff and invitations it re-pointed got `role_id` NULL, and the migration failed on the invitations' NOT NULL. A store with no pending invitation completed the migration and lost those staff without an error. `migrate_master_images_to_product_media` only enqueued jobs, and `remove_master_variant` ran two steps later, deleting every image a worker had not moved yet. Deleting a master that still had media or media links raised `cannot update a destroyed record` from the variant's thumbnail refresh, after the delete had committed and before `variant_count` was recounted. `migrate_delivery_profiles` matched methods by `store_id` while every 5.x method's store was still NULL, and folded categories moved only their products, so no 5.x method had a profile and checkout quoted no rates. `backfill_delivery_and_stock_store_ids` skipped soft-deleted methods.
@@ -137,6 +165,18 @@ Rejected: an `id_in` search for lookup, and reading slugs or variants from the m
 **Consequences:** A lookup costs up to 10 Store API calls, none of them counted against the agent's rate limit. A store must create its Agentic key before agents can discover it.
 
 **Plans amended:** none.
+
+## 2026-12-25: A client known from its metadata document belongs to no store
+
+**Context:** A client ID metadata document (CIMD) client got one row for the whole installation, stamped with the store that opened its consent screen first. The client's address means the same client to everyone, so tying it to one store is wrong wherever a database holds more than one, and the host a request arrives on does not always say which store is meant.
+
+**Decision:** Such a client has no store. The grant records the store its approver was in, and the token and its refreshes copy it, so an OAuth token names its store itself. The authorization endpoint sends a CIMD request to the dashboard's `/connect`, where the person chooses the store. Registered clients still belong to one store and name it.
+
+Rejected: a row per store and client id, because the token request carries only the client id, so the server could not tell which row it means; resolving the store from the hostname.
+
+**Consequences:** `Spree::OauthApplication#store` can be nil. An application with its own Doorkeeper configuration must copy `store_id` to tokens to accept CIMD clients. Step 4's customer consent records the store the same way.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
 
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 

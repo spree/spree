@@ -1,8 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::Gateway do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:stripe_gateway, store: store) }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:amount) { 100 }
 
   it 'says it can charge a saved card with no shopper present' do
@@ -15,21 +24,21 @@ RSpec.describe SpreeStripe::Gateway do
 
   describe '#can_void?' do
     it 'is false for a completed payment, which Stripe cannot cancel' do
-      expect(gateway.can_void?(build_stubbed(:payment, status: 'completed'))).to be false
+      expect(gateway.can_void?(Spree::Payment.new(status: 'completed'))).to be false
     end
 
     it 'is true for an authorized payment' do
-      expect(gateway.can_void?(build_stubbed(:payment, status: 'pending'))).to be true
+      expect(gateway.can_void?(Spree::Payment.new(status: 'pending'))).to be true
     end
   end
 
   describe '#cancel_voids?' do
     it 'is false for a completed payment, which is refunded or kept rather than voided' do
-      expect(gateway.cancel_voids?(build_stubbed(:payment, status: 'completed'))).to be false
+      expect(gateway.cancel_voids?(Spree::Payment.new(status: 'completed'))).to be false
     end
 
     it 'is true for an authorized payment' do
-      expect(gateway.cancel_voids?(build_stubbed(:payment, status: 'pending'))).to be true
+      expect(gateway.cancel_voids?(Spree::Payment.new(status: 'pending'))).to be true
     end
   end
 
@@ -282,7 +291,15 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#gateway_dashboard_payment_url' do
     subject { gateway.gateway_dashboard_payment_url(payment) }
 
-    let(:payment) { build(:payment, response_code: 'pi_123') }
+    let(:payment) do
+      Spree::Payment.new(
+        order: spree_orders(:placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        amount: 45.75,
+        response_code: 'pi_123'
+      )
+    end
 
     it 'links to the test dashboard for a test key' do
       gateway.preferred_secret_key = 'sk_test_123'
@@ -306,7 +323,7 @@ RSpec.describe SpreeStripe::Gateway do
   describe 'creating the payment intent' do
     subject { gateway.send(:create_payment_intent, amount, order) }
 
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     let(:payment_intent_id) { 'pi_3QXmfC2ESifGlJez0qSmz8Vf' }
 
@@ -319,10 +336,23 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when shipping address is invalid' do
       let(:order) do
-        build(
-          :order_with_line_items,
-          ship_address: build(:address, address1: nil),
-          store: store
+        Spree::Order.new(
+          store: store,
+          customer: spree_customers(:jane),
+          email: 'jane@example.com',
+          currency: 'USD',
+          bill_address: spree_addresses(:home),
+          ship_address: Spree::Address.new(
+            first_name: 'John',
+            last_name: 'Doe',
+            city: 'New York',
+            country_code: 'US',
+            state_code: 'NY',
+            postal_code: '10118',
+            company: 'Company',
+            phone: '555-555-0199',
+            address1: nil
+          )
         )
       end
 
@@ -374,8 +404,14 @@ RSpec.describe SpreeStripe::Gateway do
   describe 'updating the payment intent' do
     subject { gateway.send(:update_payment_intent, payment_intent_id, amount, order.currency, order, payment_method_id) }
 
-    let!(:gateway_customer) { create(:gateway_customer, customer: order.customer, payment_method: gateway, profile_id: customer_id) }
-    let(:order) { create(:order_with_line_items, store: store) }
+    let!(:gateway_customer) do
+      Spree::GatewayCustomer.create!(
+        customer: order.customer,
+        payment_method: gateway,
+        profile_id: customer_id
+      )
+    end
+    let(:order) { spree_orders(:draft) }
 
     let(:amount) { 4000 }
     let(:payment_method_id) { nil }
@@ -397,16 +433,15 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the shipping address is different' do
       let(:address) do
-        create(
-          :address,
+        create_address(
+          country_code: usa_country.iso,
+          state_code: california_state.abbr,
           first_name: 'Jane',
           last_name: 'Zoe',
           address1: '100 California Street',
           address2: nil,
           city: 'San Francisco',
-          postal_code: '94111',
-          state: california_state,
-          country: usa_country
+          postal_code: '94111'
         )
       end
 
@@ -451,14 +486,28 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#cancel' do
     subject { gateway.cancel(payment_intent_id, payment) }
 
-    let!(:refund_reason) { Spree::RefundReason.first || create(:default_refund_reason) }
+    let!(:refund_reason) { Spree::RefundReason.first || Spree::RefundReason.create!(name: 'Return processing') }
 
     context 'when payment is completed' do
-      let!(:order) { create(:order, store: store, total: 10, customer: create(:customer)) }
-      let!(:gateway_customer) { create(:gateway_customer, customer: order.customer, payment_method: gateway) }
+      let!(:order) { spree_orders(:empty).tap { |order| order.update!(total: 10, customer: spree_customers(:jane)) } }
+      let!(:gateway_customer) do
+        Spree::GatewayCustomer.create!(
+          profile_id: 'cus_2',
+          customer: order.customer,
+          payment_method: gateway
+        )
+      end
 
-      let!(:payment) { create(:payment, status: 'completed', order: order, payment_method: gateway, amount: 10.0, response_code: payment_intent_id) }
-      let!(:refund) { create(:refund, payment: payment, amount: 2.0) }
+      let!(:payment) do
+        create_payment(
+          status: 'completed',
+          order: order,
+          payment_method: gateway,
+          amount: 10.0,
+          response_code: payment_intent_id
+        )
+      end
+      let!(:refund) { create_refund(transaction_id: 'refund-1', payment: payment, amount: 2.0) }
 
       let(:payment_intent_id) { 'pi_3QXmL12ESifGlJez0v0B8tUn' }
 
@@ -503,7 +552,14 @@ RSpec.describe SpreeStripe::Gateway do
       end
 
       context 'if amount to refund is zero' do
-        let!(:refund) { create(:refund, payment: payment, amount: payment.amount) }
+        let!(:refund) do
+          create_refund(
+            transaction_id: 'refund-2',
+            reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+            payment: payment,
+            amount: payment.amount
+          )
+        end
 
         it 'does not create refund' do
           expect { subject }.not_to change(Spree::Refund, :count)
@@ -515,7 +571,7 @@ RSpec.describe SpreeStripe::Gateway do
     end
 
     context 'when payment is not completed' do
-      let!(:payment) { create(:payment, response_code: payment_intent_id) }
+      let!(:payment) { create_payment(order: spree_orders(:placed), response_code: payment_intent_id) }
 
       let(:payment_intent_id) { 'pi_3QY1o72ESifGlJez06ZbKHjy' }
 
@@ -658,12 +714,24 @@ RSpec.describe SpreeStripe::Gateway do
     # number, which already names its order.
     let(:gateway_options) { { order_id: payment.number, payment_id: payment.number } }
 
-    let!(:order) { create(:order_with_line_items, store: store, number: 'R111098765', customer: create(:customer)) }
-    let!(:gateway_customer) { create(:gateway_customer, customer: order.customer, payment_method: gateway) }
-    let!(:credit_card) { create(:credit_card, gateway_payment_profile_id: payment_method_id, payment_method: gateway) }
+    let!(:order) { spree_orders(:draft).tap { |order| order.update!(number: 'R111098765', customer: spree_customers(:jane)) } }
+    let!(:gateway_customer) do
+      Spree::GatewayCustomer.create!(
+        profile_id: 'cus_3',
+        customer: order.customer,
+        payment_method: gateway
+      )
+    end
+    let!(:credit_card) { create_credit_card(gateway_payment_profile_id: payment_method_id, payment_method: gateway) }
     let!(:payment) do
-      create(:payment, number: 'ABC1DEF2', amount: order.total, payment_method: gateway, order: order,
-                       source: credit_card, response_code: payment_intent_id)
+      create_payment(
+        number: 'ABC1DEF2',
+        amount: order.total,
+        payment_method: gateway,
+        order: order,
+        source: credit_card,
+        response_code: payment_intent_id
+      )
     end
 
     let(:payment_method_id) { 'pm_1QXmPJ2ESifGlJezC2py6ZqS' }
@@ -715,10 +783,22 @@ RSpec.describe SpreeStripe::Gateway do
     end
 
     context "when the prefixed id names another gateway's payment" do
-      let(:other_gateway) { create(:stripe_gateway, store: store) }
+      let(:other_gateway) do
+        SpreeStripe::Gateway.create!(
+          name: 'Stripe 2',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: store
+        )
+      end
       let!(:other_payment) do
-        create(:payment, amount: order.total, payment_method: other_gateway,
-                         order: order, source: credit_card, response_code: payment_intent_id)
+        create_payment(
+          amount: order.total,
+          payment_method: other_gateway,
+          order: order,
+          source: credit_card,
+          response_code: payment_intent_id
+        )
       end
       let(:gateway_options) do
         { order_id: nil, payment_id: nil, payment_prefixed_id: other_payment.prefixed_id }
@@ -736,8 +816,14 @@ RSpec.describe SpreeStripe::Gateway do
     # gateway that splits on the hyphen looks up the wrong record entirely.
     context 'when the payment carries a derived, hyphenated number' do
       let!(:payment) do
-        create(:payment, number: "#{order.number}-P1", amount: order.total, payment_method: gateway,
-                         order: order, source: credit_card, response_code: payment_intent_id)
+        create_payment(
+          number: "#{order.number}-P1",
+          amount: order.total,
+          payment_method: gateway,
+          order: order,
+          source: credit_card,
+          response_code: payment_intent_id
+        )
       end
 
       it 'resolves the payment' do
@@ -751,10 +837,23 @@ RSpec.describe SpreeStripe::Gateway do
     # order, so the lookup is scoped to this gateway's own payments as defence
     # in depth rather than the only guard.
     context 'when the number belongs to another gateway' do
-      let(:other_gateway) { create(:stripe_gateway, store: store) }
+      let(:other_gateway) do
+        SpreeStripe::Gateway.create!(
+          name: 'Stripe 3',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: store
+        )
+      end
       let!(:other_payment) do
-        create(:payment, number: 'OTHER123', amount: order.total, payment_method: other_gateway,
-                         order: order, source: credit_card, response_code: payment_intent_id)
+        create_payment(
+          number: 'OTHER123',
+          amount: order.total,
+          payment_method: other_gateway,
+          order: order,
+          source: credit_card,
+          response_code: payment_intent_id
+        )
       end
       let(:gateway_options) { { order_id: other_payment.number, payment_id: other_payment.number } }
 
@@ -766,7 +865,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the card was never saved to Stripe' do
       let(:payment_intent_id) { nil }
-      let!(:credit_card) { create(:credit_card, gateway_payment_profile_id: nil, payment_method: gateway) }
+      let!(:credit_card) { create_credit_card(gateway_payment_profile_id: nil, payment_method: gateway) }
 
       it 'refuses it' do
         expect(subject.success?).to be(false)
@@ -779,8 +878,12 @@ RSpec.describe SpreeStripe::Gateway do
       let(:payment_intent_id) { nil }
       let(:new_intent_id) { 'pi_off_session' }
       let!(:credit_card) do
-        create(:credit_card, customer: order.customer, gateway_payment_profile_id: payment_method_id,
-                             gateway_customer_profile_id: 'cus_saved', payment_method: gateway)
+        create_credit_card(
+          customer: order.customer,
+          gateway_payment_profile_id: payment_method_id,
+          gateway_customer_profile_id: 'cus_saved',
+          payment_method: gateway
+        )
       end
       let(:unconfirmed_intent) do
         Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_confirmation', capture_method: 'automatic')
@@ -960,8 +1063,12 @@ RSpec.describe SpreeStripe::Gateway do
 
       context 'when the saved card has no Stripe customer' do
         let!(:credit_card) do
-          create(:credit_card, customer: order.customer, gateway_payment_profile_id: payment_method_id,
-                               gateway_customer_profile_id: nil, payment_method: gateway)
+          create_credit_card(
+            customer: order.customer,
+            gateway_payment_profile_id: payment_method_id,
+            gateway_customer_profile_id: nil,
+            payment_method: gateway
+          )
         end
 
         it 'refuses it without calling Stripe' do
@@ -974,8 +1081,12 @@ RSpec.describe SpreeStripe::Gateway do
       # The order's customer was changed after the payment was added.
       context 'when the card belongs to another customer' do
         let!(:credit_card) do
-          create(:credit_card, customer: create(:customer), gateway_payment_profile_id: payment_method_id,
-                               gateway_customer_profile_id: 'cus_saved', payment_method: gateway)
+          create_credit_card(
+            customer: spree_customers(:sam),
+            gateway_payment_profile_id: payment_method_id,
+            gateway_customer_profile_id: 'cus_saved',
+            payment_method: gateway
+          )
         end
 
         it 'refuses it without calling Stripe' do
@@ -1000,7 +1111,7 @@ RSpec.describe SpreeStripe::Gateway do
         allow(gateway).to receive(:confirm_payment_intent).and_raise(Spree::Core::GatewayError, 'Your card was declined.')
         expect(subject.success?).to be(false)
 
-        order.update_columns(customer_id: create(:customer).id)
+        order.update_columns(customer_id: spree_customers(:sam).id)
         retry_result = gateway.purchase(amount_in_cents, credit_card, gateway_options)
 
         expect(retry_result.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
@@ -1049,7 +1160,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the merchant charges a source with no saved payment method' do
       let(:gateway_options) { { order_id: payment.number, payment_id: payment.number, initiator: :merchant } }
-      let!(:credit_card) { create(:credit_card, gateway_payment_profile_id: nil, payment_method: gateway) }
+      let!(:credit_card) { create_credit_card(gateway_payment_profile_id: nil, payment_method: gateway) }
 
       it 'fails as source_invalid without confirming anything' do
         allow(gateway).to receive(:retrieve_payment_intent).
@@ -1078,7 +1189,7 @@ RSpec.describe SpreeStripe::Gateway do
       end
 
       before do
-        allow(payment).to receive(:payment_session).and_return(build(:stripe_payment_session))
+        allow(payment).to receive(:payment_session).and_return(Spree::PaymentSessions::Stripe.new(order: order, payment_method: gateway))
         allow(gateway).to receive(:retrieve_payment_intent).with(payment_intent_id).and_return(unconfirmed_intent)
         allow(gateway).to receive_message_chain(:payments, :find_by).and_return(payment)
       end
@@ -1097,11 +1208,11 @@ RSpec.describe SpreeStripe::Gateway do
   # shopper checks out. Its payment method stays attached to that customer, so
   # adding a payment never creates or re-points one.
   describe '#create_profile' do
-    let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: spree_customers(:jane)) } }
     let(:credit_card) do
-      create(:credit_card, payment_method: gateway, gateway_payment_profile_id: nil, gateway_customer_profile_id: nil)
+      create_credit_card(payment_method: gateway, gateway_payment_profile_id: nil, gateway_customer_profile_id: nil)
     end
-    let(:payment) { create(:payment, payment_method: gateway, order: order, source: credit_card) }
+    let(:payment) { create_payment(response_code: 'BGS-8', payment_method: gateway, order: order, source: credit_card) }
 
     it 'leaves the card as saved at checkout, without calling Stripe' do
       expect { gateway.create_profile(payment) }.not_to change(Spree::GatewayCustomer, :count)
@@ -1112,11 +1223,11 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#fetch_or_create_customer' do
     subject { gateway.fetch_or_create_customer(order: order, customer: customer) }
 
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
     let(:order) { nil }
 
     context 'when a gateway customer already exists' do
-      let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway) }
+      let!(:gateway_customer) { Spree::GatewayCustomer.create!(profile_id: 'cus_4', customer: customer, payment_method: gateway) }
 
       it 'returns the existing record without calling Stripe' do
         expect { expect(subject).to eq(gateway_customer) }.not_to change(Spree::GatewayCustomer, :count)
@@ -1135,33 +1246,28 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#create_customer' do
     subject { gateway.create_customer(order: order, customer: customer) }
 
-    let(:order) { create(:order_with_line_items, store: store, customer: customer, bill_address: bill_address, email: 'test@example.com') }
-    let(:customer) { create(:customer, email: 'test@example.com', first_name: 'Jane', last_name: 'Moe', bill_address: customer_bill_address) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer, bill_address: bill_address, email: 'test@example.com') } }
+    let(:customer) { create_customer(email: 'test@example.com', last_name: 'Moe', bill_address: customer_bill_address) }
 
     let(:bill_address) do
-      create(
-        :address,
+      create_address(
+        country_code: usa_country.iso,
+        state_code: california_state.abbr,
         city: 'San Francisco',
         address1: '100 California Street',
         address2: 'Apt 1',
         postal_code: '94111',
-        state: california_state,
-        country: usa_country,
-        first_name: 'John',
-        last_name: 'Doe',
         phone: '1234567890'
       )
     end
 
     let(:customer_bill_address) do
-      create(
-        :address,
-        city: 'New York',
+      create_address(
+        country_code: usa_country.iso,
+        state_code: new_york_state.abbr,
         address1: '100 Main Street',
         address2: 'Apt 2',
-        postal_code: '10001',
-        state: new_york_state,
-        country: usa_country
+        postal_code: '10001'
       )
     end
 
@@ -1193,7 +1299,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when customer is nil' do
       let(:customer) { nil }
-      let(:order) { create(:order_with_line_items, store: store, customer: nil, bill_address: bill_address, email: 'test@example.com') }
+      let(:order) { spree_orders(:other_draft).tap { |order| order.update!(customer: nil, bill_address: bill_address, email: 'test@example.com') } }
 
       it 'creates a customer but does not save the gateway customer record' do
         VCR.use_cassette('create_customer') do
@@ -1231,7 +1337,7 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the purchase is a cart' do
       let(:order) do
-        create(:cart, store: store, customer: customer, email: 'test@example.com', bill_address: bill_address)
+        spree_carts(:empty).tap { |cart| cart.update!(customer: customer, email: 'test@example.com', bill_address: bill_address) }
       end
 
       before do
@@ -1258,32 +1364,29 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#update_customer' do
     subject { gateway.update_customer(order: order, customer: customer) }
 
-    let(:order) { create(:order_with_line_items, store: store, customer: customer, bill_address: bill_address) }
-    let(:customer) { create(:customer, email: 'test-updated@example.com', first_name: 'Jane', last_name: 'Moe', bill_address: customer_bill_address) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer, bill_address: bill_address) } }
+    let(:customer) do
+      create_customer(email: 'test-updated@example.com', last_name: 'Moe', bill_address: customer_bill_address)
+    end
 
     let(:bill_address) do
-      create(
-        :address,
+      create_address(
+        country_code: usa_country.iso,
+        state_code: california_state.abbr,
         city: 'San Francisco',
         address1: '200 California Street',
         address2: 'Apt 11',
-        postal_code: '94112',
-        state: california_state,
-        country: usa_country,
-        first_name: 'John',
-        last_name: 'Doe'
+        postal_code: '94112'
       )
     end
 
     let(:customer_bill_address) do
-      create(
-        :address,
-        city: 'New York',
+      create_address(
+        country_code: usa_country.iso,
+        state_code: new_york_state.abbr,
         address1: '200 Main Street',
         address2: 'Apt 22',
-        postal_code: '10002',
-        state: new_york_state,
-        country: usa_country
+        postal_code: '10002'
       )
     end
 
@@ -1291,7 +1394,13 @@ RSpec.describe SpreeStripe::Gateway do
     let(:california_state) { usa_country.states.find { |state| state.abbr == 'CA' } }
     let(:new_york_state) { usa_country.states.find { |state| state.abbr == 'NY' } }
 
-    let!(:gateway_customer) { create(:gateway_customer, customer: customer, profile_id: customer_id, payment_method: gateway) }
+    let!(:gateway_customer) do
+      Spree::GatewayCustomer.create!(
+        customer: customer,
+        profile_id: customer_id,
+        payment_method: gateway
+      )
+    end
     let(:customer_id) { 'cus_SeIsxI1TG3dGJv' }
 
     it 'updates the existing Stripe customer' do
@@ -1305,7 +1414,7 @@ RSpec.describe SpreeStripe::Gateway do
     context 'when customer is nil' do
       let(:customer) { nil }
       let(:gateway_customer) { nil }
-      let(:order) { create(:order_with_line_items, store: store, customer: nil, bill_address: bill_address) }
+      let(:order) { spree_orders(:other_draft).tap { |order| order.update!(customer: nil, bill_address: bill_address) } }
 
       it 'does nothing' do
         expect(subject).to be_nil
@@ -1338,13 +1447,22 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'with a credit card carrying Stripe checks' do
       let(:source) do
-        build(:credit_card, metadata: {
-                checks: {
-                  address_line1_check: 'pass',
-                  address_postal_code_check: 'fail',
-                  cvc_check: 'pass'
-                }
-              })
+        Spree::CreditCard.new(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          metadata: {
+            checks: {
+              address_line1_check: 'pass',
+              address_postal_code_check: 'fail',
+              cvc_check: 'pass'
+            }
+          }
+        )
       end
 
       it 'translates them to AVS and CVV response codes' do
@@ -1363,7 +1481,18 @@ RSpec.describe SpreeStripe::Gateway do
 
     avs_cases.each do |street, postal, code|
       context "with street #{street.inspect} and postal code #{postal.inspect}" do
-        let(:source) { build(:credit_card, metadata: { checks: { address_line1_check: street, address_postal_code_check: postal } }) }
+        let(:source) do
+          Spree::CreditCard.new(
+            payment_method: spree_payment_methods(:credit_card),
+            name: 'Spree Commerce',
+            number: '4111111111111111',
+            month: 12,
+            year: 1.year.from_now.year,
+            verification_value: 123,
+            cc_type: 'visa',
+            metadata: { checks: { address_line1_check: street, address_postal_code_check: postal } }
+          )
+        end
 
         it "records AVS #{code.inspect}" do
           expect(subject[:avs_response]).to eq(code)
@@ -1378,7 +1507,18 @@ RSpec.describe SpreeStripe::Gateway do
 
     { 'pass' => 'M', 'fail' => 'N', 'unavailable' => nil, 'unchecked' => nil, nil => nil }.each do |check, code|
       context "with security code check #{check.inspect}" do
-        let(:source) { build(:credit_card, metadata: { checks: { cvc_check: check } }) }
+        let(:source) do
+          Spree::CreditCard.new(
+            payment_method: spree_payment_methods(:credit_card),
+            name: 'Spree Commerce',
+            number: '4111111111111111',
+            month: 12,
+            year: 1.year.from_now.year,
+            verification_value: 123,
+            cc_type: 'visa',
+            metadata: { checks: { cvc_check: check } }
+          )
+        end
 
         it "records CVV #{code.inspect}" do
           expect(subject[:cvv_response_code]).to eq(code)
@@ -1388,11 +1528,28 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when only the postal code was checked and passed' do
       let(:source) do
-        build(:credit_card, metadata: { checks: { address_line1_check: nil, address_postal_code_check: 'pass', cvc_check: 'pass' } })
+        Spree::CreditCard.new(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa',
+          metadata: { checks: { address_line1_check: nil, address_postal_code_check: 'pass', cvc_check: 'pass' } }
+        )
       end
 
       it 'is not a risky payment' do
-        payment = build(:payment, avs_response: subject[:avs_response], cvv_response_code: subject[:cvv_response_code])
+        payment = Spree::Payment.new(
+          order: spree_orders(:placed),
+          payment_method: spree_payment_methods(:credit_card),
+          source: spree_credit_cards(:ready_to_ship),
+          amount: 45.75,
+          response_code: 'BGS-9',
+          avs_response: subject[:avs_response],
+          cvv_response_code: subject[:cvv_response_code]
+        )
 
         expect(payment.is_avs_risky?).to be(false)
         expect(payment.is_cvv_risky?).to be(false)
@@ -1400,7 +1557,17 @@ RSpec.describe SpreeStripe::Gateway do
     end
 
     context 'with a credit card without checks' do
-      let(:source) { build(:credit_card) }
+      let(:source) do
+        Spree::CreditCard.new(
+          payment_method: spree_payment_methods(:credit_card),
+          name: 'Spree Commerce',
+          number: '4111111111111111',
+          month: 12,
+          year: 1.year.from_now.year,
+          verification_value: 123,
+          cc_type: 'visa'
+        )
+      end
 
       it { is_expected.to be_nil }
     end
@@ -1415,7 +1582,7 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#create_payment_setup_session' do
     subject { gateway.create_payment_setup_session(customer: customer) }
 
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
 
     context 'when the customer has no saved Stripe customer' do
       it 'creates the gateway customer and a Stripe payment setup session' do
@@ -1438,7 +1605,13 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the customer has a saved Stripe customer' do
       let(:saved_customer_id) { 'cus_USE66TMAPae0UB' }
-      let!(:gateway_customer) { create(:gateway_customer, customer: customer, profile_id: saved_customer_id, payment_method: gateway) }
+      let!(:gateway_customer) do
+        Spree::GatewayCustomer.create!(
+          customer: customer,
+          profile_id: saved_customer_id,
+          payment_method: gateway
+        )
+      end
 
       it 'reuses the saved customer for the setup session' do
         VCR.use_cassette('create_payment_setup_session_existing_customer') do
@@ -1464,15 +1637,22 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#complete_payment_setup_session' do
     subject { gateway.complete_payment_setup_session(setup_session: setup_session) }
 
-    let(:customer) { create(:customer) }
-    let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway, profile_id: 'cus_test') }
+    let(:customer) { spree_customers(:jane) }
+    let!(:gateway_customer) do
+      Spree::GatewayCustomer.create!(
+        customer: customer,
+        payment_method: gateway,
+        profile_id: 'cus_test'
+      )
+    end
     let(:setup_session) do
-      create(:stripe_payment_setup_session,
-             customer: customer,
-             payment_method: gateway,
-             external_id: 'seti_test_xyz',
-             external_client_secret: 'seti_test_xyz_secret',
-             external_data: { 'customer_id' => 'cus_test' })
+      Spree::PaymentSetupSessions::Stripe.create!(
+        customer: customer,
+        payment_method: gateway,
+        external_id: 'seti_test_xyz',
+        external_client_secret: 'seti_test_xyz_secret',
+        external_data: { 'customer_id' => 'cus_test' }
+      )
     end
 
     let(:stripe_payment_method) do
@@ -1543,12 +1723,18 @@ RSpec.describe SpreeStripe::Gateway do
   describe '#parse_webhook_event' do
     subject(:result) { gateway.parse_webhook_event(raw_body, headers) }
 
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
     let(:raw_body) { '{"id": "evt_test"}' }
     let(:headers) { { 'HTTP_STRIPE_SIGNATURE' => 'sig_test' } }
 
     let!(:payment_session) do
-      create(:stripe_payment_session, owner: order, payment_method: gateway, external_id: 'pi_webhook_999')
+      Spree::PaymentSessions::Stripe.create!(
+        order: order,
+        payment_method: gateway,
+        amount: order.total,
+        currency: 'USD',
+        external_id: 'pi_webhook_999'
+      )
     end
 
     let(:stripe_event) do
@@ -1563,7 +1749,15 @@ RSpec.describe SpreeStripe::Gateway do
         allow(Stripe::Webhook).to receive(:construct_event).and_return(stripe_event)
       end
 
-      let(:gateway) { create(:stripe_gateway, :with_webhook_signing_secret, store: store) }
+      let(:gateway) do
+        SpreeStripe::Gateway.create!(
+          name: 'Stripe 4',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                         webhook_signing_secret: 'whsec_test_1234567890' },
+          store: store
+        )
+      end
 
       it 'verifies the signature against the gateway preference' do
         expect(Stripe::Webhook).to receive(:construct_event).with(raw_body, 'sig_test', 'whsec_test_1234567890')
@@ -1574,7 +1768,15 @@ RSpec.describe SpreeStripe::Gateway do
     end
 
     context 'when the signature does not verify against any known secret' do
-      let(:gateway) { create(:stripe_gateway, :with_webhook_signing_secret, store: store) }
+      let(:gateway) do
+        SpreeStripe::Gateway.create!(
+          name: 'Stripe 5',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                         webhook_signing_secret: 'whsec_test_1234567890' },
+          store: store
+        )
+      end
 
       before do
         allow(Stripe::Webhook).to receive(:construct_event).and_raise(Stripe::SignatureVerificationError.new('bad', 'sig_test'))
@@ -1589,7 +1791,15 @@ RSpec.describe SpreeStripe::Gateway do
     # never reaches the signature check — it must still be rejected, not
     # acknowledged as a server error.
     context 'when the payload is not valid JSON' do
-      let(:gateway) { create(:stripe_gateway, :with_webhook_signing_secret, store: store) }
+      let(:gateway) do
+        SpreeStripe::Gateway.create!(
+          name: 'Stripe 6',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                         webhook_signing_secret: 'whsec_test_1234567890' },
+          store: store
+        )
+      end
 
       before do
         allow(Stripe::Webhook).to receive(:construct_event).and_raise(JSON::ParserError.new('unexpected token'))
@@ -1632,19 +1842,37 @@ RSpec.describe SpreeStripe::Gateway do
     context 'when the payment signing secret is already stored' do
       it 'does not register the payment endpoint again' do
         expect do
-          create(:stripe_gateway, :with_webhook_signing_secret, store: store)
+          SpreeStripe::Gateway.create!(
+            name: 'Stripe 7',
+            preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                           secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                           webhook_signing_secret: 'whsec_test_1234567890' },
+            store: store
+          )
         end.not_to have_enqueued_job(SpreeStripe::CreateWebhookEndpointJob).with(anything, connect: false)
       end
 
       # The Connect endpoint has its own secret, so it is still outstanding.
       it 'still registers the Connect endpoint' do
         expect do
-          create(:stripe_gateway, :with_webhook_signing_secret, store: store)
+          SpreeStripe::Gateway.create!(
+            name: 'Stripe 8',
+            preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                           secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                           webhook_signing_secret: 'whsec_test_1234567890' },
+            store: store
+          )
         end.to have_enqueued_job(SpreeStripe::CreateWebhookEndpointJob).with(anything, connect: true)
       end
 
       it 'leaves it alone on an unrelated save' do
-        stored = create(:stripe_gateway, :with_webhook_signing_secret, store: store)
+        stored = SpreeStripe::Gateway.create!(
+          name: 'Stripe 9',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                         webhook_signing_secret: 'whsec_test_1234567890' },
+          store: store
+        )
 
         expect { stored.update!(name: 'Stripe renamed') }.
           not_to have_enqueued_job(SpreeStripe::CreateWebhookEndpointJob).with(anything, connect: false)
@@ -1652,7 +1880,13 @@ RSpec.describe SpreeStripe::Gateway do
 
       # A rotated key points at an account that has never seen this endpoint.
       it 'registers again when the secret key is rotated' do
-        stored = create(:stripe_gateway, :with_webhook_signing_secret, store: store)
+        stored = SpreeStripe::Gateway.create!(
+          name: 'Stripe 10',
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890'), webhook_endpoint_id: 'we_test_1234567890',
+                         webhook_signing_secret: 'whsec_test_1234567890' },
+          store: store
+        )
 
         expect { stored.update!(preferred_secret_key: 'sk_test_rotated') }.
           to have_enqueued_job(SpreeStripe::CreateWebhookEndpointJob).with(anything, connect: false)
@@ -1663,10 +1897,10 @@ RSpec.describe SpreeStripe::Gateway do
   # signing secret at creation. An operator has nothing to type, and a value
   # typed over one would break the signature check it exists to satisfy.
   describe 'the credentials an operator supplies' do
-    it 'asks for the two keys only' do
+    it 'asks for the two keys and the Apple Pay merchant identifiers only' do
       keys = described_class.serialized_preference_schema.map { |field| field[:key] }
 
-      expect(keys).to contain_exactly(:publishable_key, :secret_key)
+      expect(keys).to contain_exactly(:publishable_key, :secret_key, :apple_pay_merchant_identifiers)
     end
   end
 
@@ -1704,40 +1938,87 @@ RSpec.describe SpreeStripe::Gateway do
   end
 
   describe 'running two accounts' do
-    let!(:gateway) { create(:stripe_gateway, store: store, name: 'Stripe US') }
+    let!(:gateway) do
+      SpreeStripe::Gateway.create!(
+        preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                       secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+        store: store,
+        name: 'Stripe US'
+      )
+    end
 
     it 'allows a second active account while sellers are not paid through Connect' do
-      expect(build(:stripe_gateway, store: store, name: 'Stripe EU')).to be_valid
+      expect(SpreeStripe::Gateway.new(
+               preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                              secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+               store: store,
+               name: 'Stripe EU'
+             )).to be_valid
     end
 
     context 'while sellers are paid through Stripe Connect' do
-      let(:connect_store) { create(:store) }
-      let!(:gateway) { create(:stripe_gateway, store: connect_store, name: 'Stripe US') }
+      let(:connect_store) { spree_stores(:other) }
+      let!(:gateway) do
+        SpreeStripe::Gateway.create!(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: connect_store,
+          name: 'Stripe US'
+        )
+      end
 
       before { connect_store.update!(preferred_payout_provider: 'SpreeStripe::PayoutProvider') }
 
       it 'refuses to activate a second account, naming the active one' do
-        second = build(:stripe_gateway, store: connect_store, name: 'Stripe EU')
+        second = SpreeStripe::Gateway.new(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: connect_store,
+          name: 'Stripe EU'
+        )
 
         expect(second).not_to be_valid
         expect(second.errors.full_messages.join).to include('Stripe US')
-        expect(build(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)).to be_valid
+        expect(SpreeStripe::Gateway.new(
+                 preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                                secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+                 store: connect_store,
+                 name: 'Stripe EU',
+                 active: false
+               )).to be_valid
       end
 
       it 'refuses to reactivate a second account' do
-        second = create(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)
+        second = SpreeStripe::Gateway.create!(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: connect_store,
+          name: 'Stripe EU',
+          active: false
+        )
 
         expect(second.update(active: true)).to be(false)
       end
 
       it 'refuses to move an active account into the store' do
-        other_store_account = create(:stripe_gateway, store: create(:store), name: 'Stripe Other')
+        other_store_account = SpreeStripe::Gateway.create!(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com'),
+          name: 'Stripe Other'
+        )
 
         expect(other_store_account.update(store: connect_store)).to be(false)
       end
 
       it 'still saves an account that was already active beside another' do
-        second = create(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)
+        second = SpreeStripe::Gateway.create!(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: connect_store,
+          name: 'Stripe EU',
+          active: false
+        )
         second.update_columns(active: true)
 
         expect(gateway.reload.update(name: 'Stripe US (renamed)')).to be(true)
@@ -1745,7 +2026,12 @@ RSpec.describe SpreeStripe::Gateway do
 
       it 'stops the store switching to Connect while two accounts are active' do
         connect_store.update!(preferred_payout_provider: nil)
-        create(:stripe_gateway, store: connect_store, name: 'Stripe EU')
+        SpreeStripe::Gateway.create!(
+          preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                         secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+          store: connect_store,
+          name: 'Stripe EU'
+        )
 
         connect_store.preferred_payout_provider = 'SpreeStripe::PayoutProvider'
         expect(connect_store).not_to be_valid

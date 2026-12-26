@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -14,10 +16,10 @@ RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :c
     # otherwise push live invitations off the first page and make the count
     # describe the wrong set.
     it 'lists the pending invitations and leaves spent ones out' do
-      pending_invitation = create(:company_invitation, company: company)
-      expired = create(:company_invitation, company: company)
+      pending_invitation = Spree::CompanyInvitation.create!(email: 'colleague1@example.com', company: company)
+      expired = Spree::CompanyInvitation.create!(email: 'colleague2@example.com', company: company)
       expired.update!(expires_at: 1.day.ago)
-      revoked = create(:company_invitation, company: company)
+      revoked = Spree::CompanyInvitation.create!(email: 'colleague3@example.com', company: company)
       revoked.revoke!
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
@@ -28,14 +30,17 @@ RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :c
     end
 
     it '404s under another store company' do
-      get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(
+        name: 'Acme Corp 2',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
   end
   describe 'GET #show' do
     it 'returns the invitation without its token' do
-      invitation = create(:company_invitation, company: company)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague4@example.com', company: company)
 
       get :show, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 
@@ -47,7 +52,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :c
 
   describe 'DELETE #destroy' do
     it 'revokes rather than erases' do
-      invitation = create(:company_invitation, company: company)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague5@example.com', company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 
@@ -56,7 +61,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :c
     end
 
     it 'refuses on an already spent invitation' do
-      invitation = create(:company_invitation, company: company, accepted_at: Time.current)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague6@example.com', company: company, accepted_at: Time.current)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 
@@ -64,8 +69,8 @@ RSpec.describe Spree::Api::V3::Admin::Companies::InvitationsController, type: :c
     end
 
     it '404s an invitation of another store company' do
-      foreign_company = create(:company, store: create(:store))
-      foreign = create(:company_invitation, company: foreign_company)
+      foreign_company = Spree::Company.create!(name: 'Acme Corp 3', store: spree_stores(:other))
+      foreign = Spree::CompanyInvitation.create!(email: 'colleague7@example.com', company: foreign_company)
 
       delete :destroy, params: { company_id: foreign_company.prefixed_id, id: foreign.prefixed_id }, as: :json
 

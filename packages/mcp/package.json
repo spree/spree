@@ -1,7 +1,7 @@
 {
   "name": "@spree/mcp",
   "version": "6.1.1",
-  "description": "Spree's MCP servers. @spree/mcp/store is the store server for shoppers' AI agents: Universal Commerce Protocol catalog tools over the Spree Store API, as a standard Request handler a storefront mounts at /mcp",
+  "description": "Spree's MCP servers. @spree/mcp/store is the store server for shoppers' AI agents: Universal Commerce Protocol catalog, cart, checkout and order tools over the Spree Store API, as a standard Request handler a storefront mounts at /mcp",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -59,7 +59,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
-    "@spree/core": "workspace:^"
+    "@spree/core": "workspace:^",
+    "structured-headers": "^2.1.1"
   },
   "peerDependencies": {
     "@spree/sdk": ">=6.2.0-0 <7.0.0-0",

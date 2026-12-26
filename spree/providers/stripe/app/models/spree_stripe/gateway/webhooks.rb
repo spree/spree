@@ -47,6 +47,7 @@ module SpreeStripe
       # @param headers [Hash]
       # @return [Hash, nil] nil for events this gateway does not act on
       # @raise [Spree::PaymentMethod::WebhookSignatureError]
+      # @raise [Spree::PaymentMethod::WebhookSessionPendingError]
       def parse_webhook_event(raw_body, headers)
         event = verify_webhook_signature(raw_body, headers)
 
@@ -57,7 +58,13 @@ module SpreeStripe
           payment_method: self,
           external_id: event.data.object[:id]
         )
-        return nil unless payment_session
+        if payment_session.nil?
+          # An agent's payment is charged before its session is committed, so
+          # its event can arrive first.
+          raise Spree::PaymentMethod::WebhookSessionPendingError if agent_payment?(event.data.object)
+
+          return nil
+        end
 
         metadata = provider_metadata(event.data.object)
         return { action: action, payment_session: payment_session, metadata: metadata } unless action == :failed

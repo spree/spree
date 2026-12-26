@@ -2,10 +2,18 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Orders::Discounts::Destroy do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
     let!(:discount) do
-      create(:discount, order: order, line_item: order.line_items.first, amount: -2, kind: 'manual').tap do
+      Spree::Discount.create!(
+        label: 'Discount',
+        order: order,
+        line_item: order.line_items.first,
+        amount: -2,
+        kind: 'manual'
+      ).tap do
         order.recalculate_totals!
       end
     end
@@ -21,7 +29,7 @@ module Spree
 
       context 'when the order has been paid in full' do
         before do
-          create(:payment, amount: order.total, order: order, status: 'completed')
+          create_payment(response_code: 'BGS-1', amount: order.total, order: order, status: 'completed')
           order.update_statuses!
         end
 

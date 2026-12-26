@@ -8,12 +8,12 @@ module Spree
           described_class.new(packer).split([package])
         end
 
-        let(:packer) { build(:stock_packer) }
+        let(:packer) { Packer.new(Spree::StockLocation.new(name: 'Warehouse'), []) }
         let(:package) { Package.new(packer.stock_location) }
 
         before do
-          package.add_multiple(build_stubbed_list(:fulfillment_item, 4, :without_assoc))
-          package.add_multiple(build_stubbed_list(:fulfillment_item, 5, :without_assoc), :backordered)
+          package.add_multiple(Array.new(4) { Spree::FulfillmentItem.new(quantity: 1) })
+          package.add_multiple(Array.new(5) { Spree::FulfillmentItem.new(quantity: 1) }, :backordered)
         end
 
         it 'splits packages by status' do

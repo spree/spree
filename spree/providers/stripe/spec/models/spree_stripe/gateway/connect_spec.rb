@@ -1,10 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::Gateway::Connect do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:stripe_gateway, store: store) }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:seller) do
-    create(:seller, :approved, store: store).tap do |record|
+    spree_sellers(:northwind).tap do |record|
       record.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_seller')
     end
   end
@@ -63,7 +72,15 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     end
 
     context 'payout.paid' do
-      let!(:payout) { create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_1') }
+      let!(:payout) do
+        Spree::SellerPayout.create!(
+          amount: 20,
+          provider: 'Spree::PayoutProvider::System',
+          seller: seller,
+          currency: 'USD',
+          reference: 'po_1'
+        )
+      end
 
       it 'completes the settlement the seller was owed' do
         allow(Stripe::Webhook).to receive(:construct_event).and_return(
@@ -95,7 +112,14 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # we sent, so the row is still identifiable.
       context 'when the settlement never recorded Stripe’s id' do
         let!(:unresolved) do
-          create(:seller_payout, seller: seller, currency: 'USD', reference: nil, status: 'unresolved')
+          Spree::SellerPayout.create!(
+            amount: 20,
+            provider: 'Spree::PayoutProvider::System',
+            seller: seller,
+            currency: 'USD',
+            reference: nil,
+            status: 'unresolved'
+          )
         end
 
         before do
@@ -222,7 +246,15 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     end
 
     context 'payout.failed' do
-      let!(:payout) { create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_1') }
+      let!(:payout) do
+        Spree::SellerPayout.create!(
+          amount: 20,
+          provider: 'Spree::PayoutProvider::System',
+          seller: seller,
+          currency: 'USD',
+          reference: 'po_1'
+        )
+      end
 
       before do
         allow(Stripe::Webhook).to receive(:construct_event).and_return(
@@ -240,8 +272,13 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # sweep only ever collects unstamped rows, while the balance still says
       # the seller is owed them.
       it 'releases the earnings so the next sweep is the retry' do
-        create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
-                                             order: create(:order, store: store, seller: seller))
+        create_seller_transfer(
+          status: 'completed',
+          seller: seller,
+          payout: payout,
+          amount: 40,
+          order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+        )
 
         gateway.handle_payout_webhook(raw_body, headers)
 
@@ -254,7 +291,14 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # seller settled while Stripe holds their earnings.
       context 'for a settlement already marked paid' do
         let!(:payout) do
-          create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_1', status: 'completed')
+          Spree::SellerPayout.create!(
+            amount: 20,
+            provider: 'Spree::PayoutProvider::System',
+            seller: seller,
+            currency: 'USD',
+            reference: 'po_1',
+            status: 'completed'
+          )
         end
 
         it 'takes the settlement back' do
@@ -264,8 +308,13 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         end
 
         it 'owes the seller again, since the money is back in their balance' do
-          create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
-                                               order: create(:order, store: store, seller: seller))
+          create_seller_transfer(
+            status: 'completed',
+            seller: seller,
+            payout: payout,
+            amount: 40,
+            order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+          )
 
           gateway.handle_payout_webhook(raw_body, headers)
 
@@ -279,12 +328,24 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       # money did not move is the definite answer that frees them.
       context 'for a settlement nobody knew the outcome of' do
         let!(:payout) do
-          create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_1', status: 'unresolved')
+          Spree::SellerPayout.create!(
+            amount: 20,
+            provider: 'Spree::PayoutProvider::System',
+            seller: seller,
+            currency: 'USD',
+            reference: 'po_1',
+            status: 'unresolved'
+          )
         end
 
         it 'releases the earnings it was holding' do
-          create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
-                                               order: create(:order, store: store, seller: seller))
+          create_seller_transfer(
+            status: 'completed',
+            seller: seller,
+            payout: payout,
+            amount: 40,
+            order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+          )
 
           gateway.handle_payout_webhook(raw_body, headers)
 
@@ -297,8 +358,24 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     # payout id, a second delivery would skip the settlement it already
     # completed and land on the next one still owed.
     context 'when payout.paid is delivered twice' do
-      let!(:first) { create(:seller_payout, seller: seller, currency: 'USD', amount: 40, reference: 'po_1') }
-      let!(:second) { create(:seller_payout, seller: seller, currency: 'USD', amount: 40, reference: 'po_2') }
+      let!(:first) do
+        Spree::SellerPayout.create!(
+          provider: 'Spree::PayoutProvider::System',
+          seller: seller,
+          currency: 'USD',
+          amount: 40,
+          reference: 'po_1'
+        )
+      end
+      let!(:second) do
+        Spree::SellerPayout.create!(
+          provider: 'Spree::PayoutProvider::System',
+          seller: seller,
+          currency: 'USD',
+          amount: 40,
+          reference: 'po_2'
+        )
+      end
 
       before do
         allow(Stripe::Webhook).to receive(:construct_event).and_return(
@@ -336,7 +413,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
   describe '#create_connect_account_link' do
     it 'creates an Express account for a seller who has none, then links to onboarding' do
-      seller = create(:seller, :approved, store: store)
+      seller = spree_sellers(:lakeside)
       allow(Stripe::Account).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'acct_new'))
       allow(Stripe::AccountLink).to receive(:create).
         and_return(Stripe::StripeObject.construct_from(url: 'https://connect.stripe.com/setup/x'))
@@ -588,7 +665,15 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     # move with what is being sent would replay yesterday's failure at a
     # seller who has since corrected the thing that caused it.
     describe 'the idempotency key' do
-      let(:new_seller) { create(:seller, :approved, store: store, contact_email: 'first@sparks.example') }
+      let(:new_seller) do
+        Spree::Seller.create!(
+          name: 'Seller 1',
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store,
+          contact_email: 'first@sparks.example'
+        )
+      end
 
       def keys_from_two_attempts
         keys = []
@@ -621,7 +706,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
   end
 
   describe 'the account a seller is onboarded to' do
-    let(:new_seller) { create(:seller, :approved, store: store) }
+    let(:new_seller) { spree_sellers(:lakeside) }
 
     before do
       allow(Stripe::AccountLink).to receive(:create).
@@ -632,6 +717,19 @@ RSpec.describe SpreeStripe::Gateway::Connect do
 
     def onboard(seller = new_seller)
       gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+    end
+
+    def french_address
+      Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        company: 'Company',
+        address1: '1 Lovely Street',
+        city: 'Paris',
+        country_code: 'FR',
+        postal_code: '75001',
+        phone: '555-555-0199'
+      )
     end
 
     # Spree decides when a seller is settled, so Stripe must not also be paying
@@ -647,7 +745,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     # Stripe would otherwise assume the platform's country, and a seller ends
     # up with an account no local bank can receive.
     it 'is created where the seller trades' do
-      new_seller.update!(billing_address: create(:address, country_code: 'FR', state_code: nil))
+      new_seller.update!(billing_address: french_address)
 
       expect(Stripe::Account).to receive(:create).
         with(hash_including(country: 'FR'), anything).
@@ -678,7 +776,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     end
 
     it 'asks for it for a seller abroad too' do
-      new_seller.update!(billing_address: create(:address, country_code: 'FR', state_code: nil))
+      new_seller.update!(billing_address: french_address)
 
       expect(Stripe::Account).to receive(:create) do |params, _options|
         expect(params[:capabilities]).to eq(transfers: { requested: true }, card_payments: { requested: true })
@@ -692,7 +790,7 @@ RSpec.describe SpreeStripe::Gateway::Connect do
     # the full agreement, which is also the only one that can receive the
     # cross-border payouts this gem makes. Naming it would add nothing.
     it 'states no service agreement' do
-      new_seller.update!(billing_address: create(:address, country_code: 'FR', state_code: nil))
+      new_seller.update!(billing_address: french_address)
 
       expect(Stripe::Account).to receive(:create) do |params, _options|
         expect(params).not_to have_key(:tos_acceptance)

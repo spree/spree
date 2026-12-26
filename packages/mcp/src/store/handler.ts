@@ -6,13 +6,22 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
-import { type CartCredentials, type CheckoutPath, checkoutLink } from './checkout-link'
+import type { Json } from '../json'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
+import { createSignatureCheck, type SignatureCheck } from './signed-calls'
 import { bindStore } from './store'
+import {
+  type CartCredentials,
+  type CheckoutPath,
+  type OrderPath,
+  policyLink,
+  storefrontLink,
+} from './storefront-link'
 import { checkTools, defaultStoreTools } from './tools/define'
-import type { StoreTool } from './tools/tool'
+import type { StorefrontLinks, StoreTool } from './tools/tool'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
+import { agentProfile } from './ucp'
 
 export interface StoreMcpHandlerOptions<Context = undefined> {
   /**
@@ -54,6 +63,15 @@ export interface StoreMcpHandlerOptions<Context = undefined> {
    * whole link from `ctx.checkoutUrl`; without this option they get none.
    */
   checkoutPath?: CheckoutPath
+  /**
+   * The path of the storefront page that shows an order, from the id and token
+   * of the cart it came from, such as
+   * ``({ id, token }) => `/orders/view?${new URLSearchParams({ id, token })}` ``.
+   * The Store API reads the order with the same two values. Agents get the
+   * link as the order's `permalink_url`, which UCP requires, and tools read it
+   * from `ctx.orderUrl`; without this option there is none.
+   */
+  orderPath?: OrderPath
 }
 
 /** The Store API's own request size limit, by default. */
@@ -62,6 +80,8 @@ export const MAX_BODY_BYTES = 102_400
 export const STORE_API_TIMEOUT_MS = 15_000
 /** How long one agent request may take in all, however many Store API calls its tool makes. */
 export const REQUEST_TIMEOUT_MS = 30_000
+/** The part of it kept for the answer: a call made after a cart was saved ends this much sooner. */
+export const ANSWER_RESERVE_MS = 3_000
 /** How long the package trusts its last read of whether its key works. */
 const KEY_CHECK_TTL_MS = 30_000
 
@@ -89,10 +109,13 @@ export function createStoreMcpHandler<Context = undefined>(
     tools = defaultStoreTools as readonly StoreTool<Context>[],
     context = undefined as Context,
     checkoutPath,
+    orderPath,
   } = options
   assertNoRetries(client)
-  if (checkoutPath !== undefined && typeof checkoutPath !== 'function') {
-    throw new TypeError('@spree/mcp: checkoutPath must be a function of the cart.')
+  for (const [name, path] of Object.entries({ checkoutPath, orderPath })) {
+    if (path !== undefined && typeof path !== 'function') {
+      throw new TypeError(`@spree/mcp: ${name} must be a function of the cart.`)
+    }
   }
   checkTools(tools)
   if (!Number.isInteger(maxBodyBytes) || maxBodyBytes <= 0 || maxBodyBytes > MAX_BODY_BYTES) {
@@ -101,6 +124,7 @@ export function createStoreMcpHandler<Context = undefined>(
     )
   }
   const checkKey = keyChecker(client, channel)
+  const checkSignature = createSignatureCheck(tools.map((tool) => tool.name))
 
   return async (request) => {
     // No server-to-client stream and no session to end.
@@ -108,6 +132,7 @@ export function createStoreMcpHandler<Context = undefined>(
       return new Response(null, { status: 405, headers: { Allow: 'POST' } })
 
     const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+    const followUpDeadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS - ANSWER_RESERVE_MS)
 
     // Signing in is not offered yet, so a token is a credential for another
     // surface. 400, not 401: a 401 tells a chat app to start a sign-in that
@@ -144,10 +169,11 @@ export function createStoreMcpHandler<Context = undefined>(
       )
     }
 
-    const body = await readBody(request, maxBodyBytes, deadline)
-    if (body === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
-    if (body === TIMED_OUT)
+    const bytes = await readBody(request, maxBodyBytes, deadline)
+    if (bytes === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
+    if (bytes === TIMED_OUT)
       return apiError(408, 'request_timeout', 'The request body took too long to arrive.')
+    const body = new TextDecoder().decode(bytes)
 
     let message: unknown
     try {
@@ -169,30 +195,76 @@ export function createStoreMcpHandler<Context = undefined>(
     const key = await checkKey(callerAddress, deadline)
     if (!key.ok) return key.response()
 
+    let signature: SignatureCheck
+    try {
+      signature = await untilAborted(
+        checkSignature({
+          request,
+          body: bytes,
+          message,
+          callerAddress,
+          storefrontUrl: key.store.storefront_url,
+        }),
+        deadline,
+      )
+    } catch (error) {
+      if (!deadline.aborted) throw error
+      return apiError(504, 'gateway_timeout', "The agent's signature could not be checked in time.")
+    }
+    if (signature.refusal) return signature.refusal
+    const { verifiedProfile } = signature
+
     let rateLimited: SpreeError | undefined
     let keyRefused: SpreeError | undefined
-    const store = bindStore(client, {
-      buyerIp: callerAddress,
-      channel,
-      timeoutMs: STORE_API_TIMEOUT_MS,
-      deadline,
-      onRateLimited: (error) => {
-        rateLimited ??= error
-      },
-      onKeyRefused: (error) => {
-        // At once, not when the tool is done: other requests must stop
-        // trusting the key while this one is still running.
-        if (!keyRefused) {
-          checkKey.forget()
-          forgetProfile(client)
-        }
-        keyRefused ??= error
-      },
-    })
+    // Once a cart is saved the tool's own answer has to arrive: it holds a new
+    // cart's only id, or the parcels' new ones.
+    let cartSaved = false
+    const storeFor = (meta?: Json) =>
+      bindStore(client, {
+        buyerIp: callerAddress,
+        channel,
+        agent: {
+          userAgent: request.headers.get('user-agent'),
+          profileUrl: verifiedProfile ?? agentProfile(meta),
+          verified: verifiedProfile !== undefined,
+        },
+        timeoutMs: STORE_API_TIMEOUT_MS,
+        deadline,
+        followUpDeadline,
+        onCartSaved: () => {
+          cartSaved = true
+        },
+        onRateLimited: (error) => {
+          rateLimited ??= error
+        },
+        onKeyRefused: (error) => {
+          // At once, not when the tool is done: other requests must stop
+          // trusting the key while this one is still running.
+          if (!keyRefused) {
+            checkKey.forget()
+            forgetProfile(client)
+          }
+          keyRefused ??= error
+        },
+      })
     const forwarded = protocolRequest(request, body)
-    const checkoutUrl = (cart: CartCredentials) =>
-      checkoutLink(key.store.storefront_url, checkoutPath, cart)
-    const server = () => buildServer(store, key.store.name, tools, context, deadline, checkoutUrl)
+    const { name, storefront_url: storefrontUrl } = key.store
+    const link = (option: 'checkoutPath' | 'orderPath', cart: CartCredentials) => {
+      try {
+        return storefrontLink(storefrontUrl, option, options[option], cart)
+      } catch (error) {
+        // The host's mistake, for its log. The agent still gets its answer: a
+        // cart just created is lost to it without the id.
+        console.error(`@spree/mcp: ${option} failed, so agents get no link from it`, error)
+        return null
+      }
+    }
+    const links: StorefrontLinks = {
+      checkoutUrl: (cart) => link('checkoutPath', cart),
+      orderUrl: (cart) => link('orderPath', cart),
+      policyUrl: (slug) => policyLink(storefrontUrl, slug),
+    }
+    const server = () => buildServer(storeFor, name, tools, context, deadline, links)
     let response: Response
     try {
       // A custom tool may never settle, or ignore its signal.
@@ -208,9 +280,9 @@ export function createStoreMcpHandler<Context = undefined>(
     }
     if (keyRefused) {
       logKeyRefused(keyRefused)
-      return apiError(502, 'bad_gateway', KEY_REFUSED)
+      if (!cartSaved) return apiError(502, 'bad_gateway', KEY_REFUSED)
     }
-    return rateLimited ? rateLimitedResponse(rateLimited) : response
+    return rateLimited && !cartSaved ? rateLimitedResponse(rateLimited) : response
   }
 }
 
@@ -383,15 +455,15 @@ function keyChecker(
 const TOO_LARGE = Symbol('too large')
 const TIMED_OUT = Symbol('timed out')
 
-/** The body as text. Reading stops past the limit, or when the request runs out of time. */
+/** The body as it arrived. Reading stops past the limit, or when the request runs out of time. */
 async function readBody(
   request: Request,
   limit: number,
   deadline: AbortSignal,
-): Promise<string | typeof TOO_LARGE | typeof TIMED_OUT> {
+): Promise<Uint8Array | typeof TOO_LARGE | typeof TIMED_OUT> {
   const stated = Number(request.headers.get('content-length'))
   if (Number.isFinite(stated) && stated > limit) return TOO_LARGE
-  if (!request.body) return ''
+  if (!request.body) return new Uint8Array()
 
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
@@ -413,7 +485,7 @@ async function readBody(
     if (deadline.aborted) return TIMED_OUT
     throw error
   }
-  return new TextDecoder().decode(Buffer.concat(chunks))
+  return Buffer.concat(chunks)
 }
 
 /**

@@ -1,25 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store authenticated'
 
-  let(:company) { create(:company, store: store) }
-  let(:division) { create(:company, store: store, kind: 'division', parent: company) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
 
   before do
-    create(:company_membership, :admin, company: company, customer: user)
+    Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
     request.headers.merge!(headers)
   end
 
   describe 'GET #index' do
     it 'lists completed purchases across the subtree, not just the node' do
-      node_order = create(:completed_order_with_totals, store: store)
+      node_order = spree_orders(:placed)
       node_order.update_columns(company_id: company.id)
-      subtree_order = create(:completed_order_with_totals, store: store)
+      subtree_order = spree_orders(:other_placed)
       subtree_order.update_columns(company_id: division.id)
-      create(:completed_order_with_totals, store: store) # consumer order
+      spree_orders(:third_placed) # consumer order
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -29,7 +31,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
     end
 
     it 'scopes a division to its own subtree' do
-      parent_order = create(:completed_order_with_totals, store: store)
+      parent_order = spree_orders(:placed)
       parent_order.update_columns(company_id: company.id)
 
       get :index, params: { company_id: division.prefixed_id }, as: :json
@@ -40,11 +42,14 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
     # Other members' orders: the buyer's gift card code and download links
     # are credentials, not company data.
     it "withholds another member's gift card code and download links" do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
       order.update_columns(company_id: company.id)
-      gift_card = create(:gift_card, store: store, code: 'membercard1234')
+      gift_card = Spree::GiftCard.create!(amount: 10, store: store, code: 'membercard1234')
       order.update_column(:gift_card_id, gift_card.id)
-      create(:digital_link, line_item: order.line_items.first)
+      Spree::DigitalLink.create!(
+        digital_asset: Spree::DigitalAsset.create!(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg')),
+        line_item: order.line_items.first
+      )
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -55,7 +60,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
     end
 
     it '404s a node without standing' do
-      get :index, params: { company_id: create(:company, store: store).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(name: 'Acme Corp 3', store: store).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -63,11 +68,11 @@ RSpec.describe Spree::Api::V3::Store::Companies::OrdersController, type: :contro
 
   describe 'GET #index as a Buyer' do
     it 'lists only their own orders' do
-      buying_for = create(:company, store: store)
-      create(:company_membership, company: buying_for, customer: user)
-      own_order = create(:completed_order_with_totals, store: store, customer: user)
+      buying_for = Spree::Company.create!(name: 'Acme Corp 4', store: store)
+      Spree::CompanyMembership.create!(company: buying_for, customer: user)
+      own_order = spree_orders(:placed).tap { |order| order.update!(customer: user) }
       own_order.update_columns(company_id: buying_for.id)
-      create(:completed_order_with_totals, store: store).update_columns(company_id: buying_for.id)
+      spree_orders(:other_placed).update_columns(company_id: buying_for.id)
 
       get :index, params: { company_id: buying_for.prefixed_id }, as: :json
 

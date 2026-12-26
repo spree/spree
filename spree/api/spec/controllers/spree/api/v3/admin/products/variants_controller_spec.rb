@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
 
   before { request.headers.merge!(headers) }
 
@@ -21,8 +23,8 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     context 'with product from another store' do
-      let(:other_store) { create(:store) }
-      let(:other_product) { create(:product, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_product) { spree_products(:elsewhere) }
 
       it 'returns 404' do
         get :index, params: { product_id: other_product.prefixed_id }, as: :json
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     it 'returns a nil tax_category_id when the variant inherits from the product' do
-      books = create(:tax_category, name: 'Books')
+      books = Spree::TaxCategory.create!(name: 'Books')
       product.update!(tax_category: books)
       variant.update_columns(tax_category_id: nil)
 
@@ -52,8 +54,8 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     it 'returns the stored tax_category_id when the variant overrides the product' do
-      default_category = create(:tax_category, name: 'Default')
-      books = create(:tax_category, name: 'Books')
+      default_category = Spree::TaxCategory.create!(name: 'Default')
+      books = Spree::TaxCategory.create!(name: 'Books')
       product.update!(tax_category: default_category)
       variant.update!(tax_category: books)
 
@@ -64,8 +66,8 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
   end
 
   describe 'POST #create' do
-    let(:option_type) { create(:option_type) }
-    let(:option_value) { create(:option_value, option_type: option_type) }
+    let(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
+    let(:option_value) { Spree::OptionValue.create!(name: 'option-value-1', label: 'Option Value 1', option_type: option_type) }
 
     before { product.option_types << option_type }
 
@@ -84,8 +86,10 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     context 'with nested prices and stock_levels' do
-      let!(:stock_location_1) { Spree::StockLocation.first || create(:stock_location) }
-      let!(:stock_location_2) { create(:stock_location, name: 'Warehouse 2') }
+      let!(:stock_location_1) do
+        Spree::StockLocation.first || create_stock_location(name: 'Location 1')
+      end
+      let!(:stock_location_2) { create_stock_location(name: 'Warehouse 2') }
 
       it 'creates variant with multi-currency prices and multi-location stock' do
         expect {
@@ -184,7 +188,9 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     context 'with nested stock_levels' do
-      let!(:stock_location) { Spree::StockLocation.first || create(:stock_location) }
+      let!(:stock_location) do
+        Spree::StockLocation.first || create_stock_location(name: 'Location 3')
+      end
 
       it 'updates stock levels' do
         patch :update, params: {
@@ -269,7 +275,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
   end
 
   describe 'carton packing' do
-    let(:carton) { create(:package_type, store: store, kind: 'carton') }
+    let(:carton) { Spree::PackageType.create!(name: 'Package type 1', store: store, kind: 'carton') }
 
     it 'writes the packing chain and reads back the derived pallet count' do
       patch :update, params: {
@@ -289,7 +295,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     it 'refuses a carton belonging to another store' do
-      other_carton = create(:package_type, store: create(:store), kind: 'carton')
+      other_carton = Spree::PackageType.create!(name: 'Package type 2', store: spree_stores(:other), kind: 'carton')
 
       patch :update, params: {
         product_id: product.prefixed_id,
@@ -303,8 +309,8 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
   end
 
   describe 'seller and delivery profile' do
-    let(:seller) { create(:seller, :approved, store: store) }
-    let(:profile) { create(:delivery_profile, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
+    let(:profile) { Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 1', store: store) }
 
     # One field each on the wire, resolved on the model. On a master product
     # (the fixture) a write names how this seller's row sells and ships; on an
@@ -323,7 +329,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
 
     it 'reports the product\'s seller on an owned product and ignores a write there' do
       product.update!(seller: seller)
-      other = create(:seller, :approved, store: store)
+      other = spree_sellers(:lakeside)
 
       patch :update, params: {
         product_id: product.prefixed_id,
@@ -367,7 +373,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     it 'refuses a seller belonging to another store' do
-      foreign = create(:seller, store: create(:store))
+      foreign = Spree::Seller.create!(name: 'Seller 1', store: spree_stores(:other))
 
       patch :update, params: {
         product_id: product.prefixed_id,
@@ -380,7 +386,7 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
     end
 
     it 'refuses a tax category belonging to another store' do
-      foreign = create(:tax_category, store: create(:store))
+      foreign = Spree::TaxCategory.create!(name: 'Tax Category 4', store: spree_stores(:other))
 
       patch :update, params: {
         product_id: product.prefixed_id,

@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:cart) { create(:cart_with_line_items, customer: user, store: store) }
-  let!(:own_address) { create(:address, customer: user) }
+  let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+  let!(:own_address) { create_address(address1: '1 Lovely Street', owner: user) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -39,7 +41,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
     end
 
     it 'leaves out another customer\'s book' do
-      foreign = create(:address, customer: create(:user))
+      foreign = create_address(address1: '2 Lovely Street', owner: spree_customers(:jane))
 
       get :index, params: { cart_id: cart.prefixed_id }
 
@@ -47,13 +49,29 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
     end
 
     context 'when the cart is for a company' do
-      let(:company) { create(:company, store: store) }
-      let(:division) { create(:company, store: store, kind: 'division', parent: company) }
-      let!(:headquarters) { create(:company_address, owner: company, first_name: 'Dana', last_name: 'Reyes') }
-      let!(:site) { create(:company_address, owner: division, first_name: 'Sam', last_name: 'Okafor') }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
+      let!(:headquarters) do
+        create_address(
+          address1: '3 Lovely Street',
+          label: 'Site 3',
+          owner: company,
+          first_name: 'Dana',
+          last_name: 'Reyes'
+        )
+      end
+      let!(:site) do
+        create_address(
+          address1: '4 Lovely Street',
+          label: 'Site 4',
+          owner: division,
+          first_name: 'Sam',
+          last_name: 'Okafor'
+        )
+      end
 
       before do
-        create(:company_membership, company: company, customer: user)
+        Spree::CompanyMembership.create!(company: company, customer: user)
         cart.update!(company: division)
       end
 
@@ -74,7 +92,17 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
       end
 
       it 'leaves out a company the cart is not for' do
-        outsider = create(:company_address, owner: create(:company, store: store))
+        outsider = Spree::Address.create!(
+          address1: '5 Lovely Street',
+          city: 'New York',
+          country_code: 'US',
+          state_code: 'NY',
+          postal_code: '10118',
+          company: 'Company',
+          phone: '555-555-0199',
+          label: 'Site 5',
+          owner: Spree::Company.create!(name: 'Acme Corp 3', store: store)
+        )
 
         get :index, params: { cart_id: cart.prefixed_id }
 
@@ -83,7 +111,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::AddressesController, type: :control
     end
 
     it 'refuses a cart belonging to another customer' do
-      other_cart = create(:cart, store: store, customer: create(:user))
+      other_cart = spree_carts(:empty).tap { |cart| cart.update!(customer: spree_customers(:jane)) }
 
       get :index, params: { cart_id: other_cart.prefixed_id }
 

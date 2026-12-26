@@ -6,9 +6,11 @@ require 'spec_helper'
 # transition that stops publishing its event — or a subscriber left out of the
 # engine's registration list — fails here rather than going quietly unnoticed.
 RSpec.describe 'seller lifecycle emails', events: true do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
   let(:seller) do
-    create(:seller, store: store, contact_email: 'seller@example.com', status: 'ready_for_review')
+    Spree::Seller.create!(name: 'Seller 1', store: store, contact_email: 'seller@example.com', status: 'ready_for_review')
   end
 
   it 'tells the seller when they are approved' do
@@ -53,12 +55,12 @@ RSpec.describe 'seller lifecycle emails', events: true do
   # Inviting already mails through the invitation rail; a seller email here
   # would be the same news twice.
   it 'sends exactly one email when a seller is invited' do
-    pending_seller = create(:seller, store: store, contact_email: 'new@example.com')
+    pending_seller = Spree::Seller.create!(name: 'Seller 2', store: store, contact_email: 'new@example.com')
 
     perform_enqueued_jobs do
       expect do
         Spree::Sellers::Invite.call(seller: pending_seller, email: 'new@example.com',
-                                    inviter: create(:admin_user))
+                                    inviter: spree_admin_users(:admin))
       end.to change { ActionMailer::Base.deliveries.count }.by(1)
     end
   end

@@ -3,16 +3,23 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
-  let(:payment_method) { create(:bogus_payment_method) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
   let!(:payment_session) do
-    create(:bogus_payment_session,
-           cart: order, order: nil,
-           payment_method: payment_method,
-           amount: order.total,
-           external_data: { 'client_secret' => 'secret_123' })
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      status: 'pending',
+      currency: 'USD',
+      cart: order,
+      order: nil,
+      payment_method: payment_method,
+      amount: order.total,
+      external_data: { 'client_secret' => 'secret_123' }
+    )
   end
   let(:cart_id) { order.prefixed_id }
 
@@ -45,7 +52,7 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
       request_body_for
 
       response '201', 'payment session created (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:order) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:body) { { payment_method_id: payment_method.prefixed_id } }
@@ -102,7 +109,7 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
       sdk_example 'carts/payment-sessions-get'
 
       response '200', 'payment session found (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:order) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) { payment_session.to_param }
@@ -160,7 +167,7 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
       request_body_for
 
       response '200', 'payment session updated (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:order) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) { payment_session.to_param }
@@ -227,7 +234,7 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
                 description: 'Unique key for request idempotency.'
 
       response '200', 'payment session completed (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:order) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) { payment_session.to_param }

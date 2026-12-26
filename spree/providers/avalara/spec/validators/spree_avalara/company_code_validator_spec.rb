@@ -1,9 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::CompanyCodeValidator do
-  let(:store) { create(:store) }
-  let(:entity) { create(:business_entity, store: store) }
-  let(:integration) { create(:avalara_integration, :active, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let(:integration) do
+    SpreeAvalara::Integration.create!(
+      store: store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT'
+    ).tap { |integration| integration.update_column(:active, true) }
+  end
   let(:client) { instance_double(SpreeAvalara::Client, company_exists?: true) }
 
   before do
@@ -41,7 +57,7 @@ RSpec.describe SpreeAvalara::CompanyCodeValidator do
 
   it 'leaves other systems and other records alone' do
     entity.set_external_id('erp', 'CO-02')
-    create(:product, store: store).set_external_id('avalara', 'P0000000')
+    spree_products(:elsewhere).set_external_id('avalara', 'P0000000')
 
     expect(client).not_to have_received(:company_exists?)
   end

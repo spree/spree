@@ -1,0 +1,43 @@
+DEFAULTS: &DEFAULTS
+  store_id: <%= Spree::Store.default.id %>
+  delivery_profile_id: <%= Spree::Store.default.default_delivery_profile.id %>
+  tax_category: standard
+  status: active
+  variant_count: 1
+
+# Products with a single, default variant. The lamp and the chair are stocked at
+# the shop, everything else at the warehouse.
+<% (Spree::TestingSupport::RecordFixtures::PRODUCTS + Spree::TestingSupport::RecordFixtures::GOODS).each do |product| %>
+<%= product %>:
+  <<: *DEFAULTS
+  name: <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>
+  slug: <%= Spree::TestingSupport::RecordFixtures.product_name(product).parameterize %>
+  description: The <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>, made to last.
+  default_variant: <%= product %>
+<% end %>
+
+# Products with a default variant and one with an option value, large_mug etc.
+<% Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS.each do |product| %>
+<%= product %>:
+  <<: *DEFAULTS
+  name: <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>
+  slug: <%= Spree::TestingSupport::RecordFixtures.product_name(product).parameterize %>
+  description: The <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>, made to last.
+  default_variant: <%= product %>
+  variant_count: 2
+<% end %>
+
+# Sold by the other store.
+<% %w[elsewhere other_elsewhere].each do |product| %>
+<%= product %>:
+  <<: *DEFAULTS
+  name: <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>
+  slug: <%= Spree::TestingSupport::RecordFixtures.product_name(product).parameterize %>
+  description: The <%= Spree::TestingSupport::RecordFixtures.product_name(product) %>, made to last.
+  store_id:
+  store: other
+  delivery_profile_id:
+  delivery_profile: other_general
+  tax_category:
+  default_variant: <%= product %>
+<% end %>

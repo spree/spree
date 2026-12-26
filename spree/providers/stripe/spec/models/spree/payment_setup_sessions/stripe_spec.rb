@@ -1,16 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentSetupSessions::Stripe, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
-  let(:gateway) { create(:stripe_gateway, store: store) }
+  let(:customer) { spree_customers(:jane) }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:setup_session) do
-    create(:stripe_payment_setup_session,
-           customer: customer,
-           payment_method: gateway,
-           external_id: 'seti_test_abc123',
-           external_client_secret: 'seti_test_abc123_secret_xyz',
-           external_data: { 'customer_id' => 'cus_test_123' })
+    Spree::PaymentSetupSessions::Stripe.create!(
+      customer: customer,
+      payment_method: gateway,
+      external_id: 'seti_test_abc123',
+      external_client_secret: 'seti_test_abc123_secret_xyz',
+      external_data: { 'customer_id' => 'cus_test_123' }
+    )
   end
 
   describe '#stripe_setup_intent' do

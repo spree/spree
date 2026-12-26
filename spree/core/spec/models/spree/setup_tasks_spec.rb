@@ -3,7 +3,16 @@ require 'spec_helper'
 describe Spree::SetupTasks do
   subject(:registry) { described_class.new }
 
-  let(:store) { build(:store) }
+  let(:store) do
+    Spree::Store.new(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      mail_from_address: 'no-reply@example.com',
+      default_currency: 'USD',
+      supported_currencies: 'USD,EUR,GBP'
+    )
+  end
 
   describe '#add' do
     it 'registers a task retrievable by key' do
@@ -56,8 +65,22 @@ describe Spree::SetupTasks do
     it 'evaluates done? against the given store' do
       task = registry.add :named, position: 10, done: ->(s) { s.name == 'Ready' }
 
-      expect(task.done?(build(:store, name: 'Ready'))).to be true
-      expect(task.done?(build(:store, name: 'Not yet'))).to be false
+      expect(task.done?(Spree::Store.new(
+                          code: 'other-2',
+                          url: 'other2.example.com',
+                          mail_from_address: 'no-reply@example.com',
+                          default_currency: 'USD',
+                          supported_currencies: 'USD,EUR,GBP',
+                          name: 'Ready'
+                        ))).to be true
+      expect(task.done?(Spree::Store.new(
+                          code: 'other-3',
+                          url: 'other3.example.com',
+                          mail_from_address: 'no-reply@example.com',
+                          default_currency: 'USD',
+                          supported_currencies: 'USD,EUR,GBP',
+                          name: 'Not yet'
+                        ))).to be false
     end
   end
 

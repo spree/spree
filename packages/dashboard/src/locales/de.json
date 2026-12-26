@@ -939,6 +939,54 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center und ChatGPT lesen.",
+      "details_title": "Details",
+      "edit_title": "Produkt-Feed bearbeiten",
+      "enable": "Aktivieren",
+      "files": {
+        "copy_address_aria": "Adresse für {{market}}, {{language}} kopieren",
+        "empty": "Noch keine Dateien",
+        "empty_generating": "Dateien werden erzeugt. Das kann einige Minuten dauern.",
+        "empty_inactive": "Dieser Feed ist deaktiviert und hat daher keine Dateien.",
+        "empty_no_market": "Wählen Sie einen Markt für diesen Feed, um seine Datei zu erhalten.",
+        "generated_at": "Zuletzt erzeugt",
+        "items": "Artikel",
+        "market": "Markt und Sprache",
+        "title": "Dateien"
+      },
+      "inactive": "Inaktiv",
+      "load_failed": "Dieser Produkt-Feed konnte nicht geladen werden",
+      "manage": "Dateien ansehen",
+      "messages": {
+        "regenerate_failed": "Der Feed konnte nicht neu erzeugt werden",
+        "regenerating": "Neue Dateien werden erzeugt",
+        "updated": "Produkt-Feed aktualisiert",
+        "enabled": "Produkt-Feed aktiviert"
+      },
+      "not_enabled": "Nicht aktiviert",
+      "regenerate": "Jetzt neu erzeugen",
+      "state_help": {
+        "generation_failed": "Der letzte Lauf ist fehlgeschlagen. Eine frühere Datei ist, falls vorhanden, weiterhin unter dieser Adresse verfügbar.",
+        "storefront_url_missing": "Die Links in der Datei benötigen die URL Ihres Shops. Geben Sie sie in den Shop-Einstellungen ein und erzeugen Sie den Feed dann neu."
+      },
+      "states": {
+        "generating": "Wird erzeugt",
+        "generation_failed": "Fehlgeschlagen",
+        "pending": "Noch nicht erzeugt",
+        "ready": "Bereit",
+        "storefront_url_missing": "Keine Shop-URL"
+      },
+      "storefront_url_notice": {
+        "link": "Shop-Einstellungen",
+        "text": "Dieser Feed hat keine Adressen, bis Sie die URL Ihres Shops eingeben."
+      },
+      "title": "Produkt-Feeds",
+      "turn_off_confirm": {
+        "title": "{{name}} deaktivieren?",
+        "confirm": "Deaktivieren"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "Neue Versandart",
       "cards": {
@@ -1814,6 +1862,18 @@
       },
       "customer_id": {
         "label": "Kunde"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Wenn Sie einen Feed deaktivieren, werden seine Dateien gelöscht."
+        },
+        "market_id": {
+          "help": "Der Feed enthält die Produkte und Preise dieses Marktes. Wenn Sie ihn ändern, registrieren Sie die neue Adresse beim Shopping-Dienst.",
+          "label": "Markt"
+        },
+        "slug": {
+          "help": "Der letzte Teil der Adresse jeder Datei. Wenn Sie ihn ändern, registrieren Sie die neuen Adressen beim Shopping-Dienst."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -5303,6 +5363,8 @@
           "title": "Anwendung autorisieren",
           "subtitle": "Prüfen Sie, was diese Anwendung anfordert, bevor Sie sie zulassen.",
           "intro": "{{client}} möchte in Ihrem Namen auf diesen Shop zugreifen. Die Anwendung kann nur das tun, was Sie unten zulassen, und niemals mehr als Ihre eigenen Berechtigungen erlauben.",
+          "client_host": "Adresse der Anwendung",
+          "resource_host": "Adresse des Shops",
           "permissions_heading": "Berechtigungen",
           "revoke_hint": "Sie können dies jederzeit unter Einstellungen → Verbundene Apps widerrufen.",
           "approve": "Zugriff erlauben",
@@ -5310,6 +5372,10 @@
           "invalid_request": "Diese Autorisierungsanfrage ist ungültig. Beginnen Sie erneut in der Anwendung, die Sie hierher geschickt hat.",
           "decision_failed": "Die Entscheidung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
           "withheld": "Nicht angeboten, da Ihre eigene Rolle Folgendes nicht umfasst: {{permissions}}"
+        },
+        "connect": {
+          "title": "Shop auswählen",
+          "subtitle": "Diese Verbindung gewährt nur Zugriff auf den Shop, den Sie auswählen."
         }
       }
     },
@@ -6400,6 +6466,7 @@
         "markets": "Länder, in die Sie verkaufen, und ihre Währungen",
         "payment_methods": "Zahlungsanbieter, manuelle Methoden und wann Zahlungen eingezogen werden",
         "policies": "AGB, Datenschutz, Rückgabe und Versand",
+        "product_feeds": "Ihr Katalog als Dateien für Shopping-Dienste",
         "product_types": "Vorlagen, die neue Produkte vorbefüllen",
         "reasons": "Gründe für Retouren, Rückerstattungen und Reklamationen",
         "roles": "Berechtigungssätze, die Sie Mitarbeitenden zuweisen",
@@ -6442,6 +6509,7 @@
         "markets": "Märkte",
         "payment_methods": "Zahlungen",
         "policies": "Richtlinien",
+        "product_feeds": "Produkt-Feeds",
         "product_types": "Produkttypen",
         "profile": "Profil",
         "reasons": "Rücksendungen & Gründe",

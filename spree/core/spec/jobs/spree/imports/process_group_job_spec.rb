@@ -1,16 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
 
   let!(:import) do
-    create(:import, store: store, type: 'Spree::Imports::Products', status: :processing,
-           processing_groups_count: 1, completed_groups_count: 0)
+    Spree::Imports::Products.create!(
+      store: store,
+      user: spree_admin_users(:admin),
+      status: :processing,
+      processing_groups_count: 1,
+      completed_groups_count: 0
+    )
   end
 
   let!(:row) do
-    create(:import_row, import: import, row_number: 1, status: :pending,
-           data: { 'slug' => 'test-product', 'sku' => 'SKU1', 'name' => 'Test Product', 'price' => '9.99' }.to_json)
+    Spree::ImportRow.create!(
+      import: import,
+      row_number: 1,
+      status: :pending,
+      data: { 'slug' => 'test-product', 'sku' => 'SKU1', 'name' => 'Test Product', 'price' => '9.99' }.to_json
+    )
   end
 
   before do
@@ -114,8 +125,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
   it 'does not complete import when other groups still have pending rows' do
     # A second group's rows exist but haven't been processed yet; this group finishing
     # its own rows must not flip the import to completed.
-    create(:import_row, import: import, row_number: 2, status: :pending,
-           data: { 'slug' => 'other-product', 'sku' => 'SKU2', 'name' => 'Other', 'price' => '9.99' }.to_json)
+    Spree::ImportRow.create!(
+      import: import,
+      row_number: 2,
+      status: :pending,
+      data: { 'slug' => 'other-product', 'sku' => 'SKU2', 'name' => 'Other', 'price' => '9.99' }.to_json
+    )
     import.update_columns(processing_groups_count: 2)
 
     described_class.perform_now(import.id, [row.id])
@@ -146,8 +161,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     # Simulates a Sidekiq retry of the group job where some rows finished on the
     # prior attempt — those must not be reprocessed and duplicate side effects.
     let!(:completed_row) do
-      create(:import_row, import: import, row_number: 2, status: :completed,
-             data: { 'slug' => 'already-done', 'sku' => 'DONE', 'name' => 'Already Done', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :completed,
+        data: { 'slug' => 'already-done', 'sku' => 'DONE', 'name' => 'Already Done', 'price' => '1.00' }.to_json
+      )
     end
 
     it 'reprocesses pending/failed rows and skips the completed row' do
@@ -182,8 +201,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     # it must not block the import from completing — otherwise a dead worker
     # permanently jams every import that lost a row.
     let!(:orphaned_row) do
-      create(:import_row, import: import, row_number: 2, status: :processing,
-             data: { 'slug' => 'orphan', 'sku' => 'ORPHAN', 'name' => 'Orphan', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :processing,
+        data: { 'slug' => 'orphan', 'sku' => 'ORPHAN', 'name' => 'Orphan', 'price' => '1.00' }.to_json
+      )
     end
 
     before do
@@ -201,8 +224,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
 
   context 'when a sibling row is still actively processing' do
     let!(:active_row) do
-      create(:import_row, import: import, row_number: 2, status: :processing,
-             data: { 'slug' => 'active', 'sku' => 'ACTIVE', 'name' => 'Active', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :processing,
+        data: { 'slug' => 'active', 'sku' => 'ACTIVE', 'name' => 'Active', 'price' => '1.00' }.to_json
+      )
     end
 
     before do
@@ -218,8 +245,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
 
   context 'with product + variant rows in a group' do
     let!(:variant_row) do
-      create(:import_row, import: import, row_number: 2, status: :pending,
-             data: { 'slug' => 'test-product', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :pending,
+        data: { 'slug' => 'test-product', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json
+      )
     end
 
     before do
@@ -263,8 +294,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
 
     context 'with product + variant rows' do
       let!(:variant_row) do
-        create(:import_row, import: import, row_number: 2, status: :pending,
-               data: { 'slug' => 'test-product', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json)
+        Spree::ImportRow.create!(
+          import: import,
+          row_number: 2,
+          status: :pending,
+          data: { 'slug' => 'test-product', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json
+        )
       end
 
       before do
@@ -309,8 +344,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     it 'publishes import.progress every 10 groups' do
       # Need at least one row outside this group still pending, otherwise the import
       # finishes and the progress branch never fires.
-      create(:import_row, import: import, row_number: 2, status: :pending,
-             data: { 'slug' => 'other-product', 'sku' => 'SKU9', 'name' => 'Other', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :pending,
+        data: { 'slug' => 'other-product', 'sku' => 'SKU9', 'name' => 'Other', 'price' => '1.00' }.to_json
+      )
       import.update_columns(processing_groups_count: 20, completed_groups_count: 9)
 
       expect_any_instance_of(Spree::Import).to receive(:publish_event).with('import.progress')
@@ -319,8 +358,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     end
 
     it 'does not publish progress on non-10th group' do
-      create(:import_row, import: import, row_number: 2, status: :pending,
-             data: { 'slug' => 'other-product', 'sku' => 'SKU9', 'name' => 'Other', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :pending,
+        data: { 'slug' => 'other-product', 'sku' => 'SKU9', 'name' => 'Other', 'price' => '1.00' }.to_json
+      )
       import.update_columns(processing_groups_count: 20, completed_groups_count: 7)
 
       expect_any_instance_of(Spree::Import).not_to receive(:publish_event).with('import.progress')
@@ -351,8 +394,12 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     it 'uses atomic SQL increment for completed_groups_count' do
       # Leave another row pending so the import doesn't finalize on this run; we want
       # to assert on the in-flight counter, not the final state.
-      create(:import_row, import: import, row_number: 2, status: :pending,
-             data: { 'slug' => 'other-product', 'sku' => 'SKUX', 'name' => 'Other', 'price' => '1.00' }.to_json)
+      Spree::ImportRow.create!(
+        import: import,
+        row_number: 2,
+        status: :pending,
+        data: { 'slug' => 'other-product', 'sku' => 'SKUX', 'name' => 'Other', 'price' => '1.00' }.to_json
+      )
       import.update_columns(processing_groups_count: 2, completed_groups_count: 0)
 
       described_class.perform_now(import.id, [row.id])

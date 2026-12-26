@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SampleData::LoadJob, type: :job do
+  use_record_fixtures
+
   let!(:loader) { class_double(Spree::SampleData::Loader, call: nil).as_stubbed_const }
 
   it 'loads into the default store when no store is given' do
@@ -10,7 +12,7 @@ RSpec.describe Spree::SampleData::LoadJob, type: :job do
   end
 
   it 'loads into the given store' do
-    store = create(:store)
+    store = spree_stores(:other)
 
     described_class.perform_now(store.id)
 

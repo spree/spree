@@ -5,7 +5,14 @@ require 'swagger_helper'
 RSpec.describe 'Admin Authentication API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:existing_admin) { create(:admin_user, email: 'admin@example.com', password: 'password123') }
+  let!(:existing_admin) do
+    Spree.admin_user_class.create!(
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'admin@example.com',
+      password: 'password123'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
 
   path '/api/v3/admin/auth/login' do
     post 'Login' do
@@ -112,7 +119,9 @@ RSpec.describe 'Admin Authentication API', type: :request, swagger_doc: 'api-ref
 
       response '200', 'refresh successful' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:refresh_token_record) { create(:refresh_token, :for_admin, user: existing_admin) }
+        let(:refresh_token_record) do
+          Spree::RefreshToken.create!(user: existing_admin, audience: 'admin_api', expires_at: Spree::RefreshToken.default_expiry.from_now)
+        end
 
         # rswag drives requests through Rack::Test, whose cookie jar can't sign cookies the
         # way Rails does. Stub the cookie reader on the controller concern so the integration

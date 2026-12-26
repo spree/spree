@@ -6,7 +6,7 @@ RSpec.describe 'Admin Gift Card Batches API', type: :request, swagger_doc: 'api-
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:batch) { create(:gift_card_batch, store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 2) }
+  let!(:batch) { Spree::GiftCardBatch.create!(store: store, prefix: 'WELCOME', amount: 50, currency: 'USD', codes_count: 2) }
 
   path '/api/v3/admin/gift_card_batches' do
     get 'List gift card batches' do

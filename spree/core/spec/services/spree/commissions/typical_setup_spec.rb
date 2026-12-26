@@ -9,33 +9,35 @@ require 'spec_helper'
 # the ladder they expect, purely from creating rates in the order they think
 # of them.
 RSpec.describe 'a typical commission setup' do
-  let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:cameras) { create(:category, store: store) }
-  let(:order) { create(:order, store: store, currency: 'USD') }
+  use_record_fixtures
 
-  let(:promoted) { create(:product, store: store, seller: seller).tap { |p| p.categories << cameras } }
-  let(:camera) { create(:product, store: store, seller: seller).tap { |p| p.categories << cameras } }
-  let(:other_goods) { create(:product, store: store, seller: seller) }
-  let(:first_party) { create(:product, store: store) }
+  let(:store) { @default_store }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:cameras) { Spree::Category.create!(name: 'Category 1', store: store) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(currency: 'USD') } }
+
+  let(:promoted) { spree_products(:shirt).tap { |product| product.update!(seller: seller, categories: [cameras]) } }
+  let(:camera) { spree_products(:cap).tap { |product| product.update!(seller: seller, categories: [cameras]) } }
+  let(:other_goods) { spree_products(:belt).tap { |product| product.update!(seller: seller) } }
+  let(:first_party) { spree_products(:scarf) }
 
   before do
     Spree::Seeds::CommissionRates.call
     store.commission_rates.find_by(code: Spree::Seeds::CommissionRates::DEFAULT_CODE).
       update!(enabled: true, value: 20)
 
-    seller_deal = create(:commission_rate, store: store, name: 'Acme deal', value: 12)
-    create(:commission_seller_rule, commission_rate: seller_deal, sellers: [seller])
+    seller_deal = Spree::CommissionRate.create!(kind: 'percentage', store: store, name: 'Acme deal', value: 12)
+    Spree::CommissionRules::SellerRule.create!(commission_rate: seller_deal, preferred_seller_ids: [seller.id])
 
-    category_rate = create(:commission_rate, store: store, name: 'Cameras', value: 8)
-    create(:commission_category_rule, commission_rate: category_rate, categories: [cameras])
+    category_rate = Spree::CommissionRate.create!(kind: 'percentage', store: store, name: 'Cameras', value: 8)
+    Spree::CommissionRules::CategoryRule.create!(commission_rate: category_rate, preferred_category_ids: [cameras.id])
 
-    promo = create(:commission_rate, store: store, name: 'Launch promo', value: 3)
-    create(:commission_product_rule, commission_rate: promo, products: [promoted])
+    promo = Spree::CommissionRate.create!(kind: 'percentage', store: store, name: 'Launch promo', value: 3)
+    Spree::CommissionRules::ProductRule.create!(commission_rate: promo).products << promoted
   end
 
   def rate_for(product)
-    line = create(:line_item, order: order, variant: product.default_variant, price: 100)
+    line = Spree::LineItem.create!(quantity: 1, order: order, variant: product.default_variant, price: 100)
     Spree::Commissions::ResolveRate.call(
       line_item: line, seller: product.seller, store: store, currency: 'USD'
     ).value

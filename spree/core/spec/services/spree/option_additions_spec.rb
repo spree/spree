@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OptionAdditions, type: :service do
+  use_record_fixtures
+
   subject(:additions) { described_class.new(store: store, seller: seller) }
 
   let(:store) { Spree::Store.default }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let!(:size) { create(:option_type, store: store, name: 'size', label: 'Size') }
+  let(:seller) { spree_sellers(:northwind) }
+  let!(:size) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
 
   describe '#level' do
     it 'lets staff add anything' do
@@ -21,7 +23,7 @@ RSpec.describe Spree::OptionAdditions, type: :service do
     it 'lets a seller who is not approved add nothing' do
       allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('types_and_values')
 
-      expect(described_class.new(store: store, seller: create(:seller, store: store)).level).to eq('none')
+      expect(described_class.new(store: store, seller: spree_sellers(:newcomer)).level).to eq('none')
     end
   end
 
@@ -70,14 +72,14 @@ RSpec.describe Spree::OptionAdditions, type: :service do
     end
 
     it 'returns an existing value unchanged' do
-      small = create(:option_value, option_type: size, name: 'small', label: 'Small')
+      small = Spree::OptionValue.create!(option_type: size, name: 'small', label: 'Small')
 
       expect { additions.add!([%w[size SMALL]]) }.not_to change(Spree::OptionValue, :count)
       expect(small.reload.label).to eq('Small')
     end
 
     it 'touches no product that uses the type' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
       product.option_types << size
       product.update_column(:updated_at, 1.day.ago)
 
@@ -94,7 +96,7 @@ RSpec.describe Spree::OptionAdditions, type: :service do
   # Inside a caller's transaction on PostgreSQL, a failed insert aborts every
   # later statement unless it ran in a savepoint.
   describe 'a name another write has just taken' do
-    let!(:taken) { create(:option_value, option_type: size, name: 'navy', label: 'Navy') }
+    let!(:taken) { Spree::OptionValue.create!(option_type: size, name: 'navy', label: 'Navy') }
 
     let(:inserts) { [] }
 

@@ -36,6 +36,7 @@ Scheduled work is defined in `config/recurring.yml`, Solid Queue's built-in cron
 | Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds the rule-based membership of every collection, catching product changes that skipped the usual triggers |
 | Daily | `spree:price_history:prune` task | Deletes price history older than each store's retention period (EU Omnibus) |
 | Daily | `Spree::SellerPayouts::SweepDueJob` | Settles marketplace sellers who are due a payout (see below) |
+| Daily | `Spree::Oauth::PurgeUnusedClientsJob` | Deletes AI assistants that asked to connect more than a day ago and that nobody approved |
 | Daily | `Spree::Integrations::PurgeLogsJob` | Deletes integration call logs older than `Spree::Config.integration_log_retention_days` (30 days by default, or `SPREE_INTEGRATION_LOG_RETENTION_DAYS`) |
 | Hourly | `Spree::SellerTransfers::ExecutePendingDueJob` | Retries seller earnings a payout provider refused |
 
@@ -144,6 +145,7 @@ Configure the queues with weights — Sidekiq's equivalent of Solid Queue's poll
   - [spree_payouts, 3]
   - [spree_data_requests, 1]
   - [spree_data_feeds, 1]
+  - [spree_oauth, 1]
   - [active_storage_transform, 3]
   - [active_storage_analysis, 1]
   - [active_storage_purge, 1]
@@ -184,6 +186,9 @@ sweep_due_seller_payouts:
 execute_pending_seller_transfers:
   cron: "27 * * * *"
   class: Spree::SellerTransfers::ExecutePendingDueJob
+purge_unused_oauth_clients:
+  cron: "30 4 * * *"
+  class: Spree::Oauth::PurgeUnusedClientsJob
 ```
 
 sidekiq-cron schedules jobs, not commands, so price history pruning needs a small job that runs the task:

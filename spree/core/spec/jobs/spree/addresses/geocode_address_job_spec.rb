@@ -4,18 +4,21 @@ RSpec.describe Spree::Addresses::GeocodeAddressJob do
   subject(:geocode_address) { described_class.new.perform(address.id) }
 
   let(:address) do
-    create(
-      :address,
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      company: 'Company',
+      phone: '555-555-0199',
+      country_code: usa_country.iso,
+      state_code: california_state.abbr,
       address1: '100 California Street',
       city: 'San Francisco',
-      zipcode: '94111',
-      state: california_state,
-      country: usa_country
+      zipcode: '94111'
     )
   end
 
   let(:usa_country) { Spree::Country.by_iso('US') }
-  let(:california_state) { create(:state, name: 'California', abbr: 'CA', country: usa_country) }
+  let(:california_state) { Spree::State.new(abbr: 'CA', name: 'California', country_code: usa_country.iso) }
 
   let(:geocoder_coordinates) { [37.8, -122.4] }
 

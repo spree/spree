@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { createStoreMcpHandler, defineStoreTool } from '../src/store'
-import { checkoutLink } from '../src/store/checkout-link'
+import { storefrontLink } from '../src/store/storefront-link'
 import { AGENT_IP, callTool, STORE_RECORD, stubApi } from './support'
 
 const cart = { id: 'cart_abc123', token: 'tok en/1' }
 const resume = ({ id, token }: { id: string; token: string }) =>
   `/us/en/cart/resume?${new URLSearchParams({ id, token })}`
 
-describe('checkoutLink', () => {
+const checkoutLink = (url: string | null, path: typeof resume | undefined, of: typeof cart) =>
+  storefrontLink(url, 'checkoutPath', path, of)
+
+describe('storefrontLink', () => {
   it("puts the store's storefront URL in front of the host's path", () => {
     expect(checkoutLink('https://shop.example.test', resume, cart)).toBe(
       'https://shop.example.test/us/en/cart/resume?id=cart_abc123&token=tok+en%2F1',
@@ -72,14 +75,14 @@ describe('ctx.checkoutUrl', () => {
     expect(result.result?.structuredContent).toEqual({ link: null })
   })
 
-  it('refuses a checkout path that is not a function', () => {
+  it.each(['checkoutPath', 'orderPath'])('refuses a %s that is not a function', (option) => {
     const { client } = stubApi()
     expect(() =>
       createStoreMcpHandler({
         client,
         getCallerAddress: () => AGENT_IP,
-        checkoutPath: '/cart/resume' as never,
+        [option]: '/cart/resume',
       }),
-    ).toThrow(/checkoutPath must be a function/)
+    ).toThrow(`${option} must be a function`)
   })
 })

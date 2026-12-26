@@ -940,6 +940,54 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center en ChatGPT lezen.",
+      "details_title": "Details",
+      "edit_title": "Productfeed bewerken",
+      "enable": "Inschakelen",
+      "files": {
+        "copy_address_aria": "Adres kopiëren voor {{market}}, {{language}}",
+        "empty": "Nog geen bestanden",
+        "empty_generating": "Bestanden worden gegenereerd. Dit kan een paar minuten duren.",
+        "empty_inactive": "Deze feed staat uit en heeft daarom geen bestanden.",
+        "empty_no_market": "Kies een markt voor deze feed om het bestand te krijgen.",
+        "generated_at": "Laatst gegenereerd",
+        "items": "Artikelen",
+        "market": "Markt en taal",
+        "title": "Bestanden"
+      },
+      "inactive": "Inactief",
+      "load_failed": "Kan deze productfeed niet laden",
+      "manage": "Bestanden bekijken",
+      "messages": {
+        "regenerate_failed": "Kan de feed niet opnieuw genereren",
+        "regenerating": "Nieuwe bestanden worden gegenereerd",
+        "updated": "Productfeed bijgewerkt",
+        "enabled": "Productfeed ingeschakeld"
+      },
+      "not_enabled": "Niet ingeschakeld",
+      "regenerate": "Nu opnieuw genereren",
+      "state_help": {
+        "generation_failed": "De laatste keer is mislukt. Als er een eerder bestand is, blijft dat op dit adres beschikbaar.",
+        "storefront_url_missing": "De links in het bestand hebben de URL van je storefront nodig. Vul die in bij de storefrontinstellingen en genereer de feed daarna opnieuw."
+      },
+      "states": {
+        "generating": "Wordt gegenereerd",
+        "generation_failed": "Mislukt",
+        "pending": "Nog niet gegenereerd",
+        "ready": "Klaar",
+        "storefront_url_missing": "Geen storefront-URL"
+      },
+      "storefront_url_notice": {
+        "link": "Storefrontinstellingen",
+        "text": "Deze feed heeft geen adressen totdat je de URL van je storefront invult."
+      },
+      "title": "Productfeeds",
+      "turn_off_confirm": {
+        "title": "{{name}} uitzetten?",
+        "confirm": "Uitzetten"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "Nieuwe verzendmethode",
       "cards": {
@@ -1814,6 +1862,18 @@
       },
       "customer_id": {
         "label": "Klant"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Als je een feed uitzet, worden de bestanden verwijderd."
+        },
+        "market_id": {
+          "help": "De feed bevat de producten en prijzen van deze markt. Als je de markt wijzigt, registreer dan het nieuwe adres bij de shoppingdienst.",
+          "label": "Markt"
+        },
+        "slug": {
+          "help": "Het laatste deel van het adres van elk bestand. Als je dit wijzigt, registreer dan de nieuwe adressen bij de shoppingdienst."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -5303,6 +5363,8 @@
           "title": "Applicatie autoriseren",
           "subtitle": "Bekijk waar deze applicatie om vraagt voordat je toegang geeft.",
           "intro": "{{client}} wil namens jou toegang tot deze winkel. De applicatie kan alleen doen wat je hieronder toestaat, en nooit meer dan je eigen machtigingen toestaan.",
+          "client_host": "Adres van de applicatie",
+          "resource_host": "Adres van de winkel",
           "permissions_heading": "Machtigingen",
           "revoke_hint": "Je kunt dit op elk moment intrekken via Instellingen → Gekoppelde apps.",
           "approve": "Toegang toestaan",
@@ -5310,6 +5372,10 @@
           "invalid_request": "Dit autorisatieverzoek is ongeldig. Begin opnieuw vanuit de applicatie die je hierheen heeft gestuurd.",
           "decision_failed": "De beslissing kon niet worden vastgelegd. Probeer het opnieuw.",
           "withheld": "Niet aangeboden, omdat je eigen rol het volgende niet bevat: {{permissions}}"
+        },
+        "connect": {
+          "title": "Kies een winkel",
+          "subtitle": "Deze verbinding geeft alleen toegang tot de winkel die je kiest."
         }
       }
     },
@@ -6400,6 +6466,7 @@
         "markets": "Landen waarnaar je verkoopt en hun valuta",
         "payment_methods": "Betaalproviders, handmatige methoden en wanneer betalingen worden geïnd",
         "policies": "Documenten over voorwaarden, privacy, retouren en verzending",
+        "product_feeds": "Je catalogus als bestanden voor shoppingdiensten",
         "product_types": "Sjablonen die nieuwe producten vooraf invullen",
         "reasons": "Redenen voor retouren, terugbetalingen en claims",
         "roles": "Sets met machtigingen die je aan teamleden toewijst",
@@ -6442,6 +6509,7 @@
         "markets": "Markten",
         "payment_methods": "Betalingen",
         "policies": "Beleid",
+        "product_feeds": "Productfeeds",
         "product_types": "Producttypes",
         "profile": "Profiel",
         "reasons": "Retouren en redenen",

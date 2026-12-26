@@ -54,6 +54,35 @@ module Spree
       # the host nor the scheme the Admin API answers on.
       mattr_accessor :resources, default: {}
 
+      # What a customer can let a shopping agent do on their account: the
+      # scopes the Universal Commerce Protocol names. No staff permission has
+      # these names, and a grant never carries both kinds.
+      UCP_SCOPES = %w[
+        dev.ucp.shopping.order:read
+        dev.ucp.shopping.order:manage
+        dev.ucp.shopping.checkout:manage
+        dev.ucp.shopping.cart:manage
+      ].freeze
+
+      # A code is exchanged only for the store it was approved for. Without one,
+      # deleted since or never recorded, its token would open nothing.
+      #
+      # Connecting a client again ends the person's earlier access through it,
+      # for the store they approved only. A client read from its metadata
+      # document serves every store, and Doorkeeper would end their access to
+      # the others too.
+      module ExchangeWithinStore
+        private
+
+        def validate_grant_accessible
+          super && grant.store.present?
+        end
+
+        def revoke_previous_tokens(application, resource_owner)
+          Spree::OauthAccessToken.for_store(grant.store).revoke_all_for(application.id, resource_owner)
+        end
+      end
+
       # Doorkeeper's scope vocabulary, read from the permission catalog when
       # asked rather than copied into the configuration at boot.
       #
@@ -71,11 +100,19 @@ module Spree
       # are kept beside the catalog's.
       module LiveScopes
         def optional_scopes
-          super + Spree::Api::Oauth.staff_scope_keys
+          super + Spree::Api::Oauth.staff_scope_keys + UCP_SCOPES
         end
 
         def scopes
           default_scopes + optional_scopes
+        end
+
+        # What a client known from its metadata document may ask for: every
+        # scope, unless the host names its own list. Doorkeeper refuses a
+        # document that names no scope when there is neither a list nor a
+        # default scope, and Claude's and ChatGPT's documents name none.
+        def client_id_metadata_document_scopes
+          super || scopes
         end
       end
 
@@ -281,6 +318,8 @@ module Spree
         def configure!
           ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
 
+          ::Doorkeeper::OAuth::AuthorizationCodeRequest.prepend(ExchangeWithinStore)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -333,6 +372,11 @@ module Spree
               !Spree::Api::Oauth.local_redirect_uri?(uri)
             end
 
+            # An assistant may use the https address of its metadata document
+            # as its client id, so nobody has to register it. Such a client is
+            # public: `private_key_jwt` is not offered.
+            use_client_id_metadata_documents
+
             # RFC 8707. Registering the validator is what binds an audience
             # into the token; left nil, the `resource` parameter is ignored
             # and a token minted for another service would be accepted.
@@ -349,6 +393,8 @@ module Spree
             # One live token per authorization, so re-consenting does not
             # leave the previous one usable.
             revoke_previous_authorization_code_token
+            # Copied from the grant to its token and on to each refreshed one.
+            custom_access_token_attributes [:store_id]
             # No `fallback: :plain`: every token this server writes is
             # hashed, so a plaintext lookup could never match and keeping
             # the path alive only invites a future migration to rely on it.

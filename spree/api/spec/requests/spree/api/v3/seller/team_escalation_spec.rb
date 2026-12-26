@@ -4,29 +4,40 @@ require 'spec_helper'
 # grants the owner role or acts on an owner. Roles are built here from the
 # starter role table in docs/plans/6.2-seller-permissions.md.
 RSpec.describe 'Seller team escalation', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   let(:owner_role) { seller.default_user_role }
   let(:manager_role) do
-    create(:role, name: 'Manager', resource: seller, permissions: %w[
-      read_dashboard write_orders write_fulfillments write_products read_product_types write_media write_stock
-      write_delivery_methods write_package_types write_seller_profile write_seller_team
-    ])
+    Spree::Role.create!(
+      name: 'Manager',
+      resource: seller,
+      permissions: %w[
+        read_dashboard write_orders write_fulfillments write_products read_product_types write_media write_stock
+        write_delivery_methods write_package_types write_seller_profile write_seller_team
+      ]
+    )
   end
   let(:catalog_role) do
-    create(:role, name: 'Catalog', resource: seller,
-                  permissions: %w[read_dashboard write_products read_product_types write_media write_stock read_package_types])
+    Spree::Role.create!(
+      name: 'Catalog',
+      resource: seller,
+      permissions: %w[read_dashboard write_products read_product_types write_media write_stock read_package_types]
+    )
   end
   let(:finance_role) do
-    create(:role, name: 'Finance', resource: seller, permissions: %w[read_dashboard read_orders read_seller_earnings])
+    Spree::Role.create!(name: 'Finance', resource: seller, permissions: %w[read_dashboard read_orders read_seller_earnings])
   end
 
   let!(:owner) { member_with(owner_role) }
   let(:manager) { member_with(manager_role) }
 
   def member_with(role)
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, role) }
+    Spree.admin_user_class.create!(email: "member-#{SecureRandom.hex(3)}@example.com", password: 'secret123').tap do |user|
+      seller.add_user(user, role)
+    end
   end
 
   def headers_for(user)
@@ -39,7 +50,7 @@ RSpec.describe 'Seller team escalation', type: :request do
   end
 
   def invitation_for(role)
-    create(:invitation, resource: seller, role: role, inviter: owner)
+    Spree::Invitation.create!(email: "invitee#{SecureRandom.hex(3)}@example.com", resource: seller, role: role, inviter: owner)
   end
 
   describe 'a Manager' do
@@ -117,8 +128,8 @@ RSpec.describe 'Seller team escalation', type: :request do
 
     it 'cannot remove a member whose pending invitation they could not withdraw' do
       # Invited as an owner, then given another role before accepting.
-      cataloguer = create(:admin_user, :without_admin_role)
-      invitation = create(:invitation, resource: seller, role: owner_role, inviter: owner, email: cataloguer.email)
+      cataloguer = Spree.admin_user_class.create!(email: 'cataloguer@example.com', password: 'secret123')
+      invitation = Spree::Invitation.create!(resource: seller, role: owner_role, inviter: owner, email: cataloguer.email)
       seller.add_user(cataloguer, catalog_role)
 
       delete "/api/v3/seller/team/#{cataloguer.prefixed_id}", headers: headers
@@ -181,7 +192,7 @@ RSpec.describe 'Seller team escalation', type: :request do
   # A role made in Ruby before `seller_team` existed keeps team access through
   # its profile key, but no longer reaches the owner's invitations.
   describe 'a role saved with only the profile permission' do
-    let(:profile_role) { create(:role, name: 'Profile', resource: seller, permissions: %w[write_seller_profile]) }
+    let(:profile_role) { Spree::Role.create!(name: 'Profile', resource: seller, permissions: %w[write_seller_profile]) }
     let(:headers) { headers_for(member_with(profile_role)) }
 
     it 'still reads the team' do
@@ -213,7 +224,7 @@ RSpec.describe 'Seller team escalation', type: :request do
   end
 
   describe 'a member who may only read the team' do
-    let(:reader_role) { create(:role, name: 'Reader', resource: seller, permissions: %w[read_seller_team]) }
+    let(:reader_role) { Spree::Role.create!(name: 'Reader', resource: seller, permissions: %w[read_seller_team]) }
 
     # The link admits someone to the team, so reading it needs the write.
     it "cannot open an invitation's acceptance link" do
@@ -287,9 +298,9 @@ RSpec.describe 'Seller team escalation', type: :request do
   # An invitation pointing at a role another seller owns is refused rather
   # than treated as granting nothing.
   it 'refuses an invitation whose role this seller does not own' do
-    other_seller = create(:seller, :approved, store: store)
+    other_seller = spree_sellers(:lakeside)
     invitation = invitation_for(catalog_role)
-    invitation.update_column(:role_id, create(:role, name: 'Elsewhere', resource: other_seller).id)
+    invitation.update_column(:role_id, Spree::Role.create!(name: 'Elsewhere', resource: other_seller).id)
 
     get "/api/v3/seller/invitations/#{invitation.prefixed_id}/acceptance_link", headers: headers_for(owner)
 

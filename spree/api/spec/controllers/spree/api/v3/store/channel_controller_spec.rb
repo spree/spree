@@ -1,14 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ChannelController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
   let!(:wholesale) do
-    create(:channel, store: store, code: 'wholesale', name: 'Wholesale',
-                     preferred_storefront_access: 'login_required',
-                     preferred_guest_checkout: false)
+    Spree::Channel.create!(
+      store: store,
+      code: 'wholesale',
+      name: 'Wholesale',
+      preferred_storefront_access: 'login_required',
+      preferred_guest_checkout: false
+    )
   end
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
@@ -38,7 +44,7 @@ RSpec.describe Spree::Api::V3::Store::ChannelController, type: :controller do
     end
 
     it 'returns the key-bound channel without any header' do
-      bound_key = create(:api_key, :publishable, store: store, channel: wholesale)
+      bound_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store, channel: wholesale)
       request.headers['X-Spree-Api-Key'] = bound_key.token
 
       get :show
@@ -48,8 +54,10 @@ RSpec.describe Spree::Api::V3::Store::ChannelController, type: :controller do
     end
 
     context 'when the request store is not the default store' do
-      let!(:default_store) { @default_store || create(:store, default: true) }
-      let(:store) { create(:store) }
+      let!(:default_store) do
+        @default_store || create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true)
+      end
+      let(:store) { spree_stores(:other) }
 
       it 'falls back to the request store default channel, not the global default store channel' do
         get :show

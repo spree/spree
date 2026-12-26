@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:upgrade:backfill_actor_types' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:upgrade:backfill_actor_types' }
@@ -14,8 +16,12 @@ describe 'spree:upgrade:backfill_actor_types' do
   before { subject.reenable }
 
   let(:store) { @default_store }
-  let(:admin_user) { create(:admin_user) }
+  let(:admin_user) { spree_admin_users(:admin) }
   let(:admin_user_type) { Spree.admin_user_class.to_s }
+
+  def canceled_order(canceler)
+    spree_orders(:empty).tap { |order| order.update!(canceler: canceler) }
+  end
 
   # What a row written before the type column existed looks like.
   def strip_type!(record, name)
@@ -24,7 +30,7 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'names the admin user class on an order that had only an id' do
-    order = create(:order, store: store, canceler: admin_user)
+    order = canceled_order(admin_user)
     strip_type!(order, :canceler)
 
     subject.invoke
@@ -33,7 +39,15 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'covers every model that declares an actor' do
-    receipt = create(:stock_receipt, received_by: admin_user)
+    purchase_order = Spree::PurchaseOrder.create!(
+      store: store,
+      supplier: Spree::Supplier.create!(name: 'Okafor Textiles', store: store),
+      destination_location: spree_stock_locations(:warehouse)
+    )
+    item = purchase_order.items.create!(variant: spree_variants(:shirt), quantity_ordered: 10, unit_cost: 12.5)
+    receipt = Spree::StockReceipt.new(receivable: purchase_order, store: store, received_at: Time.current, received_by: admin_user)
+    receipt.items.build(line: item, quantity_accepted: 10)
+    receipt.save!
     strip_type!(receipt, :received_by)
 
     subject.invoke
@@ -42,8 +56,8 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'leaves an actor that is already named alone' do
-    key = create(:api_key, :secret, store: store)
-    order = create(:order, store: store, canceler: key)
+    key = create_api_key(name: 'API key 1', scopes: ['write_all'], store: store)
+    order = canceled_order(key)
 
     subject.invoke
 
@@ -52,7 +66,7 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'leaves a row with no actor alone' do
-    order = create(:order, store: store)
+    order = spree_orders(:empty)
 
     subject.invoke
 
@@ -61,7 +75,7 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'is idempotent' do
-    order = create(:order, store: store, canceler: admin_user)
+    order = canceled_order(admin_user)
     strip_type!(order, :canceler)
 
     subject.invoke
@@ -70,7 +84,7 @@ describe 'spree:upgrade:backfill_actor_types' do
   end
 
   it 'stops the transitional reader from warning' do
-    order = create(:order, store: store, canceler: admin_user)
+    order = canceled_order(admin_user)
     strip_type!(order, :canceler)
 
     subject.invoke

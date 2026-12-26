@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:migrate_taxons_to_categories_and_collections' do
+  use_record_fixtures
+
   include_context 'with legacy Action Text'
 
   subject { Rake::Task[task_name] }
@@ -15,17 +17,37 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
+  let!(:store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
+
+  def taxonomy_with_root(name = 'Shop')
+    Spree::Taxonomy.create!(name: name, store: store).tap do |taxonomy|
+      Spree::Category.create!(name: name, taxonomy: taxonomy, store: store)
+      taxonomy.reload
+    end
+  end
 
   describe 'automatic categories -> collections' do
-    let(:taxonomy) { create(:taxonomy, store: store) }
+    let(:taxonomy) { taxonomy_with_root }
     let!(:category) do
-      create(:category, taxonomy: taxonomy, store: store, name: 'On Sale', automatic: true,
-                              sort_order: 'price asc', rules_match_policy: 'all')
+      Spree::Category.create!(
+        taxonomy: taxonomy,
+        store: store,
+        name: 'On Sale',
+        automatic: true,
+        sort_order: 'price asc',
+        rules_match_policy: 'all'
+      )
     end
-    let!(:rule) { create(:tag_taxon_rule, taxon: category, value: 'sale', match_policy: 'is_equal_to') }
-    let!(:product) { create(:product, store: store) }
-    let!(:membership) { create(:product_category, category: category, product: product, position: 1) }
+    let!(:rule) { Spree::TaxonRules::Tag.create!(taxon: category, value: 'sale', match_policy: 'is_equal_to') }
+    let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
+    let!(:membership) { Spree::ProductCategory.create!(category: category, product: product, position: 1) }
 
     it 'creates a Collection mirroring the category and deletes the category' do
       permalink = category[:permalink]
@@ -51,9 +73,9 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
   end
 
   describe 'manual categories' do
-    let(:taxonomy) { create(:taxonomy, store: store) }
+    let(:taxonomy) { taxonomy_with_root }
     # A child of the root, so the root survives the childless-root sweep.
-    let!(:category) { create(:category, taxonomy: taxonomy, store: store, parent: taxonomy.root) }
+    let!(:category) { Spree::Category.create!(name: 'Category 2', taxonomy: taxonomy, store: store, parent: taxonomy.root) }
 
     it 'keeps them as store-owned categories, severs taxonomy_id, creates no collection' do
       root = taxonomy.root
@@ -70,7 +92,7 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
   end
 
   describe 'taxonomy roots left childless' do
-    let!(:taxonomy) { create(:taxonomy, store: store) }
+    let!(:taxonomy) { taxonomy_with_root }
 
     it 'drops a taxonomy root with no children' do
       root = taxonomy.root
@@ -83,10 +105,17 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
 
   describe 'backfilling renamed class-name strings' do
     let!(:custom_field) do
-      create(:custom_field).tap { |m| m.update_column(:resource_type, 'Spree::Taxon') }
+      Spree::CustomField.create!(
+        resource: spree_products(:shirt),
+        custom_field_definition: create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field'),
+        value: 'test_value',
+        type: 'Spree::CustomFields::ShortText'
+      ).tap { |m| m.update_column(:resource_type, 'Spree::Taxon') }
     end
     let!(:promotion_rule) do
-      create(:promotion_rule_taxon).tap { |r| r.update_column(:type, 'Spree::Promotion::Rules::Taxon') }
+      Spree::Promotion::Rules::Category.create!(
+        promotion: Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago)
+      ).tap { |r| r.update_column(:type, 'Spree::Promotion::Rules::Taxon') }
     end
 
     it 'rewrites Spree::Taxon* strings to Spree::Category*' do
@@ -98,9 +127,9 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
   end
 
   describe 'ActionText descriptions on surviving categories' do
-    let(:taxonomy) { create(:taxonomy, store: store) }
+    let(:taxonomy) { taxonomy_with_root }
     let!(:category) do
-      create(:category, taxonomy: taxonomy, store: store, parent: taxonomy.root).tap do |c|
+      Spree::Category.create!(name: 'Category 3', taxonomy: taxonomy, store: store, parent: taxonomy.root).tap do |c|
         # A pre-6.0 install holds the description in an Action Text row typed as
         # Spree::Taxon. Categories store description in their own column now, so
         # the legacy row is written directly rather than through the model.
@@ -124,9 +153,9 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
   end
 
   describe 'idempotency' do
-    let(:taxonomy) { create(:taxonomy, store: store) }
-    let!(:category) { create(:category, taxonomy: taxonomy, store: store, name: 'On Sale', automatic: true) }
-    let!(:rule) { create(:tag_taxon_rule, taxon: category, value: 'sale', match_policy: 'is_equal_to') }
+    let(:taxonomy) { taxonomy_with_root }
+    let!(:category) { Spree::Category.create!(taxonomy: taxonomy, store: store, name: 'On Sale', automatic: true) }
+    let!(:rule) { Spree::TaxonRules::Tag.create!(taxon: category, value: 'sale', match_policy: 'is_equal_to') }
 
     it 'is safe to run twice without duplicating collections' do
       subject.invoke
@@ -145,10 +174,10 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
     # Builds +count+ taxonomies whose roots share a permalink, each keeping a child
     # so the childless-root sweep can't quietly resolve the collision for us.
     def build_colliding_roots(count, permalink: 'catalog')
-      taxonomies = Array.new(count) { |i| create(:taxonomy, name: "Shop #{i}", store: store) }
+      taxonomies = Array.new(count) { |i| taxonomy_with_root("Shop #{i}") }
 
       taxonomies.each_with_index do |taxonomy, index|
-        create(:category, name: "Child #{index}", taxonomy: taxonomy, parent: taxonomy.root)
+        Spree::Category.create!(name: "Child #{index}", taxonomy: taxonomy, parent: taxonomy.root)
       end
 
       # Clear store_id first — that is the genuine pre-upgrade state, and it is what
@@ -181,9 +210,9 @@ describe 'spree:migrate_taxons_to_categories_and_collections' do
     end
 
     it 'leaves categories with distinct permalinks alone' do
-      taxonomy = create(:taxonomy, name: 'Solo', store: store)
+      taxonomy = taxonomy_with_root('Solo')
       # A child keeps the root alive past the childless-root sweep.
-      create(:category, name: 'Child', taxonomy: taxonomy, parent: taxonomy.root)
+      Spree::Category.create!(name: 'Child', taxonomy: taxonomy, parent: taxonomy.root)
       Spree::Category.unscoped.where(id: taxonomy.root.id).update_all(permalink: 'untouched')
 
       subject.invoke

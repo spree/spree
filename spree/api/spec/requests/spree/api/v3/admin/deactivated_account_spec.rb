@@ -4,10 +4,20 @@ require 'spec_helper'
 # back in, not only the login form. The SSO callback is covered in the auth
 # controller spec.
 RSpec.describe 'Deactivated staff accounts on the Admin API', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:password) { 'password123' }
-  let(:admin_user) { create(:admin_user, password: password, password_confirmation: password) }
+  let(:admin_user) do
+    Spree.admin_user_class.create!(
+      email: 'admin1@example.com',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      password: password,
+      password_confirmation: password
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
 
   def json
     JSON.parse(response.body)
@@ -120,8 +130,15 @@ RSpec.describe 'Deactivated staff accounts on the Admin API', type: :request do
 
   describe 'accepting an invitation' do
     # Staff of another store, invited to this one.
-    let(:invitee) { create(:admin_user, :without_admin_role, password: password, password_confirmation: password) }
-    let!(:invitation) { create(:invitation, resource: store, email: invitee.email) }
+    let(:invitee) { Spree.admin_user_class.create!(email: 'invitee@example.com', password: password) }
+    let!(:invitation) do
+      Spree::Invitation.create!(
+        role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+        inviter: spree_admin_users(:admin),
+        resource: store,
+        email: invitee.email
+      )
+    end
 
     it 'is refused once the password is proven, and grants no role' do
       invitee.deactivate!

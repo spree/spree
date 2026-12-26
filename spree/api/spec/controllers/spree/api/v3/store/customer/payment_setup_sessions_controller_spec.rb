@@ -1,16 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::PaymentSetupSessionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:payment_method) { create(:bogus_payment_method) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
   let!(:payment_setup_session) do
-    create(:payment_setup_session,
-           customer: user,
-           payment_method: payment_method,
-           external_data: { 'client_secret' => 'secret_123' })
+    Spree::PaymentSetupSession.create!(
+      status: 'pending',
+      external_id: 'seti_test_1',
+      external_client_secret: 'seti_secret_1',
+      customer: user,
+      payment_method: payment_method,
+      external_data: { 'client_secret' => 'secret_123' }
+    )
   end
 
   before do
@@ -82,8 +88,16 @@ RSpec.describe Spree::Api::V3::Store::Customer::PaymentSetupSessionsController, 
     end
 
     context 'when session belongs to another user' do
-      let(:other_user) { create(:user) }
-      let(:other_session) { create(:payment_setup_session, customer: other_user, payment_method: payment_method) }
+      let(:other_user) { spree_customers(:jane) }
+      let(:other_session) do
+        Spree::PaymentSetupSession.create!(
+          status: 'pending',
+          external_id: 'seti_test_2',
+          external_client_secret: 'seti_secret_2',
+          customer: other_user,
+          payment_method: payment_method
+        )
+      end
 
       it 'returns not found' do
         get :show, params: { id: other_session.prefixed_id }

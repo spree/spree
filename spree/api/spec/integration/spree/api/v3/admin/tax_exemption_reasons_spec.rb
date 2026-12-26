@@ -6,7 +6,7 @@ RSpec.describe 'Admin Tax Exemption Reasons API', type: :request, swagger_doc: '
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:reason) { create(:tax_exemption_reason, store: store, name: 'Reseller (wholesale)', code: 'G') }
+  let!(:reason) { Spree::TaxExemptionReason.create!(store: store, name: 'Reseller (wholesale)', code: 'G') }
 
   path '/api/v3/admin/tax_exemption_reasons' do
     get 'List tax exemption reasons' do
@@ -188,7 +188,10 @@ RSpec.describe 'Admin Tax Exemption Reasons API', type: :request, swagger_doc: '
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { reason.prefixed_id }
 
-        before { create(:tax_exemption_certificate, company: create(:company, store: store), reason_code: reason.code) }
+        before do
+          company = Spree::Company.create!(name: 'Acme Corp', store: store)
+          company.tax_exemption_certificates.create!(certificate_number: 'CERT-1', tax_exemption_reason: reason)
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

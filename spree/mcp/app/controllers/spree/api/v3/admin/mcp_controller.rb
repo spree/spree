@@ -148,7 +148,7 @@ module Spree
           # would be measured against the default store's resource identifier
           # and always fail its audience check.
           def resolve_admin_store
-            bearer_access_token&.application&.store || super
+            bearer_access_token ? bearer_access_token.store : super
           end
 
           # The token the bearer header names, before any check of whether it
@@ -175,7 +175,7 @@ module Spree
             return @current_oauth_token if defined?(@current_oauth_token)
 
             token = bearer_access_token
-            @current_oauth_token = token if token&.accessible? && admin_audience_matches?(token)
+            @current_oauth_token = token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
 
           # This endpoint resolves its own caller rather than through

@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 describe Spree::TaxIdentifiers::Validate do
-  let(:customer) { create(:user) }
+  use_record_fixtures
+
+  let(:customer) { spree_customers(:jane) }
   # Built before a stub validator is registered in some examples, so it has to
   # survive the format check core ships for eu_vat.
-  let(:tax_identifier) { create(:tax_identifier, owner: customer, kind: 'eu_vat') }
+  let(:tax_identifier) { Spree::TaxIdentifier.create!(value: 'DE100000016', owner: customer, kind: 'eu_vat') }
 
   def register(validator_class)
     stub_const('SpecRegistryValidator', validator_class)

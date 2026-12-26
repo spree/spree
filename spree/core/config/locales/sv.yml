@@ -732,6 +732,9 @@ sv:
         ignore_notice: Om du inte begärde en återställning av lösenordet kan du ignorera det här e-postmeddelandet. Ditt lösenord ändras inte.
         instructions: Vi har tagit emot en begäran om att återställa lösenordet för ditt administratörskonto i %{store_name}. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
+    agent_payments:
+      amount_exceeds_owed: Betalningen är på mer än vad som återstår att betala för den här varukorgen.
+      purchase_not_payable: AI-agenter kan inte betala för den här varukorgen. Köparen kan betala i butikens kassa.
     all: Alla
     amount: Belopp
     any: Valfri
@@ -945,6 +948,7 @@ sv:
       weight_rule:
         description: Begränsar leveransmetoden till paket inom ett viktintervall
         name: Vikt
+    delivery_rate_unavailable: Det här leveransalternativet erbjuds inte längre. Läs in varukorgen igen och välj ett av dess leveranspriser
     delivery_rates:
       quoted_after_review: Offereras efter granskning
     depth: Djup

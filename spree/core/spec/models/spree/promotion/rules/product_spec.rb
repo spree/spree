@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::Product, type: :model do
+  use_record_fixtures
+
   let(:rule) { Spree::Promotion::Rules::Product.new(rule_options) }
   let(:rule_options) { {} }
 
   describe '#eligible?(order)' do
     let(:order) { Spree::Order.new }
-    let!(:products) { create_list(:product, 3) }
+    let!(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
     let(:product1) { products.first }
     let(:product2) { products.second }
     let(:product3) { products.third }
@@ -101,9 +103,23 @@ describe Spree::Promotion::Rules::Product, type: :model do
   end
 
   describe '#excludes?' do
-    let(:rule_product) { create(:product) }
-    let(:rule_line_item) { build(:line_item, variant: rule_product.default_variant) }
-    let(:other_line_item) { build(:line_item, variant: create(:product).default_variant) }
+    let(:rule_product) { spree_products(:shirt) }
+    let(:rule_line_item) do
+      Spree::LineItem.new(
+        order: spree_orders(:empty),
+        quantity: 1,
+        price: 10,
+        variant: rule_product.default_variant
+      )
+    end
+    let(:other_line_item) do
+      Spree::LineItem.new(
+        order: spree_orders(:other_empty),
+        quantity: 1,
+        price: 10,
+        variant: spree_products(:cap).default_variant
+      )
+    end
 
     before { allow(rule).to receive(:eligible_product_ids).and_return([rule_product.id]) }
 
@@ -126,10 +142,24 @@ describe Spree::Promotion::Rules::Product, type: :model do
       rule.actionable?(line_item)
     end
 
-    let(:rule_product) { create(:product) }
-    let(:other_product) { create(:product) }
-    let(:rule_line_item) { build(:line_item, variant: rule_product.default_variant) }
-    let(:other_line_item) { build(:line_item, variant: other_product.default_variant) }
+    let(:rule_product) { spree_products(:shirt) }
+    let(:other_product) { spree_products(:cap) }
+    let(:rule_line_item) do
+      Spree::LineItem.new(
+        order: spree_orders(:empty),
+        quantity: 1,
+        price: 10,
+        variant: rule_product.default_variant
+      )
+    end
+    let(:other_line_item) do
+      Spree::LineItem.new(
+        order: spree_orders(:other_empty),
+        quantity: 1,
+        price: 10,
+        variant: other_product.default_variant
+      )
+    end
 
     before do
       allow(rule).to receive(:eligible_product_ids).and_return([rule_product.id])
@@ -185,9 +215,9 @@ describe Spree::Promotion::Rules::Product, type: :model do
   end
 
   describe '#add_products' do
-    let(:promotion) { create(:promotion) }
-    let(:rule) { create(:promotion_rule_product, promotion: promotion) }
-    let(:products) { create_list(:product, 3) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
+    let(:rule) { Spree::Promotion::Rules::Product.create!(promotion: promotion) }
+    let(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
 
     it 'adds the products to the rule' do
       rule.product_ids_to_add = products.map(&:id)
@@ -227,8 +257,8 @@ describe Spree::Promotion::Rules::Product, type: :model do
   # Linked products are served back with their admin data, so a product from
   # another store must never be linked.
   context 'when given a product from another store' do
-    let(:promotion) { create(:promotion) }
-    let(:foreign_product) { create(:product, store: create(:store)) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-2', starts_at: 1.hour.ago) }
+    let(:foreign_product) { spree_products(:elsewhere) }
 
     it 'rejects the foreign ID' do
       persisted = described_class.create!(promotion: promotion)
@@ -245,7 +275,7 @@ describe Spree::Promotion::Rules::Product, type: :model do
     end
 
     it "accepts the promotion store's own product" do
-      own = create(:product, store: promotion.store)
+      own = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: promotion.store)
       persisted = described_class.create!(promotion: promotion)
 
       persisted.product_ids = [own.prefixed_id]

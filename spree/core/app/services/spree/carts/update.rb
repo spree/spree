@@ -14,6 +14,7 @@ module Spree
         # cart's row lock: joined to that one, a refusal below would be
         # rescued here and the address rows it had written would still commit.
         ApplicationRecord.transaction(requires_new: true) do
+          select_delivery_rates
           assign_cart_attributes
           resolve_market_from_currency
           clear_shipping_address_if_outside_market
@@ -99,6 +100,30 @@ module Spree
         cart.saved_change_to_ship_address_id? ||
           cart.saved_change_to_preferred_stock_location_id? ||
           cart.ship_address&.saved_change_to_destination? || false
+      end
+
+      # Saved before anything else, because a new address or list of items
+      # quotes delivery again and gives every parcel a new id. The new quote
+      # keeps a choice saved here, unless the cart now ships somewhere else.
+      def select_delivery_rates
+        choices = params[:fulfillments]
+        return unless choices.is_a?(Array) && choices.any?
+
+        fulfillments = cart.fulfillments.includes(:delivery_rates).index_by(&:prefixed_id)
+        chosen_rates = choices.to_h do |choice|
+          fulfillment = fulfillments[choice[:id]]
+          rate = fulfillment&.delivery_rates&.find { |candidate| candidate.prefixed_id == choice[:selected_delivery_rate_id] }
+          refuse_delivery_rate unless rate
+
+          [fulfillment, rate]
+        end
+        chosen_rates.each { |fulfillment, rate| fulfillment.selected_delivery_rate_id = rate.id unless rate.selected? }
+        cart.fulfillments.reset
+      end
+
+      def refuse_delivery_rate
+        cart.errors.add(:fulfillments, :delivery_rate_unavailable, message: I18n.t('spree.delivery_rate_unavailable'))
+        raise ActiveRecord::RecordInvalid, cart
       end
 
       def assign_cart_attributes

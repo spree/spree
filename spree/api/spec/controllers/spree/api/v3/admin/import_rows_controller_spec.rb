@@ -1,17 +1,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ImportRowsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   before { request.headers.merge!(headers) }
 
-  let(:import) { create(:product_import, store: store, user: admin_user) }
+  def import_row(**attributes)
+    Spree::ImportRow.create!(
+      import: import,
+      data: { 'slug' => 'test-product', 'name' => 'Test Product', 'price' => '10.00' }.to_json, **attributes
+    )
+  end
 
-  let!(:completed_row) { create(:import_row, import: import, row_number: 1, status: 'completed') }
+  let(:import) { Spree::Imports::Products.create!(store: store, user: admin_user) }
+
+  let!(:completed_row) { import_row(row_number: 1, status: 'completed') }
   let!(:failed_row) do
-    create(:import_row, import: import, row_number: 2, status: 'failed', validation_errors: "Price can't be blank")
+    import_row(row_number: 2, status: 'failed', validation_errors: "Price can't be blank")
   end
 
   describe 'GET #index' do
@@ -42,7 +51,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportRowsController, type: :controller do
     end
 
     it 'returns 404 for an import owned by another store' do
-      other_import = create(:product_import, store: create(:store), user: admin_user)
+      other_import = Spree::Imports::Products.create!(store: spree_stores(:other), user: admin_user)
 
       get :index, params: { import_id: other_import.prefixed_id }, as: :json
 

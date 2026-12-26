@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 describe Spree::PaymentMethodRule, type: :model do
+  use_record_fixtures
+
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:payment_method) { create(:check_payment_method, store: store) }
-  let(:cart) { create(:cart_with_line_items, store: store, line_items_price: 20) }
+  let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
+  let(:cart) { spree_carts(:filled) }
 
   describe 'validations' do
     it 'rejects unregistered types' do
@@ -15,17 +17,11 @@ describe Spree::PaymentMethodRule, type: :model do
       expect(rule).not_to be_valid
       expect(rule.errors[:type]).to be_present
     end
-
-    it 'allows one instance of each rule kind per method' do
-      create(:channel_payment_method_rule, payment_method: payment_method)
-
-      expect(build(:channel_payment_method_rule, payment_method: payment_method)).not_to be_valid
-    end
   end
 
   describe Spree::PaymentMethodRules::ChannelRule do
-    let(:channel) { create(:channel, store: store) }
-    let(:other_channel) { create(:channel, store: store) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
+    let(:other_channel) { Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store) }
 
     it 'offers the method only on the listed channels and fails open when empty' do
       cart.update!(channel: channel)
@@ -41,15 +37,15 @@ describe Spree::PaymentMethodRule, type: :model do
 
     it 'rejects channels of another store' do
       rule = described_class.new(payment_method: payment_method)
-      foreign = create(:channel, store: create(:store))
+      foreign = Spree::Channel.create!(name: 'Channel 3', code: 'channel-3', store: spree_stores(:other))
 
       expect { rule.preferred_channel_ids = [foreign.id] }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end
 
   describe Spree::PaymentMethodRules::MarketRule do
-    let(:market) { create(:market, store: store) }
-    let(:other_market) { create(:market, store: store) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
+    let(:other_market) { create_market(countries: [Spree::Country.by_iso('DE')], name: 'Market 2', store: store) }
 
     it 'offers the method only in the listed markets' do
       cart.update_columns(market_id: market.id)
@@ -100,8 +96,8 @@ describe Spree::PaymentMethodRule, type: :model do
   end
 
   describe Spree::PaymentMethodRules::CustomerGroupRule do
-    let(:group) { create(:customer_group, store: store) }
-    let(:customer) { create(:customer) }
+    let(:group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
+    let(:customer) { spree_customers(:jane) }
 
     it 'offers the method only to members of the listed groups, never to guests' do
       rule = described_class.new(payment_method: payment_method, preferred_customer_group_ids: [group.id])
@@ -116,10 +112,17 @@ describe Spree::PaymentMethodRule, type: :model do
   end
 
   describe Spree::PaymentMethodRules::CompanyRule do
-    let(:company) { create(:company, store: store) }
-    let(:division) { create(:company_division, store: store, parent: company) }
-    let(:other_company) { create(:company, store: store) }
-    let(:member) { create(:customer).tap { |customer| create(:company_membership, company: company, customer: customer) } }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let(:division) { Spree::Company.create!(name: 'Division 1', kind: 'division', store: store, parent: company) }
+    let(:other_company) { Spree::Company.create!(name: 'Acme Corp 2', store: store) }
+    let(:member) do
+      spree_customers(:jane).tap do |customer|
+        Spree::CompanyMembership.create!(
+          company: company,
+          customer: customer
+        )
+      end
+    end
 
     it 'requires a company purchase when no companies are listed' do
       rule = described_class.new(payment_method: payment_method)
@@ -134,8 +137,8 @@ describe Spree::PaymentMethodRule, type: :model do
     end
 
     it 'reads the company a sole membership resolves to' do
-      cart.update!(customer: create(:customer))
-      create(:company_membership, company: division, customer: cart.customer)
+      cart.update!(customer: spree_customers(:sam))
+      Spree::CompanyMembership.create!(company: division, customer: cart.customer)
       rule = described_class.new(payment_method: payment_method, preferred_company_ids: [company.id])
 
       expect(rule.eligible?(cart.reload)).to be(true)

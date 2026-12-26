@@ -1,0 +1,7 @@
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::PAIR_ORDERS + ['empty_parcel']).each do |order| %>
+<%= order %>:
+  owner: <%= order %> (Spree::Fulfillment)
+  store_id: <%= Spree::Store.default.id %>
+  tracking_number: U10000
+  status: pending
+<% end %>

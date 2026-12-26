@@ -1,9 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::ItemPresenter do
-  let(:address) { create(:address, city: 'Absarokee', state_code: 'MT', country_code: 'US', zipcode: '59001') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
-  let(:line_item) { create(:line_item, cart: cart, order: nil, price: 25, quantity: 2) }
+  use_record_fixtures
+
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Absarokee',
+      state_code: 'MT',
+      country_code: 'US',
+      zipcode: '59001'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
+  let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), cart: cart, order: nil, price: 25, quantity: 2) }
 
   def present(item, tax_included: false)
     described_class.new(item: item, owner: cart, tax_included: tax_included).call
@@ -61,7 +75,7 @@ RSpec.describe SpreeAvalara::ItemPresenter do
 
     # Classification lives on the variant; the line copies it on every save.
     it 'sends the item tax category code when the merchant classified the product' do
-      category = create(:tax_category, store: @default_store, tax_code: 'PC040100')
+      category = Spree::TaxCategory.create!(name: 'Tax Category 1', store: @default_store, tax_code: 'PC040100')
       line_item.variant.update!(tax_category: category)
       line_item.save!
 
@@ -69,7 +83,7 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     end
 
     it "falls back to the store default category's code" do
-      create(:tax_category, store: @default_store, tax_code: 'PC030000', is_default: true)
+      Spree::TaxCategory.create!(name: 'Tax Category 2', store: @default_store, tax_code: 'PC030000', is_default: true)
 
       expect(present(line_item)[:taxCode]).to eq('PC030000')
     end
@@ -87,7 +101,11 @@ RSpec.describe SpreeAvalara::ItemPresenter do
   end
 
   describe 'a fulfillment' do
-    let(:fulfillment) { create(:fulfillment, cart: cart, order: nil) }
+    let(:fulfillment) do
+      Spree::Fulfillment.create!(cart: cart, stock_location: spree_stock_locations(:warehouse), cost: 100).tap do |fulfillment|
+        fulfillment.add_delivery_method(spree_delivery_methods(:ups), true)
+      end
+    end
 
     # A fulfillment carries no tax category of its own; the delivery method it
     # was rated with does.
@@ -121,7 +139,17 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     end
 
     it 'repeats the bill-to address beside them' do
-      billing = create(:address, city: 'Billings', state_code: 'MT', country_code: 'US', zipcode: '59101')
+      billing = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        company: 'Company',
+        phone: '555-555-0199',
+        city: 'Billings',
+        state_code: 'MT',
+        country_code: 'US',
+        zipcode: '59101'
+      )
       cart.update!(bill_address: billing)
 
       expect(present(fulfillment)[:addresses][:billTo]).to include(city: 'Billings', postalCode: '59101')
@@ -137,16 +165,29 @@ RSpec.describe SpreeAvalara::ItemPresenter do
   # A sale is taxed where the customer takes the goods, which for a pickup is
   # the counter: Avalara wants it as both ends of the line.
   describe 'a pickup' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1, ship_address: address, bill_address: address) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(ship_address: address, bill_address: address) } }
     let(:counter) do
-      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
-                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+      create_stock_location(
+        name: 'Location 1',
+        pickup_enabled: true,
+        address1: '400 Broad St',
+        city: 'Seattle',
+        state_code: 'WA',
+        zipcode: '98109'
+      )
     end
 
     before do
       fulfillment = order.fulfillments.first
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       fulfillment.update_columns(stock_location_id: counter.id)
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload
@@ -170,7 +211,7 @@ RSpec.describe SpreeAvalara::ItemPresenter do
   end
 
   describe 'a fee' do
-    let(:fee) { create(:fee, cart: cart, order: nil, amount: '7.5'.to_d) }
+    let(:fee) { Spree::Fee.create!(label: 'Handling fee', kind: 'handling', cart: cart, order: nil, amount: '7.5'.to_d) }
 
     it 'is priced at its amount' do
       expect(present(fee)[:amount]).to eq('7.5'.to_d)
@@ -192,7 +233,7 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     end
 
     it "uses the store default category's code when there is one" do
-      create(:tax_category, store: @default_store, tax_code: 'OF040000', is_default: true)
+      Spree::TaxCategory.create!(name: 'Tax Category 3', store: @default_store, tax_code: 'OF040000', is_default: true)
 
       expect(present(fee)[:taxCode]).to eq('OF040000')
     end
@@ -200,7 +241,24 @@ RSpec.describe SpreeAvalara::ItemPresenter do
 
   # What an exchange sends out: the replacement, not the line it replaces.
   describe 'an exchange replacement' do
-    let(:exchange) { create(:received_exchange) }
+    let(:exchange) do
+      Spree::Exchange.create!(
+        order: spree_orders(:shipped),
+        store: @default_store,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        exchange_line_items: [Spree::ExchangeLineItem.new(
+          fulfillment_item: spree_fulfillment_items(:shipped),
+          line_item: spree_line_items(:shipped),
+          original_variant: spree_variants(:shipped_goods),
+          new_variant: spree_variants(:cap),
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
+    end
     let(:line) { exchange.exchange_line_items.first }
 
     def present_replacement(exemptions: [])
@@ -208,7 +266,7 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     end
 
     it 'is priced at the replacement, under its own tax code and SKU' do
-      category = create(:tax_category, store: @default_store, tax_code: 'PC040100')
+      category = Spree::TaxCategory.create!(name: 'Tax Category 4', store: @default_store, tax_code: 'PC040100')
       line.new_variant.update!(sku: 'SWAP-SKU-1', tax_category: category)
 
       payload = present_replacement

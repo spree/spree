@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Variants API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
+  let!(:product) { spree_products(:shirt) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/products/{product_id}/variants' do
@@ -202,6 +204,8 @@ RSpec.describe 'Admin Variants API', type: :request, swagger_doc: 'api-reference
       filter_parameters_for
 
       response '200', 'variants found' do
+        before { Spree::Variant.where.not(product_id: product.id).delete_all }
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         schema SwaggerSchemaHelpers.paginated('Variant')
