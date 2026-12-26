@@ -216,13 +216,19 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # There is no default scope: a client learns what to ask for from discovery,
   # and one that skipped it would otherwise be granted a policy nobody chose.
+  #
+  # Doorkeeper words the refusal itself, and 6.0 words it differently from
+  # its release candidates ("missing parameter" became "invalid scope"), so
+  # the spec holds the refusal rather than the wording.
   it 'refuses a request that names no scope' do
-    get '/api/v3/admin/oauth/authorize',
-        params: authorize_params(scope: nil).compact,
-        headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
+    expect do
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: nil).compact,
+          headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
+    end.not_to change(Spree::OauthAccessGrant, :count)
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+    expect(response.parsed_body.dig('error', 'message')).to match(/scope/i)
   end
 
   # The merchant may hand over less than was asked for; that choice has to
