@@ -869,6 +869,9 @@ nl:
     company_member_last_manager: Dit lid is het laatste dat de leden van het bedrijf kan beheren. Geef eerst iemand anders die rol.
     company_member_not_permitted: U kunt dit lid niet meer wijzigen.
     company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
+    company_registration:
+      already_registered: U hebt al een bedrijf geregistreerd in deze winkel
+      invalid_registration: Registratieantwoorden mogen maximaal %{count} velden bevatten met tekst van maximaal %{length} tekens, getallen of ja/nee-waarden
     company_role_cannot_be_deleted: Deze rol is nog in gebruik bij leden of uitnodigingen en kan niet worden verwijderd
     company_role_name_cannot_be_changed: kan niet worden gewijzigd voor de rollen Beheerder en Koper die elk bedrijf heeft
     company_role_not_grantable: U kunt geen rol geven met rechten die u zelf niet hebt

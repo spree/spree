@@ -88,6 +88,56 @@ RSpec.describe 'Company Self-Service API', type: :request, swagger_doc: 'api-ref
         run_test!
       end
     end
+
+    post 'Register a company' do
+      tags 'Companies'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Registers a company and makes the signed-in customer its first member, with
+        the Admin role. Send the free-form answers from your registration form in
+        `registration`; they are stored on the company. The store's activation policy
+        decides whether the new company may already see its prices and check out. By
+        default every company is active immediately. A customer can register one
+        company per store. Rate-limited like customer registration.
+      DESC
+
+      sdk_example 'companies/create'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: true
+      request_body_for
+
+      response '201', 'company registered' do
+        let(:body) { { name: 'Nowak Tools sp. z o.o.', registration: { vat_number: 'PL1234567890' } } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        schema SwaggerSchemaHelpers.ref('Company')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['name']).to eq('Nowak Tools sp. z o.o.')
+        end
+      end
+
+      response '422', 'already registered' do
+        let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: user) }
+        let(:body) { { name: 'Second Business' } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+
+        run_test!
+      end
+
+      response '401', 'not authenticated' do
+        let(:body) { { name: 'Nowak Tools sp. z o.o.' } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
   end
 
   path '/api/v3/store/companies/{id}' do

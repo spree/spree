@@ -102,6 +102,7 @@ type WebhookEventName =
   | 'collection.updated'
   | 'company.created'
   | 'company.deleted'
+  | 'company.registered'
   | 'company.updated'
   | 'company_invitation.accepted'
   | 'company_invitation.created'
@@ -416,6 +417,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'collection.updated': CollectionSchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
+  'company.registered': CompanySchema,
   'company.updated': CompanySchema,
   'company_invitation.accepted': CompanyInvitationSchema,
   'company_invitation.created': CompanyInvitationSchema,

@@ -70874,6 +70874,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: company.registered
+                  group: company
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: company.updated
                   group: company
                   credential_permission:
@@ -72568,12 +72574,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 311
-                  count: 311
+                  limit: 312
+                  count: 312
                   pages: 1
                   from: 1
-                  to: 311
-                  in: 311
+                  to: 312
+                  in: 312
                   previous:
                   next:
               schema:

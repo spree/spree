@@ -4,10 +4,11 @@ module Spree
     # its agreements, be bought for. The single answer every company-resolving
     # read consults: catalog resolution, sole-standing resolution, cart
     # +company_id+ writes and the +company_required+ storefront posture
-    # (docs/plans/6.1-b2b-company-activation.md).
+    # (docs/plans/6.2-b2b-company-self-registration.md).
     #
-    # The default activates every company, so the +company_required+ posture
-    # reads "company members only". An approval flow replaces this class via
+    # The default activates every company, so registration is instant and the
+    # +company_required+ posture reads "company members only". A store that
+    # vets businesses first replaces this class via
     # `Spree::Dependencies.company_activation_policy_class`; subtree
     # semantics are the replacement's job, which is why {#active?} takes the
     # node — and a policy suspending a parent MUST answer inactive for every

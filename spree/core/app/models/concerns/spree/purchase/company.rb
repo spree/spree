@@ -99,7 +99,7 @@ module Spree
       # Whether the sale's company may use its agreements on it: tax
       # exemptions and payment terms. A placed order is not asked again:
       # deactivating a company months later must not restate a sale that was
-      # legitimate when placed (docs/plans/6.1-b2b-company-activation.md).
+      # legitimate when placed (docs/plans/6.2-b2b-company-self-registration.md).
       #
       # @param node [Spree::Company, nil] the resolved company, when the caller already read it
       # @return [Boolean] false when the sale is for no company

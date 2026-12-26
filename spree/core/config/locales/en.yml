@@ -896,6 +896,9 @@ en:
     company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
     company_member_not_permitted: You can no longer change this member.
     company_member_tree_changed: The company was moved while this change was saved. Try again.
+    company_registration:
+      already_registered: You have already registered a company on this store
+      invalid_registration: Registration answers must be at most %{count} fields of text up to %{length} characters, numbers or yes/no values
     company_role_cannot_be_deleted: This role is still held by members or invitations and cannot be deleted
     company_role_name_cannot_be_changed: cannot be changed on the Admin and Buyer roles every company has
     company_role_not_grantable: You cannot give a role with permissions you do not hold

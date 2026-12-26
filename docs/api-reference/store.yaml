@@ -6313,6 +6313,100 @@ paths:
                 error:
                   code: authentication_required
                   message: Authentication required
+    post:
+      summary: Register a company
+      operationId: companies_create
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Registers a company and makes the signed-in customer its first member, with
+        the Admin role. Send the free-form answers from your registration form in
+        `registration`; they are stored on the company. The store's activation policy
+        decides whether the new company may already see its prices and check out. By
+        default every company is active immediately. A customer can register one
+        company per store. Rate-limited like customer registration.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const company = await client.companies.create(
+            {
+              name: 'Nowak Tools sp. z o.o.',
+              registration: { vat_number: 'PL1234567890', employees: '50' },
+            },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: company registered
+          content:
+            application/json:
+              example:
+                id: comp_UkLWZg9DAJ
+                name: Nowak Tools sp. z o.o.
+                kind: company
+                po_number_required: false
+                parent_id:
+                ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
+              schema:
+                "$ref": "#/components/schemas/Company"
+        '422':
+          description: already registered
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: You have already registered a company on this store
+                  details:
+                    base:
+                    - You have already registered a company on this store
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RegisterCompanyParams"
+        required: true
   "/api/v3/store/companies/{id}":
     parameters:
     - name: id
@@ -31599,6 +31693,19 @@ components:
           description: The refresh token from the login response.
       required:
       - refresh_token
+    RegisterCompanyParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Nowak Tools sp. z o.o.
+        registration:
+          type: object
+          additionalProperties: true
+          description: Free-form answers from the merchant's registration form, stored
+            on the company.
+      required:
+      - name
     RegisterParams:
       type: object
       properties:

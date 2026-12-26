@@ -24,6 +24,8 @@ module Spree
     include Spree::HasExternalReferences
 
     publishes_lifecycle_events
+    # Registered from the storefront rather than created by staff.
+    publishes_event :registered
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
@@ -133,7 +135,7 @@ module Spree
     # Only companies the activation policy answers active for count: a buyer
     # whose second membership is on a company not yet active is still
     # unambiguous, and an inactive company must not price or exempt a sale
-    # (docs/plans/6.1-b2b-company-activation.md).
+    # (docs/plans/6.2-b2b-company-self-registration.md).
     #
     # @param store [Spree::Store, nil]
     # @param customer [Object, nil]

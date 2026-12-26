@@ -89,6 +89,7 @@ import type {
   ProductListResponse,
   ProductLookupParams,
   RefreshTokenParams,
+  RegisterCompanyParams,
   RegisterParams,
   RequestNewsletterUnsubscribeParams,
   RequestPasswordResetParams,
@@ -2610,6 +2611,26 @@ export class StoreClient {
   }
 
   readonly companies = {
+    /**
+     * Registers a company and makes the signed-in customer its first member,
+     * with the Admin role. Send the answers from your registration form in
+     * `registration`. A customer can register one company per store.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.create(
+     *   {
+     *     name: 'Nowak Tools sp. z o.o.',
+     *     registration: { vat_number: 'PL1234567890', employees: '50' },
+     *   },
+     *   { token: '<token>' },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/register-a-company | API reference}
+     */
+    create: (params: RegisterCompanyParams, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('POST', '/companies', { ...options, body: params }),
+
     /**
      * Every company the buyer may act for, divisions below their own
      * companies included, each with the buyer's `permissions` on it.

@@ -77,8 +77,8 @@ module Spree
 
       # Two remedies, two codes: a buyer who may buy for an active company
       # (the same test that shows them prices) only has to say which one the
-      # order is for, while everyone else has to join one or wait for
-      # activation.
+      # order is for, while everyone else has to register or join one, or
+      # wait for activation.
       def company_requirement
         access_code = Spree.company_activation_policy.
                       pricing_access_code(user: @cart.customer, store: @cart.store)

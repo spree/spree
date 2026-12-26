@@ -9,6 +9,17 @@ module Spree
         # (docs/plans/6.2-company-member-roles.md).
         class CompaniesController < ResourceController
           prepend_before_action :require_authentication!
+          rate_limit to: Spree::Api::Config[:rate_limit_register],
+                     within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache,
+                     only: :create,
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_register]) }
+
+          request_params 'RegisterCompanyParams', action: :create do |body|
+            body.attribute :name, :string, required: true, example: 'Nowak Tools sp. z o.o.'
+            body.attribute :registration, :hash,
+                           description: "Free-form answers from the merchant's registration form, stored on the company."
+          end
 
           request_params 'UpdateCompanyParams', action: :update do |body|
             body.attribute :name, :string, example: 'Acme Industrial Group'
@@ -26,6 +37,10 @@ module Spree
           protected
 
           def authorize_resource!(resource = @resource, action = action_name.to_sym)
+            # Any signed-in customer may register a company, so there is no
+            # company yet to hold a permission on.
+            return if action == :create
+
             action == :show ? authorize_storefront_read!(resource) : authorize_storefront_write!(resource)
           end
 
@@ -35,6 +50,28 @@ module Spree
 
           def model_class
             Spree::Company
+          end
+
+          def create_workflow
+            Spree.company_register_workflow
+          end
+
+          def create_workflow_arguments
+            {
+              store: current_store,
+              customer: current_user,
+              name: permitted_params[:name],
+              registration: registration_answers
+            }
+          end
+
+          # The declared :hash type shapes the generated schema and the
+          # permitted list; it does not stop a caller sending a scalar or an
+          # array under the key, and this path reads the raw params. Anything
+          # else passes through for the workflow to refuse.
+          def registration_answers
+            value = params[:registration]
+            value.is_a?(ActionController::Parameters) ? value.to_unsafe_h : value
           end
 
           def serializer_class

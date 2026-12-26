@@ -442,6 +442,35 @@ Limits are set per member or per node, with a reset period — £5,000 a month f
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.
 
+## Registering a company
+
+Staff don't have to create every company. Any signed-in customer can register one from the storefront, and becomes its first member with the Admin role:
+
+<CodeGroup>
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools sp. z o.o.',
+  registration: { vat_number: 'PL1234567890', employees: '50' },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Nowak Tools sp. z o.o.", "registration": {"vat_number": "PL1234567890", "employees": "50"}}'
+```
+
+</CodeGroup>
+
+`registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
+
+A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more. Registering publishes a `company.registered` event with the answers in its metadata. Spree sends no email about it.
+
+To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
+
 ## Active companies
 
 Whether a company may act commercially — see its catalogs, be priced by its agreements, be bought for — is answered by a single swappable policy. Out of the box every company is active:
@@ -456,10 +485,14 @@ Every place a company's commercial standing matters consults it — catalog visi
 - **Self-service standing.** Members of an inactive company keep their company pages, address book, members and invitations — the workspace exists while they wait.
 - **A placed order.** Its company, tax registration and exemptions are history, and deactivating the business later must not restate them.
 
-Pair companies with the [`company_required` storefront posture](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, prices come back `null` with a `pricing_access` reason code telling the storefront which prompt to render, and checkout refuses completion until the cart resolves to an active company. In open source, companies are created by staff, and buyers join them through [invitations](#adding-people) — so only businesses you have set up see prices.
+Pair companies with the [`company_required` storefront posture](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, prices come back `null` with a `pricing_access` reason code telling the storefront which prompt to render, and checkout refuses completion until the cart resolves to an active company.
 
-<Card title="Business registration requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
-  Letting businesses apply from the storefront — with verification requirements per country or region, a review queue, requests for more information and approval — is part of Spree Enterprise. It works through the same activation policy and storefront posture.
+<Warning>
+  With the default policy, any signed-in customer can [register a company](#registering-a-company) and then see prices on a `company_required` channel. To show prices only to businesses you have approved, replace the activation policy or refuse registrations in the `companies.register.validate` hook.
+</Warning>
+
+<Card title="Business verification and approval require a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
+  Verification requirements per country or region, a review queue, requests for more information and approval are part of Spree Enterprise. They work through the same activation policy and storefront posture.
 </Card>
 
 ## Managing companies as staff

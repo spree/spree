@@ -84,6 +84,16 @@ A reversal needs an earning to reverse. Money given back before the earning is w
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md`, in V-3935.
 
+## 2026-12-26: Storefront company registration returns to open source
+
+**Context:** On 2026-11-02 registration moved to Enterprise, because instant registration lets anyone with an email address reach prices on a `company_required` channel. The company member roles plan meanwhile assumed registration endpoints in core 6.2.
+
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event ship in open source in 6.2, as designed on 2026-08-30 with the answer limits of 2026-11-01. The person who registers gets the company's Admin role. Verification requirements, the review queue and approval stay Enterprise.
+
+**Consequences:** Supersedes 2026-11-02. Under the default policy, `company_required` shows prices to any customer who registers a company, and the docs say so. A store that vets businesses replaces the activation policy or refuses registrations in the `companies.register.validate` hook.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md` (renamed from `6.1-b2b-company-activation.md`, retargeted to 6.2), `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md`.
+
 ## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
 
 **Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
