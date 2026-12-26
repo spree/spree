@@ -529,7 +529,7 @@
       },
       "product_stock": {
         "out_of_stock": "Hết hàng",
-        "on_backorder": "Đang đặt hàng trước",
+        "on_backorder": "Chờ bổ sung hàng",
         "in_stock": "{{count}} còn hàng",
         "in_stock_short": "Còn hàng",
         "variants_one": "{{count}} biến thể",
@@ -848,8 +848,8 @@
           "placeholder": "Tùy chọn - chỉ hiển thị trong quản trị viên"
         },
         "backorderable_default": {
-          "help": "Mức tồn kho mới mặc định cho phép đặt hàng trước khi hết hàng.",
-          "label": "Có thể đặt hàng trước theo mặc định"
+          "help": "Mức tồn kho mới mặc định cho phép đặt hàng khi hết hàng.",
+          "label": "Mặc định cho phép đặt khi hết hàng"
         },
         "default": {
           "help": "Các mức tồn kho mới được tạo tại đây. Chỉ một địa điểm có thể được đặt làm mặc định.",
@@ -972,8 +972,8 @@
       },
       "variant": {
         "backorder_limit": {
-          "help": "Số lượng đơn vị tối đa được bán vượt quá lượng hàng sẵn có - giới hạn số lượng đặt hàng trước và đặt hàng trước. Để trống không giới hạn.",
-          "label": "Giới hạn đặt hàng trước",
+          "help": "Số lượng đơn vị tối đa được bán vượt quá lượng hàng sẵn có, tính cả đặt khi hết hàng và đặt hàng trước. Để trống nếu không giới hạn.",
+          "label": "Giới hạn đặt khi hết hàng",
           "placeholder": "Không giới hạn"
         },
         "barcode": {
@@ -1402,7 +1402,7 @@
         "inventory": {
           "in_stock": "{{count}} còn hàng",
           "in_stock_short": "Còn hàng",
-          "on_backorder": "Đang đặt hàng trước",
+          "on_backorder": "Chờ bổ sung hàng",
           "out_of_stock": "Hết hàng"
         },
         "market_availability": {
@@ -1655,11 +1655,11 @@
       "stock_levels": {
         "empty": "Chưa có mức tồn kho tại địa điểm này.",
         "empty_search": "Không có mức tồn kho phù hợp với tìm kiếm của bạn.",
-        "help": "Điều chỉnh số lượng có sẵn và có thể đặt hàng trước cho mỗi biến thể.",
+        "help": "Điều chỉnh số lượng có sẵn và việc cho phép đặt khi hết hàng của mỗi biến thể.",
         "low_stock_marker": "Sắp hết hàng",
         "search_placeholder": "Tìm kiếm SKU hoặc sản phẩm…",
         "table": {
-          "backorder": "Đặt hàng trước",
+          "backorder": "Đặt khi hết hàng",
           "on_hand": "Hiện có",
           "variant": "Biến thể"
         },
@@ -1731,9 +1731,9 @@
       "delete_confirm": "Bạn có chắc chắn muốn xóa sản phẩm này?",
       "delete_label": "Xóa sản phẩm",
       "inventory": {
-        "backorder_aria": "Cho phép đặt hàng trước tại {{location}}",
+        "backorder_aria": "Cho phép đặt khi hết hàng tại {{location}}",
         "columns": {
-          "backorder": "Đặt hàng trước",
+          "backorder": "Đặt khi hết hàng",
           "location": "Vị trí",
           "on_hand": "Hiện có"
         },
