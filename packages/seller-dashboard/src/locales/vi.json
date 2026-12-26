@@ -58,7 +58,7 @@
           "notify_customer": "Gửi email cho khách hàng",
           "reason_label": "Lý do",
           "refund_payments": "Hoàn tiền cho khách hàng",
-          "refund_payments_help": "Số tiền đã thu sẽ được hoàn lại. Khoản ủy quyền chưa thu sẽ được hủy trong cả hai trường hợp."
+          "refund_payments_help": "Số tiền đã thu sẽ được hoàn lại. Phần tiền đã giữ mà chưa thu của đơn này sẽ được giải phóng trong cả hai trường hợp."
         },
         "fulfillments": {
           "add_tracking_title": "Thêm thông tin theo dõi",
@@ -283,7 +283,7 @@
       "owed": "Còn nợ bạn ({{currency}})",
       "paid": "Đã thanh toán",
       "payable": "Phải trả cho bạn",
-      "pending": "Sắp được chuyển",
+      "pending": "Đang được chuyển",
       "title": "Số dư"
     },
     "columns": {
@@ -443,7 +443,7 @@
       "add_delivery": "Thêm thông tin theo dõi",
       "add_tracking": "Thêm thông tin theo dõi",
       "cancel": "Hủy bưu kiện",
-      "cancel_message": "Hàng được nhập lại kho và hãng vận chuyển được báo ngừng lấy hàng.",
+      "cancel_message": "Hàng được nhập lại kho và bưu kiện này không còn cần hãng vận chuyển đến lấy. Nếu bạn đã tự đặt lịch lấy hàng, hãy hủy lịch đó.",
       "cancel_title": "Hủy bưu kiện {{number}}?",
       "carrier_status_available_for_pickup": "Sẵn sàng để nhận",
       "carrier_status_delivered": "Đã giao",
@@ -601,7 +601,7 @@
     "empty": "Chưa có khoản thanh toán nào.",
     "not_found": "Không thể tìm thấy khoản thanh toán này.",
     "search_placeholder": "Tìm kiếm theo mã tham chiếu",
-    "subtitle": "Những khoản sàn đã chuyển cho bạn và những khoản sắp được chuyển.",
+    "subtitle": "Những khoản sàn đã chuyển cho bạn và những khoản đang được chuyển.",
     "title": "Khoản thanh toán",
     "schedule_intervals": {
       "daily": "Hằng ngày",
