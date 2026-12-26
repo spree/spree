@@ -2,18 +2,46 @@
 pt-BR:
   spree:
     api:
+      account_deactivated: Esta conta foi desativada. Entre em contato com um administrador para restaurar o acesso.
+      api_key_server_side_staff_only: Somente um membro da equipe conectado pode criar uma chave de API no lado do servidor.
       cannot_delete: "%{model} não pode ser excluído"
+      cannot_modify_seller_import: Esta importação pertence a um vendedor. Ela pode ser visualizada aqui, mas somente o vendedor pode tentar novamente ou excluí-la.
       current_password_invalid: A senha atual é inválida ou está ausente
       errors:
+        api_version_removed: 'A API %{version} foi removida no Spree 6. Use a API v3: a Store API (/api/v3/store) para lojas virtuais e aplicativos, ou a Admin API (/api/v3/admin) para o back office. Consulte https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: O canal ao qual esta chave de API está vinculada não está ativo.
+        channel_mismatch: O canal solicitado não corresponde ao canal ao qual esta chave de API está vinculada.
         data_feed_busy: Há arquivos de feeds demais sendo baixados no momento. Tente novamente em um minuto.
         data_feed_inactive: Este feed está desativado. Ative-o para gerar os arquivos.
         data_feed_not_queued: Não foi possível iniciar a geração dos arquivos. Tente novamente em alguns minutos.
         data_feed_not_ready: Este feed ainda não tem um arquivo para esse país e idioma. Ele é gerado em segundo plano; tente novamente em alguns minutos.
         data_feed_server_side_key_required: Os feeds de produtos só podem ser lidos com uma chave publicável do lado do servidor.
+        guest_checkout_not_allowed: Você precisa estar conectado para concluir o checkout.
+        invalid_buyer_ip: X-Spree-Buyer-IP deve ser um único endereço IPv4 ou IPv6, como 203.0.113.7.
+        invalid_position: new_position deve ser um número inteiro
+        media_in_use: Este arquivo ainda está em uso (%{places}). Envie detach=true para removê-lo de todos os lugares e excluí-lo, ou remova-o desses lugares primeiro.
+        media_not_deleted: Não foi possível excluir o arquivo. Nada foi alterado.
+        media_url_import_requires_product: Importar mídia de uma URL requer um produto para onde importá-la. Em vez disso, faça upload do arquivo ou envie-o para a mídia de um produto.
+        order_sales_context_exclusive: Um pedido já define seu contexto de vendas, portanto order_id não pode ser combinado com %{params}.
+        publishable_key_not_accepted: Esta é uma chave de API publicável (pk_). A Admin API aceita uma chave de API secreta (sk_) no cabeçalho X-Spree-Api-Key, ou o JWT de um administrador no cabeçalho Authorization.
+        publishable_key_sent_as_bearer: Envie a chave de API publicável no cabeçalho X-Spree-Api-Key. O cabeçalho Authorization contém o JWT de um cliente.
+        request_failed: Não foi possível concluir a solicitação.
+        secret_key_not_accepted: Esta é uma chave de API secreta (sk_). A Store API aceita uma chave de API publicável (pk_) no cabeçalho X-Spree-Api-Key. As chaves secretas são para a Admin API e nunca devem sair do seu servidor.
+        secret_key_sent_as_bearer: Envie a chave de API secreta no cabeçalho X-Spree-Api-Key. O cabeçalho Authorization contém o JWT de um administrador.
+        store_mismatch: A loja solicitada não corresponde à loja à qual esta chave de API pertence.
+        storefront_login_required: É necessário autenticar-se para acessar esta loja.
+        too_many_ids: Solicite no máximo %{count} produtos por vez.
+        unsupported_export_type: 'Tipo de exportação não suportado. Tipos suportados: %{types}'
+      newsletter_unsubscribe_token_invalid: O token de cancelamento da inscrição na newsletter é inválido ou expirou.
+      newsletter_verification_token_invalid: O token de verificação da newsletter é inválido ou expirou.
       password_reset_requested: Se existir uma conta para esse e-mail, as instruções de redefinição de senha foram enviadas.
       password_reset_token_invalid: O token de redefinição de senha é inválido ou expirou.
+      record_not_found: "%{model} não encontrado"
+      record_not_found_raw_id: "%{model} não encontrado. Os IDs são strings com prefixo, como prod_86Rf07xd4z, e não números do banco de dados."
       unauthorized: Você não está autorizado a realizar essa ação.
       v3:
         payments:
+          currency_changed: A moeda deste carrinho mudou desde que a sessão de pagamento foi aberta. Inicie uma nova sessão de pagamento.
           method_unavailable: Esta forma de pagamento não está disponível para este pedido.
+          session_closed: Esta sessão de pagamento não pode mais ser alterada. Inicie uma nova sessão de pagamento.
           session_required: Esta forma de pagamento requer uma sessão de pagamento. Use o endpoint de sessões de pagamento em vez disso.

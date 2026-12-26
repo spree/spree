@@ -2,20 +2,46 @@
 zh-CN:
   spree:
     api:
+      account_deactivated: 此账户已被停用。请联系管理员恢复访问权限。
+      api_key_server_side_staff_only: 只有已登录的员工才能在服务器端创建 API 密钥。
       cannot_delete: "%{model} 无法删除"
+      cannot_modify_seller_import: 此导入属于卖家。您可以在此查看，但只有卖家才能重试或删除。
       current_password_invalid: 当前密码无效或缺失
       errors:
+        api_version_removed: API %{version} 已在 Spree 6 中移除。请使用 API v3：店面和应用使用 Store API (/api/v3/store)，后台管理使用 Admin API (/api/v3/admin)。参见 https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2
+        channel_inactive: 此 API 密钥绑定的渠道未启用。
+        channel_mismatch: 请求的渠道与此 API 密钥绑定的渠道不匹配。
         data_feed_busy: 当前正在下载的 Feed 文件过多，请一分钟后重试。
         data_feed_inactive: 此 Feed 已关闭。请开启它以生成文件。
         data_feed_not_queued: 无法开始生成文件，请几分钟后重试。
         data_feed_not_ready: 此 Feed 尚无该国家和语言的文件。文件正在后台生成，请几分钟后重试。
         data_feed_server_side_key_required: 商品 Feed 只能使用服务器端可发布密钥读取。
+        guest_checkout_not_allowed: 您必须登录才能完成结账。
+        invalid_buyer_ip: X-Spree-Buyer-IP 必须是单个 IPv4 或 IPv6 地址，例如 203.0.113.7。
+        invalid_position: new_position 必须是整数
+        media_in_use: 此文件仍在使用中（%{places}）。传入 detach=true 可将其从所有位置移除并删除，或先清除这些位置。
+        media_not_deleted: 无法删除文件。未做任何更改。
+        media_url_import_requires_product: 从 URL 导入媒体需要指定要导入到的商品。请改为上传文件，或将其提交到商品的媒体中。
+        order_sales_context_exclusive: 订单已确定其销售上下文，因此 order_id 不能与 %{params} 同时使用。
+        publishable_key_not_accepted: 这是可公开 API 密钥 (pk_)。Admin API 需要在 X-Spree-Api-Key 请求头中提供私密 API 密钥 (sk_)，或在 Authorization 请求头中提供管理员的 JWT。
+        publishable_key_sent_as_bearer: 请在 X-Spree-Api-Key 请求头中发送可公开 API 密钥。Authorization 请求头用于传递顾客的 JWT。
+        request_failed: 无法完成请求。
+        secret_key_not_accepted: 这是私密 API 密钥 (sk_)。Store API 需要在 X-Spree-Api-Key 请求头中提供可公开 API 密钥 (pk_)。私密密钥仅用于 Admin API，绝不能离开您的服务器。
+        secret_key_sent_as_bearer: 请在 X-Spree-Api-Key 请求头中发送私密 API 密钥。Authorization 请求头用于传递管理员的 JWT。
+        store_mismatch: 请求的商店与此 API 密钥所属的商店不匹配。
+        storefront_login_required: 访问此商店需要身份验证。
+        too_many_ids: 每次最多请求 %{count} 个商品。
+        unsupported_export_type: 不支持的导出类型。支持的类型：%{types}
+      newsletter_unsubscribe_token_invalid: 邮件订阅退订令牌无效或已过期。
       newsletter_verification_token_invalid: 邮件订阅验证令牌无效或已过期。
       password_reset_requested: 如果该邮箱存在对应账户，密码重置说明已发送。
       password_reset_token_invalid: 密码重置令牌无效或已过期。
       record_not_found: 未找到 %{model}
+      record_not_found_raw_id: 未找到 %{model}。ID 是带前缀的字符串（例如 prod_86Rf07xd4z），而不是数据库编号。
       unauthorized: 您无权执行该操作。
       v3:
         payments:
+          currency_changed: 自支付会话开启以来，此购物车的币种已发生变化。请开启新的支付会话。
           method_unavailable: 此支付方式不适用于此订单。
+          session_closed: 此支付会话已无法更改。请开启新的支付会话。
           session_required: 此支付方式需要支付会话。请改用支付会话端点。

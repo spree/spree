@@ -29,6 +29,7 @@ en:
       payment_errors:
         saved_payment_method_required: Stripe can only charge a card saved to the order customer's account.
       payment_session_errors:
+        closed: This payment can no longer be changed. Start a new payment session.
         customer_required_for_unattended_payments: Sign in to save this payment method for future charges.
         payment_in_progress: A payment for this checkout is already in progress.
         payment_method_rejected: This payment method can't be used for this checkout. Choose another one.

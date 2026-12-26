@@ -44,6 +44,25 @@ RSpec.describe Spree::Api::V3::Store::Carts::FulfillmentsController, type: :cont
         order.set_fulfillments_cost
       end
 
+      # The pickup provider is read from the newly selected rate's method,
+      # so a refused point must take the rate change back with it.
+      it 'keeps the old rate, totals and cart version when the pickup point is refused' do
+        expensive_rate = fulfillment.delivery_rates.find_by(shipping_method: expensive_shipping_method)
+
+        expect do
+          patch :update, params: {
+            cart_id: order.prefixed_id,
+            id: fulfillment.to_param,
+            selected_delivery_rate_id: expensive_rate.to_param,
+            pickup_point_external_id: 'pp_missing'
+          }
+        end.not_to(change { order.reload.lock_version })
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(fulfillment.reload.selected_delivery_rate.shipping_method).to eq(cheaper_shipping_method)
+        expect(order.reload.delivery_total).to eq(5)
+      end
+
       it 'updates cart totals when a different delivery rate is selected' do
         expensive_rate = fulfillment.delivery_rates.find_by(shipping_method: expensive_shipping_method)
 

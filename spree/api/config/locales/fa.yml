@@ -2,20 +2,46 @@
 fa:
   spree:
     api:
+      account_deactivated: این حساب غیرفعال شده است. برای بازیابی دسترسی با یک مدیر تماس بگیرید.
+      api_key_server_side_staff_only: فقط یک عضو کارکنان که وارد شده است می‌تواند کلید API را در سمت سرور ایجاد کند.
       cannot_delete: "%{model} قابل حذف نیست"
+      cannot_modify_seller_import: این درون‌ریزی متعلق به یک فروشنده است. می‌توان آن را اینجا مشاهده کرد، اما فقط فروشنده می‌تواند آن را دوباره امتحان یا حذف کند.
       current_password_invalid: گذرواژه فعلی نامعتبر یا وارد نشده است
       errors:
+        api_version_removed: 'API %{version} در Spree 6 حذف شده است. از API v3 استفاده کنید: Store API (/api/v3/store) برای فروشگاه‌های آنلاین و برنامه‌ها، یا Admin API (/api/v3/admin) برای بخش مدیریت. ببینید: https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: کانالی که این کلید API به آن متصل است فعال نیست.
+        channel_mismatch: کانال درخواست‌شده با کانالی که این کلید API به آن متصل است مطابقت ندارد.
         data_feed_busy: در حال حاضر فایل‌های فید بیش از حدی در حال دانلود هستند. یک دقیقه دیگر دوباره تلاش کنید.
         data_feed_inactive: این فید خاموش است. برای ساخت فایل‌های آن، روشنش کنید.
         data_feed_not_queued: ساخت فایل‌ها آغاز نشد. چند دقیقه دیگر دوباره تلاش کنید.
         data_feed_not_ready: این فید هنوز فایلی برای این کشور و زبان ندارد. فایل در پس‌زمینه ساخته می‌شود؛ چند دقیقه دیگر دوباره تلاش کنید.
         data_feed_server_side_key_required: فیدهای محصول فقط با کلید عمومی سمت سرور خوانده می‌شوند.
+        guest_checkout_not_allowed: برای تکمیل فرایند پرداخت باید وارد شوید.
+        invalid_buyer_ip: X-Spree-Buyer-IP باید یک نشانی IPv4 یا IPv6 واحد باشد، مانند 203.0.113.7.
+        invalid_position: new_position باید یک عدد صحیح باشد
+        media_in_use: این فایل هنوز در حال استفاده است (%{places}). برای جدا کردن آن از همه‌جا و حذفش detach=true را ارسال کنید، یا ابتدا آن موارد را پاک کنید.
+        media_not_deleted: فایل حذف نشد. هیچ تغییری اعمال نشد.
+        media_url_import_requires_product: درون‌ریزی رسانه از یک URL به محصولی نیاز دارد که رسانه در آن درون‌ریزی شود. به‌جای آن فایل را بارگذاری کنید یا آن را به رسانه‌های یک محصول ارسال کنید.
+        order_sales_context_exclusive: سفارش از قبل زمینه فروش خود را تعیین می‌کند، بنابراین order_id را نمی‌توان با %{params} ترکیب کرد.
+        publishable_key_not_accepted: این یک کلید API عمومی (pk_) است. Admin API یک کلید API محرمانه (sk_) را در سرآیند X-Spree-Api-Key، یا JWT یک مدیر را در سرآیند Authorization می‌پذیرد.
+        publishable_key_sent_as_bearer: کلید API عمومی را در سرآیند X-Spree-Api-Key ارسال کنید. سرآیند Authorization حاوی JWT مشتری است.
+        request_failed: درخواست تکمیل نشد.
+        secret_key_not_accepted: این یک کلید API محرمانه (sk_) است. Store API یک کلید API عمومی (pk_) را در سرآیند X-Spree-Api-Key می‌پذیرد. کلیدهای محرمانه برای Admin API هستند و هرگز نباید از سرور شما خارج شوند.
+        secret_key_sent_as_bearer: کلید API محرمانه را در سرآیند X-Spree-Api-Key ارسال کنید. سرآیند Authorization حاوی JWT یک مدیر است.
+        store_mismatch: فروشگاه درخواست‌شده با فروشگاهی که این کلید API متعلق به آن است مطابقت ندارد.
+        storefront_login_required: برای دسترسی به این فروشگاه احراز هویت لازم است.
+        too_many_ids: در هر بار حداکثر %{count} محصول درخواست کنید.
+        unsupported_export_type: 'نوع خروجی پشتیبانی نمی‌شود. انواع پشتیبانی‌شده: %{types}'
+      newsletter_unsubscribe_token_invalid: توکن لغو اشتراک خبرنامه نامعتبر یا منقضی شده است.
       newsletter_verification_token_invalid: توکن تأیید خبرنامه نامعتبر یا منقضی شده است.
       password_reset_requested: اگر حسابی برای آن ایمیل وجود داشته باشد، دستورالعمل بازنشانی گذرواژه ارسال شده است.
       password_reset_token_invalid: توکن بازنشانی گذرواژه نامعتبر یا منقضی شده است.
       record_not_found: "%{model} یافت نشد"
+      record_not_found_raw_id: "%{model} یافت نشد. شناسه‌ها رشته‌هایی با پیشوند مانند prod_86Rf07xd4z هستند، نه اعداد پایگاه داده."
       unauthorized: شما مجاز به انجام این عملیات نیستید.
       v3:
         payments:
+          currency_changed: ارز این سبد خرید از زمان باز شدن نشست پرداخت تغییر کرده است. یک نشست پرداخت جدید آغاز کنید.
           method_unavailable: این روش پرداخت برای این سفارش در دسترس نیست.
+          session_closed: این نشست پرداخت دیگر قابل تغییر نیست. یک نشست پرداخت جدید آغاز کنید.
           session_required: این روش پرداخت به یک نشست پرداخت نیاز دارد. به‌جای آن از نقطه پایانی نشست‌های پرداخت استفاده کنید.

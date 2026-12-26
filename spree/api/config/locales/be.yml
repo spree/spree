@@ -2,20 +2,46 @@
 be:
   spree:
     api:
+      account_deactivated: Гэты ўліковы запіс дэактываваны. Звярніцеся да адміністратара, каб аднавіць доступ.
+      api_key_server_side_staff_only: Толькі супрацоўнік, які ўвайшоў у сістэму, можа ствараць API-ключ на баку сервера.
       cannot_delete: "%{model} немагчыма выдаліць"
+      cannot_modify_seller_import: Гэты імпарт належыць прадаўцу. Яго можна праглядзець тут, але паўтарыць або выдаліць яго можа толькі прадавец.
       current_password_invalid: Бягучы пароль няправільны або адсутнічае
       errors:
+        api_version_removed: 'API %{version} выдалены ў Spree 6. Выкарыстоўвайце API v3: Store API (/api/v3/store) для інтэрнэт-крам і праграм або Admin API (/api/v3/admin) для адміністравання. Гл. https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Канал, да якога прывязаны гэты API-ключ, неактыўны.
+        channel_mismatch: Запытаны канал не адпавядае каналу, да якога прывязаны гэты API-ключ.
         data_feed_busy: Зараз спампоўваецца занадта шмат файлаў фідаў. Паспрабуйце зноў праз хвіліну.
         data_feed_inactive: Гэты фід выключаны. Уключыце яго, каб стварыць яго файлы.
         data_feed_not_queued: Не ўдалося запусціць стварэнне файлаў. Паспрабуйце зноў праз некалькі хвілін.
         data_feed_not_ready: У гэтага фіда яшчэ няма файла для гэтай краіны і мовы. Ён ствараецца ў фонавым рэжыме; паспрабуйце зноў праз некалькі хвілін.
         data_feed_server_side_key_required: Фіды тавараў чытаюцца толькі з серверным публічным ключом.
+        guest_checkout_not_allowed: Каб завяршыць афармленне заказу, неабходна ўвайсці ў сістэму.
+        invalid_buyer_ip: X-Spree-Buyer-IP павінен быць адным адрасам IPv4 або IPv6, напрыклад 203.0.113.7.
+        invalid_position: new_position павінен быць цэлым лікам
+        media_in_use: Гэты файл усё яшчэ выкарыстоўваецца (%{places}). Перадайце detach=true, каб прыбраць яго адусюль і выдаліць, або спачатку прыбярыце яго з гэтых месцаў.
+        media_not_deleted: Не ўдалося выдаліць файл. Нічога не было зменена.
+        media_url_import_requires_product: Для імпарту медыя па URL патрэбны тавар, у які іх імпартаваць. Замест гэтага запампуйце файл або адпраўце яго ў медыя тавару.
+        order_sales_context_exclusive: Заказ ужо вызначае свой кантэкст продажу, таму order_id нельга спалучаць з %{params}.
+        publishable_key_not_accepted: Гэта публічны API-ключ (pk_). Admin API прымае сакрэтны API-ключ (sk_) у загалоўку X-Spree-Api-Key або JWT адміністратара ў загалоўку Authorization.
+        publishable_key_sent_as_bearer: Адпраўляйце публічны API-ключ у загалоўку X-Spree-Api-Key. Загаловак Authorization перадае JWT кліента.
+        request_failed: Не ўдалося выканаць запыт.
+        secret_key_not_accepted: Гэта сакрэтны API-ключ (sk_). Store API прымае публічны API-ключ (pk_) у загалоўку X-Spree-Api-Key. Сакрэтныя ключы прызначаны для Admin API і ніколі не павінны пакідаць ваш сервер.
+        secret_key_sent_as_bearer: Адпраўляйце сакрэтны API-ключ у загалоўку X-Spree-Api-Key. Загаловак Authorization перадае JWT адміністратара.
+        store_mismatch: Запытаная крама не адпавядае краме, да якой належыць гэты API-ключ.
+        storefront_login_required: Для доступу да гэтай крамы неабходна аўтэнтыфікацыя.
+        too_many_ids: Запытвайце не больш за %{count} тавараў за раз.
+        unsupported_export_type: 'Тып экспарту не падтрымліваецца. Падтрымліваемыя тыпы: %{types}'
+      newsletter_unsubscribe_token_invalid: Токен адпіскі ад рассылкі няправільны або яго тэрмін дзеяння скончыўся.
       newsletter_verification_token_invalid: Токен пацверджання рассылкі няправільны або яго тэрмін дзеяння скончыўся.
       password_reset_requested: Калі для гэтай электроннай пошты існуе ўліковы запіс, інструкцыі па скіду пароля былі адпраўлены.
       password_reset_token_invalid: Токен скіду пароля няправільны або яго тэрмін дзеяння скончыўся.
       record_not_found: "%{model} не знойдзена"
+      record_not_found_raw_id: "%{model} не знойдзена. ID — гэта радкі з прэфіксам, напрыклад prod_86Rf07xd4z, а не нумары ў базе даных."
       unauthorized: Вы не маеце дазволу на выкананне гэтага дзеяння.
       v3:
         payments:
+          currency_changed: Валюта гэтага кошыка змянілася з моманту адкрыцця плацёжнай сесіі. Пачніце новую плацёжную сесію.
           method_unavailable: Гэты спосаб аплаты недаступны для гэтага заказу.
+          session_closed: Гэтую плацёжную сесію больш нельга змяніць. Пачніце новую плацёжную сесію.
           session_required: Гэты спосаб аплаты патрабуе плацёжнай сесіі. Замест гэтага скарыстайцеся канчатковым пунктам плацёжных сесій.

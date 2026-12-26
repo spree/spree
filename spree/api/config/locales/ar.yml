@@ -2,20 +2,46 @@
 ar:
   spree:
     api:
+      account_deactivated: تم تعطيل هذا الحساب. تواصل مع أحد المسؤولين لاستعادة الوصول.
+      api_key_server_side_staff_only: لا يمكن إنشاء مفتاح API من جهة الخادم إلا بواسطة موظف مسجّل الدخول.
       cannot_delete: لا يمكن حذف %{model}
+      cannot_modify_seller_import: هذا الاستيراد تابع لبائع. يمكن عرضه هنا، لكن البائع وحده يمكنه إعادة محاولته أو حذفه.
       current_password_invalid: كلمة المرور الحالية غير صحيحة أو مفقودة
       errors:
+        api_version_removed: 'تمت إزالة API %{version} في Spree 6. استخدم API v3: واجهة Store API (/api/v3/store) للمتاجر الإلكترونية والتطبيقات، أو Admin API (/api/v3/admin) للإدارة الخلفية. راجع https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: القناة المرتبط بها مفتاح API هذا غير نشطة.
+        channel_mismatch: القناة المطلوبة لا تطابق القناة المرتبط بها مفتاح API هذا.
         data_feed_busy: يجري تنزيل عدد كبير جدًا من ملفات الخلاصات الآن. حاول مرة أخرى بعد دقيقة.
         data_feed_inactive: هذه الخلاصة متوقفة. فعّلها لإنشاء ملفاتها.
         data_feed_not_queued: تعذّر بدء إنشاء الملفات. حاول مرة أخرى بعد بضع دقائق.
         data_feed_not_ready: لا يوجد ملف لهذه الخلاصة بعد لهذا البلد وهذه اللغة. يُنشأ في الخلفية؛ حاول مرة أخرى بعد بضع دقائق.
         data_feed_server_side_key_required: لا تُقرأ خلاصات المنتجات إلا باستخدام مفتاح عام من جهة الخادم.
+        guest_checkout_not_allowed: يجب عليك تسجيل الدخول لإتمام عملية الشراء.
+        invalid_buyer_ip: يجب أن يكون X-Spree-Buyer-IP عنوان IPv4 أو IPv6 واحدًا، مثل 203.0.113.7.
+        invalid_position: يجب أن يكون new_position عددًا صحيحًا
+        media_in_use: لا يزال هذا الملف قيد الاستخدام (%{places}). مرّر detach=true لإزالته من كل مكان وحذفه، أو أزله من تلك الأماكن أولًا.
+        media_not_deleted: تعذّر حذف الملف. لم يتم تغيير أي شيء.
+        media_url_import_requires_product: يتطلب استيراد الوسائط من عنوان URL منتجًا لاستيرادها إليه. ارفع الملف بدلًا من ذلك، أو أرسله إلى وسائط أحد المنتجات.
+        order_sales_context_exclusive: الطلب يحدد سياق البيع الخاص به مسبقًا، لذا لا يمكن استخدام order_id مع %{params}.
+        publishable_key_not_accepted: هذا مفتاح API قابل للنشر (pk_). تقبل Admin API مفتاح API سريًا (sk_) في ترويسة X-Spree-Api-Key، أو رمز JWT الخاص بمسؤول في ترويسة Authorization.
+        publishable_key_sent_as_bearer: أرسل مفتاح API القابل للنشر في ترويسة X-Spree-Api-Key. تحمل ترويسة Authorization رمز JWT الخاص بالعميل.
+        request_failed: تعذّر إكمال الطلب.
+        secret_key_not_accepted: هذا مفتاح API سري (sk_). تقبل Store API مفتاح API قابلًا للنشر (pk_) في ترويسة X-Spree-Api-Key. المفاتيح السرية مخصصة لـ Admin API ويجب ألا تغادر خادمك أبدًا.
+        secret_key_sent_as_bearer: أرسل مفتاح API السري في ترويسة X-Spree-Api-Key. تحمل ترويسة Authorization رمز JWT الخاص بالمسؤول.
+        store_mismatch: المتجر المطلوب لا يطابق المتجر الذي ينتمي إليه مفتاح API هذا.
+        storefront_login_required: المصادقة مطلوبة للوصول إلى هذا المتجر.
+        too_many_ids: اطلب %{count} منتجات كحد أقصى في المرة الواحدة.
+        unsupported_export_type: 'نوع تصدير غير مدعوم. الأنواع المدعومة: %{types}'
+      newsletter_unsubscribe_token_invalid: رمز إلغاء الاشتراك في النشرة الإخبارية غير صالح أو انتهت صلاحيته.
       newsletter_verification_token_invalid: رمز التحقق من النشرة الإخبارية غير صالح أو انتهت صلاحيته.
       password_reset_requested: إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد تم إرسال تعليمات إعادة تعيين كلمة المرور.
       password_reset_token_invalid: رمز إعادة تعيين كلمة المرور غير صالح أو انتهت صلاحيته.
       record_not_found: "%{model} غير موجود"
+      record_not_found_raw_id: "%{model} غير موجود. المعرّفات سلاسل نصية ذات بادئة مثل prod_86Rf07xd4z، وليست أرقامًا من قاعدة البيانات."
       unauthorized: أنت غير مخوّل لتنفيذ هذا الإجراء.
       v3:
         payments:
+          currency_changed: تغيّرت عملة هذه السلة منذ فتح جلسة الدفع. ابدأ جلسة دفع جديدة.
           method_unavailable: طريقة الدفع هذه غير متاحة لهذا الطلب.
+          session_closed: لم يعد من الممكن تعديل جلسة الدفع هذه. ابدأ جلسة دفع جديدة.
           session_required: تتطلب طريقة الدفع هذه جلسة دفع. استخدم نقطة نهاية جلسات الدفع بدلًا من ذلك.

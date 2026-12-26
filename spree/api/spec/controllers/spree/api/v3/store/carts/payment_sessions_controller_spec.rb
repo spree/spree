@@ -284,7 +284,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
   describe 'PATCH #update' do
     it 'updates the payment session' do
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:ok)
       expect(json_response['id']).to eq(payment_session.prefixed_id)
@@ -294,7 +294,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'rejects the update once a rule excludes the method from the cart' do
       Spree::PaymentMethodRules::CompanyRule.create!(payment_method: payment_method)
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_method_unavailable')
@@ -305,11 +305,78 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     it 'refuses the update once the cart has changed currency' do
       payment_session.update_columns(currency: 'JPY')
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('currency_changed')
       expect(payment_session.reload.amount).to eq(order.total)
+    end
+
+    # A storefront can still hold the id of a session that was replaced or
+    # retired; its provider-side payment can no longer change. (A settled
+    # session is refused earlier, by the cart's completion claim.)
+    %w[canceled expired].each do |status|
+      it "refuses a #{status} session without asking the gateway" do
+        payment_session.update_columns(status: status)
+
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('payment_session_closed')
+        # The bogus gateway would have moved the amount had it been asked.
+        expect(payment_session.reload.amount).to eq(order.total)
+        expect(payment_session.status).to eq(status)
+      end
+    end
+
+    it 'refuses a pending session past its expiry' do
+      payment_session.update_columns(expires_at: 1.minute.ago)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('payment_session_closed')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
+    # A refusal leaves the action early; the cart has not changed, so its
+    # version must not move either.
+    it 'leaves the cart lock_version unchanged when it refuses the update' do
+      payment_session.update_columns(status: 'canceled')
+
+      expect do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+      end.not_to(change { order.reload.lock_version })
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    # A declined confirm can leave the provider's payment open for another try.
+    it 'updates a failed session' do
+      payment_session.update_columns(status: 'failed')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['amount']).to eq('50.00')
+    end
+
+    it 'answers payment_session_closed when the gateway finds the payment already retired' do
+      gateway = Spree::PaymentMethod.find(payment_method.id)
+      allow(gateway).to receive(:update_payment_session) do |payment_session:, **|
+        payment_session.cancel
+        payment_session.errors.add(:base, :closed, message: 'gone')
+        payment_session
+      end
+      allow_any_instance_of(Spree::PaymentSession).to receive(:payment_method).and_return(gateway)
+
+      # The session was closed here, so the cart's version moves with it.
+      expect do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
+      end.to change { order.reload.lock_version }.by(1)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('payment_session_closed')
+      expect(payment_session.reload).to be_canceled
     end
 
     it 'refuses the update once the buyer has left the company the cart names' do
@@ -318,7 +385,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       order.update!(company: company)
       membership.destroy!
 
-      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('company_unavailable')
@@ -329,7 +396,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       before { order.update_columns(completed_at: Time.current) }
 
       it 'returns not found' do
-        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: '50.00' }
 
         expect(response).to have_http_status(:not_found)
       end
