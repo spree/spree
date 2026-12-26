@@ -424,6 +424,9 @@ tr:
         ignore_notice: Parola sıfırlama talebinde bulunmadıysanız bu e-postayı güvenle yok sayabilirsiniz. Parolanız değiştirilmeyecektir.
         instructions: "%{store_name} yönetici hesabınızın parolasını sıfırlamak için bir talep aldık. Yeni bir parola seçmek için aşağıdaki düğmeye tıklayın."
         subject: Parola Sıfırlama Talimatları
+    agent_payments:
+      amount_exceeds_owed: Ödeme, bu sepet için kalan borçtan fazla.
+      purchase_not_payable: Yapay zeka aracıları bu sepetin ödemesini yapamaz. Alıcı, mağazanın ödeme sayfasında ödeme yapabilir.
     all: Tümü
     amount: Miktar
     api_key_mailer:
@@ -507,6 +510,7 @@ tr:
     default_stock_location_name: Mağaza konumu
     default_wishlist_name: İstek Listesi
     delivery: Teslimat
+    delivery_rate_unavailable: Bu teslimat seçeneği artık sunulmuyor. Sepeti yeniden okuyun ve teslimat ücretlerinden birini seçin
     depth: Derinlik
     description: Açıklama
     destination: Gideceği Yer

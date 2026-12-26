@@ -9,6 +9,8 @@ require 'rake'
 # sees: the task is a no-op on a migrated schema, and it refuses to run with no
 # store to assign.
 describe 'spree:upgrade:backfill_custom_field_definition_stores' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:upgrade:backfill_custom_field_definition_stores' }
@@ -23,15 +25,15 @@ describe 'spree:upgrade:backfill_custom_field_definition_stores' do
   let(:store) { Spree::Store.default }
 
   it 'reports nothing to do on a migrated schema' do
-    create(:custom_field_definition, store: store, namespace: 'custom', key: 'material')
+    create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
 
     expect { subject.invoke }.to output(/Assigned 0 .*Backfilled filter_key on 0/m).to_stdout
   end
 
   it 'leaves every definition exactly as it found it' do
-    other_store = create(:store)
-    mine = create(:custom_field_definition, store: store, namespace: 'custom', key: 'material')
-    theirs = create(:custom_field_definition, store: other_store, namespace: 'custom', key: 'supplier')
+    other_store = spree_stores(:other)
+    mine = create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
+    theirs = create_custom_field_definition(label: 'Custom Field', store: other_store, key: 'supplier')
 
     subject.invoke
 
@@ -45,7 +47,7 @@ describe 'spree:upgrade:backfill_custom_field_definition_stores' do
   # them the unique indexes constrain nothing, since SQL treats NULLs as
   # distinct.
   it 'reports the constraints it enforced' do
-    create(:custom_field_definition, store: store, namespace: 'custom', key: 'material')
+    create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
 
     # Already enforced by the migration, so the task finds nothing to do and
     # says so by staying silent about them rather than re-applying.

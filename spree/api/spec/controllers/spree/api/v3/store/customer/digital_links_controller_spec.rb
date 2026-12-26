@@ -1,14 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::DigitalLinksController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+  let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
 
   describe 'GET #index' do
     context 'when signed in' do
@@ -28,11 +35,12 @@ RSpec.describe Spree::Api::V3::Store::Customer::DigitalLinksController, type: :c
       end
 
       it 'excludes links belonging to another customer' do
-        other_order = create(:completed_order_with_totals, store: store)
+        other_order = spree_orders(:other_placed)
         other_item = other_order.line_items.first
-        other_link = create(:digital_link,
-                            digital_asset: create(:digital_asset, variant: other_item.variant),
-                            line_item: other_item)
+        other_link = Spree::DigitalLink.create!(
+          digital_asset: Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: other_item.variant),
+          line_item: other_item
+        )
 
         get :index
 
@@ -40,11 +48,12 @@ RSpec.describe Spree::Api::V3::Store::Customer::DigitalLinksController, type: :c
       end
 
       it 'excludes links from incomplete orders' do
-        pending_order = create(:order_with_line_items, store: store, customer: user)
+        pending_order = spree_orders(:draft).tap { |order| order.update!(customer: user) }
         pending_item = pending_order.line_items.first
-        pending_link = create(:digital_link,
-                              digital_asset: create(:digital_asset, variant: pending_item.variant),
-                              line_item: pending_item)
+        pending_link = Spree::DigitalLink.create!(
+          digital_asset: Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: pending_item.variant),
+          line_item: pending_item
+        )
 
         get :index
 

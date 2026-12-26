@@ -1,13 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerPayouts::SweepSellerJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   def earn(amount, seller: nil, currency: 'USD')
     owner = seller || self.seller
-    create(:seller_transfer, :completed, seller: owner, currency: currency, amount: amount,
-                                         order: create(:order, store: owner.store, seller: owner, currency: currency))
+    create_seller_transfer(
+      status: 'completed',
+      seller: owner,
+      currency: currency,
+      amount: amount,
+      order: Spree::Order.create!(email: 'buyer@example.com', store: owner.store, seller: owner, currency: currency)
+    )
   end
 
   it 'settles a seller who is owed money' do
@@ -17,7 +24,12 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
   end
 
   it "settles a seller in the seller's own store" do
-    other_seller = create(:seller, :approved, store: create(:store))
+    other_seller = Spree::Seller.create!(
+      name: 'Seller 1',
+      status: 'approved',
+      terms_accepted_at: Time.current,
+      store: spree_stores(:other)
+    )
     earn(40, seller: other_seller)
     settled_in = []
     allow(Spree.seller_payout_sweep_workflow).to receive(:call) { settled_in << Spree::Current.store }
@@ -52,7 +64,13 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
   # it as a settlement would block the retry it exists to allow.
   it 'retries a seller whose last settlement failed' do
     earn(40)
-    create(:seller_payout, seller: seller, currency: 'USD', status: 'failed', amount: 0)
+    Spree::SellerPayout.create!(
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      currency: 'USD',
+      status: 'failed',
+      amount: 0
+    )
 
     expect { described_class.perform_now(seller.id) }.
       to change { Spree::SellerPayout.where(status: 'pending').count }.by(1)
@@ -60,7 +78,13 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
 
   it 'still waits when the last settlement went out' do
     earn(40)
-    create(:seller_payout, seller: seller, currency: 'USD', status: 'completed', amount: 40)
+    Spree::SellerPayout.create!(
+      provider: 'Spree::PayoutProvider::System',
+      seller: seller,
+      currency: 'USD',
+      status: 'completed',
+      amount: 40
+    )
 
     expect { described_class.perform_now(seller.id) }.not_to change { Spree::SellerPayout.count }
   end
@@ -73,8 +97,12 @@ RSpec.describe Spree::SellerPayouts::SweepSellerJob do
   # Confirming an earning is the transfer level's business, on its own
   # schedule — see Spree::SellerTransfers::ExecutePendingDueJob.
   it 'leaves an unconfirmed earning to the job that owns it' do
-    create(:seller_transfer, seller: seller, amount: 40, status: 'processing',
-                             order: create(:order, store: store, seller: seller))
+    create_seller_transfer(
+      seller: seller,
+      amount: 40,
+      status: 'processing',
+      order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+    )
 
     expect { described_class.perform_now(seller.id) }.
       not_to have_enqueued_job(Spree::SellerTransfers::ExecutePendingJob)

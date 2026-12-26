@@ -16,6 +16,7 @@ import { Route as resetPasswordRouteImport } from './routes/reset-password'
 import { Route as setupRouteImport } from './routes/setup'
 import { Route as authenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as authenticatedStoreIdRouteImport } from './routes/_authenticated/$storeId'
+import { Route as authenticatedConnectRouteImport } from './routes/_authenticated/connect'
 import { Route as acceptInvitationDotinvitationIdRouteImport } from './routes/accept-invitation.$invitationId'
 import { Route as IndexRouteImport } from './routes/_authenticated/$storeId/index'
 import { Route as SplatRouteImport } from './routes/_authenticated/$storeId/$'
@@ -109,6 +110,8 @@ import { Route as SettingsDeliveryProfilesIndexRouteImport } from './routes/_aut
 import { Route as SettingsEmailsIndexRouteImport } from './routes/_authenticated/$storeId/settings/emails/index'
 import { Route as SettingsImportsIndexRouteImport } from './routes/_authenticated/$storeId/settings/imports/index'
 import { Route as SettingsIntegrationsIndexRouteImport } from './routes/_authenticated/$storeId/settings/integrations/index'
+import { Route as SettingsProductFeedsIndexRouteImport } from './routes/_authenticated/$storeId/settings/product-feeds/index'
+import { Route as SettingsProductFeedsDataFeedIdRouteImport } from './routes/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
 import { Route as SettingsTaxesIndexRouteImport } from './routes/_authenticated/$storeId/settings/taxes/index'
 import { Route as SettingsTaxesCategoriesRouteImport } from './routes/_authenticated/$storeId/settings/taxes/categories'
 import { Route as SettingsTaxesExemptionReasonsRouteImport } from './routes/_authenticated/$storeId/settings/taxes/exemption-reasons'
@@ -157,6 +160,11 @@ const authenticatedIndexRoute = authenticatedIndexRouteImport.update({
 const authenticatedStoreIdRoute = authenticatedStoreIdRouteImport.update({
   id: '/$storeId',
   path: '/$storeId',
+  getParentRoute: () => authenticatedRoute,
+} as any)
+const authenticatedConnectRoute = authenticatedConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => authenticatedRoute,
 } as any)
 const acceptInvitationDotinvitationIdRoute =
@@ -637,6 +645,18 @@ const SettingsIntegrationsIndexRoute =
     path: '/integrations/',
     getParentRoute: () => SettingsRoute,
   } as any)
+const SettingsProductFeedsIndexRoute =
+  SettingsProductFeedsIndexRouteImport.update({
+    id: '/product-feeds/',
+    path: '/product-feeds/',
+    getParentRoute: () => SettingsRoute,
+  } as any)
+const SettingsProductFeedsDataFeedIdRoute =
+  SettingsProductFeedsDataFeedIdRouteImport.update({
+    id: '/product-feeds/$dataFeedId',
+    path: '/product-feeds/$dataFeedId',
+    getParentRoute: () => SettingsRoute,
+  } as any)
 const SettingsTaxesIndexRoute = SettingsTaxesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -730,6 +750,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/$storeId/$': typeof SplatRoute
   '/$storeId/claims': typeof ClaimsRoute
@@ -810,6 +831,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
@@ -828,6 +850,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/emails/': typeof SettingsEmailsIndexRoute
   '/$storeId/settings/imports/': typeof SettingsImportsIndexRoute
   '/$storeId/settings/integrations/': typeof SettingsIntegrationsIndexRoute
+  '/$storeId/settings/product-feeds/': typeof SettingsProductFeedsIndexRoute
   '/$storeId/settings/taxes/': typeof SettingsTaxesIndexRoute
   '/$storeId/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/$storeId/transfers/$transferId/': typeof TransfersTransferIdIndexRoute
@@ -844,6 +867,7 @@ export interface FileRoutesByTo {
   '/login': typeof loginRoute
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/': typeof authenticatedIndexRoute
   '/$storeId/$': typeof SplatRoute
@@ -923,6 +947,7 @@ export interface FileRoutesByTo {
   '/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
@@ -941,6 +966,7 @@ export interface FileRoutesByTo {
   '/$storeId/settings/emails': typeof SettingsEmailsIndexRoute
   '/$storeId/settings/imports': typeof SettingsImportsIndexRoute
   '/$storeId/settings/integrations': typeof SettingsIntegrationsIndexRoute
+  '/$storeId/settings/product-feeds': typeof SettingsProductFeedsIndexRoute
   '/$storeId/settings/taxes': typeof SettingsTaxesIndexRoute
   '/$storeId/settings/webhooks': typeof SettingsWebhooksIndexRoute
   '/$storeId/transfers/$transferId': typeof TransfersTransferIdIndexRoute
@@ -960,6 +986,7 @@ export interface FileRoutesById {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/_authenticated/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/_authenticated/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/_authenticated/': typeof authenticatedIndexRoute
   '/_authenticated/$storeId/$': typeof SplatRoute
@@ -1041,6 +1068,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/_authenticated/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/_authenticated/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/_authenticated/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/_authenticated/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/_authenticated/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/_authenticated/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
@@ -1059,6 +1087,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/emails/': typeof SettingsEmailsIndexRoute
   '/_authenticated/$storeId/settings/imports/': typeof SettingsImportsIndexRoute
   '/_authenticated/$storeId/settings/integrations/': typeof SettingsIntegrationsIndexRoute
+  '/_authenticated/$storeId/settings/product-feeds/': typeof SettingsProductFeedsIndexRoute
   '/_authenticated/$storeId/settings/taxes/': typeof SettingsTaxesIndexRoute
   '/_authenticated/$storeId/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/_authenticated/$storeId/transfers/$transferId/': typeof TransfersTransferIdIndexRoute
@@ -1079,6 +1108,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/$storeId'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/$storeId/$'
     | '/$storeId/claims'
@@ -1159,6 +1189,7 @@ export interface FileRouteTypes {
     | '/$storeId/products/price-lists/new'
     | '/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/$storeId/sellers/payouts/$payoutId'
+    | '/$storeId/settings/product-feeds/$dataFeedId'
     | '/$storeId/settings/taxes/categories'
     | '/$storeId/settings/taxes/exemption-reasons'
     | '/$storeId/settings/taxes/rates'
@@ -1177,6 +1208,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/emails/'
     | '/$storeId/settings/imports/'
     | '/$storeId/settings/integrations/'
+    | '/$storeId/settings/product-feeds/'
     | '/$storeId/settings/taxes/'
     | '/$storeId/settings/webhooks/'
     | '/$storeId/transfers/$transferId/'
@@ -1193,6 +1225,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/'
     | '/$storeId/$'
@@ -1272,6 +1305,7 @@ export interface FileRouteTypes {
     | '/$storeId/products/price-lists/new'
     | '/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/$storeId/sellers/payouts/$payoutId'
+    | '/$storeId/settings/product-feeds/$dataFeedId'
     | '/$storeId/settings/taxes/categories'
     | '/$storeId/settings/taxes/exemption-reasons'
     | '/$storeId/settings/taxes/rates'
@@ -1290,6 +1324,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/emails'
     | '/$storeId/settings/imports'
     | '/$storeId/settings/integrations'
+    | '/$storeId/settings/product-feeds'
     | '/$storeId/settings/taxes'
     | '/$storeId/settings/webhooks'
     | '/$storeId/transfers/$transferId'
@@ -1308,6 +1343,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/_authenticated/$storeId'
+    | '/_authenticated/connect'
     | '/accept-invitation/$invitationId'
     | '/_authenticated/'
     | '/_authenticated/$storeId/$'
@@ -1389,6 +1425,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/products/price-lists/new'
     | '/_authenticated/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/_authenticated/$storeId/sellers/payouts/$payoutId'
+    | '/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
     | '/_authenticated/$storeId/settings/taxes/categories'
     | '/_authenticated/$storeId/settings/taxes/exemption-reasons'
     | '/_authenticated/$storeId/settings/taxes/rates'
@@ -1407,6 +1444,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/emails/'
     | '/_authenticated/$storeId/settings/imports/'
     | '/_authenticated/$storeId/settings/integrations/'
+    | '/_authenticated/$storeId/settings/product-feeds/'
     | '/_authenticated/$storeId/settings/taxes/'
     | '/_authenticated/$storeId/settings/webhooks/'
     | '/_authenticated/$storeId/transfers/$transferId/'
@@ -1477,6 +1515,13 @@ declare module '@tanstack/react-router' {
       path: '/$storeId'
       fullPath: '/$storeId'
       preLoaderRoute: typeof authenticatedStoreIdRouteImport
+      parentRoute: typeof authenticatedRoute
+    }
+    '/_authenticated/connect': {
+      id: '/_authenticated/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof authenticatedConnectRouteImport
       parentRoute: typeof authenticatedRoute
     }
     '/accept-invitation/$invitationId': {
@@ -2130,6 +2175,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsIntegrationsIndexRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$storeId/settings/product-feeds/': {
+      id: '/_authenticated/$storeId/settings/product-feeds/'
+      path: '/product-feeds'
+      fullPath: '/$storeId/settings/product-feeds/'
+      preLoaderRoute: typeof SettingsProductFeedsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/product-feeds/$dataFeedId': {
+      id: '/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
+      path: '/product-feeds/$dataFeedId'
+      fullPath: '/$storeId/settings/product-feeds/$dataFeedId'
+      preLoaderRoute: typeof SettingsProductFeedsDataFeedIdRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$storeId/settings/taxes/': {
       id: '/_authenticated/$storeId/settings/taxes/'
       path: '/'
@@ -2283,11 +2342,13 @@ interface SettingsRouteChildren {
   SettingsSystemInfoRoute: typeof SettingsSystemInfoRoute
   SettingsTaxesRoute: typeof SettingsTaxesRouteWithChildren
   SettingsIndexRoute: typeof SettingsIndexRoute
+  SettingsProductFeedsDataFeedIdRoute: typeof SettingsProductFeedsDataFeedIdRoute
   SettingsWebhooksWebhookEndpointIdRoute: typeof SettingsWebhooksWebhookEndpointIdRoute
   SettingsDeliveryProfilesIndexRoute: typeof SettingsDeliveryProfilesIndexRoute
   SettingsEmailsIndexRoute: typeof SettingsEmailsIndexRoute
   SettingsImportsIndexRoute: typeof SettingsImportsIndexRoute
   SettingsIntegrationsIndexRoute: typeof SettingsIntegrationsIndexRoute
+  SettingsProductFeedsIndexRoute: typeof SettingsProductFeedsIndexRoute
   SettingsWebhooksIndexRoute: typeof SettingsWebhooksIndexRoute
   SettingsEmailsTemplatesTemplateIdRoute: typeof SettingsEmailsTemplatesTemplateIdRoute
   SettingsIntegrationsIntegrationIdDotlogsRoute: typeof SettingsIntegrationsIntegrationIdDotlogsRoute
@@ -2324,12 +2385,14 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsSystemInfoRoute: SettingsSystemInfoRoute,
   SettingsTaxesRoute: SettingsTaxesRouteWithChildren,
   SettingsIndexRoute: SettingsIndexRoute,
+  SettingsProductFeedsDataFeedIdRoute: SettingsProductFeedsDataFeedIdRoute,
   SettingsWebhooksWebhookEndpointIdRoute:
     SettingsWebhooksWebhookEndpointIdRoute,
   SettingsDeliveryProfilesIndexRoute: SettingsDeliveryProfilesIndexRoute,
   SettingsEmailsIndexRoute: SettingsEmailsIndexRoute,
   SettingsImportsIndexRoute: SettingsImportsIndexRoute,
   SettingsIntegrationsIndexRoute: SettingsIntegrationsIndexRoute,
+  SettingsProductFeedsIndexRoute: SettingsProductFeedsIndexRoute,
   SettingsWebhooksIndexRoute: SettingsWebhooksIndexRoute,
   SettingsEmailsTemplatesTemplateIdRoute:
     SettingsEmailsTemplatesTemplateIdRoute,
@@ -2492,11 +2555,13 @@ const authenticatedStoreIdRouteWithChildren =
 
 interface authenticatedRouteChildren {
   authenticatedStoreIdRoute: typeof authenticatedStoreIdRouteWithChildren
+  authenticatedConnectRoute: typeof authenticatedConnectRoute
   authenticatedIndexRoute: typeof authenticatedIndexRoute
 }
 
 const authenticatedRouteChildren: authenticatedRouteChildren = {
   authenticatedStoreIdRoute: authenticatedStoreIdRouteWithChildren,
+  authenticatedConnectRoute: authenticatedConnectRoute,
   authenticatedIndexRoute: authenticatedIndexRoute,
 }
 

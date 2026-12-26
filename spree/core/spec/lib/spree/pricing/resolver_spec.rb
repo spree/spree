@@ -3,8 +3,10 @@ require 'spec_helper'
 # The pre-6.0 entry point for pricing a variant. Kept working for one release
 # because host apps and extensions called it directly.
 describe Spree::Pricing::Resolver do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:variant, price: 12) }
+  let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 12 }]) } }
   let(:context) { Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store) }
 
   it 'still answers the catalog price' do

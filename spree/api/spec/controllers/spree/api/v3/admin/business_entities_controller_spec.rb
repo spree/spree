@@ -1,14 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::BusinessEntitiesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   # A store's first entity is its default.
-  let!(:default_entity) { create(:business_entity, store: store, name: 'Northwind Inc') }
+  let!(:default_entity) do
+    Spree::BusinessEntity.create!(
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      name: 'Northwind Inc'
+    )
+  end
   let!(:entity) do
-    create(:business_entity, store: store, name: 'Northwind GmbH').tap { |record| record.set_external_id('avalara', 'NORTHWINDDE') }
+    Spree::BusinessEntity.create!(
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      name: 'Northwind GmbH'
+    ).tap { |record| record.set_external_id('avalara', 'NORTHWINDDE') }
   end
 
   before { request.headers.merge!(headers) }
@@ -129,7 +143,12 @@ RSpec.describe Spree::Api::V3::Admin::BusinessEntitiesController, type: :control
     end
 
     it 'does not reach an entity in another store through its code' do
-      other = create(:business_entity, store: create(:store))
+      other = Spree::BusinessEntity.create!(
+        name: 'Acme Trading 3 GmbH',
+        registration_number: 'HRB 123456',
+        address: Spree::Address.new(address1: '3 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: spree_stores(:other)
+      )
       other.set_external_id('avalara', 'ELSEWHERE')
 
       patch :update, params: { id: 'external:avalara:ELSEWHERE', name: 'Taken over' }, as: :json

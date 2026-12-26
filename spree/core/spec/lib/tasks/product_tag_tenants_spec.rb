@@ -13,8 +13,15 @@ describe 'spree:upgrade:backfill_product_tag_tenants' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
-  let!(:product) { create(:product, store: store, tag_list: ['eco']) }
+  let!(:store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
+  let!(:product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store, tag_list: ['eco']) }
 
   def tagging_for(taggable)
     ActsAsTaggableOn::Tagging.find_by(taggable: taggable, context: 'tags')

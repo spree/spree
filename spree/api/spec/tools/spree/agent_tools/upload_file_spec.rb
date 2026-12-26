@@ -3,8 +3,10 @@ require 'spec_helper'
 # The dashboard uploads in two steps — presign, then PUT. An agent has only
 # its arguments, so the file arrives base64 and is stored in one call.
 RSpec.describe 'agent file upload' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key, request_headers: agent_headers_for_key(api_key)) }
 
   def tool(ctx = context)
@@ -35,7 +37,7 @@ RSpec.describe 'agent file upload' do
     # hands a browser, or nothing downstream can use it.
     it 'produces an id an import attaches and reads back' do
       csv = "sku,name\nA-1,Thing\n"
-      import = Spree::Imports::Products.new(store: store, user: create(:admin_user))
+      import = Spree::Imports::Products.new(store: store, user: spree_admin_users(:admin))
 
       import.attachment = upload('products.csv', csv)[:file_id]
 
@@ -84,7 +86,7 @@ RSpec.describe 'agent file upload' do
     end
 
     it 'is withheld from a caller who cannot write' do
-      read_only = create(:api_key, :secret, store: store, scopes: ['read_products'])
+      read_only = create_api_key(name: 'API key 2', store: store, scopes: ['read_products'])
 
       expect(tool(Spree::AgentTools::Context.new(store: store, api_key: read_only, request_headers: agent_headers_for_key(read_only)))).to be_nil
     end

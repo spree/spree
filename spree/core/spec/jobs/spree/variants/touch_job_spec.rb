@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Variants::TouchJob, type: :job do
-  let(:variant1) { create(:variant) }
-  let(:variant2) { create(:variant) }
+  use_record_fixtures :catalog
+
+  let(:variant1) { spree_variants(:large_mug) }
+  let(:variant2) { spree_variants(:large_hoodie) }
 
   before do
     variant1.update_column(:updated_at, 1.day.ago)

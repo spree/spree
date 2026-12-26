@@ -939,6 +939,54 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Google Merchant Center や ChatGPT などのショッピングサービスが読み取るカタログファイルです。",
+      "details_title": "詳細",
+      "edit_title": "商品フィードを編集",
+      "enable": "有効にする",
+      "files": {
+        "copy_address_aria": "{{market}}、{{language}} のアドレスをコピー",
+        "empty": "ファイルはまだありません",
+        "empty_generating": "ファイルを生成しています。数分かかることがあります。",
+        "empty_inactive": "このフィードはオフになっているため、ファイルがありません。",
+        "empty_no_market": "このフィードのマーケットを選択すると、ファイルが作成されます。",
+        "generated_at": "最終生成",
+        "items": "アイテム数",
+        "market": "マーケットと言語",
+        "title": "ファイル"
+      },
+      "inactive": "無効",
+      "load_failed": "この商品フィードを読み込めませんでした",
+      "manage": "ファイルを表示",
+      "messages": {
+        "regenerate_failed": "フィードを再生成できませんでした",
+        "regenerating": "新しいファイルを生成しています",
+        "updated": "商品フィードを更新しました",
+        "enabled": "商品フィードを有効にしました"
+      },
+      "not_enabled": "未設定",
+      "regenerate": "今すぐ再生成",
+      "state_help": {
+        "generation_failed": "前回の生成に失敗しました。以前のファイルがある場合は、このアドレスで引き続き利用できます。",
+        "storefront_url_missing": "ファイル内のリンクにはストアフロントの URL が必要です。ストアフロントの設定で入力してから、フィードを再生成してください。"
+      },
+      "states": {
+        "generating": "生成中",
+        "generation_failed": "失敗",
+        "pending": "未生成",
+        "ready": "準備完了",
+        "storefront_url_missing": "ストアフロントの URL なし"
+      },
+      "storefront_url_notice": {
+        "link": "ストアフロントの設定",
+        "text": "ストアフロントの URL を入力するまで、このフィードにアドレスはありません。"
+      },
+      "title": "商品フィード",
+      "turn_off_confirm": {
+        "title": "{{name}}をオフにしますか？",
+        "confirm": "オフにする"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "新しい配送方法",
       "cards": {
@@ -1814,6 +1862,18 @@
       },
       "customer_id": {
         "label": "顧客"
+      },
+      "data_feed": {
+        "active": {
+          "help": "フィードをオフにすると、ファイルが削除されます。"
+        },
+        "market_id": {
+          "help": "このマーケットの商品と価格がフィードに掲載されます。変更した場合は、新しいアドレスをショッピングサービスに登録してください。",
+          "label": "マーケット"
+        },
+        "slug": {
+          "help": "各ファイルのアドレスの末尾部分です。変更した場合は、新しいアドレスをショッピングサービスに登録してください。"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -5302,6 +5362,8 @@
           "title": "アプリケーションを承認",
           "subtitle": "許可する前に、このアプリケーションが求めているものを確かめてください。",
           "intro": "{{client}}があなたの代わりにこのストアへアクセスしようとしています。下で許可したことだけができ、あなた自身の権限を超えることはありません。",
+          "client_host": "アプリケーションのアドレス",
+          "resource_host": "ストアのアドレス",
           "permissions_heading": "権限",
           "revoke_hint": "設定 → 接続済みのアプリで、いつでも取り消せます。",
           "approve": "アクセスを許可",
@@ -5309,6 +5371,10 @@
           "invalid_request": "この承認のリクエストは正しくありません。ここへ案内したアプリケーションからやり直してください。",
           "decision_failed": "判断を記録できませんでした。もう一度お試しください。",
           "withheld": "あなたの役割に次の権限がないため表示されません: {{permissions}}"
+        },
+        "connect": {
+          "title": "ストアを選択",
+          "subtitle": "この接続でアクセスできるのは、選択したストアのみです。"
         }
       }
     },
@@ -6399,6 +6465,7 @@
         "markets": "販売先の国とその通貨",
         "payment_methods": "決済プロバイダー、手動の決済方法、支払いを確定するタイミング",
         "policies": "利用規約・プライバシー・返品・配送の文書",
+        "product_feeds": "ショッピングサービス向けのカタログファイル",
         "product_types": "新しい商品の初期値を入れるテンプレート",
         "reasons": "返品・返金・クレームで選べる理由",
         "roles": "スタッフに割り当てる権限のセット",
@@ -6441,6 +6508,7 @@
         "markets": "マーケット",
         "payment_methods": "決済",
         "policies": "ポリシー",
+        "product_feeds": "商品フィード",
         "product_types": "商品タイプ",
         "profile": "プロフィール",
         "reasons": "返品と理由",

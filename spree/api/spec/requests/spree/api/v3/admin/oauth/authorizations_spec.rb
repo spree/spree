@@ -5,6 +5,8 @@ require 'spec_helper'
 # server's to apply — a client that asks for more, or a browser driven to
 # post more, must not get it.
 RSpec.describe 'Admin OAuth consent', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   # An OAuth resource is accepted only at the installation's own address, so
@@ -22,19 +24,21 @@ RSpec.describe 'Admin OAuth consent', type: :request do
   # could cancel, refund or configure — which is what a grant must refuse to
   # hand over however broadly the client asked.
   let(:staffer) do
-    create(:admin_user, :without_admin_role).tap do |user|
-      role = create(:role, name: "products-only-#{SecureRandom.hex(4)}",
-                           permissions: %w[write_oauth_applications read_products], resource: store)
-      create(:role_user, user: user, role: role)
+    Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+      role = Spree::Role.create!(
+        name: "products-only-#{SecureRandom.hex(4)}",
+        permissions: %w[write_oauth_applications read_products],
+        resource: store
+      )
+      Spree::RoleUser.create!(user: user, role: role)
     end
   end
 
   # Holds products but not the right to connect anything.
   let(:staffer_without_agents) do
-    create(:admin_user, :without_admin_role).tap do |user|
-      role = create(:role, name: "no-agents-#{SecureRandom.hex(4)}",
-                           permissions: %w[read_products], resource: store)
-      create(:role_user, user: user, role: role)
+    Spree.admin_user_class.create!(email: 'no-agents@example.com', password: 'secret123').tap do |user|
+      role = Spree::Role.create!(name: "no-agents-#{SecureRandom.hex(4)}", permissions: %w[read_products], resource: store)
+      Spree::RoleUser.create!(user: user, role: role)
     end
   end
 
@@ -145,7 +149,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
   # discovered the catalogue before a scope was withdrawn.
   describe 'a scope this server does not offer' do
     it 'is dropped rather than failing the request' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
 
       approve(admin, scope: 'read_products write_api_keys read_staff')
 
@@ -172,7 +176,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
 
     it 'can be requested alongside every other offered scope' do
-      admin = create(:admin_user)
+      admin = spree_admin_users(:admin)
 
       get '/api/v3/admin/oauth/authorize',
           params: authorize_params(scope: Spree::Api::Oauth.staff_scope_keys.join(' ')),
@@ -183,7 +187,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
 
     it 'can be granted' do
-      approve(create(:admin_user), scope: 'read_products write_oauth_spec_widgets')
+      approve(spree_admin_users(:admin), scope: 'read_products write_oauth_spec_widgets')
 
       expect(response).to have_http_status(:ok)
       expect(Spree::OauthAccessGrant.order(:id).last.scopes.to_a).
@@ -212,19 +216,25 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # There is no default scope: a client learns what to ask for from discovery,
   # and one that skipped it would otherwise be granted a policy nobody chose.
+  #
+  # Doorkeeper words the refusal itself, and 6.0 words it differently from
+  # its release candidates ("missing parameter" became "invalid scope"), so
+  # the spec holds the refusal rather than the wording.
   it 'refuses a request that names no scope' do
-    get '/api/v3/admin/oauth/authorize',
-        params: authorize_params(scope: nil).compact,
-        headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+    expect do
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: nil).compact,
+          headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
+    end.not_to change(Spree::OauthAccessGrant, :count)
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+    expect(response.parsed_body.dig('error', 'message')).to match(/scope/i)
   end
 
   # The merchant may hand over less than was asked for; that choice has to
   # survive, or the checkboxes are decoration.
   it 'honours a narrower selection than the client requested' do
-    admin = create(:admin_user)
+    admin = spree_admin_users(:admin)
 
     approve(admin, scope: 'read_products')
 
@@ -239,7 +249,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
 
     it 'names the issuer alongside the code' do
-      approve(create(:admin_user), scope: 'read_products')
+      approve(spree_admin_users(:admin), scope: 'read_products')
 
       expect(redirect_params['code']).to be_present
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
@@ -248,7 +258,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     it 'names the issuer when the merchant denies' do
       delete '/api/v3/admin/oauth/authorize',
              params: authorize_params(scope: 'read_products'),
-             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+             headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
       expect(redirect_params['error']).to eq('access_denied')
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
@@ -257,7 +267,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     it 'still sends the denial when the address the client asked for is no longer served' do
       delete '/api/v3/admin/oauth/authorize',
              params: authorize_params(scope: 'read_products').merge(resource: 'https://retired.example/api/v3/admin'),
-             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+             headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
       expect(response).to have_http_status(:ok)
       expect(redirect_params['error']).to eq('access_denied')

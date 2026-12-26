@@ -1,21 +1,44 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
+  use_record_fixtures :catalog
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
+  let(:customer) { spree_customers(:jane) }
   let!(:abandoned) do
-    create(:cart_with_line_items, store: store, email: 'buyer@example.com', customer: customer,
-                                  bill_address: create(:address, firstname: 'Ada', lastname: 'Lovelace')).tap do |cart|
+    filled_cart(first_name: 'Ada', last_name: 'Lovelace', email: 'buyer@example.com', customer: customer).tap do |cart|
       cart.update_columns(created_at: 3.days.ago, updated_at: 25.hours.ago)
     end
   end
-  let!(:guest) { create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, updated_at: 2.days.ago) } }
-  let!(:active) { create(:cart, store: store, email: 'browsing@example.com').tap { |cart| cart.update_columns(updated_at: 23.hours.ago) } }
+  let!(:guest) do
+    Spree::Cart.create!(currency: 'USD', store: store).
+      tap { |cart| cart.update_columns(created_at: 2.days.ago, updated_at: 2.days.ago) }
+  end
+  let!(:active) do
+    Spree::Cart.create!(currency: 'USD', store: store, email: 'browsing@example.com').
+      tap { |cart| cart.update_columns(updated_at: 23.hours.ago) }
+  end
   let!(:completed) do
-    create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
+    Spree::Cart.create!(
+      currency: 'USD',
+      store: store,
+      email: 'done@example.com'
+    ).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
+  end
+
+  # A cart with one item, billed to the given name.
+  def filled_cart(first_name:, last_name:, variant: spree_variants(:shirt), **attributes)
+    billing = Spree::Address.create!(
+      first_name: first_name, last_name: last_name, address1: '1 Lovely Street', city: 'New York',
+      country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199'
+    )
+    Spree::Cart.create!(currency: 'USD', store: store, bill_address: billing, **attributes).tap do |cart|
+      cart.line_items.create!(variant: variant, quantity: 1, price: 10)
+      cart.recalculate_totals!
+    end
   end
 
   before { request.headers.merge!(headers) }
@@ -45,8 +68,15 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     it "reads a signed-in customer's cart by the customer's email and name, and finds it by search" do
-      member = create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
-      cart = create(:cart, store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
+      member = create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
+      cart = Spree::Cart.create!(
+        currency: 'USD',
+        store: store,
+        email: nil,
+        customer: member,
+        bill_address: nil,
+        ship_address: nil
+      )
 
       get :index, params: { q: { search: 'member@', contactable: true } }, as: :json
 
@@ -63,7 +93,7 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     it "never lists a completed cart or another store's, whatever the filters ask for" do
-      create(:cart, store: create(:store), email: 'elsewhere@example.com')
+      Spree::Cart.create!(currency: 'USD', store: spree_stores(:other), email: 'elsewhere@example.com')
 
       get :index, params: { q: { email_eq: 'done@example.com', completed_at_not_null: true } }, as: :json
       expect(json_response['data']).to be_empty
@@ -83,7 +113,13 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     context 'with a key that may read orders' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_orders]).plaintext_token } }
+      let(:headers) do
+        { 'x-spree-api-key' => create_api_key(
+          name: 'API key 1',
+          store: store,
+          scopes: %w[read_orders]
+        ).plaintext_token }
+      end
 
       it 'lists the carts' do
         get :index, as: :json
@@ -94,7 +130,13 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     context 'with a key that may not read orders' do
-      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_products]).plaintext_token } }
+      let(:headers) do
+        { 'x-spree-api-key' => create_api_key(
+          name: 'API key 2',
+          store: store,
+          scopes: %w[read_products]
+        ).plaintext_token }
+      end
 
       it 'is refused' do
         get :index, as: :json
@@ -106,8 +148,11 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     context 'as a staff member who may read orders' do
       let(:api_key_headers) { {} }
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'Support', resource: store, permissions: %w[read_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Support', resource: store, permissions: %w[read_orders])
+          )
         end
       end
 
@@ -121,8 +166,11 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     context 'as a staff member who may not read orders' do
       let(:api_key_headers) { {} }
       let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'Catalog', resource: store, permissions: %w[read_products]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'Catalog', resource: store, permissions: %w[read_products])
+          )
         end
       end
 
@@ -135,13 +183,15 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
   end
 
   describe 'GET #index with the draft order list\'s filters' do
-    let(:buyer) { create(:user) }
-    let(:seller) { create(:seller, :approved, store: store) }
-    let(:channel) { create(:channel, store: store) }
-    let(:market) { create(:market, store: store) }
+    let(:buyer) { spree_customers(:sam) }
+    let(:seller) { spree_sellers(:northwind) }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
+    let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
     let!(:target) do
-      create(:cart_with_line_items, store: store, email: 'target@example.com', customer: buyer, po_number: 'PO-77',
-                                    bill_address: create(:address, firstname: 'Grace', lastname: 'Hopper')).tap do |cart|
+      filled_cart(
+        first_name: 'Grace', last_name: 'Hopper', email: 'target@example.com', customer: buyer, po_number: 'PO-77',
+        variant: spree_variants(:cap)
+      ).tap do |cart|
         cart.update_columns(channel_id: channel.id, market_id: market.id, currency: 'EUR', locale: 'de', total: 250)
         cart.line_items.first.update_columns(seller_id: seller.id)
       end
@@ -235,7 +285,7 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
 
     it "does not find another store's cart" do
-      get :show, params: { id: create(:cart, store: create(:store)).prefixed_id }, as: :json
+      get :show, params: { id: Spree::Cart.create!(currency: 'USD', store: spree_stores(:other)).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end

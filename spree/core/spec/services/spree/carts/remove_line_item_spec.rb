@@ -2,13 +2,22 @@ require 'spec_helper'
 
 module Spree
   describe Carts::RemoveLineItem do
+    use_record_fixtures
+
     subject { described_class }
 
-    let(:cart) { create(:cart) }
-    let!(:line_item) { create(:line_item, cart: cart, order: nil, variant: variant, price: nil, quantity: 10) }
-    let(:variant) { create(:variant, price: 20) }
+    let(:cart) { spree_carts(:empty) }
+    let!(:line_item) { Spree::LineItem.create!(cart: cart, order: nil, variant: variant, price: nil, quantity: 10) }
+    let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
     let(:execute) { subject.call cart: cart, line_item: line_item }
     let(:value) { execute.value }
+
+    def cart_with_two_lines
+      spree_carts(:filled).tap do |cart|
+        cart.line_items.create!(variant: spree_variants(:shirt), quantity: 1, price: 10)
+        cart.line_items.reset
+      end
+    end
 
     before do
       allow(Spree::Deprecation).to receive(:warn)
@@ -32,7 +41,7 @@ module Spree
       end
 
       context 'with many unique items' do
-        let(:cart) { create(:cart_with_line_items, line_items_count: 2) }
+        let(:cart) { cart_with_two_lines }
         let!(:line_item) { cart.line_items.first }
 
         it 'removes only the given line item' do
@@ -54,7 +63,7 @@ module Spree
     end
 
     context 'stock reservations' do
-      let(:cart) { create(:cart_with_line_items, line_items_count: 2) }
+      let(:cart) { cart_with_two_lines }
       let!(:line_item) { cart.line_items.first }
       let(:other_line_item) { cart.line_items.last }
 
@@ -69,8 +78,7 @@ module Spree
         before { cart.update_columns(email: 'buyer@example.com') }
 
         it 'reservation for the removed line item is destroyed via dependent: :destroy' do
-          create(
-            :stock_reservation,
+          Spree::StockReservation.create!(
             stock_level: line_item.variant.stock_levels.first,
             line_item: line_item,
             cart: cart,
@@ -84,8 +92,7 @@ module Spree
         end
 
         it 'remaining line items get a fresh reservation pass' do
-          create(
-            :stock_reservation,
+          Spree::StockReservation.create!(
             stock_level: other_line_item.variant.stock_levels.first,
             line_item: other_line_item,
             cart: cart,

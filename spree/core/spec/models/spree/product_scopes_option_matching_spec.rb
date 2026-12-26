@@ -4,40 +4,42 @@ require 'spec_helper'
 # a blue small beside a red XL. This was already wrong before sellers shared a
 # catalog; sharing one only makes the wrong answer more common.
 describe Spree::Product, '.with_option_value_ids', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:color) { create(:option_type, name: 'shirt-color', label: 'Color') }
-  let(:size) { create(:option_type, name: 'shirt-size', label: 'Size') }
+  let(:color) { Spree::OptionType.create!(name: 'shirt-color', label: 'Color') }
+  let(:size) { Spree::OptionType.create!(name: 'shirt-size', label: 'Size') }
 
-  let(:blue) { create(:option_value, option_type: color, name: 'blue', label: 'Blue') }
-  let(:red) { create(:option_value, option_type: color, name: 'red', label: 'Red') }
-  let(:small) { create(:option_value, option_type: size, name: 'small', label: 'S') }
-  let(:xl) { create(:option_value, option_type: size, name: 'xl', label: 'XL') }
+  let(:blue) { Spree::OptionValue.create!(option_type: color, name: 'blue', label: 'Blue') }
+  let(:red) { Spree::OptionValue.create!(option_type: color, name: 'red', label: 'Red') }
+  let(:small) { Spree::OptionValue.create!(option_type: size, name: 'small', label: 'S') }
+  let(:xl) { Spree::OptionValue.create!(option_type: size, name: 'xl', label: 'XL') }
 
-  let(:product) { create(:product, store: store) }
+  let(:product) { spree_products(:shirt) }
 
   before { product.variants.destroy_all }
 
   it 'matches a product that sells one variant carrying both values' do
-    create(:variant, product: product, option_values: [blue, xl])
+    create_variant(sku: 'SKU-1', product: product, option_values: [blue, xl])
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).to include(product)
   end
 
   it 'does not match a product whose values live on different variants' do
-    create(:variant, product: product, option_values: [blue, small])
-    create(:variant, product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-2', product: product, option_values: [blue, small])
+    create_variant(sku: 'SKU-3', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
   end
 
   it 'still ORs within one axis' do
-    create(:variant, product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-4', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, red.id)).to include(product)
   end
 
   it 'ORs within an axis and ANDs across them, on one variant' do
-    create(:variant, product: product, option_values: [red, xl])
+    create_variant(sku: 'SKU-5', product: product, option_values: [red, xl])
 
     expect(described_class.with_option_value_ids(blue.id, red.id, xl.id)).to include(product)
     expect(described_class.with_option_value_ids(blue.id, red.id, small.id)).not_to include(product)
@@ -47,14 +49,14 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
   # case a pairwise encoding gets wrong, and the reason the search providers
   # have to answer this identically.
   context 'with three option types' do
-    let(:condition) { create(:option_type, name: 'shirt-condition', label: 'Condition') }
-    let(:used) { create(:option_value, option_type: condition, name: 'used', label: 'Used') }
-    let(:brand_new) { create(:option_value, option_type: condition, name: 'new', label: 'New') }
+    let(:condition) { Spree::OptionType.create!(name: 'shirt-condition', label: 'Condition') }
+    let(:used) { Spree::OptionValue.create!(option_type: condition, name: 'used', label: 'Used') }
+    let(:brand_new) { Spree::OptionValue.create!(option_type: condition, name: 'new', label: 'New') }
 
     before do
-      create(:variant, product: product, option_values: [blue, xl, used])
-      create(:variant, product: product, option_values: [blue, small, brand_new])
-      create(:variant, product: product, option_values: [red, xl, brand_new])
+      create_variant(sku: 'SKU-6', product: product, option_values: [blue, xl, used])
+      create_variant(sku: 'SKU-7', product: product, option_values: [blue, small, brand_new])
+      create_variant(sku: 'SKU-8', product: product, option_values: [red, xl, brand_new])
     end
 
     it 'rejects a product whose three values only hold pairwise' do
@@ -67,31 +69,31 @@ describe Spree::Product, '.with_option_value_ids', type: :model do
   end
 
   it 'matches on a single value' do
-    create(:variant, product: product, option_values: [blue, small])
+    create_variant(sku: 'SKU-9', product: product, option_values: [blue, small])
 
     expect(described_class.with_option_value_ids(blue.id)).to include(product)
     expect(described_class.with_option_value_ids(red.id)).not_to include(product)
   end
 
   it 'accepts prefixed ids' do
-    create(:variant, product: product, option_values: [blue, xl])
+    create_variant(sku: 'SKU-10', product: product, option_values: [blue, xl])
 
     expect(described_class.with_option_value_ids(blue.prefixed_id, xl.prefixed_id)).to include(product)
   end
 
   it 'ignores a deleted variant that would otherwise satisfy the filter' do
-    variant = create(:variant, product: product, option_values: [blue, xl])
+    variant = create_variant(sku: 'SKU-11', product: product, option_values: [blue, xl])
     variant.destroy
 
     expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
   end
 
   context 'when two sellers list variants on one product' do
-    let(:seller) { create(:seller, :approved, store: store) }
+    let(:seller) { spree_sellers(:northwind) }
 
     it 'does not credit one seller\'s colour to another seller\'s size' do
-      create(:variant, product: product, option_values: [blue, small])
-      create(:variant, product: product, seller: seller, option_values: [red, xl])
+      create_variant(sku: 'SKU-12', product: product, option_values: [blue, small])
+      create_variant(sku: 'SKU-13', product: product, seller: seller, option_values: [red, xl])
 
       expect(described_class.with_option_value_ids(blue.id, xl.id)).not_to include(product)
     end

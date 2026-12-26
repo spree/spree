@@ -8,7 +8,7 @@ export const AgentPaymentHandlerSchema = z.object({
   spec: z.string().nullable(),
   schema: z.string().nullable(),
   config: z.record(z.string(), z.unknown()),
-  instruments: z.array(z.string()),
+  instruments: z.array(z.object({ type: z.string(), config: z.record(z.string(), z.unknown()).optional(), constraints: z.record(z.string(), z.unknown()).optional() })),
 });
 
 export type AgentPaymentHandler = z.infer<typeof AgentPaymentHandlerSchema>;

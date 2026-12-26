@@ -1,14 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:order_with_line_items, store: store, customer: user) }
+  let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: user) } }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
 
   describe 'GET #show' do
     it 'redirects to a download URL for a valid token' do
@@ -182,11 +189,16 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
     # store is derived from the link's own order. A link therefore resolves
     # regardless of which store the request would otherwise resolve to.
     context 'with a token whose order belongs to another store' do
-      let(:other_store) { create(:store) }
-      let(:other_order) { create(:order_with_line_items, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let(:other_order) { spree_orders(:other_draft).tap { |order| order.update_columns(store_id: other_store.id) } }
       let(:other_line_item) { other_order.line_items.first }
-      let(:other_digital_asset) { create(:digital_asset, variant: other_line_item.variant) }
-      let(:other_digital_link) { create(:digital_link, digital_asset: other_digital_asset, line_item: other_line_item) }
+      let(:other_digital_asset) do
+        Spree::DigitalAsset.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          variant: other_line_item.variant
+        )
+      end
+      let(:other_digital_link) { Spree::DigitalLink.create!(digital_asset: other_digital_asset, line_item: other_line_item) }
 
       it 'resolves the link through its token and serves the download' do
         get :show, params: { token: other_digital_link.token }

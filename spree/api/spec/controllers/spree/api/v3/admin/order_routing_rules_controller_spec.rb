@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::OrderRoutingRulesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -22,7 +24,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderRoutingRulesController, type: :contro
     end
 
     it "404s when listing rules of another store's channel" do
-      foreign_channel = create(:store).default_channel
+      foreign_channel = spree_stores(:other).default_channel
 
       get :index, params: { channel_id: foreign_channel.prefixed_id }, as: :json
 
@@ -58,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderRoutingRulesController, type: :contro
     end
 
     it "404s for a channel that belongs to another store" do
-      foreign_channel = create(:store).default_channel
+      foreign_channel = spree_stores(:other).default_channel
 
       post :create, params: { channel_id: foreign_channel.prefixed_id, type: 'default_location' }, as: :json
 
@@ -122,7 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::OrderRoutingRulesController, type: :contro
 
     context 'with a read-only secret API key and no JWT' do
       let(:headers) { api_key_headers }
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['read_settings']) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_settings']) }
 
       it 'maps type discovery to the read scope' do
         get :types, as: :json

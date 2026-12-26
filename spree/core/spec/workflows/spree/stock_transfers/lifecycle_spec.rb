@@ -4,10 +4,12 @@ require 'spec_helper'
 # source when the van goes and lands at the destination when somebody counts
 # it in, and in between the units belong to neither shelf.
 describe 'stock transfer lifecycle', type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { Spree::Store.default }
-  let(:source) { create(:stock_location, store: store) }
-  let(:destination) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:source) { create_stock_location(name: 'Location 1', store: store) }
+  let(:destination) { create_stock_location(name: 'Location 2', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   let(:transfer) do
     Spree::StockTransfers::Create.call(
@@ -16,6 +18,14 @@ describe 'stock transfer lifecycle', type: :model do
       destination_location: destination,
       items: [{ variant: variant, quantity_shipped: 10 }]
     ).value
+  end
+
+  def draft_transfer(items: [])
+    Spree::StockTransfer.create!(store: store, source_location: source, destination_location: destination, items: items)
+  end
+
+  def transferred_item
+    Spree::StockTransferItem.new(variant: spree_variants(:large_hoodie), quantity_shipped: 5)
   end
 
   def source_on_hand
@@ -248,8 +258,8 @@ describe 'stock transfer lifecycle', type: :model do
     end
 
     it 'stops expecting a short line once an over-delivery on another line closes the trip' do
-      over_variant = create(:variant)
-      short_variant = create(:variant)
+      over_variant = spree_variants(:large_hoodie)
+      short_variant = spree_variants(:large_jacket)
       source.restock(over_variant, 6)
       source.restock(short_variant, 10)
       trip = Spree::StockTransfers::Create.call(
@@ -305,7 +315,7 @@ describe 'stock transfer lifecycle', type: :model do
     end
 
     it 'refuses a line belonging to another transfer' do
-      other_item = create(:stock_transfer, store: store).items.first
+      other_item = draft_transfer(items: [transferred_item]).items.first
 
       result = receive([{ item: other_item, quantity_accepted: 1 }])
 
@@ -338,7 +348,7 @@ describe 'stock transfer lifecycle', type: :model do
     end
 
     it 'refuses a transfer that is not on the road' do
-      draft = create(:stock_transfer, store: store)
+      draft = draft_transfer(items: [transferred_item])
 
       result = Spree::StockTransfers::Receive.call(stock_transfer: draft)
 
@@ -410,7 +420,7 @@ describe 'stock transfer lifecycle', type: :model do
     # the items validation refused to cancel a transfer with no lines — which
     # the new-transfer screen lets a merchant create.
     it 'cancels a draft that never got any lines' do
-      empty = create(:stock_transfer, store: store, quantity: 0)
+      empty = draft_transfer
 
       result = Spree::StockTransfers::Cancel.call(stock_transfer: empty)
 
@@ -507,7 +517,7 @@ describe 'stock transfer lifecycle', type: :model do
 
   describe 'editing' do
     it 'replaces the lines of a draft' do
-      other_variant = create(:variant)
+      other_variant = spree_variants(:large_hoodie)
 
       result = Spree::StockTransfers::Update.call(
         stock_transfer: transfer,

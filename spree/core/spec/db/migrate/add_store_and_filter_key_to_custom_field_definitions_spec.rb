@@ -10,6 +10,8 @@ require 'spec_helper'
 # DDL, and MySQL commits implicitly on DDL — dropping the savepoint the example
 # runs inside.
 RSpec.describe 'AddStoreAndFilterKeyToCustomFieldDefinitions migration' do
+  use_record_fixtures
+
   let(:migration) do
     require Spree::Core::Engine.root.join(
       'db', 'migrate', '20260902000001_add_store_and_filter_key_to_custom_field_definitions.rb'
@@ -28,20 +30,25 @@ RSpec.describe 'AddStoreAndFilterKeyToCustomFieldDefinitions migration' do
     # own (namespace `a_b_c`, key `2`), and handing it out twice would fail the
     # unique index halfway through the migration.
     it 'skips a suffix another definition already owns' do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'a_b_c', key: '2')
+      create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'a_b_c', key: '2')
 
       expect(migration.send(:free_filter_key, 'cf_a_b_c', store.id, 'Spree::Product')).to eq('cf_a_b_c_3')
     end
 
     it 'ignores a row holding that key in another store' do
-      create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product',
-                                       namespace: 'a_b_c', key: '2')
+      create_custom_field_definition(label: 'Custom Field', store: spree_stores(:other), namespace: 'a_b_c', key: '2')
 
       expect(migration.send(:free_filter_key, 'cf_a_b_c', store.id, 'Spree::Product')).to eq('cf_a_b_c_2')
     end
 
     it 'ignores a row holding that key for another resource type' do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Order', namespace: 'a_b_c', key: '2')
+      create_custom_field_definition(
+        label: 'Custom Field',
+        store: store,
+        resource_type: 'Spree::Order',
+        namespace: 'a_b_c',
+        key: '2'
+      )
 
       expect(migration.send(:free_filter_key, 'cf_a_b_c', store.id, 'Spree::Product')).to eq('cf_a_b_c_2')
     end
@@ -51,10 +58,8 @@ RSpec.describe 'AddStoreAndFilterKeyToCustomFieldDefinitions migration' do
     # Every row on a migrated schema already holds a unique filter_key, so the
     # pass has nothing to rename and must leave them untouched.
     it 'is a no-op when no two rows share a filter key' do
-      first = create(:custom_field_definition, store: store, resource_type: 'Spree::Product',
-                                               namespace: 'a_b', key: 'c')
-      second = create(:custom_field_definition, store: store, resource_type: 'Spree::Product',
-                                                namespace: 'custom', key: 'material')
+      first = create_custom_field_definition(label: 'Custom Field', store: store, namespace: 'a_b', key: 'c')
+      second = create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
 
       migration.send(:disambiguate_colliding_filter_keys)
 
@@ -68,19 +73,15 @@ RSpec.describe 'AddStoreAndFilterKeyToCustomFieldDefinitions migration' do
   # back over such a pair has no correct answer.
   describe '#down' do
     it 'refuses when two stores hold the same key' do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Product',
-                                       namespace: 'custom', key: 'material')
-      create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product',
-                                       namespace: 'custom', key: 'material')
+      create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
+      create_custom_field_definition(label: 'Custom Field', store: spree_stores(:other), key: 'material')
 
       expect { migration.down }.to raise_error(ActiveRecord::IrreversibleMigration, /more than one store/)
     end
 
     it 'leaves the columns in place when it refuses' do
-      create(:custom_field_definition, store: store, resource_type: 'Spree::Product',
-                                       namespace: 'custom', key: 'material')
-      create(:custom_field_definition, store: create(:store), resource_type: 'Spree::Product',
-                                       namespace: 'custom', key: 'material')
+      create_custom_field_definition(label: 'Custom Field', store: store, key: 'material')
+      create_custom_field_definition(label: 'Custom Field', store: spree_stores(:other), key: 'material')
 
       expect { migration.down }.to raise_error(ActiveRecord::IrreversibleMigration)
 

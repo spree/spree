@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe 'Store data requests', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
   # A request reaches guest orders placed at the account's address only once
@@ -10,7 +12,7 @@ RSpec.describe 'Store data requests', type: :request do
     let(:password) { 'Passw0rd!secret' }
 
     let!(:guest_order) do
-      create(:completed_order_with_totals, store: store).tap do |order|
+      spree_orders(:placed).tap do |order|
         order.update_columns(customer_id: nil, email: guest_email)
       end
     end

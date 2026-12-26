@@ -33,10 +33,18 @@ stack per worktree is what exhausts the machine when several runs are active.
   (`gitBranchName` on the issue, shaped like
   `feature/v-1234-b2b-order-documents`), so Linear attaches the branch and
   the pull request to the issue on its own. Without a Linear issue, fall back
-  to a `feature/`, `fix/` or `chore/` branch named after the plan.
-- The plan's trackers move with the run: the Linear issue goes to
-  **In Progress** when implementation starts and to **In Review** when the
-  pull request is open; the pull request carries the Linear id in its title.
+  to a `feature/`, `fix/` or `chore/` branch named after the plan. Do the same
+  when this run's pull request is not the plan's last one: an id in the branch
+  name would send the issue to QA early.
+- The plan has one Linear issue and one GitHub issue, and this run opens no
+  others: no sub-issues, and none per phase, agent or subagent. The Linear
+  issue goes to **In Progress** when implementation starts. The pull request
+  moves it from there: merging sends it to QA, and both issues stay open for
+  testing.
+- Everything the plan targets for the release ships in one pull request per
+  repository, unless the plan says why it must merge in stages. Subagents
+  commit to this branch; they do not open pull requests of their own.
+- The same pull request updates the plan. Nothing is left for a later one.
 - Keep servers running at the end. The user opens the URLs from the report;
   shutting the environment down is their call, not yours.
 
@@ -86,10 +94,9 @@ reason.
 ## 3. Implement
 
 - Before the first commit, set the Linear issue's status to **In Progress**
-  (`save_issue` with `state: "In Progress"`) and set the plan's own status
-  line to `In Progress` naming what this run builds, so the plan, the
-  tracker and the branch agree about what is underway. Create the worktree
-  on the issue's `gitBranchName` (read it with `get_issue`).
+  (`save_issue` with `state: "In Progress"`). Create the worktree on the
+  issue's `gitBranchName` (read it with `get_issue`), or on a branch name
+  without the Linear id when later pull requests will finish the plan.
 - Start with `/goal` so the run has a stated goal to check itself against:
   the deliverables from stage 1 plus green changed specs and green CI.
 - Follow the plan's phase order and every convention in the `AGENTS.md` files (models,
@@ -117,9 +124,16 @@ reason.
 - Commit as you go in logical units. The commit body says what and why, never
   how; use `git commit --fixup` for follow-ups to a change and squash them
   before opening the PR. No `Co-Authored-By` or "generated with" trailers.
+- Update the plan file on this branch, before the reviews in stage 4, to read
+  as it should once the pull request has merged: status `Implemented` when
+  this completes everything for the target release, otherwise `In Progress`
+  naming what remains; the steps that were built; every place the code ended
+  up different from the design; and `Last updated`. If a later stage changes
+  the design again, change the plan in the same commit.
 
-Done when: every deliverable from stage 1 exists, the changed specs are green
-locally and CI is green on the pushed branch.
+Done when: every deliverable from stage 1 exists, the plan file describes what
+was built, the changed specs are green locally and CI is green on the pushed
+branch.
 
 ## 4. Code review — first round
 
@@ -191,22 +205,20 @@ Print, in one block the user can act on directly:
 
 - Squash fixups, then run `/open-pr`. It runs the security review, records
   the reviewed commit, opens the PR and starts monitoring it. The title ends with
-  the Linear id in parentheses, the way the repository already does it:
-  `Add order stages to the dashboard (V-1234)`. The body: what the
+  the Linear id in parentheses, unless later pull requests will finish the
+  plan: `Add order stages to the dashboard (V-1234)`. The body: what the
   change does and why, which plan it implements and which phases, the
   decisions settled in stage 2, how it was tested, and the QA walkthrough from
   stage 9. Link the plan file. Reference the trackers on their own lines:
-  `Linear: V-1234` and `Closes #NNNN` when this PR completes everything the
-  plan targets for the release, or `Part of #NNNN` when later phases remain,
-  so GitHub does not close the issue early. Keep implementation detail out
-  of it.
-- With the PR open, move the Linear issue to **In Review** and attach the PR
-  URL to it through `save_issue` `links` (Linear usually picks the PR up
-  from the branch name, so check the issue first and add the link only if
-  it is not already there). Comment the PR URL on the GitHub issue so a
-  reader coming from the Roadmap finds the code. When the PR merges, the
-  plan's status becomes `Implemented` through `/project:update-plan`, which
-  moves the trackers to Done and closes the GitHub issue.
+  `Fixes V-1234` when this PR completes everything the plan targets for the
+  release, or `Part of V-1234` when later phases remain, and always
+  `Part of spree/spree#NNNN`, following "Tracking the plan in Linear and
+  GitHub" in `/project:create-plan`. Keep implementation detail out of it.
+- Those lines are all the trackers need. Linear attaches the PR and moves the
+  issue to **In Review**, GitHub links the PR on the issue, and the merge
+  moves the Linear issue to **QA**. Do not close either issue, do not comment
+  on the GitHub issue, and open no pull request after the merge to update the
+  plan: it already says `Implemented`.
 - `/open-pr` ends by running `/autofix-pr`, which watches review comments
   (humans, Bugbot, CodeRabbit) and CI. Stop and report clearly if something
   needs the user — a required review, a failing check you cannot reproduce

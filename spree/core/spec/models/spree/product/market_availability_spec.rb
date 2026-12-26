@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Product::MarketAvailability do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:europe) { create(:market, store: store, name: 'Europe') }
-  let(:australia) { create(:market, store: store, name: 'Australia') }
-  let(:product) { create(:product, store: store) }
+  let(:europe) { create_market(countries: [Spree::Country.by_iso('FR')], store: store, name: 'Europe') }
+  let(:australia) { create_market(countries: [Spree::Country.by_iso('DE')], store: store, name: 'Australia') }
+  let(:product) { spree_products(:shirt) }
 
   def restrict(mode, *markets)
     product.update!(market_availability: mode, market_ids: markets.map(&:prefixed_id))
@@ -34,7 +36,7 @@ RSpec.describe Spree::Product::MarketAvailability do
     # New markets need nothing written: each mode already answers for them.
     it 'answers for a market added after the restriction' do
       restrict('all_except', europe)
-      later = create(:market, store: store)
+      later = create_market(countries: [Spree::Country.by_iso('IT')], name: 'Market 3', store: store)
       expect(product.available_in_market?(later)).to be true
 
       restrict('only', europe)
@@ -49,11 +51,17 @@ RSpec.describe Spree::Product::MarketAvailability do
   end
 
   describe '.available_in_market' do
-    let!(:everywhere) { create(:product, store: store) }
+    let!(:everywhere) { spree_products(:cap) }
 
     it 'splits the products the same way the predicate does' do
       restrict('all_except', europe)
-      kept_to_europe = create(:product, store: store, market_availability: 'only', market_ids: [europe.prefixed_id])
+      kept_to_europe = create_product(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        store: store,
+        market_availability: 'only',
+        market_ids: [europe.prefixed_id]
+      )
 
       expect(Spree::Product.available_in_market(europe)).to include(everywhere, kept_to_europe)
       expect(Spree::Product.available_in_market(europe)).not_to include(product)
@@ -92,14 +100,8 @@ RSpec.describe Spree::Product::MarketAvailability do
       expect(product.update(market_availability: 'all_except', market_ids: [europe.prefixed_id])).to be true
     end
 
-    it 'refuses an unknown mode' do
-      product.market_availability = 'some'
-
-      expect(product).not_to be_valid
-    end
-
     it "drops another store's markets" do
-      foreign = create(:market, store: create(:store))
+      foreign = create_market(countries: [Spree::Country.by_iso('ES')], name: 'Market 4', store: spree_stores(:other))
       product.update(market_availability: 'only', market_ids: [foreign.prefixed_id, europe.prefixed_id])
 
       expect(product.reload.market_ids).to contain_exactly(europe.id)

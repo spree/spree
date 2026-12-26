@@ -7,10 +7,30 @@ RSpec.describe 'Admin Webhook Deliveries API', type: :request, swagger_doc: 'api
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:webhook_endpoint) do
-    create(:webhook_endpoint, store: store, name: 'Order pipeline', url: 'https://shop.example.com/webhooks')
+    Spree::WebhookEndpoint.create!(store: store, name: 'Order pipeline', url: 'https://shop.example.com/webhooks')
   end
-  let!(:successful_delivery) { create(:webhook_delivery, :successful, webhook_endpoint: webhook_endpoint) }
-  let!(:failed_delivery)     { create(:webhook_delivery, :failed,     webhook_endpoint: webhook_endpoint) }
+  let!(:successful_delivery) do
+    Spree::WebhookDelivery.create!(
+      event_name: 'order.created',
+      payload: { event: 'order.created', data: { id: 1 } },
+      response_code: 200,
+      execution_time: 150,
+      success: true,
+      delivered_at: Time.current,
+      webhook_endpoint: webhook_endpoint
+    )
+  end
+  let!(:failed_delivery) do
+    Spree::WebhookDelivery.create!(
+      event_name: 'order.created',
+      payload: { event: 'order.created', data: { id: 1 } },
+      response_code: 500,
+      execution_time: 200,
+      success: false,
+      delivered_at: Time.current,
+      webhook_endpoint: webhook_endpoint
+    )
+  end
 
   path '/api/v3/admin/webhook_endpoints/{webhook_endpoint_id}/deliveries' do
     parameter name: :webhook_endpoint_id, in: :path, type: :string, required: true,

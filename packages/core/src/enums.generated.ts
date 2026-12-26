@@ -104,6 +104,10 @@ export type ConsentSource = (typeof CONSENT_SOURCES)[number]
 export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
 export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
 
+/** Every value of `DataFeedErrorCode`. */
+export const DATA_FEED_ERROR_CODES = ['storefront_url_missing', 'generation_failed'] as const
+export type DataFeedErrorCode = (typeof DATA_FEED_ERROR_CODES)[number]
+
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
 export type DataRequestKind = (typeof DATA_REQUEST_KINDS)[number]

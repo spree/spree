@@ -1,16 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DeliveryRateProvider::Freight do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:carton) { create(:carton_package_type, store: store, length: 40, width: 30, height: 25) }
-  let(:variant) { create(:variant, units_per_carton: 12, cartons_per_pallet: 40, carton_package_type: carton) }
+  let(:carton) { Spree::PackageType.create!(kind: 'carton', name: 'Carton', length: 40, width: 30, height: 25, dimensions_unit: 'cm') }
+  let(:variant) do
+    create_variant(
+      product: spree_products(:shirt),
+      sku: 'SKU-1',
+      units_per_carton: 12,
+      cartons_per_pallet: 40,
+      carton_package_type: carton
+    )
+  end
   let(:delivery_method) do
-    create(:delivery_method, store: store, name: 'Pallet freight',
-                             rate_provider: described_class.name)
+    create_delivery_method(store: store, name: 'Pallet freight', rate_provider: described_class.name)
   end
   let(:package) do
-    order = create(:order, store: store)
-    create(:line_item, order: order, variant: variant, quantity: 24)
+    order = spree_orders(:empty)
+    Spree::LineItem.create!(price: 10, order: order, variant: variant, quantity: 24)
     Spree::Stock::Coordinator.new(order.reload).packages.first
   end
 

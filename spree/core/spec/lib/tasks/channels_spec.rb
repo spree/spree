@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:channels:backfill_product_publication_dates' do
+  use_record_fixtures :catalog
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:channels:backfill_product_publication_dates' }
@@ -13,21 +15,28 @@ describe 'spree:channels:backfill_product_publication_dates' do
 
   before { subject.reenable }
 
-  let!(:default_store) { Spree::Store.default || create(:store, default: true) }
-  let!(:store) { create(:store, code: 'date_backfill', default: false) }
+  let!(:default_store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
+  let!(:store) { create_store(name: 'Other Store 2', url: 'other2.example.com', code: 'date_backfill', default: false) }
 
   # +update_columns+ skips the deprecated-setter cascade so the publication
   # starts with NULL dates (pre-upgrade state). Strip subseconds so the
   # round-trip through datetime(6) doesn't lose nanosecond residue on CI.
   let!(:product) do
-    create(:product).tap do |p|
+    spree_products(:shirt).tap do |p|
       p.update_columns(
         available_on:   2.years.ago.change(usec: 0),
         discontinue_on: 1.year.from_now.change(usec: 0)
       )
     end
   end
-  # The product factory auto-publishes on the store's default channel, so
+  # The product is published on the store's default channel already, so
   # reuse that publication rather than creating another (which would collide
   # on the (product, channel) uniqueness index).
   let!(:publication) do

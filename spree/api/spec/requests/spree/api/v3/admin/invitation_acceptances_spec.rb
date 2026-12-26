@@ -1,12 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe 'Accepting a staff invitation on the Admin API', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:password) { 'password123' }
   # Staff of another store, invited to this one.
-  let(:invitee) { create(:admin_user, :without_admin_role, password: password, password_confirmation: password) }
-  let!(:invitation) { create(:invitation, resource: store, email: invitee.email) }
+  let(:invitee) { Spree.admin_user_class.create!(email: 'invitee@example.com', password: password) }
+  let!(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      inviter: spree_admin_users(:admin),
+      resource: store,
+      email: invitee.email
+    )
+  end
 
   def accept(params = {}, headers: {})
     post "/api/v3/admin/auth/invitations/#{invitation.prefixed_id}/accept",
@@ -35,7 +44,7 @@ RSpec.describe 'Accepting a staff invitation on the Admin API', type: :request d
   end
 
   it 'still asks for the password when signed in as another account' do
-    other_account = bearer(create(:admin_user))
+    other_account = bearer(spree_admin_users(:admin))
 
     expect { accept(headers: other_account) }.not_to change(Spree::RoleUser, :count)
 

@@ -3,11 +3,13 @@ require 'spec_helper'
 # Sellers sign in with staff accounts, so a deactivated account
 # (Spree::AccountDeactivation) must lose the seller panel too.
 RSpec.describe 'Deactivated staff accounts on the Seller API', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   let(:password) { 'password123' }
   let(:seller_user) do
-    create(:admin_user, :without_admin_role, password: password, password_confirmation: password).
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: password).
       tap { |user| seller.add_user(user, seller_role) }
   end
 
@@ -70,9 +72,13 @@ RSpec.describe 'Deactivated staff accounts on the Seller API', type: :request do
   end
 
   it 'refuses an invitation to another seller once the password is proven' do
-    other_seller = create(:seller, :approved, store: store)
-    invitation = create(:invitation, resource: other_seller, inviter: create(:admin_user),
-                                     email: seller_user.email, role: other_seller.default_user_role)
+    other_seller = spree_sellers(:northwind)
+    invitation = Spree::Invitation.create!(
+      resource: other_seller,
+      inviter: spree_admin_users(:admin),
+      email: seller_user.email,
+      role: other_seller.default_user_role
+    )
     seller_user.deactivate!
 
     post "/api/v3/seller/auth/invitations/#{invitation.prefixed_id}/accept",

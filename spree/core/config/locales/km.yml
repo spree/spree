@@ -412,6 +412,9 @@ km:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (រួមបញ្ចូលក្នុងតម្លៃ)"
     adjustments_deleted: ការកែតម្រូវត្រូវបានលុប
+    agent_payments:
+      amount_exceeds_owed: ការបង់ប្រាក់លើសពីចំនួនដែលកន្ត្រកនេះនៅជំពាក់។
+      purchase_not_payable: ភ្នាក់ងារ AI មិនអាចបង់ប្រាក់សម្រាប់កន្ត្រកនេះបានទេ។ អ្នកទិញអាចបង់ប្រាក់នៅទំព័រទូទាត់ប្រាក់របស់ហាង។
     all: ទាំងអស់
     amount: តម្លៃ
     api_key_mailer:
@@ -497,6 +500,7 @@ km:
     default_stock_location_name: ទីតាំងហាង
     default_wishlist_name: បញ្ជីប្រាថ្នា
     delivery: ដឹកជញ្ជូន
+    delivery_rate_unavailable: ជម្រើសដឹកជញ្ជូននេះលែងមានផ្តល់ជូនទៀតហើយ។ សូមអានកន្ត្រកម្តងទៀត ហើយជ្រើសរើសអត្រាដឹកជញ្ជូនមួយរបស់វា
     depth: ជម្រៅ
     description: ពិពណ៌នា
     destination: ទិសដៅ

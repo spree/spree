@@ -11,7 +11,16 @@ describe 'spree:custom_fields:move_choices_to_records' do
 
   before { task.reenable }
 
-  let(:definition) { create(:custom_field_definition, :multiple_choice_field) }
+  let(:definition) do
+    Spree::CustomFieldDefinition.create!(
+      namespace: 'custom',
+      key: 'zone',
+      label: 'Zone',
+      field_type: 'Spree::CustomFields::Choice',
+      resource_type: 'Spree::Product',
+      validations: { choices: %w[a b c].map { |value| { value: value, label: "Zone #{value.upcase}" } }, multiple: true }
+    )
+  end
 
   it 'moves choices kept in the rules into rows, in order, and keeps the other rules' do
     definition.choices.destroy_all

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::DataRequestsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -28,7 +30,7 @@ RSpec.describe Spree::Api::V3::Store::Customer::DataRequestsController, type: :c
     end
 
     describe 'the page the confirmation link opens' do
-      let!(:allowed_origin) { create(:allowed_origin, store: store, origin: 'https://myshop.com') }
+      let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: 'https://myshop.com') }
 
       def published_redirect_url
         redirect_url = :not_published
@@ -91,8 +93,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::DataRequestsController, type: :c
   end
 
   describe 'GET #index' do
-    let!(:own_request) { create(:data_request, store: store, customer: user) }
-    let!(:someone_elses) { create(:data_request, store: store, customer: create(:user)) }
+    let!(:own_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
+    let!(:someone_elses) { Spree::DataRequest.create!(kind: 'access', store: store, customer: spree_customers(:jane)) }
 
     it 'lists the customer\'s own requests' do
       get :index, as: :json
@@ -109,10 +111,10 @@ RSpec.describe Spree::Api::V3::Store::Customer::DataRequestsController, type: :c
   end
 
   describe 'GET #show' do
-    let!(:someone_elses) { create(:data_request, store: store, customer: create(:user)) }
+    let!(:someone_elses) { Spree::DataRequest.create!(kind: 'access', store: store, customer: spree_customers(:jane)) }
 
     it 'never shows the export link to the signed-in account' do
-      own_request = create(:data_request, store: store, customer: user)
+      own_request = Spree::DataRequest.create!(kind: 'access', store: store, customer: user)
       Spree::DataRequests::Fulfill.call(data_request: own_request)
 
       get :show, params: { id: own_request.prefixed_id }, as: :json

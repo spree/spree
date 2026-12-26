@@ -2,8 +2,8 @@ require 'spec_helper'
 
 RSpec.describe Spree::Collections::Create do
   let(:store) { @default_store }
-  let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
-  let!(:retired) { create(:channel, store: store, name: 'Retired', code: 'retired', active: false) }
+  let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
+  let!(:retired) { Spree::Channel.create!(store: store, name: 'Retired', code: 'retired', active: false) }
 
   subject(:result) { described_class.call(store: store, attributes: attributes) }
 

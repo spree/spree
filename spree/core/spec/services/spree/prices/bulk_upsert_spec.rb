@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Prices::BulkUpsert do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let(:product) { create(:product) }
-  let!(:variant) { create(:variant, product: product) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let(:product) { spree_products(:shirt) }
+  let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
   let!(:override) do
-    create(:price, variant: variant, price_list: price_list, currency: 'USD', amount: BigDecimal('5.00'))
+    Spree::Price.create!(variant: variant, price_list: price_list, currency: 'USD', amount: BigDecimal('5.00'))
   end
 
   describe '#call' do
@@ -19,7 +21,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'regenerates the product feeds, since a base price written in SQL publishes no event' do
-      data_feed = create(:google_data_feed, store: store)
+      data_feed = Spree::DataFeed::Google.create!(name: 'test', active: true, store: store)
 
       expect { described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '19.99' }]) }.
         to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id, kind_of(Time))
@@ -47,7 +49,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'creates a new row when no match exists' do
-      other_variant = create(:variant, product: product)
+      other_variant = create_variant(sku: 'SKU-2', product: product)
 
       result = described_class.call(
         rows: [{
@@ -115,7 +117,12 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 're-matches the product against collections whose rules read prices' do
-      create(:price_collection_rule, collection: create(:automatic_collection, store: product.store))
+      Spree::CollectionRules::Price.create!(match_policy: 'less_than', value: '50', collection: Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: product.store
+      ))
 
       expect {
         described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '7.77' }])
@@ -136,9 +143,9 @@ RSpec.describe Spree::Prices::BulkUpsert do
     # asked about. The loop must skip those instead of crashing on a nil
     # row when it looks up the request hash.
     it 'tolerates cross-pair matches in the existing-base-row lookup' do
-      other_variant = create(:variant, product: product)
+      other_variant = create_variant(sku: 'SKU-3', product: product)
       # Seed an unrelated base price the cross-pair `IN` query will catch.
-      create(:price, variant: other_variant, currency: 'EUR', amount: 99.0, price_list_id: nil)
+      Spree::Price.create!(variant: other_variant, currency: 'EUR', amount: 99.0, price_list_id: nil)
 
       result = described_class.call(
         rows: [
@@ -174,8 +181,8 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'leaves exactly one real-amount row when filling in a placeholder' do
-      placeholder_variant = create(:variant, product: product)
-      create(:price, variant: placeholder_variant, price_list: price_list, currency: 'USD', amount: nil)
+      placeholder_variant = create_variant(sku: 'SKU-4', product: product)
+      Spree::Price.create!(variant: placeholder_variant, price_list: price_list, currency: 'USD', amount: nil)
 
       result = described_class.call(
         rows: [{
@@ -198,8 +205,8 @@ RSpec.describe Spree::Prices::BulkUpsert do
   # The cap lives here because every write path reaches this service and none
   # of them run model validations (docs/plans/6.0-volume-pricing.md).
   describe 'the quantity-break cap' do
-    let(:price_list) { create(:price_list, store: @default_store) }
-    let(:variant) { create(:variant) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 2', store: @default_store) }
+    let(:variant) { spree_variants(:large_mug) }
 
     # Below the $5.00 bottom rung these specs inherit from `override`: a cap
     # spec must build a ladder that is otherwise legal.
@@ -249,8 +256,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     # own guard counts the same way.
     it 'does not count placeholder rungs against the cap' do
       (2..(Spree::Price::MAXIMUM_BREAKS_PER_VARIANT + 1)).each do |quantity|
-        create(:price, variant: variant, currency: 'USD', price_list: price_list,
-                       min_quantity: quantity, amount: nil)
+        Spree::Price.create!(variant: variant, currency: 'USD', price_list: price_list, min_quantity: quantity, amount: nil)
       end
 
       expect(described_class.call(rows: [rung(500)])).to be_success
@@ -294,8 +300,8 @@ RSpec.describe Spree::Prices::BulkUpsert do
   # opposite of what it says, and the resolver charges it without comparing
   # (docs/plans/6.0-volume-pricing.md).
   describe 'a ladder that charges more for a bigger order' do
-    let(:price_list) { create(:price_list, store: @default_store) }
-    let(:variant) { create(:variant, price: 39.99) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 3', store: @default_store) }
+    let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 39.99 }]) } }
     # These build their own ladders; the outer override would seed a bottom
     # rung none of them asked for.
     let!(:override) { nil }
@@ -417,7 +423,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'leaves a ladder on another list alone' do
-      other = create(:price_list, store: @default_store)
+      other = Spree::PriceList.create!(name: 'Price List 4', store: @default_store)
       rows = [rung(1, '30.00'), rung(100, '20.00'),
               { variant_id: variant.id, currency: 'USD', price_list_id: other.id,
                 min_quantity: 100, amount: '45.00' }]
@@ -432,8 +438,8 @@ RSpec.describe Spree::Prices::BulkUpsert do
   # Two prices at one quantity is a merchant meaning one of them; keeping the
   # later one silently discards the other (docs/plans/6.0-volume-pricing.md).
   describe 'two rows addressing one rung' do
-    let(:price_list) { create(:price_list, store: @default_store) }
-    let(:variant) { create(:variant, price: 39.99) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 5', store: @default_store) }
+    let(:variant) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 39.99 }]) } }
     # These build their own ladders; the outer override would seed a bottom
     # rung none of them asked for.
     let!(:override) { nil }
@@ -503,7 +509,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'lets one quantity appear once on each of two lists' do
-      other = create(:price_list, store: @default_store)
+      other = Spree::PriceList.create!(name: 'Price List 6', store: @default_store)
       rows = [rung(100, '30.00'),
               { variant_id: variant.id, currency: 'USD', price_list_id: other.id,
                 min_quantity: 100, amount: '25.00' }]

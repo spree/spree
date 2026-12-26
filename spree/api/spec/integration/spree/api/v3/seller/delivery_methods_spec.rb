@@ -6,12 +6,12 @@ RSpec.describe 'Seller Delivery Methods API', type: :request, swagger_doc: 'api-
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_products write_delivery_methods])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_products write_delivery_methods])
   end
 
-  let!(:delivery_profile) { create(:delivery_profile, store: store, name: 'Parcel') }
-  let!(:own_method) { create(:delivery_method, store: store, seller: seller, name: 'My courier') }
-  let!(:shared_method) { create(:delivery_method, store: store, available_to_sellers: true, name: 'Marketplace post') }
+  let!(:delivery_profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Parcel') }
+  let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
+  let!(:shared_method) { create_delivery_method(store: store, available_to_sellers: true, name: 'Marketplace post') }
 
   path '/api/v3/seller/delivery_methods' do
     get 'List delivery methods' do

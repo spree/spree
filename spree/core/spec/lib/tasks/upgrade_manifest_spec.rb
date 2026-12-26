@@ -21,6 +21,14 @@ RSpec.describe 'the upgrade manifest' do
       expect(described_class.find_step('migrate_capture_methods')).to be_present
     end
 
+    # A step is run, and told apart from a completed release's steps, by its id
+    # alone, so a repeated one could not be run from the dashboard.
+    it 'names every step with an id of its own' do
+      ids = described_class.steps.pluck('id')
+
+      expect(ids.tally.select { |_, count| count > 1 }).to be_empty
+    end
+
     it 'returns nothing for an unknown id' do
       expect(described_class.find_step('no_such_step')).to be_nil
     end
@@ -142,7 +150,7 @@ RSpec.describe 'the upgrade manifest' do
 
   describe Spree::MaintenanceTasks::Upgrade::CaptureMethods do
     let!(:payment_method) do
-      create(:payment_method, store: store).tap do |method|
+      Spree::PaymentMethod.create!(name: 'Test 1', store: store).tap do |method|
         method.update_columns(capture_method: nil, auto_capture: true)
       end
     end
@@ -171,7 +179,7 @@ RSpec.describe 'the upgrade manifest' do
     # The old column could not say whether dispatch or staff was meant to take
     # the money, so those rows keep inheriting the store's setting.
     it 'leaves methods that did not capture at authorization inheriting' do
-      other = create(:payment_method, store: store)
+      other = Spree::PaymentMethod.create!(name: 'Test 2', store: store)
       other.update_columns(capture_method: nil, auto_capture: false)
 
       run = run_task

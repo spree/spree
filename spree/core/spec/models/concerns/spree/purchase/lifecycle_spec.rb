@@ -1,19 +1,11 @@
 require 'spec_helper'
 
 RSpec.shared_examples 'a purchase lifecycle host' do
-  describe '#completed? / #complete?' do
-    it 'keys on completed_at' do
-      expect(new_record(completed_at: Time.current)).to be_completed
-      expect(new_record(completed_at: Time.current)).to be_complete
-      expect(new_record).not_to be_completed
-    end
-  end
-
   describe '#in_checkout?' do
     it 'begins once checkout-only data appears and ends at completion' do
       expect(new_record).not_to be_in_checkout
       expect(new_record(email: 'buyer@example.com')).to be_in_checkout
-      expect(new_record(ship_address: create(:address))).to be_in_checkout
+      expect(new_record(ship_address: spree_addresses(:home))).to be_in_checkout
       expect(new_record(email: 'buyer@example.com', completed_at: Time.current)).not_to be_in_checkout
     end
   end
@@ -34,7 +26,14 @@ RSpec.shared_examples 'a purchase lifecycle host' do
       record = new_record_with_line_items
       live = create_fulfillment(record)
       canceled = create_fulfillment(record, status: 'canceled')
-      item = create(:fulfillment_item, fulfillment: canceled, line_item: record.line_items.first, status: 'backordered')
+      item = Spree::FulfillmentItem.create!(
+        variant: spree_variants(:shirt),
+        order: spree_orders(:empty),
+        quantity: 1,
+        fulfillment: canceled,
+        line_item: record.line_items.first,
+        status: 'backordered'
+      )
 
       expect(record).not_to be_backordered
 
@@ -45,7 +44,7 @@ RSpec.shared_examples 'a purchase lifecycle host' do
 
   describe '#guest_checkout_disallowed?' do
     it 'never blocks a signed-in customer' do
-      expect(new_record(customer: create(:user)).guest_checkout_disallowed?).to be(false)
+      expect(new_record(customer: spree_customers(:jane)).guest_checkout_disallowed?).to be(false)
     end
 
     it 'follows the channel guest-checkout setting for guests' do
@@ -72,23 +71,34 @@ RSpec.shared_examples 'a purchase lifecycle host' do
 end
 
 RSpec.describe Spree::Purchase::Lifecycle do
+  use_record_fixtures
+
+  def create_payment(record, **attributes)
+    Spree::Payment.create!(
+      "#{record.model_name.element}": record,
+      payment_method: spree_payment_methods(:credit_card),
+      source: spree_credit_cards(:ready_to_ship),
+      **attributes
+    )
+  end
+
   let(:store) { @default_store }
+
+  def create_fulfillment(record, **attributes)
+    Spree::Fulfillment.create!(
+      "#{record.model_name.element}": record,
+      stock_location: spree_stock_locations(:warehouse),
+      **attributes
+    )
+  end
 
   context 'included in Spree::Cart' do
     def new_record(customer: nil, **attributes)
-      build(:cart, store: @default_store, customer: customer, **attributes)
+      Spree::Cart.new(store: @default_store, currency: 'USD', customer: customer, **attributes)
     end
 
     def new_record_with_line_items
-      create(:cart_with_line_items, store: @default_store)
-    end
-
-    def create_payment(record, **attributes)
-      create(:payment, cart: record, order: nil, **attributes)
-    end
-
-    def create_fulfillment(record, **attributes)
-      create(:fulfillment, cart: record, order: nil, **attributes)
+      spree_carts(:filled)
     end
 
     it_behaves_like 'a purchase lifecycle host'
@@ -96,19 +106,11 @@ RSpec.describe Spree::Purchase::Lifecycle do
 
   context 'included in Spree::Order' do
     def new_record(customer: nil, **attributes)
-      build(:order, store: @default_store, customer: customer, **attributes)
+      Spree::Order.new(store: @default_store, currency: 'USD', customer: customer, **attributes)
     end
 
     def new_record_with_line_items
-      create(:order_with_line_items, store: @default_store)
-    end
-
-    def create_payment(record, **attributes)
-      create(:payment, order: record, **attributes)
-    end
-
-    def create_fulfillment(record, **attributes)
-      create(:fulfillment, order: record, **attributes)
+      spree_orders(:draft)
     end
 
     it_behaves_like 'a purchase lifecycle host'

@@ -148,7 +148,7 @@ describe 'preferences stored as JSON' do
 
   describe 'spree:upgrade:preferences_json' do
     let(:task) { Rake::Task['spree:upgrade:preferences_json'] }
-    let(:payment_method) { create(:credit_card_payment_method) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
 
     after { task.reenable }
 
@@ -199,8 +199,8 @@ describe 'preferences stored as JSON' do
 
   describe 'a row whose class is no longer installed' do
     let(:task) { Rake::Task['spree:upgrade:encrypt_secret_preferences'] }
-    let!(:payment_method) { create(:credit_card_payment_method) }
-    let!(:uninstalled) { create(:credit_card_payment_method) }
+    let!(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2') }
+    let!(:uninstalled) { Spree::Gateway::Bogus.create!(name: 'Credit Card 3') }
 
     after do
       task.reenable
@@ -222,7 +222,7 @@ describe 'preferences stored as JSON' do
 
   describe 'spree:upgrade:encrypt_secret_preferences' do
     let(:task) { Rake::Task['spree:upgrade:encrypt_secret_preferences'] }
-    let(:payment_method) { create(:credit_card_payment_method) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 4') }
 
     after { task.reenable }
 

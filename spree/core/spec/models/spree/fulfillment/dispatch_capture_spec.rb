@@ -3,13 +3,17 @@ require 'spec_helper'
 # Dispatch captures only pending payments, so a payment waiting on its
 # provider's answer is never captured a second time.
 RSpec.describe Spree::Fulfillment, 'capture on dispatch' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store, total: 50) }
-  let(:payment_method) { create(:check_payment_method, store: store, capture_method: 'on_dispatch') }
-  let!(:payment) { create(:payment, order: order, amount: 50, status: status, payment_method: payment_method) }
+  let(:order) { spree_orders(:empty_parcel).tap { |order| order.update!(total: 50) } }
+  let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store, capture_method: 'on_dispatch') }
+  let!(:payment) do
+    create_payment(response_code: 'BGS-1', order: order, amount: 50, status: status, payment_method: payment_method)
+  end
 
   def dispatch
-    fulfillment = create(:fulfillment, order: order, cart: nil)
+    fulfillment = order.fulfillments.first
     allow(fulfillment).to receive(:final_price_with_items).and_return(BigDecimal(50))
     fulfillment.send(:process_order_payments)
   end

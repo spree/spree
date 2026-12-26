@@ -4,7 +4,14 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
   subject { described_class.new.call(payment_method: payment_method) }
 
   let(:store) { @default_store }
-  let(:payment_method) { create(:stripe_gateway, store: store) }
+  let(:payment_method) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:webhook_url) { 'https://spreecommerce.org/stripe/' }
 
   let(:stripe_webhooks) { Stripe::WebhookEndpoint.list({ limit: 100 }, payment_method.api_options)[:data] }

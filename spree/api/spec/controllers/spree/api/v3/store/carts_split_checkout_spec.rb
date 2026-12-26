@@ -3,22 +3,26 @@ require 'spec_helper'
 # What a customer gets back when their basket held several sellers' goods: one
 # purchase, with the per-seller orders inside it.
 RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:seller) { create(:seller, :approved, store: store) }
+  let(:seller) { spree_sellers(:northwind) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
-    create(:delivery_method) if Spree::DeliveryMethod.none?
+    create_delivery_method(name: 'UPS Ground 1') if Spree::DeliveryMethod.none?
   end
 
   # A basket of the operator's own goods plus one seller's — the mixed case.
   let(:cart) do
-    cart = create(:cart_with_line_items, customer: user, store: store, line_items_count: 2)
-    cart.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
+    cart = spree_carts(:other_filled)
+    Spree::LineItem.create!(cart: cart, variant: spree_variants(:shirt), quantity: 1, price: 10)
+    cart.update!(customer: user)
+    cart.update!(email: user.email, ship_address: spree_addresses(:home), bill_address: spree_addresses(:office))
 
     seller_line = cart.line_items.reload.last
     seller_line.variant.update!(seller: seller)
@@ -27,7 +31,12 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
     cart.rebuild_fulfillments!
     cart.set_fulfillments_cost
     cart.reload.recalculate_totals!
-    create(:payment, cart: cart, amount: cart.reload.total).tap(&:create_payment_profile)
+    create_payment(
+      source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
+      response_code: 'BGS-1',
+      cart: cart,
+      amount: cart.reload.total
+    ).tap(&:create_payment_profile)
     cart
   end
 
@@ -64,11 +73,16 @@ RSpec.describe Spree::Api::V3::Store::CartsController, 'split checkout', type: :
   end
 
   it 'leaves an unsplit checkout answering with a bare order' do
-    plain = create(:cart_with_line_items, customer: user, store: store)
-    plain.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
+    plain = spree_carts(:filled).tap { |cart| cart.update!(customer: user) }
+    plain.update!(email: user.email, ship_address: spree_addresses(:cabin), bill_address: spree_addresses(:office))
     plain.rebuild_fulfillments!
     plain.set_fulfillments_cost
-    create(:payment, cart: plain, amount: plain.reload.total).tap(&:create_payment_profile)
+    create_payment(
+      source: spree_credit_cards(:ready_to_ship).tap { |card| card.number = '4111111111111111' },
+      response_code: 'BGS-2',
+      cart: plain,
+      amount: plain.reload.total
+    ).tap(&:create_payment_profile)
 
     post :complete, params: { id: plain.prefixed_id }
 

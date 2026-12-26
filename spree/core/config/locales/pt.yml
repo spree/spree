@@ -336,6 +336,9 @@ pt:
         ignore_notice: Se não pediu a redefinição da palavra-passe, pode ignorar este e-mail com segurança. A sua palavra-passe não será alterada.
         instructions: Recebemos um pedido para redefinir a palavra-passe da sua conta de administrador da %{store_name}. Clique no botão abaixo para escolher uma nova palavra-passe.
         subject: Instruções para redefinição de palavra-passe
+    agent_payments:
+      amount_exceeds_owed: O pagamento excede o montante ainda em dívida deste carrinho.
+      purchase_not_payable: Os agentes de IA não podem pagar este carrinho. O comprador pode pagar na página de pagamento da loja.
     amount: Montante
     api_key_mailer:
       secret_key_created:
@@ -406,6 +409,7 @@ pt:
     default_stock_location_name: Localização da loja
     default_wishlist_name: Lista de desejos
     delivery: Entrega
+    delivery_rate_unavailable: Esta opção de entrega já não está disponível. Leia novamente o carrinho e escolha uma das suas tarifas de entrega
     depth: Espessura
     description: Descrição
     destroy: Destruir

@@ -1,5 +1,9 @@
+require 'spree/testing_support/default_store'
+
 # setup default store, to be always present
 RSpec.configure do |config|
+  config.include Spree::TestingSupport::DefaultStore
+
   config.before(:suite) do
     if defined?(ActiveSupport::SafeBuffer)
       ActiveSupport::SafeBuffer.class_eval do
@@ -20,7 +24,7 @@ RSpec.configure do |config|
           # Countries are reference data rather than records, so there is
           # nothing to create — the store just names one.
           @default_country = Spree::Country.by_iso('US')
-          @default_store = Spree::Store.find_by(default: true) || FactoryBot.create(:store, default: true, default_currency: 'USD')
+          @default_store = Spree::Store.find_by(default: true) || create_default_store
           unless @default_store.read_attribute(:default_country_code) == 'US'
             @default_store.update_column(:default_country_code, 'US')
           end
@@ -40,17 +44,14 @@ RSpec.configure do |config|
 
   config.after(:each) do
     unless self.class.metadata[:without_global_store]
-      @default_store&.products = []
-      @default_store&.promotions = []
-      @default_store&.update_column(:checkout_zone_id, nil) if @default_store&.read_attribute(:checkout_zone_id).present?
-      @default_store&.payment_methods = []
       # The shared +@default_store+ Ruby object lives across the whole
       # +before(:all)+ block, so AR association caches (+default_market+,
       # +channels+, etc.) and per-instance memos (+@has_markets+) need to
       # be cleared between examples or stale +nil+s leak across tests.
       if @default_store
-        @default_store.association(:default_market).reset if @default_store.association_cached?(:default_market)
-        @default_store.association(:markets).reset if @default_store.association_cached?(:markets)
+        %i[default_market markets products promotions payment_methods].each do |name|
+          @default_store.association(name).reset if @default_store.association_cached?(name)
+        end
         @default_store.remove_instance_variable(:@has_markets) if @default_store.instance_variable_defined?(:@has_markets)
       end
     end

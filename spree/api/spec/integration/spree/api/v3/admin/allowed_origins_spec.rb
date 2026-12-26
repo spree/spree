@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Allowed Origins API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:allowed_origin) { create(:allowed_origin, store: store, origin: 'https://shop.example.com') }
+  let!(:allowed_origin) { Spree::AllowedOrigin.create!(store: store, origin: 'https://shop.example.com') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/allowed_origins' do

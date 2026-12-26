@@ -1,15 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe 'Klaviyo jobs' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:integration) { create(:klaviyo_integration, :active, store: store) }
+  let(:integration) { active_integration(store) }
   let(:tombstone) { "anonymized-1@#{Spree::Customers::Anonymize::REDACTED_DOMAIN}" }
 
+  # Activation calls Klaviyo, so an active integration is saved as inactive
+  # and switched on without the connection check.
+  def active_integration(store)
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: store
+    ).tap { |record| record.update_column(:active, true) }
+  end
+
   describe SpreeKlaviyo::SyncProfileJob do
-    let(:customer) { create(:customer, store: store, email: 'ada@example.com') }
+    let(:customer) { create_customer(store: store, email: 'ada@example.com') }
 
     it "sends nothing to another store's integration" do
-      other_integration = create(:klaviyo_integration, :active, store: create(:store))
+      other_integration = active_integration(spree_stores(:other))
 
       expect(other_integration).not_to receive(:import_profile)
 
@@ -34,7 +46,7 @@ RSpec.describe 'Klaviyo jobs' do
     end
 
     it "imports an order's profile" do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
 
       expect(integration).to receive(:import_profile) { |profile| expect(profile.email).to eq(order.email) }
 
@@ -50,7 +62,7 @@ RSpec.describe 'Klaviyo jobs' do
     end
 
     it 'sends nothing for a tombstone email' do
-      order = create(:completed_order_with_totals, store: store)
+      order = spree_orders(:placed)
       # An erasure rewrites the customer and their orders alike.
       order.update_column(:email, tombstone)
       order.customer.update_column(:email, tombstone)
@@ -63,7 +75,7 @@ RSpec.describe 'Klaviyo jobs' do
 
   describe SpreeKlaviyo::UpdateSubscriptionJob do
     it 'subscribes' do
-      create(:newsletter_subscriber, store: store, email: 'ada@example.com')
+      Spree::NewsletterSubscriber.create!(store: store, email: 'ada@example.com')
       expect(integration).to receive(:subscribe).with('ada@example.com')
 
       described_class.perform_now(integration, 'ada@example.com', subscribed: true)
@@ -145,7 +157,7 @@ RSpec.describe 'Klaviyo jobs' do
       end
 
       it 'keeps rescheduling a subscribe however long it waits' do
-        create(:newsletter_subscriber, store: store, email: 'ada@example.com')
+        Spree::NewsletterSubscriber.create!(store: store, email: 'ada@example.com')
         run_after(2.hours, subscribed: true)
 
         expect(enqueued_jobs.size).to eq(1)
@@ -155,7 +167,7 @@ RSpec.describe 'Klaviyo jobs' do
   end
 
   describe SpreeKlaviyo::TrackEventJob do
-    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:order) { spree_orders(:placed) }
 
     it 'records the metric for the record' do
       expect(integration).to receive(:create_event) do |event|
@@ -167,7 +179,21 @@ RSpec.describe 'Klaviyo jobs' do
     end
 
     it "records Return Refunded under the Spree event's id and time" do
-      return_record = create(:received_return, store: store, order: order)
+      return_record = Spree::Return.create!(
+        order: order,
+        store: store,
+        stock_location: spree_stock_locations(:warehouse),
+        status: 'received',
+        approved_at: 1.day.ago,
+        received_at: Time.current,
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: spree_fulfillment_items(:placed),
+          line_item: spree_line_items(:placed),
+          variant: spree_line_items(:placed).variant,
+          quantity: 1,
+          received_quantity: 1
+        )]
+      )
 
       expect(integration).to receive(:create_event) do |event|
         expect(event.unique_id).to eq('evt_1')

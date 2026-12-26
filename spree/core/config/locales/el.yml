@@ -417,6 +417,9 @@ el:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Συμπεριλαμβάνεται στην τιμή)"
     adjustments_deleted: Οι προσαρμογές διαγράφηκαν
+    agent_payments:
+      amount_exceeds_owed: Η πληρωμή υπερβαίνει το ποσό που οφείλεται ακόμη για αυτό το καλάθι.
+      purchase_not_payable: Οι πράκτορες τεχνητής νοημοσύνης δεν μπορούν να πληρώσουν για αυτό το καλάθι. Ο αγοραστής μπορεί να πληρώσει στο ταμείο του καταστήματος.
     all: Όλα
     amount: Ποσό
     api_key_mailer:
@@ -501,6 +504,7 @@ el:
     default_stock_location_name: Τοποθεσία καταστήματος
     default_wishlist_name: Λίστα επιθυμιών
     delivery: Παράδοση
+    delivery_rate_unavailable: Αυτή η επιλογή παράδοσης δεν προσφέρεται πλέον. Διαβάστε ξανά το καλάθι και επιλέξτε μία από τις χρεώσεις παράδοσής του
     depth: Βάθος
     description: Περιγραφή
     destination: Προορισμός

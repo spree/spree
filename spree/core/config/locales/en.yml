@@ -738,8 +738,10 @@ en:
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
     agent_payments:
+      amount_exceeds_owed: The payment is for more than this cart still owes.
       instrument_not_accepted: This payment method does not take payment from AI agents.
       provider_unavailable: The payment provider could not be reached. Try again later.
+      purchase_not_payable: AI agents cannot pay for this cart. The buyer can pay on the store's checkout.
       test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount
@@ -955,6 +957,7 @@ en:
       weight_rule:
         description: Limits the delivery method to packages within a weight range
         name: Weight
+    delivery_rate_unavailable: This delivery option is no longer offered. Read the cart again and choose one of its delivery rates
     delivery_rates:
       quoted_after_review: Quoted after review
     depth: Depth

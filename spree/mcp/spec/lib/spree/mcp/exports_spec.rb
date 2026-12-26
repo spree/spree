@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Mcp::Exports do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
+  let(:user) { spree_admin_users(:admin) }
 
   # Reading an export now goes through the Admin API's own endpoints, so the
   # context carries the credential a real request would.
   def context_for(scopes)
-    key = create(:api_key, :secret, store: store, scopes: scopes)
+    key = create_api_key(name: 'API key 1', store: store, scopes: scopes)
 
     Spree::AgentTools::Context.new(
       store: store, api_key: key, granted_scopes: scopes,
@@ -61,7 +63,7 @@ RSpec.describe Spree::Mcp::Exports do
   end
 
   describe 'another store' do
-    let(:other_store) { create(:store, code: "other-#{SecureRandom.hex(4)}") }
+    let(:other_store) { spree_stores(:other) }
 
     it 'cannot see or read this store\'s exports' do
       export = finished_export(Spree::Exports::Products)

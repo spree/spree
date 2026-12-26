@@ -53,10 +53,11 @@ module Spree
         # @param locations [Array<Spree::StockLocation>]
         # @return [Array<Spree::StockLocation>]
         def rank_all(locations)
+          reducer = self.class.new(@rules.map { |rule| rule.for_candidates(locations) }, order: @order)
           remaining = locations.dup
           ordered = []
           until remaining.empty?
-            chosen = pick(remaining) or break
+            chosen = reducer.pick(remaining) or break
             ordered << chosen
             remaining = remaining.reject { |l| l.id == chosen.id }
           end

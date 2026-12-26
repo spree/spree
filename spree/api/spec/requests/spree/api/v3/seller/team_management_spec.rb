@@ -4,9 +4,11 @@ require 'spec_helper'
 # revoke — then invite again and accept, and watch it move from the pending
 # list into the member list.
 RSpec.describe 'Seller team management', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:owner) { create(:admin_user, :without_admin_role).tap { |u| seller.add_user(u) } }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:owner) { Spree.admin_user_class.create!(email: 'owner@example.com', password: 'secret123').tap { |u| seller.add_user(u) } }
   let(:headers) do
     {
       'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(

@@ -3,11 +3,20 @@ require 'spec_helper'
 module Spree
   module Stock
     describe InventoryUnitBuilder, type: :model do
+      use_record_fixtures
+
       subject { InventoryUnitBuilder.new(order) }
 
-      let(:line_item_1) { create(:line_item) }
-      let(:line_item_2) { create(:line_item, quantity: 2) }
-      let(:order) { build(:order, line_items: [line_item_1, line_item_2]) }
+      let(:line_item_1) { spree_line_items(:unpacked) }
+      let(:line_item_2) do
+        Spree::LineItem.create!(
+          order: spree_orders(:empty),
+          variant: spree_variants(:shirt),
+          price: 10,
+          quantity: 2
+        )
+      end
+      let(:order) { Spree::Order.new(customer: spree_customers(:jane), line_items: [line_item_1, line_item_2]) }
 
       describe '#units' do
         it "returns an inventory unit for each quantity for the order's line items" do
@@ -31,7 +40,7 @@ module Spree
         end
 
         context 'when building for a cart' do
-          let(:cart) { create(:cart_with_line_items) }
+          let(:cart) { spree_carts(:filled) }
 
           subject { InventoryUnitBuilder.new(cart) }
 

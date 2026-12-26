@@ -1,13 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:seller) { create(:seller, store: store, name: 'Sparks Audio', status: 'approved') }
+  let!(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', status: 'approved') }
 
-  before { request.headers['X-Spree-Api-Key'] = api_key.token }
+  before do
+    request.headers['X-Spree-Api-Key'] = api_key.token
+    # Leaves one seller to list.
+    Spree::Seller.where.not(id: seller).delete_all
+  end
 
   describe 'GET #index' do
     it 'lists sellers a shopper can buy from' do
@@ -20,10 +26,9 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     # A seller still onboarding, suspended or away has nothing to show a
     # customer, and listing them advertises products that cannot be bought.
     it 'hides sellers who cannot currently sell' do
-      create(:seller, store: store, name: 'Not Yet', status: 'pending')
-      create(:seller, store: store, name: 'Suspended', status: 'suspended')
-      create(:seller, store: store, name: 'Away', status: 'approved',
-                      holiday_mode_until: 2.weeks.from_now)
+      Spree::Seller.create!(store: store, name: 'Not Yet', status: 'pending')
+      Spree::Seller.create!(store: store, name: 'Suspended', status: 'suspended')
+      Spree::Seller.create!(store: store, name: 'Away', status: 'approved', holiday_mode_until: 2.weeks.from_now)
 
       get :index, as: :json
 
@@ -31,7 +36,7 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     end
 
     it "hides another store's sellers" do
-      other = create(:seller, store: create(:store), status: 'approved')
+      other = Spree::Seller.create!(name: 'Seller 5', store: spree_stores(:other), status: 'approved')
 
       get :index, as: :json
 
@@ -58,7 +63,7 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     end
 
     it 'finds a seller whose slug starts with the seller prefix' do
-      prefixed_slug = create(:seller, store: store, name: 'Sel Studio', slug: 'sel_studio', status: 'approved')
+      prefixed_slug = Spree::Seller.create!(store: store, name: 'Sel Studio', slug: 'sel_studio', status: 'approved')
 
       get :show, params: { id: 'sel_studio' }, as: :json
 
@@ -73,7 +78,7 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     end
 
     it '404s on a seller who cannot currently sell' do
-      hidden = create(:seller, store: store, status: 'pending')
+      hidden = Spree::Seller.create!(name: 'Seller 7', store: store, status: 'pending')
 
       get :show, params: { id: hidden.slug }, as: :json
 
@@ -84,7 +89,7 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
   # A policy body is a whole legal document, so it is opt-in rather than
   # riding along on every seller a listing renders.
   describe 'policies' do
-    let!(:policy) { create(:policy, owner: seller, name: 'Returns', body: '<p>Thirty days.</p>') }
+    let!(:policy) { Spree::Policy.create!(owner: seller, name: 'Returns', body: '<p>Thirty days.</p>') }
 
     it 'omits policies unless they are asked for' do
       get :show, params: { id: seller.slug }, as: :json
@@ -102,8 +107,8 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     end
 
     it "does not leak another seller's policies" do
-      other_seller = create(:seller, :approved, store: store)
-      create(:policy, owner: other_seller, name: 'Someone Else')
+      other_seller = Spree::Seller.create!(store: store, name: 'Northwind Traders', status: 'approved')
+      Spree::Policy.create!(owner: other_seller, name: 'Someone Else')
 
       get :show, params: { id: seller.slug, expand: 'policies' }, as: :json
 
@@ -114,10 +119,33 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
   # Merchant-managed values a storefront can use, such as a featured seller's
   # position in navigation. Only fields marked storefront visible are shown.
   describe 'custom_fields' do
-    let(:public_definition) { create(:custom_field_definition, resource_type: 'Spree::Seller', storefront_visible: true) }
-    let(:private_definition) { create(:custom_field_definition, :admin_only, resource_type: 'Spree::Seller') }
-    let!(:public_custom_field) { create(:custom_field, resource: seller, custom_field_definition: public_definition, value: 'public') }
-    let!(:private_custom_field) { create(:custom_field, resource: seller, custom_field_definition: private_definition, value: 'private') }
+    let(:public_definition) do
+      create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field', resource_type: 'Spree::Seller')
+    end
+    let(:private_definition) do
+      create_custom_field_definition(
+        key: 'custom_field_2',
+        label: 'Custom Field',
+        storefront_visible: false,
+        resource_type: 'Spree::Seller'
+      )
+    end
+    let!(:public_custom_field) do
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: seller,
+        custom_field_definition: public_definition,
+        value: 'public'
+      )
+    end
+    let!(:private_custom_field) do
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: seller,
+        custom_field_definition: private_definition,
+        value: 'private'
+      )
+    end
 
     it 'omits custom fields unless they are asked for' do
       get :show, params: { id: seller.slug }, as: :json
@@ -133,9 +161,16 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
     end
 
     context 'on index' do
-      let!(:other_seller) { create(:seller, :approved, store: store) }
+      let!(:other_seller) { Spree::Seller.create!(store: store, name: 'Northwind Traders', status: 'approved') }
 
-      before { create(:custom_field, resource: other_seller, custom_field_definition: public_definition, value: 'other') }
+      before do
+        Spree::CustomField.create!(
+          type: 'Spree::CustomFields::ShortText',
+          resource: other_seller,
+          custom_field_definition: public_definition,
+          value: 'other'
+        )
+      end
 
       it_behaves_like 'a list without N+1 queries' do
         subject { get :index, params: { expand: 'custom_fields' }, as: :json }

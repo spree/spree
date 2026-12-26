@@ -1,17 +1,29 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Orders::InvoicesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:order) { create(:completed_order_with_totals, customer: user, store: store) }
+  let(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
     request.headers['Authorization'] = "Bearer #{jwt_token}"
-    create(:invoice, order: order)
-    create(:invoice, :receipt, order: order)
+    create_invoice(order, number: 'INV-2026-0001')
+    create_invoice(order, number: 'REC-2026-0001', kind: 'receipt')
+  end
+
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
+
+  def create_invoice(order, number:, kind: 'invoice')
+    Spree::Invoice.create!(
+      order: order, store: store, issuer: issuer, kind: kind, source: 'uploaded', number: number,
+      issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: "#{number}.pdf", content_type: 'application/pdf' }
+    )
   end
 
   describe 'GET #index' do
@@ -26,8 +38,8 @@ RSpec.describe Spree::Api::V3::Store::Orders::InvoicesController, type: :control
     end
 
     it "lists a guest order's invoices for the holder of its token" do
-      guest_order = create(:completed_order_with_totals, customer: nil, store: store)
-      guest_invoice = create(:invoice, order: guest_order)
+      guest_order = spree_orders(:other_placed).tap { |order| order.update!(customer: nil) }
+      guest_invoice = create_invoice(guest_order, number: 'INV-2026-0002')
       request.headers['Authorization'] = nil
       request.headers['x-spree-token'] = guest_order.token
 

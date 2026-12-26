@@ -6,6 +6,10 @@ Area rules live next to the code and load when you work there: `spree/AGENTS.md`
 
 Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — never anywhere else. Before a significant architectural change, check existing plans for conflicts, including their "Constraints on Current Work" sections, which apply even when you aren't implementing that plan. Use `/create-plan`, `/update-plan`, and `/implement-plan <plan>` to deliver one end to end.
 
+- **One plan, one Linear issue and one GitHub issue.** No sub-issues, and none per step, agent or subagent.
+- **Merging moves the Linear issue to QA; a person closes both issues after testing.** The last pull request says `Fixes V-1234`, any earlier one `Part of V-1234`, and all of them `Part of #1234` for the GitHub issue.
+- **The pull request that builds the work updates the plan**, including its status. Never open a follow-up pull request for that.
+
 ## Monorepo structure
 
 | Directory | Contents |
@@ -92,7 +96,7 @@ pnpm test:rspec core spec/models/spree/state_spec.rb:7   # targeted run in one e
 pnpm test:rspec api                   # a full engine suite (queued machine-wide)
 ```
 
-Run `pnpm test:changed` before every push, and for changes under `packages/` the `pnpm turbo` tasks it prints. Claude's commit gate refuses a push until `test:changed` has passed on the files in that commit (Markdown-only changes excepted). The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`.
+Run `pnpm test:changed` before every push, and for changes under `packages/` the `pnpm turbo` tasks it prints. Claude's commit gate refuses a push until `test:changed` has passed on the files in that commit (Markdown-only changes excepted). The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a fixture, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`.
 
 CI runs the Ruby suites on PostgreSQL. MySQL runs nightly against `main`, and on a pull request only when it adds a migration or cuts a release. To check any other branch on MySQL: `gh workflow run backend-mysql.yml --ref <branch>`.
 

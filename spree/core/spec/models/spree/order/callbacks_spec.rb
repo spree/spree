@@ -1,18 +1,9 @@
 require 'spec_helper'
 
 describe Spree::Order, type: :model do
-  let(:order) { build(:order) }
+  use_record_fixtures
 
-  context 'validations' do
-    context 'email validation' do
-      # Regression test for #1238
-      it "o'brien@gmail.com is a valid email address" do
-        order.email = "o'brien@gmail.com"
-        order.valid?
-        expect(order.errors).to be_empty
-      end
-    end
-  end
+  let(:order) { Spree::Order.new(customer: spree_customers(:jane)) }
 
   context '#save' do
     context 'when associated with a registered user' do

@@ -1,7 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::InvoiceSequence, type: :model do
-  let!(:entity) { create(:business_entity) }
+  use_record_fixtures
+
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118')
+    )
+  end
 
   def next_number(kind: 'invoice', date: Date.new(2026, 12, 2))
     described_class.transaction { described_class.next_number(business_entity: entity, kind: kind, date: date) }
@@ -34,8 +42,12 @@ RSpec.describe Spree::InvoiceSequence, type: :model do
   end
 
   it 'steps over a number an uploaded invoice already holds' do
-    order = create(:completed_order_with_totals, store: @default_store)
-    create(:invoice, order: order, number: 'INV-2026-0001')
+    order = spree_orders(:placed)
+    Spree::Invoice.create!(
+      store: order.store, order: order, issuer: entity, kind: 'invoice', source: 'uploaded', number: 'INV-2026-0001',
+      issued_on: Date.current, currency: 'USD', total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
 
     expect(next_number).to eq('INV-2026-0002')
   end

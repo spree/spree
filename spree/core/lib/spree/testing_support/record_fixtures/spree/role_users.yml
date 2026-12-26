@@ -1,0 +1,5 @@
+<% %w[admin other_admin].each do |admin| %>
+<%= admin %>:
+  role: admin
+  user: <%= admin %> (Spree::AdminUser)
+<% end %>

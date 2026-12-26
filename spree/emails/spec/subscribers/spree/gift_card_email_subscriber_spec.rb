@@ -3,10 +3,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCardEmailSubscriber do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:line_item) { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
-  let(:gift_card) { create(:gift_card, line_item: line_item, store: store) }
+  let(:order) { spree_orders(:placed) }
+  let(:gift_card_product) { spree_products(:shirt).tap { |product| product.update!(gift_card: true) } }
+  let(:line_item) { Spree::LineItem.create!(order: order, variant: gift_card_product.default_variant, quantity: 1, price: 50) }
+  let(:gift_card) { Spree::GiftCard.create!(amount: 10, line_item: line_item, store: store) }
   let(:event) { double('Event', payload: { 'id' => gift_card.prefixed_id }) }
   let(:email) { double(deliver_later: true) }
 

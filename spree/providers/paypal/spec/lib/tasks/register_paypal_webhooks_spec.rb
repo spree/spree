@@ -12,8 +12,22 @@ RSpec.describe 'spree:upgrade:register_paypal_webhooks' do
   end
 
   let(:store) { @default_store }
-  let!(:first) { create(:paypal_checkout_gateway, store: store) }
-  let!(:second) { create(:paypal_checkout_gateway, store: store) }
+  let!(:first) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
+  let!(:second) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 2',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
   let(:service) { instance_double(SpreePaypalCheckout::RegisterWebhook) }
 
   before { allow(SpreePaypalCheckout::RegisterWebhook).to receive(:new).and_return(service) }
@@ -27,7 +41,7 @@ RSpec.describe 'spree:upgrade:register_paypal_webhooks' do
   end
 
   it 'ignores other payment methods' do
-    create(:check_payment_method, store: store)
+    Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store)
     allow(service).to receive(:call).and_return({ 'id' => 'WH-1' })
 
     expect { run_task }.to output(/2 PayPal payment method/).to_stdout

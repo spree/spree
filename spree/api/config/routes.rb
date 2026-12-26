@@ -99,6 +99,9 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # Payment methods AI agents can pay with, for a store's agent profile
+        resources :agent_payment_methods, only: [:index]
+
         # Policies (return policy, privacy policy, terms of service, etc.)
         resources :policies, only: [:index, :show]
 
@@ -334,6 +337,10 @@ Spree::Core::Engine.add_routes do
           patch :revoke, on: :member
         end
         resources :allowed_origins
+        resources :data_feeds do
+          get :types, on: :collection
+          post :regenerate, on: :member
+        end
         resources :webhook_events, only: [:index]
         resources :webhook_endpoints do
           member do

@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::PriceRules::VolumeRule, type: :model do
-  let(:price_list) { create(:price_list) }
-  let(:rule) { create(:volume_price_rule, price_list: price_list, min_quantity: 10) }
-  let(:variant) { create(:variant) }
+  use_record_fixtures :catalog
+
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
+  let(:rule) { Spree::PriceRules::VolumeRule.create!(price_list: price_list, preferred_min_quantity: 10) }
+  let(:variant) { spree_variants(:large_mug) }
 
   describe 'max_quantity preference' do
     it 'stores nil when set to empty string' do

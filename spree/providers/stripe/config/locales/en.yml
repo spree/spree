@@ -3,6 +3,21 @@ en:
   spree:
     bank_transfer: Bank Transfer
     stripe:
+      agent_payments:
+        new_session_required: Open a new payment session to pay with an AI agent's instrument.
+        requirements:
+          agents: Connect each AI agent you want to sell through in the Stripe Dashboard. Spree cannot check this for you.
+          apple_pay_met: Apple Pay is offered to AI agents.
+          apple_pay_missing: Add your Apple Pay merchant identifiers to this payment method to offer Apple Pay to AI agents.
+          country_met: Stripe takes payments from AI agents for accounts in your country.
+          country_unknown: Spree could not read your Stripe account's country. Check that Stripe takes payments from AI agents there.
+          country_unsupported: Stripe does not take payments from AI agents for accounts in your country (%{country}).
+          profile_met: Your Stripe profile is ready.
+          profile_missing: Create a Stripe profile for this account in the Stripe Dashboard.
+          profile_unreadable: 'Spree could not read your Stripe profile. Stripe answered: %{reason}'
+        test_mode_only: Use your Stripe test keys to run a test payment.
+        test_not_authorized: Stripe did not authorize the test payment. Its status is %{status}.
+        unusable_credential: This payment method cannot charge the credential the AI agent sent.
       errors:
         authentication_required: The card issuer requires the customer to authenticate this payment.
         connected_account_holds_money: This seller's earlier Stripe account can no longer be reached, and it still holds earnings or payouts that are not settled. Reconcile them with Stripe before the seller sets up payouts again.

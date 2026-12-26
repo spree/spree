@@ -1,5 +1,6 @@
 import type { Client, RequestOptions } from '@spree/sdk'
 import { SpreeError } from '@spree/sdk'
+import type { CartCredentials } from './storefront-link'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
 
 /** What a tool asks for in the shopper's language and market. */
@@ -14,6 +15,8 @@ type ProductFiltersParams = NonNullable<Parameters<Client['products']['filters']
 type CategoryListParams = NonNullable<Parameters<Client['categories']['list']>[0]>
 type CollectionListParams = NonNullable<Parameters<Client['collections']['list']>[0]>
 type DeliveryMethodListParams = NonNullable<Parameters<Client['deliveryMethods']['list']>[0]>
+type CreateCartParams = NonNullable<Parameters<Client['carts']['create']>[0]>
+type UpdateCartParams = Parameters<Client['carts']['update']>[1]
 type ReadParams = { expand?: string[] }
 type PageParams = { page?: number; limit?: number }
 
@@ -73,6 +76,38 @@ export interface StoreOperations {
       localization?: Localization,
     ): ReturnType<Client['deliveryMethods']['list']>
   }
+  /** A cart is reached only with its secret token, never by its id alone. */
+  carts: {
+    /** Records the agent behind the request on the cart. */
+    create(
+      params: CreateCartParams,
+      localization?: Localization,
+    ): ReturnType<Client['carts']['create']>
+    get(cart: CartCredentials, localization?: Localization): ReturnType<Client['carts']['get']>
+    update(
+      cart: CartCredentials,
+      params: UpdateCartParams,
+      localization?: Localization,
+    ): ReturnType<Client['carts']['update']>
+    delete(cart: CartCredentials): ReturnType<Client['carts']['delete']>
+  }
+  orders: {
+    /** The purchase a cart became: one order, or the group a cart of several sellers divided into. */
+    getByCart(
+      cart: CartCredentials,
+      localization?: Localization,
+    ): ReturnType<Client['orders']['get']>
+  }
+}
+
+/** Who created a cart, as the store records it. */
+export interface AgentFacts {
+  /** The agent's own User-Agent, as it arrived. */
+  userAgent?: string | null
+  /** The agent's UCP profile address, when it sent a usable one. */
+  profileUrl?: string
+  /** Whether this very call was signed with a key from that profile. */
+  verified?: boolean
 }
 
 export interface BindOptions {
@@ -80,10 +115,19 @@ export interface BindOptions {
   buyerIp: string
   /** The storefront's guest channel, when it names one. */
   channel?: string
+  /** The agent behind the request, recorded on the carts it creates. */
+  agent?: AgentFacts
   /** How long one call may take before it is given up. */
   timeoutMs: number
   /** Ends every call still running when the agent's request is over its whole time limit. */
   deadline?: AbortSignal
+  /**
+   * Ends the calls made after a cart was saved, before `deadline`: what they
+   * add is worth less than the answer that names the cart.
+   */
+  followUpDeadline?: AbortSignal
+  /** Told once a cart was created or changed. */
+  onCartSaved?: () => void
   /** Told of a Store API 429, which goes back to the agent with its Retry-After. */
   onRateLimited: (error: SpreeError) => void
   /** Told when the Store API refuses the storefront's own key, which the agent cannot fix. */
@@ -96,16 +140,30 @@ export interface BindOptions {
  * call: the options are built here alone.
  */
 export function bindStore(client: Client, options: BindOptions): StoreOperations {
+  let cartSaved = false
   const request = (localization?: Localization): RequestOptions => ({
     locale: localization?.locale,
     country: localization?.country,
-    currency: localization?.currency,
+    // Blank rather than left out, which would send the client's own default
+    // currency in place of the market's.
+    currency: localization?.currency ?? '',
     channel: options.channel,
     buyerIp: options.buyerIp,
-    signal: options.deadline
-      ? AbortSignal.any([options.deadline, AbortSignal.timeout(options.timeoutMs)])
-      : AbortSignal.timeout(options.timeoutMs),
+    signal: AbortSignal.any(
+      [
+        AbortSignal.timeout(options.timeoutMs),
+        options.deadline,
+        cartSaved ? options.followUpDeadline : undefined,
+      ].filter((signal) => signal !== undefined),
+    ),
   })
+
+  const saving = async <T>(run: () => Promise<T>): Promise<T> => {
+    const cart = await call(run)
+    cartSaved = true
+    options.onCartSaved?.()
+    return cart
+  }
 
   const call = async <T>(run: () => Promise<T>): Promise<T> => {
     try {
@@ -156,6 +214,55 @@ export function bindStore(client: Client, options: BindOptions): StoreOperations
       list: (params, localization) =>
         call(() => client.deliveryMethods.list(params, request(localization))),
     },
+    carts: {
+      create: (params, localization) =>
+        saving(() =>
+          client.carts.create(params, {
+            ...request(localization),
+            headers: agentHeaders(options.agent),
+          }),
+        ),
+      get: (cart, localization) =>
+        call(() =>
+          client.carts.get(
+            segment(cart.id),
+            {},
+            { ...request(localization), spreeToken: cart.token },
+          ),
+        ),
+      update: (cart, params, localization) =>
+        saving(() =>
+          client.carts.update(segment(cart.id), params, {
+            ...request(localization),
+            spreeToken: cart.token,
+          }),
+        ),
+      delete: (cart) =>
+        call(() => client.carts.delete(segment(cart.id), { ...request(), spreeToken: cart.token })),
+    },
+    orders: {
+      getByCart: (cart, localization) =>
+        call(() =>
+          client.orders.get(
+            segment(cart.id),
+            {},
+            { ...request(localization), spreeToken: cart.token },
+          ),
+        ),
+    },
+  }
+}
+
+/**
+ * The agent's facts, which the Store API reads on `POST carts` from a
+ * server-side key alone. An agent that names no user agent is still an
+ * agent, so its cart says `unknown`.
+ */
+function agentHeaders(agent: AgentFacts = {}): Record<string, string> {
+  return {
+    'x-spree-agent-user-agent': agent.userAgent?.trim() || 'unknown',
+    'x-spree-agent-verified': String(agent.verified === true),
+    ...(agent.profileUrl ? { 'x-spree-agent-profile-url': agent.profileUrl } : {}),
   }
 }
 

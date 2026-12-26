@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe ShippingLabels::Record do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:file) do
       ActiveStorage::Blob.create_and_upload!(
@@ -46,7 +48,18 @@ module Spree
     end
 
     it 'refuses a second label while one is active' do
-      create(:shipping_label, owner: fulfillment)
+      Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034681',
+        external_id: 'shp_1',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
 
       result = subject.call(owner: fulfillment, file: file, tracking_number: 'X-1')
 
@@ -67,7 +80,18 @@ module Spree
     end
 
     it 'records a label on a return' do
-      return_record = create(:return, order: create(:shipped_order, store: store))
+      shipped = spree_orders(:shipped)
+      return_record = Spree::Return.create!(
+        order: shipped,
+        store: shipped.store,
+        stock_location: spree_stock_locations(:warehouse),
+        return_line_items: [Spree::ReturnLineItem.new(
+          fulfillment_item: shipped.fulfillment_items.sole,
+          line_item: shipped.line_items.sole,
+          variant: shipped.line_items.sole.variant,
+          quantity: 1
+        )]
+      )
 
       result = subject.call(owner: return_record, file: file, tracking_number: 'RET-1')
 

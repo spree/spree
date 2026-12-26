@@ -1,18 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
+  let(:customer) { spree_customers(:jane) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     before do
-      create(:activity, subject: customer, kind: 'user.created', category: 'customer', body: nil, created_at: 2.hours.ago)
-      create(:activity, subject: customer, actor: admin_user, created_at: 1.hour.ago)
+      Spree::Activity.create!(subject: customer, kind: 'user.created', category: 'customer', body: nil, created_at: 2.hours.ago)
+      Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: customer,
+        actor: admin_user,
+        created_at: 1.hour.ago
+      )
     end
 
     it 'lists the customer’s entries newest first, naming the customer as their subject' do
@@ -24,7 +33,12 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
     end
 
     it 'never lists an order’s entries' do
-      create(:activity, subject: create(:completed_order_with_totals, store: store, customer: customer))
+      Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: spree_orders(:placed).tap { |order| order.update!(customer: customer) }
+      )
 
       get :index, params: { customer_id: customer.prefixed_id }, as: :json
 
@@ -43,8 +57,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
       end
 
       it 'leaves out store credit and gift card entries, which have their own permissions' do
-        create(:activity, subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
-        create(:activity, subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
+        Spree::Activity.create!(subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
+        Spree::Activity.create!(subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
 
         get :index, params: { customer_id: customer.prefixed_id }, as: :json
 
@@ -55,8 +69,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
         let(:custom_permissions) { %w[read_customers read_store_credits] }
 
         it 'lists the store credit entries but not the gift card ones' do
-          create(:activity, subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
-          create(:activity, subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
+          Spree::Activity.create!(subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
+          Spree::Activity.create!(subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
 
           get :index, params: { customer_id: customer.prefixed_id }, as: :json
 
@@ -66,7 +80,15 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
     end
 
     it_behaves_like 'a list without N+1 queries' do
-      before { create(:activity, subject: customer, actor: create(:admin_user)) }
+      before do
+        Spree::Activity.create!(
+          kind: 'comment',
+          category: 'comments',
+          body: 'Customer asked to hold the parcel until Monday.',
+          subject: customer,
+          actor: spree_admin_users(:admin)
+        )
+      end
 
       subject { get :index, params: { customer_id: customer.prefixed_id, expand: 'actor' }, as: :json }
     end
@@ -84,7 +106,13 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
 
   describe 'PATCH #update' do
     it 'refuses someone else’s comment' do
-      comment = create(:activity, subject: customer, actor: create(:admin_user))
+      comment = Spree::Activity.create!(
+        kind: 'comment',
+        category: 'comments',
+        body: 'Customer asked to hold the parcel until Monday.',
+        subject: customer,
+        actor: spree_admin_users(:admin)
+      )
 
       patch :update, params: { customer_id: customer.prefixed_id, id: comment.prefixed_id, body: 'Mine now' }, as: :json
 

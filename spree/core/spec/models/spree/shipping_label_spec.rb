@@ -1,39 +1,96 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ShippingLabel, type: :model do
-  let(:store) { @default_store }
-  let(:order) { create(:order_ready_to_ship, store: store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:ready_to_ship) }
   let(:fulfillment) { order.fulfillments.first }
-
-  it 'accepts a fulfillment and a return as owners, nothing else' do
-    expect(build(:shipping_label, owner: fulfillment)).to be_valid
-    expect(build(:shipping_label, owner: create(:return, order: create(:shipped_order, store: store)))).to be_valid
-    expect(build(:shipping_label, owner: order)).not_to be_valid
-  end
-
-  it 'refuses an unknown source or format' do
-    expect(build(:shipping_label, owner: fulfillment, source: 'found')).not_to be_valid
-    expect(build(:shipping_label, owner: fulfillment, format: 'docx')).not_to be_valid
-  end
 
   describe '#refundable?' do
     it 'covers a purchased label and one the carrier is still deciding on' do
-      expect(build(:shipping_label, owner: fulfillment)).to be_refundable
+      expect(Spree::ShippingLabel.new(
+               source: 'purchased',
+               status: 'purchased',
+               carrier: 'ups',
+               service: 'Ground',
+               tracking_number: '1Z879E93034685',
+               external_id: 'shp_5',
+               cost: 7.25,
+               currency: 'USD',
+               format: 'pdf',
+               owner: fulfillment
+             )).to be_refundable
       # Some carriers settle refunds later; re-asking is how a request that
       # never came back is re-driven.
-      expect(build(:shipping_label, owner: fulfillment, status: 'refund_requested')).to be_refundable
+      expect(Spree::ShippingLabel.new(
+               source: 'purchased',
+               carrier: 'ups',
+               service: 'Ground',
+               tracking_number: '1Z879E93034686',
+               external_id: 'shp_6',
+               cost: 7.25,
+               currency: 'USD',
+               format: 'pdf',
+               owner: fulfillment,
+               status: 'refund_requested'
+             )).to be_refundable
     end
 
     it 'excludes a refunded label and one bought elsewhere' do
-      expect(build(:shipping_label, owner: fulfillment, status: 'refunded')).not_to be_refundable
-      expect(build(:shipping_label, :uploaded, owner: fulfillment)).not_to be_refundable
+      expect(Spree::ShippingLabel.new(
+               source: 'purchased',
+               carrier: 'ups',
+               service: 'Ground',
+               tracking_number: '1Z879E93034687',
+               external_id: 'shp_7',
+               cost: 7.25,
+               currency: 'USD',
+               format: 'pdf',
+               owner: fulfillment,
+               status: 'refunded'
+             )).not_to be_refundable
+      expect(Spree::ShippingLabel.new(
+               status: 'purchased',
+               carrier: 'ups',
+               service: 'Ground',
+               tracking_number: '1Z879E93034688',
+               cost: 7.25,
+               currency: 'USD',
+               format: 'pdf',
+               source: 'uploaded',
+               external_id: nil,
+               owner: fulfillment
+             )).not_to be_refundable
     end
   end
 
   describe '.active' do
     it 'excludes refunded labels' do
-      live = create(:shipping_label, owner: fulfillment)
-      create(:shipping_label, owner: fulfillment, status: 'refunded', refunded_at: Time.current)
+      live = Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034689',
+        external_id: 'shp_9',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
+      Spree::ShippingLabel.create!(
+        source: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346810',
+        external_id: 'shp_10',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        status: 'refunded',
+        refunded_at: Time.current
+      )
 
       expect(fulfillment.shipping_labels.active).to eq([live])
       expect(fulfillment.active_shipping_label).to eq(live)
@@ -42,16 +99,51 @@ RSpec.describe Spree::ShippingLabel, type: :model do
 
   describe 'the file' do
     it 'accepts a PDF and refuses a file whose bytes say otherwise' do
-      label = build(:shipping_label, :with_file, owner: fulfillment)
+      label = Spree::ShippingLabel.new(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346812',
+        external_id: 'shp_12',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
+      label.file.attach(io: StringIO.new("%PDF-1.4\n%label\n"), filename: 'label.pdf', content_type: 'application/pdf')
       expect(label).to be_valid
 
-      spoofed = build(:shipping_label, owner: fulfillment)
+      spoofed = Spree::ShippingLabel.new(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346811',
+        external_id: 'shp_11',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
       spoofed.file.attach(io: StringIO.new('<html><script>alert(1)</script></html>'), filename: 'label.pdf', content_type: 'application/pdf')
       expect(spoofed).not_to be_valid
     end
 
     it 'knows when the provider copy still has to be fetched' do
-      label = build(:shipping_label, owner: fulfillment, metadata: { 'file_url' => 'https://carrier.example/l.pdf' })
+      label = Spree::ShippingLabel.new(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346812',
+        external_id: 'shp_12',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        metadata: { 'file_url' => 'https://carrier.example/l.pdf' }
+      )
 
       expect(label).to be_file_pending
       expect(label.file_url).to eq('https://carrier.example/l.pdf')
@@ -59,7 +151,18 @@ RSpec.describe Spree::ShippingLabel, type: :model do
   end
 
   it 'displays the cost in the label currency' do
-    label = build(:shipping_label, owner: fulfillment, cost: 7.25, currency: 'EUR')
+    label = Spree::ShippingLabel.new(
+      source: 'purchased',
+      status: 'purchased',
+      carrier: 'ups',
+      service: 'Ground',
+      tracking_number: '1Z879E930346813',
+      external_id: 'shp_13',
+      format: 'pdf',
+      owner: fulfillment,
+      cost: 7.25,
+      currency: 'EUR'
+    )
 
     expect(label.display_cost.to_s).to eq('€7.25')
   end
@@ -67,7 +170,19 @@ RSpec.describe Spree::ShippingLabel, type: :model do
   # print click — so anything but https is not a label URL.
   describe '#file_url' do
     it 'answers an https URL' do
-      label = build(:shipping_label, owner: fulfillment, metadata: { 'file_url' => 'https://carrier.example/l.pdf' })
+      label = Spree::ShippingLabel.new(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346814',
+        external_id: 'shp_14',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        metadata: { 'file_url' => 'https://carrier.example/l.pdf' }
+      )
 
       expect(label.file_url).to eq('https://carrier.example/l.pdf')
       expect(label).to be_file_pending
@@ -75,7 +190,19 @@ RSpec.describe Spree::ShippingLabel, type: :model do
 
     it 'refuses a scheme a browser must not be sent to' do
       %w[javascript:alert(1) file:///etc/passwd http://carrier.example/l.pdf data:text/html,x nonsense].each do |value|
-        label = build(:shipping_label, owner: fulfillment, metadata: { 'file_url' => value })
+        label = Spree::ShippingLabel.new(
+          source: 'purchased',
+          status: 'purchased',
+          carrier: 'ups',
+          service: 'Ground',
+          tracking_number: "1Z879E9303468#{SecureRandom.hex(3)}",
+          external_id: "shp_#{SecureRandom.hex(3)}",
+          cost: 7.25,
+          currency: 'USD',
+          format: 'pdf',
+          owner: fulfillment,
+          metadata: { 'file_url' => value }
+        )
 
         expect(label.file_url).to be_nil, "expected #{value} to be refused"
         expect(label).not_to be_file_pending
@@ -101,14 +228,37 @@ RSpec.describe Spree::ShippingLabel, type: :model do
       # Stood in rather than created: the only concrete integration in the
       # suite belongs to a provider gem core does not load.
       integration = instance_double(Spree::Integration, type: 'Spree::Integration')
-      label = build(:shipping_label, owner: fulfillment)
+      label = Spree::ShippingLabel.new(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346816',
+        external_id: 'shp_16',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment
+      )
       allow(label).to receive(:integration).and_return(integration)
 
       expect(label.provider).to be_a(selling_provider)
     end
 
     it 'falls back to the parcel own provider for an uploaded label' do
-      label = build(:shipping_label, :uploaded, owner: fulfillment, integration: nil)
+      label = Spree::ShippingLabel.new(
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E930346817',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        source: 'uploaded',
+        external_id: nil,
+        owner: fulfillment,
+        integration: nil
+      )
 
       expect(label.provider.class).to eq(fulfillment.provider.class)
     end

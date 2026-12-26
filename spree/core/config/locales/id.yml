@@ -410,6 +410,9 @@ id:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Termasuk dalam Harga)"
     adjustments_deleted: Penyesuaian Dihapus
+    agent_payments:
+      amount_exceeds_owed: Pembayaran melebihi jumlah yang masih harus dibayar untuk keranjang ini.
+      purchase_not_payable: Agen AI tidak dapat membayar keranjang ini. Pembeli dapat membayar di halaman checkout toko.
     all: Semua
     amount: Jumlah
     api_key_mailer:
@@ -494,6 +497,7 @@ id:
     default_stock_location_name: Lokasi toko
     default_wishlist_name: Daftar Keinginan
     delivery: Pengiriman
+    delivery_rate_unavailable: Opsi pengiriman ini tidak lagi ditawarkan. Baca ulang keranjang dan pilih salah satu tarif pengirimannya
     depth: Kedalaman
     description: Deskripsi
     destination: Tujuan

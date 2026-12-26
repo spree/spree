@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -12,7 +14,16 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
 
   describe 'GET #index' do
     it 'lists every editable template, Spree default or the store version' do
-      create(:email_template, store: store, key: editable_key, locale: 'de', body: 'German')
+      Spree::EmailTemplate.create!(
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        locale: 'de',
+        body: 'German'
+      )
 
       get :index, as: :json
 
@@ -25,8 +36,26 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
 
   describe 'GET #show' do
     it "returns the store's published version, the draft and whether the default moved on" do
-      create(:email_template, store: store, key: editable_key, body: 'Published', base_body: 'An older default')
-      create(:email_template_draft, store: store, key: editable_key, body: 'Draft', base_body: 'An older default', updated_by: admin_user)
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Published',
+        base_body: 'An older default'
+      )
+      Spree::EmailTemplateDraft.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        store: store,
+        key: editable_key,
+        body: 'Draft',
+        base_body: 'An older default',
+        updated_by: admin_user
+      )
 
       get :show, params: { id: id, expand: 'draft.updated_by' }, as: :json
 
@@ -45,7 +74,16 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
     end
 
     it 'shows the version for every language, saying so, when one language has none of its own' do
-      create(:email_template, store: store, key: editable_key, body: 'For everyone')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'For everyone'
+      )
 
       get :show, params: { id: id, language: 'de' }, as: :json
 
@@ -53,10 +91,26 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
     end
 
     it 'stops reporting a changed default once the draft keeps its own version against the new one' do
-      create(:email_template, store: store, key: editable_key, body: 'Published', base_body: 'An older default')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Published',
+        base_body: 'An older default'
+      )
       current = Spree::Emails::TemplateResolver.for_mailers.find_default(editable_key)
-      create(:email_template_draft, store: store, key: editable_key, body: 'Mine',
-                                    base_subject: current.subject, base_body: current.body)
+      Spree::EmailTemplateDraft.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        store: store,
+        key: editable_key,
+        body: 'Mine',
+        base_subject: current.subject,
+        base_body: current.body
+      )
 
       get :show, params: { id: id }, as: :json
 
@@ -64,7 +118,16 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
     end
 
     it 'reads the version for the language asked for' do
-      create(:email_template, store: store, key: editable_key, locale: 'de', body: 'German')
+      Spree::EmailTemplate.create!(
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        locale: 'de',
+        body: 'German'
+      )
 
       get :show, params: { id: id, language: 'de' }, as: :json
 
@@ -78,7 +141,16 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
     end
 
     it "never reads another store's version" do
-      create(:email_template, store: create(:store), key: editable_key, body: 'Theirs')
+      Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: spree_stores(:other),
+        key: editable_key,
+        body: 'Theirs'
+      )
 
       get :show, params: { id: id }, as: :json
 
@@ -88,8 +160,21 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
 
   describe 'DELETE #destroy' do
     it "goes back to Spree's default, keeping the history" do
-      template = create(:email_template, store: store, key: editable_key, body: 'Published')
-      create(:email_template_revision, email_template: template)
+      template = Spree::EmailTemplate.create!(
+        locale: 'any',
+        subject: 'Reset {{ store.name }}',
+        base_subject: 'Reset {{ store.name }}',
+        base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+        published_at: Time.current,
+        store: store,
+        key: editable_key,
+        body: 'Published'
+      )
+      Spree::EmailTemplateRevision.create!(
+        subject: 'Reset {{ store.name }}',
+        body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+        email_template: template
+      )
 
       delete :destroy, params: { id: id }, as: :json
 
@@ -101,7 +186,13 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplatesController, type: :controlle
   end
 
   context 'with a secret key lacking the email templates scope' do
-    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_settings]).plaintext_token } }
+    let(:headers) do
+      { 'x-spree-api-key' => create_api_key(
+        name: 'API key 1',
+        store: store,
+        scopes: %w[read_settings]
+      ).plaintext_token }
+    end
 
     it 'is refused' do
       get :index, as: :json

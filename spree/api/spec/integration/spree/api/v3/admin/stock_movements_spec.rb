@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Stock Movements API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:stock_location) { create(:stock_location) }
-  let!(:variant) { create(:variant) }
+  let!(:stock_location) { create_stock_location(name: 'Location 1') }
+  let!(:variant) { spree_variants(:large_mug) }
   let!(:stock_movement) { stock_location.adjust(variant, 5, reason: 'Cycle count') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 

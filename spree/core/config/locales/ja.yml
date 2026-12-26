@@ -410,6 +410,9 @@ ja:
         ignore_notice: パスワードの再設定をリクエストしていない場合は、このメールを無視して問題ありません。パスワードは変更されません。
         instructions: "%{store_name} の管理者アカウントのパスワード再設定リクエストを受け付けました。下のボタンをクリックして新しいパスワードを設定してください。"
         subject: パスワード再設定の手順
+    agent_payments:
+      amount_exceeds_owed: 支払い額がこのカートの未払い額を超えています。
+      purchase_not_payable: AIエージェントはこのカートの支払いを行えません。購入者はストアのチェックアウトで支払えます。
     all: 全て
     amount: 金額
     api_key_mailer:
@@ -483,6 +486,7 @@ ja:
     default_stock_location_name: 店舗所在地
     default_wishlist_name: ウィッシュリスト
     delivery: 配送/お届け
+    delivery_rate_unavailable: この配送オプションは現在提供されていません。カートを再度読み込み、配送料金のいずれかを選択してください
     depth: 奥行き
     description: 説明
     destroy: 破壊する

@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 RSpec.describe 'spree_avalara:upgrade' do
+  use_record_fixtures
+
   # The legacy extension's schema no longer exists anywhere, so the spec builds
   # just enough of it to migrate from — column by column, because the table
   # itself may already be there. Core keeps an empty `spree_users` through the
@@ -49,15 +51,23 @@ RSpec.describe 'spree_avalara:upgrade' do
 
   before { allow(upgrader).to receive(:say) }
 
+  def create_integration(**attributes)
+    SpreeAvalara::Integration.create!(
+      store: @default_store,
+      preferred_account_number: '2000336981',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT',
+      **attributes
+    )
+  end
+
   after { legacy_users.delete_all }
 
   describe 'the integration' do
     it 'is retyped, keeping the credentials it already had' do
       # Stand in for a legacy row: the class it was typed as no longer exists, so
       # the type is written after the fact.
-      legacy = create(:avalara_integration, store: @default_store,
-                                            preferred_account_number: '2000336981',
-                                            preferred_company_code: 'Spark')
+      legacy = create_integration(preferred_company_code: 'Spark')
       legacy.update_column(:type, 'Spree::Integrations::Avalara')
 
       upgrader.call
@@ -72,7 +82,7 @@ RSpec.describe 'spree_avalara:upgrade' do
       # choice is not. Written through the base class, because saving through
       # this gem's model fills in the new choice's default.
       def legacy_row(commit:, store: @default_store)
-        integration = create(:avalara_integration, store: store)
+        integration = create_integration(store: store)
         preferences = integration.preferences.except(:document_recording)
         preferences = preferences.merge(commit_transaction_enabled: commit) unless commit.nil?
         Spree::Integration.where(id: integration.id).
@@ -94,7 +104,7 @@ RSpec.describe 'spree_avalara:upgrade' do
 
       it 'switched on, or never set, stays recording and committing' do
         on = legacy_row(commit: true)
-        unset = legacy_row(commit: nil, store: create(:store))
+        unset = legacy_row(commit: nil, store: spree_stores(:other))
 
         upgrader.call
 
@@ -115,7 +125,7 @@ RSpec.describe 'spree_avalara:upgrade' do
   end
 
   describe 'the buyer VAT number' do
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
 
     def migrate(vat_id)
       legacy_users.create!(id: customer.id, email: customer.email, vat_id: vat_id)
@@ -145,7 +155,17 @@ RSpec.describe 'spree_avalara:upgrade' do
     end
 
     it 'falls back to where the customer is when the number does not say' do
-      customer.update!(bill_address: create(:address, country_code: 'GB', state_code: nil, zipcode: 'SW1A 1AA'))
+      customer.update!(bill_address: Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        city: 'New York',
+        company: 'Company',
+        phone: '555-555-0199',
+        country_code: 'GB',
+        state_code: nil,
+        zipcode: 'SW1A 1AA'
+      ))
 
       expect(migrate('980780684').kind).to eq('gb_vat')
     end
@@ -178,9 +198,21 @@ RSpec.describe 'spree_avalara:upgrade' do
   # Left behind, the Internal engine would read this as real configuration.
   describe 'the synthesized tax rate' do
     it 'is deleted' do
-      category = create(:tax_category, store: @default_store)
-      rate = create(:tax_rate, store: @default_store, tax_category: category, name: 'AvaTax Official Tax Rate')
-      kept = create(:tax_rate, store: @default_store, tax_category: category, name: 'Real VAT')
+      category = Spree::TaxCategory.create!(name: 'Tax Category 1', store: @default_store)
+      rate = Spree::TaxRate.create!(
+        country_code: 'US',
+        amount: 0.1,
+        store: @default_store,
+        tax_category: category,
+        name: 'AvaTax Official Tax Rate'
+      )
+      kept = Spree::TaxRate.create!(
+        country_code: 'US',
+        amount: 0.1,
+        store: @default_store,
+        tax_category: category,
+        name: 'Real VAT'
+      )
 
       upgrader.call
 
@@ -190,10 +222,16 @@ RSpec.describe 'spree_avalara:upgrade' do
   end
 
   describe 'pointing markets at Avalara' do
-    let!(:market) { @default_store.default_market || create(:market, store: @default_store) }
+    let!(:market) do
+      @default_store.default_market || create_market(
+        countries: [Spree::Country.by_iso('FR')],
+        name: 'Market 1',
+        store: @default_store
+      )
+    end
 
     it 'claims a market that names no engine, for a store that is connected' do
-      create(:avalara_integration, :active, store: @default_store)
+      create_integration.update_column(:active, true)
       market.update_column(:tax_provider, nil)
 
       upgrader.call
@@ -203,7 +241,7 @@ RSpec.describe 'spree_avalara:upgrade' do
 
     # An explicit choice — including an explicit Internal — is someone's decision.
     it 'never rewrites an engine someone chose' do
-      create(:avalara_integration, :active, store: @default_store)
+      create_integration.update_column(:active, true)
       market.update_column(:tax_provider, 'Spree::TaxProvider::Internal')
 
       upgrader.call
@@ -226,7 +264,7 @@ RSpec.describe 'spree_avalara:upgrade' do
     # A store whose integration was created before creating one seeded the
     # reasons: the job it enqueues never runs here.
     def connect_without_seeding
-      create(:avalara_integration, store: store).tap { |integration| integration.update_column(:active, true) }
+      create_integration.tap { |integration| integration.update_column(:active, true) }
     end
 
     it 'gives a connected store one per entity use code' do
@@ -276,7 +314,11 @@ RSpec.describe 'spree_avalara:upgrade' do
       # tax provider, which the full upgrade would read as one to claim.
       it 'seeds the reasons and leaves markets alone' do
         connect_without_seeding
-        market = store.default_market || create(:market, store: store)
+        market = store.default_market || create_market(
+          countries: [Spree::Country.by_iso('DE')],
+          name: 'Market 2',
+          store: store
+        )
         market.update_column(:tax_provider, nil)
 
         upgrader.seed_exemption_reasons!

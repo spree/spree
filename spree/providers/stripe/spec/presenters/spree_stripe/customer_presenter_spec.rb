@@ -6,14 +6,13 @@ RSpec.describe SpreeStripe::CustomerPresenter do
   let(:name) { 'Jane Moe' }
   let(:email) { 'jane@example.com' }
   let(:address) do
-    create(
-      :address,
+    create_address(
+      country_code: Spree::Country.by_iso('US').iso,
+      state_code: Spree::Country.by_iso('US').states.find { |state| state.abbr == 'CA' }.abbr,
       address1: '100 California Street',
       address2: 'Apt 1',
       city: 'San Francisco',
-      postal_code: '94111',
-      country: Spree::Country.by_iso('US'),
-      state: Spree::Country.by_iso('US').states.find { |state| state.abbr == 'CA' }
+      postal_code: '94111'
     )
   end
 
@@ -36,7 +35,18 @@ RSpec.describe SpreeStripe::CustomerPresenter do
 
   context 'when the address has no subdivision code' do
     let(:address) do
-      build(:address, country: Spree::Country.by_iso('GB'), state: nil, state_name: 'Greater London')
+      Spree::Address.new(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '2 Lovely Street',
+        city: 'New York',
+        postal_code: '10118',
+        company: 'Company',
+        phone: '555-555-0199',
+        country_code: Spree::Country.by_iso('GB').iso,
+        state_code: nil,
+        state_name: 'Greater London'
+      )
     end
 
     it 'falls back to the free-text state name' do

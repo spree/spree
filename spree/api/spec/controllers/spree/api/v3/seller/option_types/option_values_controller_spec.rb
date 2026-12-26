@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::OptionTypes::OptionValuesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
-  let!(:colour) { create(:option_type, store: store, name: 'colour', label: 'Colour', kind: 'color_swatch') }
-  let!(:red) { create(:option_value, option_type: colour, name: 'red', label: 'Red') }
+  let!(:colour) { Spree::OptionType.create!(store: store, name: 'colour', label: 'Colour', kind: 'color_swatch') }
+  let!(:red) { Spree::OptionValue.create!(option_type: colour, name: 'red', label: 'Red') }
 
   before do
     request.headers.merge!(seller_headers)
@@ -43,7 +45,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypes::OptionValuesController, type
   end
 
   it "is a 404 for another store's option type" do
-    elsewhere = create(:option_type, store: create(:store))
+    elsewhere = Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2', store: spree_stores(:other))
 
     post :create, params: { option_type_id: elsewhere.prefixed_id, label: 'Navy' }, as: :json
 
@@ -62,7 +64,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypes::OptionValuesController, type
   end
 
   context 'without write_products' do
-    let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_products]) }
+    let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_products]) }
 
     it 'is forbidden' do
       add_value

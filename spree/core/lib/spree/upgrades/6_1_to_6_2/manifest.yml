@@ -36,13 +36,15 @@ steps:
 
       Idempotent: it queues one generation per active feed.
 
-  - id: install_recurring_jobs
-    name: "Schedule the jobs Spree needs to run on a timer"
+  - id: schedule_data_feeds
+    name: "Schedule the jobs added in Spree 6.2"
     task: "spree:install:recurring_jobs"
     notes: |
       Spree 6.2 adds Spree::DataFeeds::RegenerateAllJob, which regenerates
       every active product feed every four hours. Its class comes with the gem,
       but the schedule is config/recurring.yml, a file of your application.
+      Spree::Oauth::PurgeUnusedClientsJob is new too: once a day it deletes AI
+      assistants that asked to connect and that nobody approved.
 
       In development this step adds every Spree job the file lacks: review the
       change and commit it. Anywhere else it changes nothing and fails, naming
@@ -55,3 +57,15 @@ steps:
       server fails until that schedule mentions them.
 
       Idempotent: a job the schedule mentions, even in a comment, is left alone.
+
+  - id: revoke_oauth_tokens_for_unknown_addresses
+    name: "Disconnect AI assistants connected at an unlisted address"
+    task_class: "Spree::MaintenanceTasks::Upgrade::RevokeOauthTokensForUnknownAddresses"
+    notes: |
+      Spree 6.2 accepts an AI assistant only at SPREE_HOST and the addresses
+      in SPREE_OAUTH_ADDITIONAL_ORIGINS. Set both before this step. It revokes
+      the access of assistants connected at any other address, so they ask to
+      sign in again instead of failing on every call.
+
+      Does nothing when SPREE_HOST is not set. Idempotent, and supports a dry
+      run.

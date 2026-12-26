@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:seller) { create(:seller, :onboarding, store: store) }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
 
   before do
     request.headers.merge!(headers)
@@ -17,7 +19,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     # they published — a line reading "Done" with no way to read the document
     # is not something anyone can approve on.
     it 'embeds the policy a seller published, so the operator can read it' do
-      create(:policy_requirement, store: store, name: 'Returns Policy')
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Returns Policy')
       seller.policies.create!(name: 'Returns Policy', body: '<p>Send it back within 30 days.</p>')
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
@@ -29,7 +31,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'names the document without embedding one while it is still owed' do
-      create(:policy_requirement, store: store, name: 'Shipping Policy')
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Shipping Policy')
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
 
@@ -40,8 +42,8 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it "does not reach another seller's policy of the same name" do
-      create(:policy_requirement, store: store, name: 'Returns Policy')
-      other = create(:seller, store: store)
+      Spree::SellerRequirements::Policy.create!(store: store, name: 'Returns Policy')
+      other = spree_sellers(:newcomer)
       other.policies.create!(name: 'Returns Policy', body: '<p>Not theirs.</p>')
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
@@ -52,8 +54,8 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'shows where the seller stands, in the operator’s order' do
-      create(:accept_terms_requirement, store: store)
-      create(:billing_address_requirement, store: store, required: false)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      Spree::SellerRequirements::BillingAddress.create!(store: store, required: false)
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
 
@@ -69,7 +71,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'reflects what the seller has done' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
       seller.update!(terms_accepted_at: Time.current)
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
@@ -79,8 +81,8 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'carries the submission a reviewer has to look at' do
-      requirement = create(:operator_review_requirement, store: store)
-      create(:seller_requirement_submission, seller: seller, requirement: requirement, note: 'ready')
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 1', store: store)
+      Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement, note: 'ready')
 
       get :onboarding, params: { id: seller.prefixed_id }, as: :json
 
@@ -92,7 +94,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
 
   describe 'PATCH #approve' do
     it 'refuses while the checklist is unfinished' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       patch :approve, params: { id: seller.prefixed_id }, as: :json
 
@@ -101,7 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'admits the seller when the operator overrides deliberately' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       patch :approve, params: { id: seller.prefixed_id, override_requirements: true }, as: :json
 
@@ -110,7 +112,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, 'onboarding', type: :co
     end
 
     it 'admits without an override once the checklist is done' do
-      create(:accept_terms_requirement, store: store)
+      Spree::SellerRequirements::AcceptTerms.create!(store: store)
       seller.update!(terms_accepted_at: Time.current)
 
       patch :approve, params: { id: seller.prefixed_id }, as: :json

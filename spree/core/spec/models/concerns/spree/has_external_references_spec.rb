@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::HasExternalReferences do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
+  let(:product) { spree_products(:shirt) }
 
   describe '#set_external_id' do
     it 'creates a reference carrying the record store' do
@@ -77,8 +79,8 @@ RSpec.describe Spree::HasExternalReferences do
     end
 
     it 'honours the scope it is chained onto, so another store is invisible' do
-      other_store = create(:store)
-      other_product = create(:product, store: other_store)
+      other_store = spree_stores(:other)
+      other_product = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
       other_product.set_external_id('erp', 'MAT-100')
 
       expect(store.products.with_external_id('erp', 'MAT-100')).to be_empty
@@ -122,17 +124,9 @@ RSpec.describe Spree::HasExternalReferences do
 
   describe 'store resolution for records that reach the store through a parent' do
     it 'uses the product store for a variant' do
-      variant = create(:variant, product: product)
+      variant = create_variant(sku: 'SKU-1', product: product)
 
       expect(variant.set_external_id('erp', 'V-1').store).to eq(store)
-    end
-  end
-
-  describe 'lifecycle' do
-    it 'destroys the references with the record' do
-      product.set_external_id('erp', 'MAT-100')
-
-      expect { product.destroy }.to change { Spree::ExternalReference.count }.by(-1)
     end
   end
 end

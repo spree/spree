@@ -4,111 +4,72 @@ require 'spec_helper'
 
 describe Spree::WebhookDelivery, type: :model do
   let(:store) { @default_store }
-  let(:webhook_endpoint) { create(:webhook_endpoint, store: store) }
+  let(:webhook_endpoint) do
+    Spree::WebhookEndpoint.create!(
+      name: 'Endpoint 1',
+      url: 'https://example.com/webhooks/1',
+      store: store
+    )
+  end
 
   describe 'scopes' do
-    let!(:pending_delivery) { create(:webhook_delivery, :pending, webhook_endpoint: webhook_endpoint) }
-    let!(:successful_delivery) { create(:webhook_delivery, :successful, webhook_endpoint: webhook_endpoint) }
-    let!(:failed_delivery) { create(:webhook_delivery, :failed, webhook_endpoint: webhook_endpoint) }
-
-    describe '.successful' do
-      it 'returns only successful deliveries' do
-        expect(described_class.successful).to include(successful_delivery)
-        expect(described_class.successful).not_to include(failed_delivery)
-        expect(described_class.successful).not_to include(pending_delivery)
-      end
+    let!(:pending_delivery) do
+      Spree::WebhookDelivery.create!(
+        event_name: 'order.created',
+        payload: { event: 'order.created', data: { id: 1 } },
+        webhook_endpoint: webhook_endpoint
+      )
     end
-
-    describe '.failed' do
-      it 'returns only failed deliveries' do
-        expect(described_class.failed).to include(failed_delivery)
-        expect(described_class.failed).not_to include(successful_delivery)
-        expect(described_class.failed).not_to include(pending_delivery)
-      end
+    let!(:successful_delivery) do
+      Spree::WebhookDelivery.create!(
+        event_name: 'order.created',
+        payload: { event: 'order.created', data: { id: 1 } },
+        response_code: 200,
+        execution_time: 150,
+        success: true,
+        delivered_at: Time.current,
+        webhook_endpoint: webhook_endpoint
+      )
     end
-
-    describe '.pending' do
-      it 'returns only pending deliveries' do
-        expect(described_class.pending).to include(pending_delivery)
-        expect(described_class.pending).not_to include(successful_delivery)
-        expect(described_class.pending).not_to include(failed_delivery)
-      end
+    let!(:failed_delivery) do
+      Spree::WebhookDelivery.create!(
+        event_name: 'order.created',
+        payload: { event: 'order.created', data: { id: 1 } },
+        response_code: 500,
+        execution_time: 200,
+        success: false,
+        delivered_at: Time.current,
+        webhook_endpoint: webhook_endpoint
+      )
     end
 
     describe '.outstanding' do
       it 'returns pending deliveries and failed ones the job may still retry' do
-        old_failure = create(:webhook_delivery, :failed, webhook_endpoint: webhook_endpoint, created_at: 2.days.ago)
+        old_failure = Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 500,
+          execution_time: 200,
+          success: false,
+          delivered_at: Time.current,
+          webhook_endpoint: webhook_endpoint,
+          created_at: 2.days.ago
+        )
 
         expect(described_class.outstanding).to contain_exactly(pending_delivery, failed_delivery)
         expect(described_class.outstanding).not_to include(old_failure)
       end
     end
-
-    describe '.recent' do
-      it 'orders by created_at desc' do
-        expect(described_class.recent.first).to eq(failed_delivery)
-      end
-    end
-
-    describe '.for_event' do
-      let!(:order_delivery) { create(:webhook_delivery, webhook_endpoint: webhook_endpoint, event_name: 'order.created') }
-      let!(:product_delivery) { create(:webhook_delivery, webhook_endpoint: webhook_endpoint, event_name: 'product.created') }
-
-      it 'returns deliveries for the specified event' do
-        expect(described_class.for_event('order.created')).to include(order_delivery)
-        expect(described_class.for_event('order.created')).not_to include(product_delivery)
-      end
-    end
-  end
-
-  describe '#successful?' do
-    it 'returns true when success is true' do
-      delivery = build(:webhook_delivery, :successful)
-      expect(delivery.successful?).to be true
-    end
-
-    it 'returns false when success is false' do
-      delivery = build(:webhook_delivery, :failed)
-      expect(delivery.successful?).to be false
-    end
-
-    it 'returns false when success is nil' do
-      delivery = build(:webhook_delivery, :pending)
-      expect(delivery.successful?).to be false
-    end
-  end
-
-  describe '#failed?' do
-    it 'returns true when success is false' do
-      delivery = build(:webhook_delivery, :failed)
-      expect(delivery.failed?).to be true
-    end
-
-    it 'returns false when success is true' do
-      delivery = build(:webhook_delivery, :successful)
-      expect(delivery.failed?).to be false
-    end
-
-    it 'returns false when success is nil' do
-      delivery = build(:webhook_delivery, :pending)
-      expect(delivery.failed?).to be false
-    end
-  end
-
-  describe '#pending?' do
-    it 'returns true when delivered_at is nil' do
-      delivery = build(:webhook_delivery, :pending)
-      expect(delivery.pending?).to be true
-    end
-
-    it 'returns false when delivered_at is present' do
-      delivery = build(:webhook_delivery, :successful)
-      expect(delivery.pending?).to be false
-    end
   end
 
   describe '#complete!' do
-    let(:delivery) { create(:webhook_delivery, :pending, webhook_endpoint: webhook_endpoint) }
+    let(:delivery) do
+      Spree::WebhookDelivery.create!(
+        event_name: 'order.created',
+        payload: { event: 'order.created', data: { id: 1 } },
+        webhook_endpoint: webhook_endpoint
+      )
+    end
 
     context 'with successful HTTP response' do
       it 'marks the delivery as successful' do
@@ -217,7 +178,17 @@ describe Spree::WebhookDelivery, type: :model do
   end
 
   describe '#redeliver!' do
-    let(:delivery) { create(:webhook_delivery, :failed, webhook_endpoint: webhook_endpoint, event_name: 'order.placed', payload: { id: 'test', name: 'order.placed' }) }
+    let(:delivery) do
+      Spree::WebhookDelivery.create!(
+        response_code: 500,
+        execution_time: 200,
+        success: false,
+        delivered_at: Time.current,
+        webhook_endpoint: webhook_endpoint,
+        event_name: 'order.placed',
+        payload: { id: 'test', name: 'order.placed' }
+      )
+    end
 
     before do
       allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)

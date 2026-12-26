@@ -72,7 +72,6 @@ module SpreeStripe
         # Asked for here because this is the moment it starts to matter.
         ensure_connect_webhook_endpoint
 
-
         account_id = payout_account_for(seller) || open_connect_account(seller)
 
         begin
@@ -133,7 +132,7 @@ module SpreeStripe
         # on the old account.
         current, holds_money = seller.with_lock do
           on_file = payout_account_for(seller)
-          [on_file, on_file == unreachable_id && holds_money_on_account?(seller)]
+          [on_file, on_file == unreachable_id && holds_money_on_account?(seller, unreachable_id)]
         end
         return current unless current == unreachable_id
 
@@ -147,7 +146,7 @@ module SpreeStripe
           # Asked again under the lock: a transfer or payout may have been
           # recorded while the new account was being opened. The account
           # opened for nothing is never linked, so the seller cannot reach it.
-          if current == unreachable_id && holds_money_on_account?(seller)
+          if current == unreachable_id && holds_money_on_account?(seller, unreachable_id)
             raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money')
           end
 
@@ -161,18 +160,30 @@ module SpreeStripe
         end
       end
 
-      # Transferred but not yet paid out, sent with no answer yet, or a
-      # payout Stripe has not confirmed.
+      # Transferred but not yet paid out, sent to this account with no answer
+      # yet, sent with an answer nobody received, or a payout Stripe has not
+      # confirmed.
       #
       # A zero earning is completed without sending anything (see
-      # PayoutProvider#transfer!), and a `processing` transfer is one Stripe
-      # refused outright — likely this very account — so neither holds money.
-      # Both follow the seller to the new account. Only `unresolved`, where
-      # nobody knows whether the money moved, does.
-      def holds_money_on_account?(seller)
+      # PayoutProvider#transfer!), and a transfer Stripe refused outright,
+      # likely by this very account, drops its destination. Neither holds
+      # money, and both follow the seller to the new account. An earning
+      # still recorded as sending to this account does: Stripe may have
+      # accepted it before the account became unreachable, and the answer
+      # has not been recorded yet.
+      def holds_money_on_account?(seller, account_id)
         seller.seller_transfers.unsettled.where.not(amount: 0).exists? ||
           seller.seller_transfers.with_status('unresolved').exists? ||
+          sending_to_account?(seller, account_id) ||
           seller.seller_payouts.with_status('pending', 'processing', 'unresolved').exists?
+      end
+
+      # Read in Ruby rather than queried, so it does not depend on the
+      # database's JSON support. A seller has few retryable earnings.
+      def sending_to_account?(seller, account_id)
+        seller.seller_transfers.earnings.retryable.any? do |transfer|
+          SpreeStripe::PayoutProvider.sending_to(transfer) == account_id
+        end
       end
 
       def account_link_url(account_id, refresh_url, return_url)

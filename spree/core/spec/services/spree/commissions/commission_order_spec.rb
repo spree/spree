@@ -1,16 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Commissions::CommissionOrder do
-  let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let(:order) { create(:order, store: store, currency: 'USD') }
+  use_record_fixtures
 
-  let!(:rate) { create(:commission_rate, store: store, kind: 'percentage', value: 10) }
+  let(:store) { @default_store }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:other_seller) { spree_sellers(:lakeside) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(currency: 'USD') } }
+
+  let!(:rate) { Spree::CommissionRate.create!(name: 'Commission rate 1', store: store, kind: 'percentage', value: 10) }
 
   def line_for(seller, price: 100)
-    product = create(:product, store: store, seller: seller)
-    create(:line_item, order: order, variant: product.default_variant, price: price, quantity: 1)
+    product = create_product(
+      name: "Product #{SecureRandom.hex(3)}",
+      sku: "PRODUCT-#{SecureRandom.hex(3)}",
+      store: store,
+      seller: seller
+    )
+    Spree::LineItem.create!(order: order, variant: product.default_variant, price: price, quantity: 1)
   end
 
   def commission
@@ -27,7 +34,7 @@ RSpec.describe Spree::Commissions::CommissionOrder do
   end
 
   it 'leaves the marketplace own items alone' do
-    create(:line_item, order: order, price: 100, quantity: 1)
+    Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, price: 100, quantity: 1)
 
     expect(commission).to be_empty
   end
@@ -156,7 +163,7 @@ RSpec.describe Spree::Commissions::CommissionOrder do
     end
 
     it 'stays zero when nothing was commissioned' do
-      create(:line_item, order: order, price: 100, quantity: 1)
+      Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, price: 100, quantity: 1)
 
       commission
 
@@ -171,8 +178,9 @@ RSpec.describe Spree::Commissions::CommissionOrder do
     # without re-summing would report no commission on a charged sale.
     it 'records the winner lines when another delivery got there first' do
       line = line_for(seller)
-      create(:commission_line, order: order, seller: seller, line_item: line,
-                               amount: 10, tax_amount: 2, total: 12)
+      Spree::CommissionLine.create!(order: order, seller: seller, line_item: line,
+                                    kind: 'percentage', rate: 10, currency: 'USD',
+                                    amount: 10, tax_amount: 2, total: 12)
       order.update_columns(commission_amount_total: 0, commission_tax_total: 0,
                            commission_total: 0)
 
@@ -185,13 +193,18 @@ RSpec.describe Spree::Commissions::CommissionOrder do
   end
 
   describe 'delivery' do
-    let!(:rate) { create(:commission_rate, :with_shipping, store: store, kind: 'percentage', value: 10) }
+    let!(:rate) do
+      Spree::CommissionRate.create!(
+        name: 'Commission rate 2',
+        include_shipping: true,
+        store: store,
+        kind: 'percentage',
+        value: 10
+      )
+    end
 
-    # The factory fills a fulfillment from every line on the order, so carrying
-    # exactly the named lines has to be stated.
     def fulfillment_carrying(*line_items, cost: 20)
-      fulfillment = create(:fulfillment, order: order, cost: cost)
-      fulfillment.fulfillment_items.destroy_all
+      fulfillment = Spree::Fulfillment.create!(order: order, cost: cost, stock_location: spree_stock_locations(:warehouse))
       line_items.each do |line_item|
         fulfillment.fulfillment_items.create!(line_item: line_item, variant: line_item.variant, quantity: 1)
       end
@@ -249,13 +262,18 @@ RSpec.describe Spree::Commissions::CommissionOrder do
     # rates must not have the first one's answer applied to both.
     it 'taxes each line by the rate that governed it' do
       generic = line_for(seller, price: 100)
-      special_product = create(:product, store: store, seller: seller)
-      special_line = create(:line_item, order: order, variant: special_product.default_variant,
-                                        price: 100, quantity: 1)
+      special_product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
+      special_line = Spree::LineItem.create!(order: order, variant: special_product.default_variant, price: 100, quantity: 1)
 
       # Created after the generic rate, so it sits above it in the list.
-      special_rate = create(:commission_rate, store: store, value: 10, commission_tax_rate: 0.19)
-      create(:commission_product_rule, commission_rate: special_rate, products: [special_product])
+      special_rate = Spree::CommissionRate.create!(
+        name: 'Commission rate 3',
+        kind: 'percentage',
+        store: store,
+        value: 10,
+        commission_tax_rate: 0.19
+      )
+      Spree::CommissionRules::ProductRule.create!(commission_rate: special_rate).products << special_product
       rate.update!(commission_tax_rate: 0.05)
 
       lines = commission.index_by(&:line_item_id)
@@ -268,7 +286,14 @@ RSpec.describe Spree::Commissions::CommissionOrder do
     # be able to see why their fee was taxed the way it was.
     it 'records the treatment and jurisdiction on the line' do
       line_for(seller)
-      seller.update!(billing_address: build(:business_address, country_iso: 'DE'))
+      seller.update!(billing_address: Spree::Address.new(
+        owner: seller,
+        company: 'Acme Industrial',
+        address1: '1 Lovely Street',
+        city: 'Berlin',
+        postal_code: '10115',
+        country_code: 'DE'
+      ))
       allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:service_tax_rate).and_return(0.19)
 
       line = commission.first

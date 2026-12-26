@@ -1,8 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DigitalAssetProvider::File do
-  let(:digital_asset) { create(:digital_asset) }
-  let(:digital_link) { create(:digital_link, digital_asset: digital_asset) }
+  use_record_fixtures
+
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: spree_variants(:shirt)
+    )
+  end
+  let(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: spree_line_items(:unpacked)) }
 
   subject(:provider) { described_class.new(digital_asset) }
 

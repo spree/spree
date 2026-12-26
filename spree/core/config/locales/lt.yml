@@ -439,6 +439,9 @@ lt:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Įskaičiuota į kainą)"
     adjustments_deleted: Koregavimai ištrinti
+    agent_payments:
+      amount_exceeds_owed: Mokėjimas viršija už šį krepšelį dar mokėtiną sumą.
+      purchase_not_payable: DI agentai negali apmokėti šio krepšelio. Pirkėjas gali sumokėti parduotuvės atsiskaitymo puslapyje.
     all: Visi
     amount: Suma
     api_key_mailer:
@@ -527,6 +530,7 @@ lt:
     default_stock_location_name: Parduotuvės vieta
     default_wishlist_name: Pageidavimų sąrašas
     delivery: Pristatymas
+    delivery_rate_unavailable: Šis pristatymo būdas nebesiūlomas. Nuskaitykite krepšelį iš naujo ir pasirinkite vieną iš jo pristatymo įkainių
     depth: Gylis
     description: Aprašymas
     destination: Paskirties vieta

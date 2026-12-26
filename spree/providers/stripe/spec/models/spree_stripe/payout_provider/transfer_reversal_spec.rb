@@ -8,15 +8,24 @@ require 'spec_helper'
 # account that is fully onboarded and can receive transfers:
 #   STRIPE_SECRET_KEY=sk_test_... RECORD_VCR=1 pnpm test:rspec stripe <this file>
 RSpec.describe SpreeStripe::PayoutProvider do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:gateway) { create(:stripe_gateway, store: store) }
+  let!(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:connected_account) { 'acct_1UE8TgCPyuszaKOY' }
   let(:seller) do
-    create(:seller, :approved, store: store).tap do |record|
+    spree_sellers(:northwind).tap do |record|
       record.set_payout_account_reference(described_class, connected_account)
     end
   end
-  let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'USD') }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(seller: seller, total: 100) } }
   let(:provider) { described_class.new }
 
   describe '#reverse!' do
@@ -33,16 +42,34 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # ids, so rows that reach Stripe take ids no earlier recording used.
     let(:recording_id) { SecureRandom.random_number(1_000_000_000) }
     let(:earning) do
-      create(:payment, order: order, payment_method: gateway, amount: order.total,
-                       status: 'completed', metadata: { 'stripe_charge_id' => charge_id })
+      create_payment(
+        response_code: 'BGS-1',
+        order: order,
+        payment_method: gateway,
+        amount: order.total,
+        status: 'completed',
+        metadata: { 'stripe_charge_id' => charge_id }
+      )
       provider.transfer!(
-        create(:seller_transfer, id: recording_id, seller: seller, order: order, amount: 42.5, currency: 'USD',
-                                 provider: described_class.provider_key)
+        create_seller_transfer(
+          id: recording_id,
+          seller: seller,
+          order: order,
+          amount: 42.5,
+          provider: described_class.provider_key
+        )
       )
     end
     let(:reversal) do
-      create(:seller_transfer, :reversal, id: recording_id + 1, seller: seller, order: order, reversed_from: earning,
-                                          amount: -10.25, currency: 'USD', provider: described_class.provider_key)
+      create_seller_transfer(
+        kind: 'refund_reversal',
+        id: recording_id + 1,
+        seller: seller,
+        order: order,
+        reversed_from: earning,
+        amount: -10.25,
+        provider: described_class.provider_key
+      )
     end
 
     before do

@@ -5,8 +5,8 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
   include_context 'API v3 Store authenticated'
 
-  let(:company) { create(:company, store: store, name: 'Acme Industrial') }
-  let(:division) { create(:company, store: store, kind: 'division', parent: company, name: 'Berlin') }
+  let(:company) { Spree::Company.create!(store: store, name: 'Acme Industrial') }
+  let(:division) { Spree::Company.create!(store: store, kind: 'division', parent: company, name: 'Berlin') }
 
   before { request.headers.merge!(headers) }
 
@@ -15,15 +15,15 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
     it_behaves_like 'a list without N+1 queries' do
       let!(:records) do
-        create(:company_membership, company: company, customer: user)
-        create_list(:company, 2, store: store, kind: 'division', parent: company)
+        Spree::CompanyMembership.create!(company: company, customer: user)
+        Array.new(2) { Spree::Company.create!(name: "Acme Corp #{SecureRandom.hex(3)}", store: store, kind: 'division', parent: company) }
       end
     end
 
     it 'lists every node the caller has standing over, with their permissions' do
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
       division
-      create(:company, store: store)
+      Spree::Company.create!(name: 'Acme Corp 4', store: store)
 
       get :index, as: :json
 
@@ -34,9 +34,19 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'leaves custom fields out without the key to read the profile' do
-      definition = create(:custom_field_definition, resource_type: 'Spree::Company', store: store)
-      create(:custom_field, resource: company, custom_field_definition: definition, value: 'Gold')
-      membership = create(:company_membership, company: company, customer: user)
+      definition = create_custom_field_definition(
+        key: 'custom_field_1',
+        label: 'Custom Field',
+        resource_type: 'Spree::Company',
+        store: store
+      )
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: company,
+        custom_field_definition: definition,
+        value: 'Gold'
+      )
+      membership = Spree::CompanyMembership.create!(company: company, customer: user)
 
       get :index, params: { expand: 'custom_fields' }, as: :json
       expect(json_response['data'].sole['custom_fields'].pluck('value')).to eq(['Gold'])
@@ -48,7 +58,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'filters by parent' do
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
       division
 
       get :index, params: { q: { parent_id_eq: company.prefixed_id } }, as: :json
@@ -57,18 +67,21 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'runs a fixed number of queries however many nodes there are' do
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
       division
       count_queries = lambda do
         queries = 0
         counter = ->(*, payload) { queries += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
-        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index, as: :json }
+        # Without the query cache, which one request here would fill for the next.
+        ActiveRecord::Base.uncached do
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get :index, as: :json }
+        end
         queries
       end
 
       count_queries.call # warms per-process caches
       baseline = count_queries.call
-      3.times { |index| create(:company, store: store, kind: 'division', parent: company, name: "Division #{index}") }
+      3.times { |index| Spree::Company.create!(store: store, kind: 'division', parent: company, name: "Division #{index}") }
 
       expect(count_queries.call).to eq(baseline)
     end
@@ -76,7 +89,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
   describe 'GET #show' do
     it 'returns a node the member has standing over, with its ancestor path and permissions' do
-      create(:company_membership, :admin, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
 
       get :show, params: { id: division.prefixed_id }, as: :json
 
@@ -89,7 +102,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
     it 'is forbidden to a member whose role cannot read the profile' do
       role = company.roles.create!(name: 'buyer only', permissions: %w[write_company_carts])
-      create(:company_membership, company: company, customer: user, role: role)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: role)
 
       get :show, params: { id: company.prefixed_id }, as: :json
 
@@ -103,7 +116,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it '404s an ancestor of the membership node' do
-      create(:company_membership, company: division, customer: user)
+      Spree::CompanyMembership.create!(company: division, customer: user)
 
       get :show, params: { id: company.prefixed_id }, as: :json
 
@@ -121,7 +134,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
 
   describe 'PATCH #update' do
     it 'lets an Admin rename the node' do
-      create(:company_membership, :admin, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
 
       patch :update, params: { id: company.prefixed_id, name: 'Acme Global' }, as: :json
 
@@ -130,7 +143,7 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'is forbidden to a Buyer' do
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
 
       patch :update, params: { id: company.prefixed_id, name: 'Acme Global' }, as: :json
 
@@ -139,8 +152,8 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
     end
 
     it 'never lets a member re-parent or retype the node' do
-      create(:company_membership, :admin, company: company, customer: user)
-      other_root = create(:company, store: store)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+      other_root = Spree::Company.create!(name: 'Acme Corp 6', store: store)
 
       patch :update, params: { id: division.prefixed_id, parent_id: other_root.prefixed_id, kind: 'company' }, as: :json
 

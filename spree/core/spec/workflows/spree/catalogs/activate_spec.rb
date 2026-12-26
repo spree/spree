@@ -2,10 +2,10 @@ require 'spec_helper'
 
 RSpec.describe Spree::Catalogs::Activate do
   let(:store) { @default_store }
-  let(:catalog) { create(:catalog, :inactive, store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: false, store: store) }
 
   it 'puts an assigned agreement into effect' do
-    create(:catalog_assignment, catalog: catalog, assignable: create(:company, store: store))
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: Spree::Company.create!(name: 'Acme Corp 1', store: store))
 
     expect(described_class.call(catalog: catalog)).to be_success
     expect(catalog.reload).to be_active
@@ -24,7 +24,7 @@ RSpec.describe Spree::Catalogs::Activate do
   # The exception the rule needs: a channel's default catalog is reached
   # through the channel rather than through an assignment.
   it 'activates a channel default catalog with no assignments' do
-    create(:channel, store: store, default_catalog: catalog)
+    Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store, default_catalog: catalog)
 
     expect(described_class.call(catalog: catalog)).to be_success
     expect(catalog.reload).to be_active
@@ -37,7 +37,7 @@ RSpec.describe Spree::Catalogs::Activate do
     after { Spree.hooks.clear! }
 
     it 'runs it once the catalog is live' do
-      create(:catalog_assignment, catalog: catalog, assignable: create(:company, store: store))
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: Spree::Company.create!(name: 'Acme Corp 2', store: store))
       seen = nil
       Spree.hooks.register('catalogs.activate.after_activate') { |flow| seen = flow.catalog.active? }
 

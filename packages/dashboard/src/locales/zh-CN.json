@@ -937,6 +937,54 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "供 Google Merchant Center 和 ChatGPT 等购物服务读取的商品目录文件。",
+      "details_title": "详情",
+      "edit_title": "编辑商品 Feed",
+      "enable": "启用",
+      "files": {
+        "copy_address_aria": "复制 {{market}}、{{language}} 的地址",
+        "empty": "还没有文件",
+        "empty_generating": "正在生成文件，可能需要几分钟。",
+        "empty_inactive": "此 Feed 已关闭，因此没有文件。",
+        "empty_no_market": "请为此 Feed 选择一个市场以生成文件。",
+        "generated_at": "上次生成",
+        "items": "条目数",
+        "market": "市场和语言",
+        "title": "文件"
+      },
+      "inactive": "未启用",
+      "load_failed": "无法加载此商品 Feed",
+      "manage": "查看文件",
+      "messages": {
+        "regenerate_failed": "无法重新生成 Feed",
+        "regenerating": "正在生成新文件",
+        "updated": "商品 Feed 已更新",
+        "enabled": "商品 Feed 已启用"
+      },
+      "not_enabled": "尚未设置",
+      "regenerate": "立即重新生成",
+      "state_help": {
+        "generation_failed": "上次生成失败。如果有之前的文件，仍可通过此地址访问。",
+        "storefront_url_missing": "文件中的链接需要您的店面网址。请在店面设置中填写，然后重新生成 Feed。"
+      },
+      "states": {
+        "generating": "生成中",
+        "generation_failed": "失败",
+        "pending": "尚未生成",
+        "ready": "就绪",
+        "storefront_url_missing": "没有店面网址"
+      },
+      "storefront_url_notice": {
+        "link": "店面设置",
+        "text": "在您填写店面网址之前，此 Feed 没有地址。"
+      },
+      "title": "商品 Feed",
+      "turn_off_confirm": {
+        "title": "关闭 {{name}}？",
+        "confirm": "关闭"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "新建配送方式",
       "cards": {
@@ -1809,6 +1857,18 @@
       },
       "customer_id": {
         "label": "客户"
+      },
+      "data_feed": {
+        "active": {
+          "help": "关闭 Feed 会删除其文件。"
+        },
+        "market_id": {
+          "help": "该 Feed 列出此市场的商品和价格。如果更改市场，请在购物服务中登记新地址。",
+          "label": "市场"
+        },
+        "slug": {
+          "help": "每个文件地址的最后一部分。如果更改，请在购物服务中登记新地址。"
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -5291,6 +5351,8 @@
           "title": "授权应用",
           "subtitle": "在允许之前，请查看此应用请求的权限。",
           "intro": "{{client}} 希望代表您访问此店铺。它只能执行您在下方允许的操作，且绝不会超出您自己的权限范围。",
+          "client_host": "应用程序地址",
+          "resource_host": "店铺地址",
           "permissions_heading": "权限",
           "revoke_hint": "您可以随时在“设置 → 已连接的应用”中撤销。",
           "approve": "允许访问",
@@ -5298,6 +5360,10 @@
           "invalid_request": "此授权请求无效。请从引导您来此的应用重新开始。",
           "decision_failed": "无法记录此决定，请重试。",
           "withheld": "未提供，因为您自己的角色不包含：{{permissions}}"
+        },
+        "connect": {
+          "title": "选择店铺",
+          "subtitle": "此连接仅允许访问您选择的店铺。"
         }
       }
     },
@@ -6387,6 +6453,7 @@
         "markets": "销售的国家/地区及其货币",
         "payment_methods": "支付服务商、手动付款方式以及收款时间",
         "policies": "条款、隐私、退货与配送文件",
+        "product_feeds": "供购物服务使用的商品目录文件",
         "product_types": "用于预填新商品的模板",
         "reasons": "退货、退款与索赔的可选原因",
         "roles": "分配给员工的权限组",
@@ -6429,6 +6496,7 @@
         "markets": "市场",
         "payment_methods": "付款",
         "policies": "政策",
+        "product_feeds": "商品 Feed",
         "product_types": "商品类型",
         "profile": "个人资料",
         "reasons": "退货与原因",

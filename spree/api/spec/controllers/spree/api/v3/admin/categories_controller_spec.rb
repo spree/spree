@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   # A top-level category — parentless, store-owned, no taxonomy.
-  let!(:category) { create(:category, name: 'Clothing', store: store) }
+  let!(:category) { Spree::Category.create!(name: 'Clothing', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -23,8 +25,8 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     end
 
     context 'sorted by name in a non-default locale' do
-      let!(:bags) { create(:category, name: 'Bags', store: store) }
-      let!(:accessories) { create(:category, name: 'Zubehoer', store: store) }
+      let!(:bags) { Spree::Category.create!(name: 'Bags', store: store) }
+      let!(:accessories) { Spree::Category.create!(name: 'Zubehoer', store: store) }
 
       before do
         Mobility.with_locale(:de) { accessories.update!(name: 'Accessoires') }
@@ -50,16 +52,16 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     end
 
     it 'exposes the product count' do
-      create_list(:product, 2).each { |p| p.categories << category }
+      [spree_products(:shirt), spree_products(:cap)].each { |p| p.categories << category }
       get :show, params: { id: category.prefixed_id }, as: :json
 
       expect(json_response['products_count']).to eq(2)
     end
 
     it 'rolls subcategory products up into the product count' do
-      child = create(:category, name: 'Shirts', parent: category)
-      create(:product).categories << category
-      create(:product).categories << child
+      child = Spree::Category.create!(name: 'Shirts', parent: category)
+      spree_products(:shirt).categories << category
+      spree_products(:cap).categories << child
 
       get :show, params: { id: category.prefixed_id }, as: :json
 
@@ -77,7 +79,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     end
 
     it 'publishes the new category on every active channel unless a set is given' do
-      pos = create(:channel, store: store, code: 'pos', name: 'POS')
+      pos = Spree::Channel.create!(store: store, code: 'pos', name: 'POS')
 
       post :create, params: { name: 'Shirts' }, as: :json
       expect(created_category.channels).to contain_exactly(store.default_channel, pos)
@@ -128,9 +130,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     end
 
     it 'purges the image when image is set to null' do
-      # Attach reliably persists on a factory-built category; the controller treats
-      # it the same as a store-owned Category (both resolve through `scope`).
-      imaged = create(:category, :with_header_image)
+      imaged = Spree::Category.create!(name: 'Lamps', store: store, image: attachable_fixture('thinking-cat.jpg'))
       expect(imaged.reload.image).to be_attached
 
       patch :update, params: { id: imaged.prefixed_id, image_signed_id: nil }, as: :json
@@ -144,18 +144,21 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
     # with the category form, persisted via Spree::HasCustomFields#custom_fields=.
     context 'with inline custom fields' do
       let!(:fabric_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Category',
-               namespace: 'category',
-               key: 'fabric',
-               field_type: 'Spree::CustomFields::ShortText')
+        create_custom_field_definition(
+          label: 'Custom Field',
+          resource_type: 'Spree::Category',
+          namespace: 'category',
+          key: 'fabric'
+        )
       end
       let!(:specs_definition) do
-        create(:custom_field_definition,
-               resource_type: 'Spree::Category',
-               namespace: 'category',
-               key: 'specs',
-               field_type: 'Spree::CustomFields::Json')
+        create_custom_field_definition(
+          label: 'Custom Field',
+          resource_type: 'Spree::Category',
+          namespace: 'category',
+          key: 'specs',
+          field_type: 'Spree::CustomFields::Json'
+        )
       end
 
       it 'round-trips an array-shaped JSON custom field value' do
@@ -220,9 +223,9 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
 
   describe 'PATCH #reposition' do
     # Top-level categories (parentless, store-owned) created in order.
-    let!(:first)  { create(:category, name: 'A First', store: store) }
-    let!(:second) { create(:category, name: 'B Second', store: store) }
-    let!(:third)  { create(:category, name: 'C Third', store: store) }
+    let!(:first)  { Spree::Category.create!(name: 'A First', store: store) }
+    let!(:second) { Spree::Category.create!(name: 'B Second', store: store) }
+    let!(:third)  { Spree::Category.create!(name: 'C Third', store: store) }
 
     # Helper: ordered ids of a parent's children (nested-set order).
     def child_ids(parent)
@@ -239,7 +242,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       end
 
       it 'inserts among existing children at the requested index' do
-        existing = create(:category, name: 'Existing', parent: first)
+        existing = Spree::Category.create!(name: 'Existing', parent: first)
 
         patch :reposition, params: { id: third.prefixed_id, new_parent_id: first.prefixed_id, new_position: 0 }, as: :json
 
@@ -248,8 +251,8 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       end
 
       it 'reorders among an existing parent\'s children' do
-        a = create(:category, name: 'A', parent: first)
-        b = create(:category, name: 'B', parent: first)
+        a = Spree::Category.create!(name: 'A', parent: first)
+        b = Spree::Category.create!(name: 'B', parent: first)
 
         patch :reposition, params: { id: b.prefixed_id, new_parent_id: first.prefixed_id, new_position: 0 }, as: :json
 
@@ -261,7 +264,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
         # Regression: new_position past the child count dereferenced a nil
         # sibling and returned 404. With second already a child, moving third in
         # at an out-of-range index must succeed (append) rather than 404.
-        create(:category, name: 'Existing child', parent: first)
+        Spree::Category.create!(name: 'Existing child', parent: first)
 
         patch :reposition, params: { id: third.prefixed_id, new_parent_id: first.prefixed_id, new_position: 999 }, as: :json
 
@@ -270,7 +273,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       end
 
       it 'promotes a nested category to the top level when no parent is given' do
-        nested = create(:category, name: 'Nested', parent: first)
+        nested = Spree::Category.create!(name: 'Nested', parent: first)
 
         patch :reposition, params: { id: nested.prefixed_id, new_position: 0 }, as: :json
 
@@ -279,8 +282,8 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       end
 
       it 'keeps only the last permalink segment when moving to the top level and back' do
-        kitchen = create(:category, name: 'Kitchen', store: store)
-        kettles = create(:category, name: 'Kettles', parent: kitchen, store: store)
+        kitchen = Spree::Category.create!(name: 'Kitchen', store: store)
+        kettles = Spree::Category.create!(name: 'Kettles', parent: kitchen, store: store)
         expect(kettles.permalink).to eq('kitchen/kettles')
 
         patch :reposition, params: { id: kettles.prefixed_id, new_parent_id: nil, new_position: 0 }, as: :json
@@ -295,7 +298,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       end
 
       it 'returns 422 for an impossible move (into its own descendant)' do
-        child = create(:category, name: 'Child', parent: first)
+        child = Spree::Category.create!(name: 'Child', parent: first)
 
         patch :reposition, params: { id: first.prefixed_id, new_parent_id: child.prefixed_id, new_position: 0 }, as: :json
 

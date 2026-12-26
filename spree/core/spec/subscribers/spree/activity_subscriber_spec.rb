@@ -1,13 +1,47 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ActivitySubscriber, events: true do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let(:order) { spree_orders(:placed_pair) }
   let(:line_item) { order.line_items.first }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
 
   def publish(record, name)
     record.publish_event(name)
+  end
+
+  def return_for(order, **attributes)
+    item = order.fulfillment_items.first
+    Spree::Return.create!(
+      order: order,
+      store: store,
+      stock_location: item.fulfillment.stock_location,
+      return_line_items: [Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)],
+      **attributes
+    )
+  end
+
+  def invoice_for(**owner)
+    Spree::Invoice.create!(
+      store: store,
+      issuer: Spree::BusinessEntity.create!(
+        name: 'Acme Trading GmbH',
+        address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: store
+      ),
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'INV-1',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      net_total: 81.30,
+      tax_total: 18.70,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' },
+      **owner
+    )
   end
 
   it 'records a step with who did it' do
@@ -32,8 +66,8 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'records on placement the payments checkout settled before the order had a timeline' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
-    create(:payment, order: order, cart: nil, amount: 1, status: 'pending')
+    payment = create_payment(response_code: 'BGS-1', order: order, cart: nil, amount: order.total, status: 'completed')
+    create_payment(response_code: 'BGS-2', order: order, cart: nil, amount: 1, status: 'pending')
     publish(order, 'order.placed')
 
     expect(order.activities.reload.map(&:kind)).to contain_exactly('order.placed', 'payment.completed')
@@ -42,7 +76,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'records once a payment captured after placement and before the order is announced' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
+    payment = create_payment(response_code: 'BGS-3', order: order, cart: nil, amount: order.total, status: 'completed')
     publish(payment, 'payment.completed')
     publish(order, 'order.placed')
 
@@ -50,12 +84,33 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'records a split checkout’s payment on each order, for that order’s share' do
-    group = create(:order_group, store: store)
-    other = create(:completed_order_with_totals, store: store)
+    group = Spree::OrderGroup.create!(customer: spree_customers(:jane), currency: 'USD', email: 'buyer@example.com', store: store)
+    other = spree_orders(:placed)
     [order, other].each { |placed| placed.update_columns(order_group_id: group.id) }
-    payment = create(:payment, order: nil, cart: nil, order_group: group, amount: 30, status: 'completed')
-    create(:payment_split, payment: payment, order: order, captured_amount: 10)
-    create(:payment_split, payment: payment, order: other, captured_amount: 20)
+    payment = create_payment(
+      response_code: 'BGS-4',
+      order: nil,
+      cart: nil,
+      order_group: group,
+      amount: 30,
+      status: 'completed'
+    )
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      authorized_amount: 10,
+      refunded_amount: 0,
+      payment: payment,
+      order: order,
+      captured_amount: 10
+    )
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      authorized_amount: 10,
+      refunded_amount: 0,
+      payment: payment,
+      order: other,
+      captured_amount: 20
+    )
     publish(payment, 'payment.completed')
 
     expect(order.activities.sole.details['amount']).to eq(Spree::Money::Rounding.format(10, order.currency))
@@ -71,7 +126,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'records a settled payment with its method and amount' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, response_code: 'ch_3Pq')
+    payment = create_payment(order: order, cart: nil, amount: order.total, response_code: 'ch_3Pq')
     publish(payment, 'payment.completed')
 
     expect(order.activities.sole).to have_attributes(kind: 'payment.completed', category: 'payments')
@@ -80,8 +135,8 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'records a refund once the money went back, with the refund’s own reference' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed', response_code: 'ch_3Pq')
-    refund = create(:refund, payment: payment, amount: 5, transaction_id: 're_9Xy')
+    payment = create_payment(order: order, cart: nil, amount: order.total, status: 'completed', response_code: 'ch_3Pq')
+    refund = create_refund(payment: payment, amount: 5, transaction_id: 're_9Xy')
     publish(refund, 'refund.created')
     payment.publish_event('payment.refunded', nil, refund_id: refund.prefixed_id)
 
@@ -139,7 +194,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'nests a return’s restock under the return rather than recording the change' do
-    return_record = create(:return, order: order)
+    return_record = return_for(order)
     change = Spree::OrderChanges::Apply.call(order: order, post_sale_record: return_record,
                                              actions: [{ kind: 'receive_item', variant: line_item.variant, quantity: 1 }]).value
     return_record.publish_event('return.received', nil, order_change_id: change.prefixed_id)
@@ -150,7 +205,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   end
 
   it 'shows the restock a received return made on the return’s entry' do
-    return_record = create(:approved_return, store: store)
+    return_record = return_for(spree_orders(:shipped), status: 'approved', approved_at: Time.current)
     Spree::Returns::Receive.call(return_record: return_record)
 
     entry = return_record.order.activities.find_by!(kind: 'return.received')
@@ -180,8 +235,8 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
   describe 'emails sent for an order' do
     it 'records each one under emails, naming the record it was about but never the address' do
       fulfillment = order.fulfillments.first
-      return_record = create(:return, order: order)
-      invoice = create(:invoice, order: order)
+      return_record = return_for(order)
+      invoice = invoice_for(order: order)
       %w[order.confirmation_sent order.cancellation_sent order.digital_links_sent].each { |name| publish(order, name) }
       %w[fulfillment.fulfilled_notification_sent fulfillment.delivered_notification_sent].each { |name| publish(fulfillment, name) }
       publish(return_record, 'return.refund_notification_sent')
@@ -207,8 +262,13 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records a split checkout’s confirmation on each of its orders' do
-      group = create(:order_group, store: store)
-      other = create(:completed_order_with_totals, store: store)
+      group = Spree::OrderGroup.create!(
+        customer: spree_customers(:jane),
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: store
+      )
+      other = spree_orders(:placed)
       [order, other].each { |placed| placed.update_columns(order_group_id: group.id) }
       publish(group, 'order_group.confirmation_sent')
 
@@ -218,14 +278,35 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records nothing for a seller’s commission invoice' do
-      invoice = create(:invoice, :commission)
+      payout = Spree::SellerPayout.create!(
+        seller: spree_sellers(:northwind),
+        store: store,
+        amount: 20,
+        currency: 'USD',
+        provider: Spree::PayoutProvider::System.provider_key,
+        status: 'pending'
+      )
+      invoice = invoice_for(seller_payout: payout)
 
       expect { publish(invoice, 'invoice.sent') }.not_to change(Spree::Activity, :count)
     end
   end
 
   describe 'the customer’s timeline' do
-    let(:customer) { order.customer }
+    # Created with events on, unlike a fixture, so the timeline has its start.
+    let!(:customer) { create_customer(email: 'ada@example.com', first_name: 'Ada') }
+
+    before { order.update!(customer: customer) }
+
+    def store_credit_payment(source, amount)
+      create_payment(
+        payment_method: Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit', auto_capture: true, store: store),
+        order: order,
+        source: source,
+        amount: amount,
+        status: 'pending'
+      )
+    end
 
     it 'records when the customer was created' do
       expect(customer.activities.sole).to have_attributes(kind: 'user.created', category: 'customer')
@@ -242,7 +323,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records store credit issued to them' do
-      credit = create(:store_credit, customer: customer, amount: 25, store: store)
+      credit = create_store_credit(customer: customer, amount: 25, store: store)
       publish(credit, 'store_credit.created')
 
       expect(customer.activities.find_by(kind: 'store_credit.created').details).to include('store_credit_id' => credit.prefixed_id,
@@ -250,7 +331,7 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records store credit removed from them' do
-      credit = create(:store_credit, customer: customer, amount: 25, store: store)
+      credit = create_store_credit(customer: customer, amount: 25, store: store)
       credit.destroy!
 
       expect(customer.activities.find_by(kind: 'store_credit.deleted').details).to include('store_credit_id' => credit.prefixed_id,
@@ -258,7 +339,8 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records store credit spent on an order they placed, and given back when the payment is voided' do
-      payment = create(:store_credit_payment, order: order, amount: 15, status: 'pending')
+      credit = create_store_credit(customer: customer, amount: 150, store: store)
+      payment = store_credit_payment(credit, 15)
       publish(order, 'order.placed')
       Spree::Current.actor = admin
       publish(payment, 'payment.voided')
@@ -270,10 +352,10 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     end
 
     it 'records a gift card given to them, spent and canceled, never showing its full code' do
-      card = create(:gift_card, customer: customer, amount: 50, currency: order.currency, store: store)
-      drawn = create(:store_credit, customer: customer, store: store, amount: 20, originator: card)
+      card = Spree::GiftCard.create!(customer: customer, amount: 50, currency: order.currency, store: store)
+      drawn = create_store_credit(customer: customer, store: store, amount: 20, originator: card)
       order.update_columns(gift_card_id: card.id)
-      create(:store_credit_payment, order: order, amount: 20, source: drawn, status: 'pending')
+      store_credit_payment(drawn, 20)
       publish(order, 'order.placed')
       publish(card, 'gift_card.canceled')
 

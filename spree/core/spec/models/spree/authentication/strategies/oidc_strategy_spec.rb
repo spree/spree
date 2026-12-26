@@ -76,7 +76,14 @@ describe Spree::Authentication::Strategies::OidcStrategy do
           'name' => 'Ada Lovelace', 'given_name' => 'Ada', 'family_name' => 'Lovelace', 'nonce' => 'n-1'
         }
       end
-      let!(:admin) { create(:admin_user, email: 'ada@example.com') }
+      let!(:admin) do
+        Spree.admin_user_class.create!(
+          password: 'secret123',
+          first_name: 'Ada',
+          last_name: 'Admin',
+          email: 'ada@example.com'
+        ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+      end
 
       before do
         allow(strategy).to receive(:exchange_code_for_tokens).and_return('id_token' => 'signed-token')
@@ -112,7 +119,14 @@ describe Spree::Authentication::Strategies::OidcStrategy do
       # has to be case-insensitive on both sides or linking silently fails on a
       # case-sensitive database.
       context 'when the stored email differs only by case' do
-        let!(:admin) { create(:admin_user, email: 'Ada@Example.com') }
+        let!(:admin) do
+          Spree.admin_user_class.create!(
+            password: 'secret123',
+            first_name: 'Ada',
+            last_name: 'Admin',
+            email: 'Ada@Example.com'
+          ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+        end
         let(:claims) do
           { 'sub' => 'idp-subject-1', 'email' => 'ada@example.com', 'email_verified' => 'true' }
         end

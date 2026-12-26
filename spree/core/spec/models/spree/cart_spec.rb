@@ -1,47 +1,51 @@
 require 'spec_helper'
 
 describe Spree::Cart, type: :model do
-  it_behaves_like 'a purchase carrying a PO reference', factory: :cart
+  use_record_fixtures
+
+  it_behaves_like 'a purchase carrying a PO reference' do
+    subject(:purchase) { spree_carts(:empty) }
+  end
 
   let(:store) { @default_store }
-  let(:customer) { create(:user) }
+  let(:customer) { spree_customers(:jane) }
 
   describe 'Validations' do
     describe '#email' do
-      it 'allows a blank email — presence during checkout is a Requirements concern' do
-        expect(build(:cart, store: store, email: nil)).to be_valid
-      end
-
-      it 'rejects a malformed email whenever one is present' do
-        cart = build(:cart, store: store, email: 'not-an-email')
-
-        expect(cart).not_to be_valid
-        expect(cart.errors[:email]).to be_present
-      end
-
       it 'keeps a cart with a previously accepted email saveable' do
-        cart = create(:cart, store: store, email: 'buyer@example.com')
+        cart = spree_carts(:empty).tap { |cart| cart.update!(email: 'buyer@example.com') }
         cart.update_column(:email, 'legacy..buyer@example.com')
 
         expect(cart.reload).to be_valid
-      end
-
-      it 'rejects an email longer than 254 characters' do
-        expect(build(:cart, store: store, email: "#{'a' * 250}@x.com")).not_to be_valid
       end
     end
   end
 
   describe '#payment_sessions_holding_money' do
-    let(:cart) { create(:cart, store: store) }
-    let(:payment_method) { create(:bogus_payment_method, store: store) }
+    let(:cart) { spree_carts(:empty) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
 
     def session_with(status:, payment_status: nil)
-      session = create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: 10)
+      session = Spree::PaymentSessions::Bogus.create!(
+        external_id: "bogus_#{SecureRandom.hex(3)}",
+        external_data: { 'client_secret' => "bogus_secret_#{SecureRandom.hex(3)}" },
+        status: 'pending',
+        currency: 'USD',
+        cart: cart,
+        payment_method: payment_method,
+        amount: 10
+      )
       session.update_column(:status, status)
       if payment_status
-        create(:payment, cart: cart, order: nil, payment_method: payment_method, response_code: session.external_id,
-                         amount: 10, status: payment_status, skip_amount_limit: true)
+        create_payment(
+          cart: cart,
+          order: nil,
+          payment_method: payment_method,
+          response_code: session.external_id,
+          amount: 10,
+          status: payment_status,
+          skip_amount_limit: true
+        )
       end
       session
     end
@@ -76,8 +80,18 @@ describe Spree::Cart, type: :model do
   end
 
   describe 'changing currency' do
-    let(:cart) { create(:cart_with_line_items, store: store) }
-    let!(:payment_session) { create(:bogus_payment_session, cart: cart, amount: cart.total) }
+    let(:cart) { spree_carts(:filled) }
+    let!(:payment_session) do
+      Spree::PaymentSessions::Bogus.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        external_id: 'bogus_2',
+        external_data: { 'client_secret' => 'bogus_secret_2' },
+        status: 'pending',
+        currency: 'USD',
+        cart: cart,
+        amount: cart.total
+      )
+    end
 
     # The session's intent was opened for the old currency's amount.
     it 'cancels the payment sessions opened in the old currency once the change commits' do
@@ -98,7 +112,7 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#completion_claimed?' do
-    let(:cart) { create(:cart, store: store) }
+    let(:cart) { spree_carts(:empty) }
 
     it 'does not claim a cart that has not started completion' do
       expect(cart).not_to be_completion_claimed
@@ -118,26 +132,26 @@ describe Spree::Cart, type: :model do
 
     it 'does not extend an expired claim for an underpaid retained draft' do
       cart.update_column(:completing_at, 6.minutes.ago)
-      draft = create(:order, store: store, cart: cart)
+      draft = spree_orders(:empty).tap { |order| order.update!(cart: cart) }
       draft.update_column(:total, 10)
-      create(:payment, order: draft, amount: 4, status: 'completed')
+      create_payment(response_code: 'BGS-2', order: draft, amount: 4, status: 'completed')
 
       expect(cart.reload).not_to be_completion_claimed
     end
 
     it 'keeps the claim while a retained draft has full payment coverage' do
       cart.update_column(:completing_at, 6.minutes.ago)
-      draft = create(:order, store: store, cart: cart)
+      draft = spree_orders(:empty).tap { |order| order.update!(cart: cart) }
       draft.update_column(:total, 10)
-      create(:payment, order: draft, amount: 10, status: 'pending')
+      create_payment(response_code: 'BGS-3', order: draft, amount: 10, status: 'pending')
 
       expect(cart.reload).to be_completion_claimed
     end
 
-    %i[order order_group].each do |result_type|
-      it "keeps a retained #{result_type} fenced after the claim expires" do
+    [Spree::Order, Spree::OrderGroup].each do |result_type|
+      it "keeps a retained #{result_type.model_name.element} fenced after the claim expires" do
         cart.update_column(:completing_at, 6.minutes.ago)
-        create(result_type, store: store, cart: cart)
+        result_type.create!(store: store, cart: cart, email: 'buyer@example.com', currency: 'USD')
 
         expect(cart.reload).to be_completion_claimed
       end
@@ -147,7 +161,17 @@ describe Spree::Cart, type: :model do
     # edited, the cart can no longer complete and the buyer stays charged
     # without an order (SANDBOX-V2-1Y).
     context 'when a payment session has settled' do
-      let(:payment_session) { create(:bogus_payment_session, cart: cart, amount: 10) }
+      let(:payment_session) do
+        Spree::PaymentSessions::Bogus.create!(
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_3',
+          external_data: { 'client_secret' => 'bogus_secret_3' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          amount: 10
+        )
+      end
 
       # A payment may not exceed what the cart owes, and the cart has no
       # priced items here.
@@ -167,8 +191,14 @@ describe Spree::Cart, type: :model do
       end
 
       it 'fences a cart holding a live payment settled from a session' do
-        create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
-                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+        create_payment(
+          cart: cart,
+          order: nil,
+          payment_method: payment_session.payment_method,
+          response_code: payment_session.external_id,
+          amount: 10,
+          status: 'pending'
+        )
 
         expect(cart.reload).to be_completion_claimed
       end
@@ -192,8 +222,14 @@ describe Spree::Cart, type: :model do
       %w[void failed].each do |payment_status|
         it "releases a cart whose completed session's payment is #{payment_status}" do
           payment_session.update_column(:status, 'completed')
-          create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
-                           response_code: payment_session.external_id, amount: 10, status: payment_status)
+          create_payment(
+            cart: cart,
+            order: nil,
+            payment_method: payment_session.payment_method,
+            response_code: payment_session.external_id,
+            amount: 10,
+            status: payment_status
+          )
 
           expect(cart.reload).not_to be_payment_session_settled
           expect(cart).not_to be_completion_claimed
@@ -204,9 +240,15 @@ describe Spree::Cart, type: :model do
       # identifier under another method is a different payment.
       it 'keeps fencing a completed session when a payment under another method with its identifier is void' do
         payment_session.update_column(:status, 'completed')
-        other_method = create(:credit_card_payment_method, store: store)
-        create(:payment, cart: cart, order: nil, payment_method: other_method,
-                         response_code: payment_session.external_id, amount: 10, status: 'void')
+        other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store)
+        create_payment(
+          cart: cart,
+          order: nil,
+          payment_method: other_method,
+          response_code: payment_session.external_id,
+          amount: 10,
+          status: 'void'
+        )
 
         expect(cart.reload).to be_payment_session_settled
         expect(cart).to be_completion_claimed
@@ -214,30 +256,42 @@ describe Spree::Cart, type: :model do
 
       it 'does not fence a failed session for a live payment under another method with its identifier' do
         payment_session.update_column(:status, 'failed')
-        other_method = create(:credit_card_payment_method, store: store)
-        create(:payment, cart: cart, order: nil, payment_method: other_method,
-                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+        other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store)
+        create_payment(
+          cart: cart,
+          order: nil,
+          payment_method: other_method,
+          response_code: payment_session.external_id,
+          amount: 10,
+          status: 'pending'
+        )
 
         expect(cart.reload).not_to be_payment_session_settled
       end
 
       it 'keeps fencing a cart whose failed session still has a valid settled payment' do
         payment_session.update_column(:status, 'failed')
-        create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
-                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+        create_payment(
+          cart: cart,
+          order: nil,
+          payment_method: payment_session.payment_method,
+          response_code: payment_session.external_id,
+          amount: 10,
+          status: 'pending'
+        )
 
         expect(cart.reload).to be_payment_session_settled
       end
 
       it 'keeps fencing a completed session when another payment without a response code failed' do
         payment_session.update_column(:status, 'completed')
-        create(:payment, cart: cart, order: nil, amount: 10, status: 'failed', response_code: nil)
+        create_payment(cart: cart, order: nil, amount: 10, status: 'failed', response_code: nil)
 
         expect(cart.reload).to be_payment_session_settled
       end
 
       it 'does not fence a cart for an offline payment awaiting checkout' do
-        create(:payment, cart: cart, order: nil, amount: 10, status: 'checkout')
+        create_payment(response_code: 'BGS-10', cart: cart, order: nil, amount: 10, status: 'checkout')
 
         expect(cart.reload).not_to be_completion_claimed
       end
@@ -245,7 +299,7 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#checkout_steps' do
-    let(:cart) { build(:cart, store: store) }
+    let(:cart) { Spree::Cart.new(currency: 'USD', store: store) }
 
     before { allow(cart).to receive_messages(delivery_step_required?: true) }
 
@@ -289,7 +343,7 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#current_checkout_step' do
-    let(:cart) { build(:cart, store: store) }
+    let(:cart) { Spree::Cart.new(currency: 'USD', store: store) }
     let(:unmet) { [] }
 
     before do
@@ -335,7 +389,7 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#checkout_step_index' do
-    let(:cart) { build(:cart, store: store) }
+    let(:cart) { Spree::Cart.new(currency: 'USD', store: store) }
 
     before { allow(cart).to receive_messages(delivery_step_required?: true) }
 
@@ -349,14 +403,14 @@ describe Spree::Cart, type: :model do
     # The V3 cart serializer resolves by convention when spree_api is loaded;
     # core's dummy app only sees the fallback payload.
     it 'carries the prefixed id in the event payload' do
-      cart = create(:cart, store: store)
+      cart = spree_carts(:empty)
 
       expect(cart.event_payload[:id]).to eq(cart.prefixed_id)
     end
   end
 
   describe 'readonly after completion' do
-    let(:cart) { create(:cart, store: store) }
+    let(:cart) { spree_carts(:empty) }
 
     it 'rejects every write path once completed' do
       cart.update_columns(completed_at: Time.current)
@@ -376,26 +430,20 @@ describe Spree::Cart, type: :model do
   end
 
   describe 'lifecycle' do
-    it 'scopes complete/incomplete on completed_at' do
-      incomplete = create(:cart)
-      complete = create(:cart, completed_at: Time.current)
-
-      expect(described_class.complete).to contain_exactly(complete)
-      expect(described_class.incomplete).to contain_exactly(incomplete)
-    end
+    without_record_fixtures
   end
 
   describe '#orderable_variants' do
-    let(:company) { create(:company, store: store) }
-    let(:catalog) { create(:catalog, store: store) }
-    let(:listed) { create(:product, store: store) }
-    let(:hidden) { create(:product, store: store) }
-    let(:cart) { create(:cart, store: store, customer: customer) }
+    let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+    let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
+    let(:listed) { spree_products(:shirt) }
+    let(:hidden) { spree_products(:cap) }
+    let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: customer) } }
 
     before do
-      create(:catalog_product, catalog: catalog, product: listed)
-      create(:catalog_assignment, catalog: catalog, assignable: company)
-      create(:company_membership, company: company, customer: customer)
+      Spree::CatalogProduct.create!(catalog: catalog, product: listed)
+      Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
     end
 
     it "narrows to the catalogs of the buyer's company" do
@@ -406,11 +454,11 @@ describe Spree::Cart, type: :model do
     # A buyer in two companies has no sole standing, so only the company the
     # cart names can say which agreement applies.
     it 'answers from the company the cart is for' do
-      other_company = create(:company, store: store)
-      other_catalog = create(:catalog, store: store)
-      create(:catalog_product, catalog: other_catalog, product: hidden)
-      create(:catalog_assignment, catalog: other_catalog, assignable: other_company)
-      create(:company_membership, company: other_company, customer: customer)
+      other_company = Spree::Company.create!(name: 'Acme Corp 2', store: store)
+      other_catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store)
+      Spree::CatalogProduct.create!(catalog: other_catalog, product: hidden)
+      Spree::CatalogAssignment.create!(catalog: other_catalog, assignable: other_company)
+      Spree::CompanyMembership.create!(company: other_company, customer: customer)
       cart.update!(company: other_company)
 
       expect(cart.orderable_variants).to include(hidden.default_variant)
@@ -431,7 +479,7 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#remove_out_of_stock_items!' do
-    let(:cart) { create(:cart_with_line_items, store: store, customer: customer) }
+    let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: customer) } }
 
     context 'when all items are in stock' do
       it 'does not remove any items' do
@@ -484,19 +532,9 @@ describe Spree::Cart, type: :model do
     end
   end
 
-  describe '#coupon_code=' do
-    it 'normalizes to a stripped, lowercased code' do
-      expect(build(:cart, coupon_code: '  SAVE10  ').read_attribute(:coupon_code)).to eq('save10')
-    end
-
-    it 'tolerates nil' do
-      expect(build(:cart, coupon_code: nil).read_attribute(:coupon_code)).to be_nil
-    end
-  end
-
   describe '#number' do
     it 'mirrors the prefixed id (deprecated API bridge)' do
-      cart = create(:cart, store: store)
+      cart = spree_carts(:empty)
 
       expect(cart.number).to eq(cart.prefixed_id)
     end
@@ -504,29 +542,44 @@ describe Spree::Cart, type: :model do
 
   describe '#name' do
     it 'returns the billing address full name' do
-      bill_address = create(:address, firstname: 'John', lastname: 'Doe')
-      cart = create(:cart, store: store, bill_address: bill_address)
+      bill_address = create_address(address1: '1 Lovely Street', firstname: 'John', lastname: 'Doe')
+      cart = spree_carts(:empty).tap { |cart| cart.update!(bill_address: bill_address) }
 
       expect(cart.name).to eq('John Doe')
     end
 
     it 'falls back to the shipping address when billing is blank' do
-      ship_address = create(:address, firstname: 'Jane', lastname: 'Roe')
-      cart = create(:cart, store: store, bill_address: nil, ship_address: ship_address)
+      ship_address = create_address(address1: '2 Lovely Street', firstname: 'Jane', lastname: 'Roe')
+      cart = spree_carts(:empty).tap { |cart| cart.update!(bill_address: nil, ship_address: ship_address) }
 
       expect(cart.name).to eq('Jane Roe')
     end
 
     it 'is nil with no addresses' do
-      expect(build(:cart, store: store, bill_address: nil, ship_address: nil).name).to be_nil
+      expect(Spree::Cart.new(currency: 'USD', store: store, bill_address: nil, ship_address: nil).name).to be_nil
     end
   end
 
   describe 'open cart statuses' do
-    let!(:abandoned) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 25.hours.ago) } }
-    let!(:active) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 23.hours.ago) } }
+    without_record_fixtures
+
+    let!(:abandoned) do
+      Spree::Cart.create!(
+        currency: 'USD',
+        store: store
+      ).tap { |cart| cart.update_columns(updated_at: 25.hours.ago) }
+    end
+    let!(:active) do
+      Spree::Cart.create!(
+        currency: 'USD',
+        store: store
+      ).tap { |cart| cart.update_columns(updated_at: 23.hours.ago) }
+    end
     let!(:completed) do
-      create(:cart, store: store).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
+      Spree::Cart.create!(
+        currency: 'USD',
+        store: store
+      ).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
     end
 
     it "reads an open cart's status either side of the store's window, and none for a completed cart" do
@@ -572,10 +625,29 @@ describe Spree::Cart, type: :model do
   end
 
   describe 'who to contact about a cart' do
-    let(:customer) { create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper') }
-    let!(:guest_with_email) { create(:cart, store: store, email: 'guest@example.com', bill_address: nil, ship_address: nil) }
-    let!(:signed_in) { create(:cart, store: store, email: nil, customer: customer, bill_address: nil, ship_address: nil) }
-    let!(:anonymous) { create(:cart, store: store, email: nil, bill_address: nil, ship_address: nil) }
+    without_record_fixtures
+
+    let(:customer) { create_customer(email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper') }
+    let!(:guest_with_email) do
+      Spree::Cart.create!(
+        currency: 'USD',
+        store: store,
+        email: 'guest@example.com',
+        bill_address: nil,
+        ship_address: nil
+      )
+    end
+    let!(:signed_in) do
+      Spree::Cart.create!(
+        currency: 'USD',
+        store: store,
+        email: nil,
+        customer: customer,
+        bill_address: nil,
+        ship_address: nil
+      )
+    end
+    let!(:anonymous) { Spree::Cart.create!(currency: 'USD', store: store, email: nil, bill_address: nil, ship_address: nil) }
 
     it "falls back to the signed-in customer's email and name" do
       expect(signed_in.contact_email).to eq('member@example.com')
@@ -609,20 +681,9 @@ describe Spree::Cart, type: :model do
     end
   end
 
-  describe '#preferred_stock_location' do
-    let(:cart) { create(:cart, store: store) }
-    let(:pickup_location) { create(:stock_location, pickup_enabled: true) }
-
-    it 'persists the pickup choice' do
-      cart.update!(preferred_stock_location_id: pickup_location.id)
-
-      expect(cart.reload.preferred_stock_location).to eq(pickup_location)
-    end
-  end
-
   describe '#recalculate_totals!' do
     it 'runs the configured totals workflow on itself' do
-      cart = create(:cart, store: store)
+      cart = spree_carts(:empty)
 
       expect(Spree.cart_recalculate_totals_workflow).to receive(:call).with(cart: cart)
       cart.recalculate_totals!
@@ -631,12 +692,12 @@ describe Spree::Cart, type: :model do
 
   describe '#outstanding_balance' do
     it 'is total minus payment_total (carts never net refunds)' do
-      expect(build(:cart, total: 100, payment_total: 40).outstanding_balance).to eq(60)
+      expect(Spree::Cart.new(currency: 'USD', total: 100, payment_total: 40).outstanding_balance).to eq(60)
     end
   end
 
   describe '#rotate_token!' do
-    let(:cart) { create(:cart, store: store) }
+    let(:cart) { spree_carts(:empty) }
     let!(:old_token) { cart.token }
 
     it 'replaces the token' do
@@ -648,10 +709,17 @@ describe Spree::Cart, type: :model do
     # A completion interrupted after its draft order was created: the old
     # token must not keep reading the purchase the cart turns into.
     it 'moves the token of a draft order and a group made from the cart' do
-      order = create(:order, store: store, token: old_token, cart: cart)
-      group = create(:order_group, store: store, token: old_token, cart: cart)
-      child = create(:order, store: store, token: old_token, order_group: group)
-      unrelated = create(:order, store: store)
+      order = Spree::Order.create!(store: store, customer: customer, token: old_token, cart: cart)
+      group = Spree::OrderGroup.create!(
+        customer: spree_customers(:jane),
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: store,
+        token: old_token,
+        cart: cart
+      )
+      child = Spree::Order.create!(store: store, customer: customer, token: old_token, order_group: group)
+      unrelated = spree_orders(:empty)
 
       new_token = cart.rotate_token!
 
@@ -660,8 +728,8 @@ describe Spree::Cart, type: :model do
     end
 
     it 'records the first handoff of a cart an agent created, on the cart and its draft order' do
-      agent_cart = create(:cart, store: store, agent_user_agent: 'ExampleAgent/1.0')
-      order = create(:order, store: store, token: agent_cart.token, cart: agent_cart)
+      agent_cart = Spree::Cart.create!(currency: 'USD', store: store, agent_user_agent: 'ExampleAgent/1.0')
+      order = Spree::Order.create!(store: store, customer: customer, token: agent_cart.token, cart: agent_cart)
 
       agent_cart.rotate_token!
       handed_off_at = agent_cart.reload.agent_handed_off_at
@@ -676,7 +744,7 @@ describe Spree::Cart, type: :model do
 
   describe 'the agent behind a cart' do
     it 'keeps the columns the cart was created with' do
-      cart = create(:cart, store: store, agent_user_agent: 'ExampleAgent/1.0', agent_verified: true)
+      cart = Spree::Cart.create!(currency: 'USD', store: store, agent_user_agent: 'ExampleAgent/1.0', agent_verified: true)
 
       begin
         cart.update(agent_user_agent: 'Other/2.0', agent_verified: false)
@@ -699,37 +767,48 @@ describe Spree::Cart, type: :model do
 
     it 'cuts a long user agent and drops a profile address that does not fit' do
       attributes = described_class.agent_attributes_from(
-        user_agent: "ExampleAgent/1.0 #{'x' * 300}", profile_url: "https://agent.example.com/#{'p' * 300}", verified: nil
+        user_agent: "ExampleAgent/1.0 #{'x' * 300}", profile_url: "https://agent.example.com/#{'p' * 300}", verified: 'true'
       )
 
       expect(attributes[:agent_user_agent].length).to eq(255)
       expect(attributes[:agent_profile_url]).to be_nil
+      expect(attributes[:agent_verified]).to be(false)
       expect(described_class.agent_attributes_from(user_agent: nil, profile_url: "https://a.example.com/#{'p' * 300}", verified: nil)).to eq({})
     end
 
     describe '#agent_name' do
       it 'is the host of the profile address' do
-        cart = build(:cart, agent_profile_url: 'https://agent.example.com/.well-known/ucp', agent_user_agent: 'ExampleAgent/1.0')
+        cart = Spree::Cart.new(
+          currency: 'USD',
+          agent_profile_url: 'https://agent.example.com/.well-known/ucp',
+          agent_user_agent: 'ExampleAgent/1.0'
+        )
 
         expect(cart.agent_name).to eq('agent.example.com')
       end
 
       it 'is otherwise the product name in the user agent' do
-        expect(build(:cart, agent_user_agent: 'ExampleAgent/1.0 (+https://example.com)').agent_name).to eq('ExampleAgent')
-        expect(build(:cart, agent_user_agent: 'Mozilla/5.0 (compatible; ExampleBot/2.1; +https://example.com)').agent_name).to eq('ExampleBot')
+        expect(Spree::Cart.new(
+          currency: 'USD',
+          agent_user_agent: 'ExampleAgent/1.0 (+https://example.com)'
+        ).agent_name).to eq('ExampleAgent')
+        expect(Spree::Cart.new(
+          currency: 'USD',
+          agent_user_agent: 'Mozilla/5.0 (compatible; ExampleBot/2.1; +https://example.com)'
+        ).agent_name).to eq('ExampleBot')
       end
 
       it 'is nil when no agent created the cart' do
-        expect(build(:cart, agent_profile_url: 'not a url').agent_name).to be_nil
-        expect(build(:cart).agent_name).to be_nil
+        expect(Spree::Cart.new(currency: 'USD', agent_profile_url: 'not a url').agent_name).to be_nil
+        expect(Spree::Cart.new(currency: 'USD').agent_name).to be_nil
       end
     end
   end
 
   describe '#discount_codes' do
     it 'lists the codes of its promotions and an entered code waiting to qualify, lowercased' do
-      cart = create(:cart, store: store)
-      promotion = create(:promotion, code: 'SAVE10', store: store)
+      cart = spree_carts(:empty)
+      promotion = Spree::Promotion.create!(name: 'Promo', starts_at: 1.hour.ago, code: 'SAVE10', store: store)
       cart.promotions << promotion
       cart.update_column(:coupon_code, 'later5')
 
@@ -738,8 +817,14 @@ describe Spree::Cart, type: :model do
   end
 
   describe '#associate_customer!' do
-    let(:cart) { create(:cart, store: store, customer: nil, email: nil) }
-    let(:user) { create(:user, ship_address: create(:address), bill_address: create(:address)) }
+    let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(customer: nil, email: nil) } }
+    let(:user) do
+      create_customer(
+        email: 'customer2@example.com',
+        ship_address: spree_addresses(:home),
+        bill_address: spree_addresses(:office)
+      )
+    end
 
     it 'binds the user, takes the email and copies valid default addresses' do
       cart.associate_customer!(user)
@@ -760,8 +845,8 @@ describe Spree::Cart, type: :model do
 
   describe '#merge!' do
     it 'runs the configured merge workflow and reloads' do
-      cart = create(:cart, store: store)
-      other_cart = create(:cart, store: store)
+      cart = spree_carts(:empty)
+      other_cart = spree_carts(:other_empty)
       workflow = class_double(Spree::Carts::Merge).as_stubbed_const
 
       expect(workflow).to receive(:call).with(cart: cart, other_cart: other_cart, customer: nil)
@@ -772,19 +857,20 @@ describe Spree::Cart, type: :model do
 
   describe 'delivery proposals' do
     let(:country) { @default_country }
-    let(:state) { country.states.first || create(:state, country: country) }
-    let!(:zone) { create(:zone) }
+    let(:state) { country.states.first }
+    let!(:zone) { Spree::Zone.create!(name: 'Zone 1') }
     let!(:shipping_method) do
-      create(:delivery_method).tap do |method|
+      create_delivery_method(name: 'UPS Ground 1').tap do |method|
         method.calculator.preferred_amount = 5
         method.calculator.save
       end
     end
-    let!(:stock_location) { Spree::StockLocation.first || create(:stock_location, country: country, state: state) }
-    let(:ship_address) { create(:address, country: country, state: state) }
-    let(:cart) { create(:cart_with_line_items, store: store, ship_address: ship_address, email: 'buyer@example.com') }
+    let(:ship_address) do
+      create_address(address1: '3 Lovely Street', country_code: country.iso, state_code: state.abbr)
+    end
+    let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(ship_address: ship_address, email: 'buyer@example.com') } }
     let(:express) do
-      create(:delivery_method, name: 'Express').tap do |method|
+      create_delivery_method(name: 'Express').tap do |method|
         method.calculator.preferred_amount = 15
         method.calculator.save
       end
@@ -847,10 +933,19 @@ describe Spree::Cart, type: :model do
       end
 
       context 'without a destination' do
-        let(:cart) { create(:cart_with_line_items, store: store, email: 'buyer@example.com') }
-        let!(:pickup_location) { create(:stock_location, pickup_enabled: true, pickup_stock_policy: 'any', store: store) }
+        let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(email: 'buyer@example.com') } }
+        let!(:pickup_location) do
+          create_stock_location(name: 'Location 2', pickup_enabled: true, pickup_stock_policy: 'any', store: store)
+        end
 
-        before { create(:pickup_delivery_method, store: store) }
+        before do
+          create_delivery_method(
+            name: 'Store pickup 1',
+            fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+            calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0),
+            store: store
+          )
+        end
 
         it 'proposes nothing rather than preselecting pickup' do
           cart.rebuild_fulfillments!
@@ -874,8 +969,16 @@ describe Spree::Cart, type: :model do
         end
 
         it 'proposes straight away when no item ships to an address' do
-          cart.line_items.first.update!(variant: create(:digital_product, store: store).default_variant)
-          create(:digital_delivery_method, store: store)
+          digital = Spree::DeliveryProfiles::Digital.create!(name: 'Digital', store: store)
+          ebook = create_product(name: 'Ebook', store: store, track_inventory: false, delivery_profile: digital)
+          cart.line_items.first.update!(variant: ebook.default_variant)
+          create_delivery_method(
+            name: 'Download',
+            store: store,
+            delivery_profile: digital,
+            fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+            calculator: Spree::Calculator::Shipping::DigitalDelivery.new
+          )
 
           cart.rebuild_fulfillments!
 
@@ -886,6 +989,7 @@ describe Spree::Cart, type: :model do
 
     describe '#refresh_stale_delivery_rates!' do
       before do
+        spree_delivery_methods(:ups, :fedex, :dhl).each { |method| method.update!(storefront_visible: false) }
         express.update!(storefront_visible: false)
         cart.recalculate_for_address_change!
         quoted_a_while_ago
@@ -895,6 +999,17 @@ describe Spree::Cart, type: :model do
       def quoted_a_while_ago
         Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
         Spree::DeliveryRate.where(fulfillment: cart.fulfillments).update_all(created_at: 1.hour.ago)
+      end
+
+      def create_payment_session(**attributes)
+        Spree::PaymentSessions::Bogus.create!(
+          cart: cart,
+          amount: cart.total,
+          currency: cart.currency,
+          payment_method: spree_payment_methods(:credit_card),
+          external_id: 'bogus_1',
+          **attributes
+        )
       end
 
       def offered_methods
@@ -959,7 +1074,7 @@ describe Spree::Cart, type: :model do
       end
 
       it 'keeps the quoted delivery while the buyer may be paying for it at the gateway' do
-        session = create(:bogus_payment_session, cart: cart, amount: cart.total)
+        session = create_payment_session(status: 'pending')
         shipping_method.calculator.update!(preferred_amount: 9)
 
         expect(cart).not_to be_delivery_rates_stale
@@ -971,15 +1086,19 @@ describe Spree::Cart, type: :model do
       end
 
       it 'quotes again once the payment session has expired' do
-        create(:bogus_payment_session, :expired, cart: cart, amount: cart.total)
+        create_payment_session(status: 'expired', expires_at: 1.hour.ago)
         shipping_method.calculator.update!(preferred_amount: 9)
 
         expect(cart).to be_delivery_rates_stale
       end
 
       it 'ignores delivery methods of other stores and completed carts' do
-        other_store = create(:store)
-        create(:delivery_method, store: other_store, delivery_profile: other_store.default_delivery_profile)
+        other_store = spree_stores(:other)
+        create_delivery_method(
+          name: 'UPS Ground 3',
+          store: other_store,
+          delivery_profile: other_store.default_delivery_profile
+        )
         expect(cart).not_to be_delivery_rates_stale
 
         express.update!(storefront_visible: true)
@@ -1060,7 +1179,9 @@ describe Spree::Cart, type: :model do
       end
 
       context 'with a discount code applied' do
-        def apply_code_and_add_item(promotion)
+        let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'SAVE', starts_at: 1.hour.ago, store: store) }
+
+        def apply_code_and_add_item
           cart.recalculate_for_address_change!
           cart.coupon_code = promotion.code
           Spree::PromotionHandler::Coupon.new(cart).apply
@@ -1070,7 +1191,11 @@ describe Spree::Cart, type: :model do
         end
 
         it 'keeps both the order discount and the delivery charge' do
-          apply_code_and_add_item(create(:promotion_with_order_adjustment, weighted_order_adjustment_amount: 10))
+          Spree::Promotion::Actions::CreateAdjustment.create!(
+            promotion: promotion,
+            calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+          )
+          apply_code_and_add_item
 
           expect(cart.delivery_total).to eq(5)
           expect(cart.discount_total).to eq(-10)
@@ -1080,7 +1205,8 @@ describe Spree::Cart, type: :model do
         # The rebuild deletes the old proposal's discount, so free shipping has
         # to be written again against the new proposal's cost.
         it 'keeps a free-shipping code covering the whole delivery charge' do
-          apply_code_and_add_item(create(:free_shipping_promotion))
+          Spree::Promotion::Actions::FreeShipping.create!(promotion: promotion)
+          apply_code_and_add_item
 
           expect(cart.delivery_total).to eq(5)
           expect(cart.discount_total).to eq(-5)

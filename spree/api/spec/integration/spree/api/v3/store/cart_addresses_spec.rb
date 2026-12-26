@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Addresses API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
-  let!(:address) { create(:address, customer: user) }
+  let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+  let!(:address) { create_address(address1: '1 Lovely Street', owner: user) }
 
   path '/api/v3/store/carts/{cart_id}/addresses' do
     parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'

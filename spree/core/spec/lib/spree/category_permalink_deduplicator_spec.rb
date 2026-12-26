@@ -4,6 +4,13 @@ require 'spree/category_permalink_deduplicator'
 RSpec.describe Spree::CategoryPermalinkDeduplicator do
   let(:store) { @default_store }
 
+  def taxonomy_with_root(name)
+    Spree::Taxonomy.create!(name: name, store: store).tap do |taxonomy|
+      Spree::Category.create!(name: name, taxonomy: taxonomy, store: store)
+      taxonomy.reload
+    end
+  end
+
   # Rows are staged with store_id NULL — the genuine pre-backfill state of a store
   # upgrading from 5.5. The unique index tolerates them (NULLs compare distinct),
   # while the deduplicator still sees the collision because it resolves each
@@ -15,11 +22,11 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'separates duplicate permalinks and cascades to descendants' do
-    taxonomy_a = create(:taxonomy, name: 'Shop A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'Shop B', store: store)
+    taxonomy_a = taxonomy_with_root('Shop A')
+    taxonomy_b = taxonomy_with_root('Shop B')
 
-    child_a = create(:category, name: 'Kids A', taxonomy: taxonomy_a, parent: taxonomy_a.root)
-    child_b = create(:category, name: 'Kids B', taxonomy: taxonomy_b, parent: taxonomy_b.root)
+    child_a = Spree::Category.create!(name: 'Kids A', taxonomy: taxonomy_a, parent: taxonomy_a.root)
+    child_b = Spree::Category.create!(name: 'Kids B', taxonomy: taxonomy_b, parent: taxonomy_b.root)
 
     # Both taxonomies own a "catalog" root — legal before 6.0, colliding after.
     stage(taxonomy_a.root, 'catalog')
@@ -40,10 +47,10 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'falls back to a numeric suffix when the taxonomy-named variant is taken' do
-    taxonomy_a = create(:taxonomy, name: 'Shop A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'Shop B', store: store)
+    taxonomy_a = taxonomy_with_root('Shop A')
+    taxonomy_b = taxonomy_with_root('Shop B')
     # An unrelated category already occupies the name the suffix would produce.
-    squatter = create(:taxonomy, name: 'Squatter', store: store)
+    squatter = taxonomy_with_root('Squatter')
 
     stage(taxonomy_a.root, 'catalog')
     stage(taxonomy_b.root, 'catalog')
@@ -57,8 +64,8 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'is idempotent' do
-    taxonomy_a = create(:taxonomy, name: 'A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'B', store: store)
+    taxonomy_a = taxonomy_with_root('A')
+    taxonomy_b = taxonomy_with_root('B')
     stage(taxonomy_a.root, 'dup')
     stage(taxonomy_b.root, 'dup')
 
@@ -70,7 +77,7 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'leaves distinct permalinks untouched' do
-    taxonomy = create(:taxonomy, name: 'Solo', store: store)
+    taxonomy = taxonomy_with_root('Solo')
     stage(taxonomy.root, 'untouched')
 
     expect(described_class.new.call).to eq(0)
@@ -81,8 +88,8 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   # no uniqueness constraint — so a collision there survives the base-column pass
   # and makes the localized lookup return whichever row it reaches first.
   it 'separates colliding translated permalinks' do
-    taxonomy_a = create(:taxonomy, name: 'Shop A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'Shop B', store: store)
+    taxonomy_a = taxonomy_with_root('Shop A')
+    taxonomy_b = taxonomy_with_root('Shop B')
 
     Spree::Category::Translation.create!(spree_category_id: taxonomy_a.root.id, locale: 'pl', permalink: 'katalog')
     Spree::Category::Translation.create!(spree_category_id: taxonomy_b.root.id, locale: 'pl', permalink: 'katalog')
@@ -96,8 +103,8 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'separates translated permalinks even when the base column is already unique' do
-    alpha = create(:category, name: 'Alpha', store: store)
-    beta = create(:category, name: 'Beta', store: store)
+    alpha = Spree::Category.create!(name: 'Alpha', store: store)
+    beta = Spree::Category.create!(name: 'Beta', store: store)
     Spree::Category::Translation.create!(spree_category_id: alpha.id, locale: 'pl', permalink: 'dup')
     Spree::Category::Translation.create!(spree_category_id: beta.id, locale: 'pl', permalink: 'dup')
 
@@ -108,9 +115,9 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   end
 
   it 'cascades child translations when a translated parent permalink moves' do
-    alpha = create(:category, name: 'Alpha', store: store)
-    beta = create(:category, name: 'Beta', store: store)
-    child = create(:category, name: 'Kids', parent: beta, store: store)
+    alpha = Spree::Category.create!(name: 'Alpha', store: store)
+    beta = Spree::Category.create!(name: 'Beta', store: store)
+    child = Spree::Category.create!(name: 'Kids', parent: beta, store: store)
 
     Spree::Category::Translation.create!(spree_category_id: alpha.id, locale: 'pl', permalink: 'katalog')
     Spree::Category::Translation.create!(spree_category_id: beta.id, locale: 'pl', permalink: 'katalog')
@@ -128,10 +135,10 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   # rewritten before its colliding parent, it gets a suffix of its own and is
   # then re-prefixed by the parent's cascade, yielding "catalog-b/kids-b".
   it 'rewrites a parent before its children, whatever order the groups arrive in' do
-    taxonomy_a = create(:taxonomy, name: 'Shop A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'Shop B', store: store)
-    kids_a = create(:category, name: 'Kids', taxonomy: taxonomy_a, parent: taxonomy_a.root)
-    kids_b = create(:category, name: 'Kids', taxonomy: taxonomy_b, parent: taxonomy_b.root)
+    taxonomy_a = taxonomy_with_root('Shop A')
+    taxonomy_b = taxonomy_with_root('Shop B')
+    kids_a = Spree::Category.create!(name: 'Kids', taxonomy: taxonomy_a, parent: taxonomy_a.root)
+    kids_b = Spree::Category.create!(name: 'Kids', taxonomy: taxonomy_b, parent: taxonomy_b.root)
 
     # Parents collide, and so do their children.
     stage(taxonomy_a.root, 'catalog')
@@ -154,10 +161,10 @@ RSpec.describe Spree::CategoryPermalinkDeduplicator do
   # the duplicate groups never sees it — and the unique index then cannot be
   # created, which is the exact failure this class exists to prevent.
   it 'resolves collisions its own cascade creates' do
-    taxonomy_a = create(:taxonomy, name: 'Shop A', store: store)
-    taxonomy_b = create(:taxonomy, name: 'Shop B', store: store)
-    kids = create(:category, name: 'Kids', taxonomy: taxonomy_b, parent: taxonomy_b.root)
-    squatter = create(:category, name: 'Squatter', taxonomy: taxonomy_a, parent: taxonomy_a.root)
+    taxonomy_a = taxonomy_with_root('Shop A')
+    taxonomy_b = taxonomy_with_root('Shop B')
+    kids = Spree::Category.create!(name: 'Kids', taxonomy: taxonomy_b, parent: taxonomy_b.root)
+    squatter = Spree::Category.create!(name: 'Squatter', taxonomy: taxonomy_a, parent: taxonomy_a.root)
 
     stage(taxonomy_a.root, 'catalog')
     stage(taxonomy_b.root, 'catalog')

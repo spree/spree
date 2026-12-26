@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ParamsNormalizer do
+  use_record_fixtures
+
   let(:test_controller_class) do
     Class.new(ActionController::API) do
       include Spree::Api::V3::ParamsNormalizer
@@ -33,7 +35,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
 
   describe '#decode_prefixed_id' do
     it 'decodes a prefixed ID to an integer' do
-      product = create(:product)
+      product = spree_products(:shirt)
       decoded = controller.decode_prefixed_id(product.prefixed_id)
       expect(decoded).to eq(product.id)
     end
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
 
   describe '#resolve_prefixed_ids' do
     it 'decodes _id params' do
-      product = create(:product)
+      product = spree_products(:shirt)
       hash = { 'product_id' => product.prefixed_id, 'name' => 'Test' }.with_indifferent_access
       result = controller.resolve_prefixed_ids(hash)
 
@@ -50,8 +52,8 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     end
 
     it 'decodes _ids array params' do
-      category1 = create(:category)
-      category2 = create(:category)
+      category1 = Spree::Category.create!(name: 'Category 1')
+      category2 = Spree::Category.create!(name: 'Category 2')
       hash = { 'category_ids' => [category1.prefixed_id, category2.prefixed_id] }.with_indifferent_access
       result = controller.resolve_prefixed_ids(hash)
 
@@ -59,7 +61,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     end
 
     it 'recurses into nested hashes' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       hash = { 'line_items' => [{ 'variant_id' => variant.prefixed_id, 'quantity' => 2 }] }.with_indifferent_access
       result = controller.resolve_prefixed_ids(hash)
 
@@ -75,7 +77,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     end
 
     it 'handles nested hash params' do
-      address = create(:address)
+      address = spree_addresses(:home)
       hash = { 'ship_address' => { 'id' => address.prefixed_id } }.with_indifferent_access
       # 'id' doesn't end in '_id' so it stays unchanged
       result = controller.resolve_prefixed_ids(hash)
@@ -139,7 +141,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     let(:order_controller) { order_controller_class.new }
 
     it 'leaves a product id where a variant belongs, so the lookup refuses it' do
-      product = create(:product)
+      product = spree_products(:shirt)
       hash = { 'items' => [{ 'variant_id' => product.prefixed_id, 'quantity' => 1 }] }.with_indifferent_access
 
       result = order_controller.resolve_prefixed_ids(hash)
@@ -148,7 +150,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     end
 
     it 'decodes an id of the right kind' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       hash = { 'items' => [{ 'variant_id' => variant.prefixed_id, 'quantity' => 1 }] }.with_indifferent_access
 
       result = order_controller.resolve_prefixed_ids(hash)
@@ -172,7 +174,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
       end
 
       it 'leaves an id of the wrong kind' do
-        product = create(:product)
+        product = spree_products(:shirt)
         hash = { 'category_ids' => [product.prefixed_id] }.with_indifferent_access
 
         result = product_controller.resolve_prefixed_ids(hash)
@@ -181,7 +183,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
       end
 
       it 'decodes an id of the right kind' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Category 3')
         hash = { 'category_ids' => [category.prefixed_id] }.with_indifferent_access
 
         result = product_controller.resolve_prefixed_ids(hash)
@@ -191,7 +193,7 @@ RSpec.describe Spree::Api::V3::ParamsNormalizer do
     end
 
     it 'decodes a top-level association id of the right kind' do
-      customer = create(:customer)
+      customer = spree_customers(:jane)
       hash = { 'customer_id' => customer.prefixed_id }.with_indifferent_access
 
       result = order_controller.resolve_prefixed_ids(hash)

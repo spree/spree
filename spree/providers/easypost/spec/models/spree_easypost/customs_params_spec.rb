@@ -1,16 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe 'SpreeEasyPost customs params' do
+  use_record_fixtures
+
   let(:store) { @default_store }
   # Countries are reference data since 6.0 — looked up, never created.
-  let(:usa) { Spree::Country.by_iso('US') }
   let(:canada) { Spree::Country.by_iso('CA') }
 
-  let(:origin) { create(:stock_location, country: usa) }
-  let(:domestic_destination) { create(:address, country: usa) }
-  let(:foreign_destination) { create(:address, country: canada, state: nil, state_name: 'Ontario', postal_code: 'K1A 0B1') }
+  let(:origin) { spree_stock_locations(:warehouse) }
+  let(:domestic_destination) { spree_addresses(:home) }
+  let(:foreign_destination) do
+    create_address(
+      address1: '1 Lovely Street',
+      country_code: canada.iso,
+      state_code: nil,
+      state_name: 'Ontario',
+      postal_code: 'K1A 0B1'
+    )
+  end
 
-  let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+  let(:order) { spree_orders(:draft) }
   let(:variant) { order.line_items.first.variant }
 
   let(:package) do
@@ -28,7 +37,7 @@ RSpec.describe 'SpreeEasyPost customs params' do
     end
 
     it 'is false when either country is unknown — never guess a customs form' do
-      expect(SpreeEasyPost.international?(origin, build(:address, country: nil))).to be false
+      expect(SpreeEasyPost.international?(origin, Spree::Address.new(city: 'New York', country_code: nil))).to be false
       expect(SpreeEasyPost.international?(nil, foreign_destination)).to be false
     end
   end
@@ -139,7 +148,7 @@ RSpec.describe 'SpreeEasyPost customs params' do
     end
 
     it 'claims nothing for a non-US origin — the code is a US regulation' do
-      german_origin = create(:stock_location, country: Spree::Country.by_iso('DE'))
+      german_origin = Spree::StockLocation.create!(name: 'Berlin', store: store, country_code: 'DE')
 
       expect(SpreeEasyPost.eel_pfc_for(cheap, german_origin)).to be_nil
     end

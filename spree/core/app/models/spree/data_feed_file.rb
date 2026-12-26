@@ -39,7 +39,7 @@ module Spree
 
           removed_blob = file.blob
           file.detach
-          update_columns(generated_at: started_at)
+          update_columns(generated_at: started_at, item_count: 0)
         end
         # Queued after the commit: a purge that runs while the attachment still
         # exists gives up and leaves the blob in storage.
@@ -67,20 +67,9 @@ module Spree
       )
       blob.save!
       blob.upload_without_unfurling(io)
-      superseded = false
-      transaction do
-        # Under the feed's lock, as deactivation's cleanup is, so no file is
-        # attached once the feed is turned off.
-        data_feed.lock!
-        lock!
-        superseded = !data_feed.active? || superseded_at?(started_at)
-        unless superseded
-          file.attach(blob)
-          update!(generated_at: started_at, item_count: presenter.try(:item_count).to_i, error_code: nil)
-        end
-      end
-      blob.purge_later if superseded
-      !superseded
+      attached = attach_generated(blob, started_at: started_at, item_count: presenter.try(:item_count).to_i)
+      blob.purge_later unless attached
+      attached
     rescue StandardError => e
       blob.purge_later if blob&.persisted? && !blob.attachments.exists?
       Rails.error.report(e, context: { data_feed_id: data_feed_id, market_id: market_id, locale: locale }, source: 'spree.data_feeds')
@@ -92,12 +81,48 @@ module Spree
       market.default_country&.iso&.downcase
     end
 
+    # The address a shopping service fetches the file from: the storefront's
+    # route for it, never the stored file.
+    #
+    # @return [String, nil] nil while the store's storefront URL setting is blank
+    def storefront_url
+      origin = store.preferred_storefront_url.presence
+      return if origin.nil? || country_code.nil?
+
+      "#{origin}/#{country_code}/#{locale}/feeds/#{data_feed.slug}.#{data_feed.class.file_extension}"
+    end
+
+    # +generated_at+ alone also orders runs, so it is set when a run removes
+    # the file.
+    #
+    # @return [Time, nil] when the file served now was generated, nil without one
+    def served_file_generated_at
+      generated_at if file.attached?
+    end
+
     # @return [String]
     def filename
       "#{data_feed.slug}-#{country_code}-#{locale}.#{data_feed.class.file_extension}"
     end
 
     private
+
+    # Under the feed's lock, as the cleanup after a change is, so no file is
+    # attached once the feed is turned off or moved to another market.
+    #
+    # @return [Boolean] false when the file is no longer wanted
+    def attach_generated(blob, started_at:, item_count:)
+      transaction do
+        data_feed.lock!
+        lock!
+        next false if !data_feed.active? || superseded_at?(started_at)
+
+        file.attach(blob)
+        update!(generated_at: started_at, item_count: item_count, error_code: nil)
+      end
+    rescue ActiveRecord::RecordNotFound
+      false # Deleted while it was being written, which is no failure.
+    end
 
     def superseded_at?(started_at)
       generated_at.present? && generated_at > started_at

@@ -47,6 +47,9 @@ module Spree
     # pick a live market on their next save, as carts do.
     has_many :orders, class_name: 'Spree::Order', dependent: nil, inverse_of: :market
     has_many :draft_orders, -> { drafts }, class_name: 'Spree::Order', dependent: :nullify, inverse_of: :market
+    # A feed of a deleted market lists nothing until the merchant picks another.
+    has_many :data_feeds, class_name: 'Spree::DataFeed', dependent: :nullify, inverse_of: :market
+    has_many :data_feed_files, class_name: 'Spree::DataFeedFile', dependent: :destroy, inverse_of: :market
 
     #
     # Preferences
@@ -212,10 +215,11 @@ module Spree
       (isos - existing.keys).each { |iso| market_countries.build(country_code: iso) }
     end
 
-    # The stock locations that can supply this market on the channel: ones the
-    # channel serves, that a delivery method offered to their seller ships from
-    # to one of the market's countries, or anywhere. Store pickup has no
-    # destination, so it counts only with a counter in one of those countries.
+    # The stock locations that can supply this market on the channel: active
+    # ones the channel serves, that a delivery method offered to their seller
+    # ships from to one of the market's countries, or anywhere. Store pickup has
+    # no destination, so it counts only where a counter in one of those countries
+    # holds the stock or accepts it from other locations.
     #
     # @param channel [Spree::Channel]
     # @param delivery_profile_id [Integer, nil] counts only that profile's
@@ -226,14 +230,17 @@ module Spree
                 includes(delivery_origin_group: :delivery_origin_group_locations)
       methods = methods.where(delivery_profile_id: delivery_profile_id) if delivery_profile_id
       zone_ids = Spree::DeliveryZoneMember.where(country_code: country_codes).distinct.pluck(:delivery_zone_id)
-      methods = methods.select do |method|
-        next method.available_pickup_locations.exists?(country_code: country_codes) if method.pickup?
-
-        method.delivery_zone_id.nil? || zone_ids.include?(method.delivery_zone_id)
+      methods = methods.select { |method| method.pickup? || method.delivery_zone_id.nil? || zone_ids.include?(method.delivery_zone_id) }
+      counters = methods.select(&:pickup?).index_with do |method|
+        method.available_pickup_locations.where(country_code: country_codes).to_a
       end
 
-      channel.served_stock_locations.select do |location|
-        methods.any? { |method| method.offered_to_seller?(location.seller_id) && method.serves_location?(location) }
+      channel.served_stock_locations.active.select do |location|
+        methods.any? do |method|
+          next false unless method.offered_to_seller?(location.seller_id) && method.serves_location?(location)
+
+          !method.pickup? || counters[method].any? { |counter| counter == location || counter.pickup_stock_policy == 'any' }
+        end
       end
     end
 

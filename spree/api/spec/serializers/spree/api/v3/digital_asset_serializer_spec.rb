@@ -3,8 +3,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::DigitalAssetSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:digital_asset) { create(:digital_asset) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      variant: spree_variants(:shirt),
+      attachment: attachable_fixture('thinking-cat.jpg')
+    )
+  end
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(digital_asset, params: base_params).to_h }

@@ -3,9 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
+  let(:placed_order) do
+    spree_products(:placed_goods).update!(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_orders(:placed).tap { |order| order.update!(number: 'R123456789', customer: user) }
+  end
 
   path '/api/v3/store/orders/{id}' do
     get 'Get an order' do
@@ -40,13 +45,13 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
       response '200', 'order found (authenticated)' do
-        let(:completed_order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:completed_order) { placed_order }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { completed_order.to_param }
 
         before do
-          create(:fee, order: completed_order, amount: 12, label: 'Import duty', kind: 'duty')
+          Spree::Fee.create!(order: completed_order, amount: 12, label: 'Import duty', kind: 'duty')
           completed_order.reload.recalculate_totals!
         end
 
@@ -66,13 +71,13 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
       end
 
       response '200', 'order found (guest via order token)' do
-        let(:guest_order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:guest_order) { placed_order.tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:id) { guest_order.to_param }
         let(:'x-spree-token') { guest_order.token }
 
         before do
-          create(:fee, order: guest_order, amount: 12, label: 'Import duty', kind: 'duty')
+          Spree::Fee.create!(order: guest_order, amount: 12, label: 'Import duty', kind: 'duty')
           guest_order.reload.recalculate_totals!
         end
 
@@ -96,7 +101,7 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
       end
 
       response '404', 'incomplete order not accessible' do
-        let(:incomplete_order) { create(:order_with_line_items, store: store, customer: user) }
+        let(:incomplete_order) { spree_orders(:draft).tap { |order| order.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { incomplete_order.to_param }
@@ -127,12 +132,12 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
                 description: 'Order token for guest access'
 
       response '200', 'tax identifier found (guest via order token)' do
-        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:order) { placed_order.tap { |order| order.update!(customer: nil, email: 'guest@example.com') } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:order_id) { order.prefixed_id }
 
-        before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
+        before { Spree::TaxIdentifier.create!(owner: order, kind: 'eu_vat', source: 'customer', value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))
@@ -140,12 +145,12 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
       end
 
       response '200', 'tax identifier found' do
-        let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:order) { placed_order }
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
         let(:order_id) { order.prefixed_id }
 
-        before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
+        before { Spree::TaxIdentifier.create!(owner: order, kind: 'eu_vat', source: 'customer', value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))

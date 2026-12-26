@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:variant) { create(:product, store: store).default_variant }
+  let(:variant) { spree_products(:elsewhere).default_variant }
   let(:price) { variant.prices.listing.find_by!(currency: 'USD') }
 
   before do
@@ -59,7 +61,7 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
   end
 
   it 'leaves price list rows to their own events' do
-    price_list = create(:price_list, store: store)
+    price_list = Spree::PriceList.create!(name: 'Price List 1', store: store)
 
     events = published do
       described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', price_list_id: price_list.id, amount: 5 }])
@@ -128,7 +130,7 @@ RSpec.describe Spree::Prices::BulkUpsert, 'base price events', events: true do
   end
 
   context 'when the caller is working in another store' do
-    let(:store) { create(:store) }
+    let(:store) { spree_stores(:other) }
 
     before { Spree::Current.store = @default_store }
 

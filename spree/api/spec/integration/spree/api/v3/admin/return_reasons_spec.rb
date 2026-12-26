@@ -6,7 +6,7 @@ RSpec.describe 'Admin Return Reasons API', type: :request, swagger_doc: 'api-ref
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:reason) { create(:return_reason, store: store, name: 'Damaged in transit') }
+  let!(:reason) { Spree::ReturnReason.create!(store: store, name: 'Damaged in transit') }
 
   path '/api/v3/admin/return_reasons' do
     get 'List return reasons' do

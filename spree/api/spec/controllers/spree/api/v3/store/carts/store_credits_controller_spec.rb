@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::StoreCreditsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, customer: user, store: store) }
-  let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
-  let!(:store_credit) { create(:store_credit, customer: user, store: store, amount: 100) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+  let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
+  let!(:store_credit) { create_store_credit(customer: user, store: store, amount: 100) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -50,8 +52,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::StoreCreditsController, type: :cont
     end
 
     context 'without available store credit' do
-      let(:user_without_credit) { create(:user) }
-      let!(:order_without_credit) { create(:cart_with_line_items, customer: user_without_credit, store: store) }
+      let(:user_without_credit) { spree_customers(:jane) }
+      let!(:order_without_credit) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: user_without_credit) } }
 
       it 'returns an error' do
         jwt = Spree::Api::V3::TestingSupport.generate_jwt(user_without_credit)
@@ -66,7 +68,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::StoreCreditsController, type: :cont
     # The token proves the caller holds the cart, not that the balance it
     # would spend is theirs.
     context 'as another customer holding the cart token' do
-      let(:other_customer) { create(:user) }
+      let(:other_customer) { spree_customers(:jane) }
 
       before do
         request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(other_customer)}"

@@ -26,7 +26,10 @@ module Spree
         total = scope.distinct.count
 
         # Sorting + pagination
-        scope = apply_sort(scope, sort, grouping: grouping)
+        # The id comes last so products that tie, or a list with no sort at all,
+        # keep one order across pages. Without it PostgreSQL may return them
+        # differently each time, repeating a product and skipping another.
+        scope = apply_sort(scope, sort, grouping: grouping).order(Spree::Product.arel_table[:id].asc)
         page = [page.to_i, 1].max
         limit = limit.to_i.clamp(1, 100)
         products = scope.offset((page - 1) * limit).limit(limit)

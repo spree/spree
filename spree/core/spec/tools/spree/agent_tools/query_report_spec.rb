@@ -4,9 +4,11 @@ require 'spec_helper'
 # permission checks and row labels are covered with the other agent tools in
 # spree_api.
 RSpec.describe Spree::AgentTools::QueryReport do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:context) do
-    Spree::AgentTools::Context.new(store: store, user: create(:admin_user), granted_scopes: %w[read_reports read_orders])
+    Spree::AgentTools::Context.new(store: store, user: spree_admin_users(:admin), granted_scopes: %w[read_reports read_orders])
   end
 
   def report(**arguments)
@@ -26,9 +28,8 @@ RSpec.describe Spree::AgentTools::QueryReport do
   end
 
   it 'groups a date dimension by the grain it is given' do
-    [Time.zone.parse('2026-01-15 12:00'), Time.zone.parse('2026-03-10 12:00')].each do |completed_at|
-      create(:completed_order_with_totals, store: store).update_columns(completed_at: completed_at)
-    end
+    spree_orders(:placed).update_columns(completed_at: Time.zone.parse('2026-01-15 12:00'))
+    spree_orders(:other_placed).update_columns(completed_at: Time.zone.parse('2026-03-10 12:00'))
 
     result = report(metrics: ['orders'], dimensions: [{ 'name' => 'completed_at', 'grain' => 'month' }],
                     time_range: { 'since' => '2026-01-01', 'until' => '2026-03-31' })
@@ -101,7 +102,7 @@ RSpec.describe Spree::AgentTools::QueryReport do
   # With a second dimension only the groups that sold become rows, so the
   # calendar says nothing about the row count.
   it 'counts the rows a report returns, not the periods in its range' do
-    create(:completed_order_with_totals, store: store).update_columns(completed_at: Time.zone.parse('2023-06-15 12:00'))
+    spree_orders(:placed).update_columns(completed_at: Time.zone.parse('2023-06-15 12:00'))
 
     result = report(metrics: ['orders'], dimensions: [{ 'name' => 'completed_at', 'grain' => 'month' }, 'channel'],
                     time_range: { 'since' => '2021-01-01', 'until' => '2025-12-31' })

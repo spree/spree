@@ -51,6 +51,10 @@ export function OrderAgentCard({ order }: { order: Order }) {
             <TooltipContent>{t(`admin.orders.detail.agent.${verification}_help`)}</TooltipContent>
           </Tooltip>
         </div>
+        {/* The name is only the address's host, which may hold many people's files. */}
+        {order.agent_profile_url && (
+          <span className="text-xs break-all text-muted-foreground">{order.agent_profile_url}</span>
+        )}
         {order.agent_handed_off_at && (
           <span className="text-xs text-muted-foreground">
             {t('admin.orders.detail.agent.handed_off')}

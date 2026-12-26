@@ -4,7 +4,14 @@ RSpec.describe SpreePaypalCheckout::RegisterWebhook do
   subject(:register) { described_class.new.call(payment_method: gateway) }
 
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
   let(:client) { instance_double(SpreePaypalCheckout::NotificationsClient) }
   let(:events) { SpreePaypalCheckout::Gateway::Webhooks::SUPPORTED_EVENTS }
 

@@ -2,23 +2,29 @@ require 'spec_helper'
 
 module Spree
   describe StockLocations::StockLevels::Create do
+    use_record_fixtures :catalog
+
     subject { described_class }
 
-    let!(:stock_location) { create(:stock_location_with_items) }
-    let!(:unrelated_variant) { create(:variant) }
+    let!(:stock_location) { spree_stock_locations(:shop) }
+    let!(:unrelated_variant) { spree_variants(:large_mug) }
     let(:result) { subject.call(stock_location: stock_location) }
     let(:stock_location_class) { stock_location.class }
+    let(:store_variants) { Spree::Variant.where(product: @default_store.products) }
 
     describe '#call' do
       let(:time_current) { Time.local(1990) }
 
       context 'with prepared stock levels' do
         context 'with stock levels in the db' do
-          before { Spree::StockLevel.find(Spree::StockLevel.ids.sample).delete }
+          before do
+            subject.call(stock_location: stock_location)
+            stock_location.stock_levels.reload.sample.delete
+          end
 
           it 'inserts stock levels without duplicates' do
             expect { result }.to change { stock_location.stock_levels.count }.by(1)
-            expect(stock_location.stock_levels.count).to eq(Spree::Variant.count)
+            expect(stock_location.stock_levels.count).to eq(store_variants.count)
           end
         end
 
@@ -36,7 +42,7 @@ module Spree
           end
 
           it 'inserts the stock location stock levels' do
-            expect { result }.to change { stock_location.stock_levels.count }.from(0).to(4)
+            expect { result }.to change { stock_location.stock_levels.count }.from(0).to(store_variants.count)
           end
 
           it 'sets the stock location data necessary for the inserted stock levels' do
@@ -65,7 +71,12 @@ module Spree
       # Propagation writes rows with insert_all, which skips validations, so
       # the scope itself has to keep them inside what the location may stock.
       context 'with variants the location may not stock' do
-        let!(:foreign) { create(:variant, product: create(:product, store: create(:store))) }
+        let!(:foreign) do
+          create_variant(
+            sku: 'SKU-1',
+            product: spree_products(:elsewhere)
+          )
+        end
 
         before { stock_location.stock_levels.unscope(:where).delete_all }
 
@@ -76,8 +87,11 @@ module Spree
         end
 
         it "stocks only the seller's own variants in a seller's location" do
-          seller = create(:seller, store: stock_location.store)
-          own = create(:variant, product: create(:product, seller: seller))
+          seller = Spree::Seller.create!(name: 'Seller 1', store: stock_location.store)
+          own = create_variant(
+            sku: 'SKU-2',
+            product: spree_products(:shirt).tap { |product| product.update!(seller: seller) }
+          )
           stock_location.stock_levels.unscope(:where).delete_all
           stock_location.update_columns(seller_id: seller.id)
 

@@ -1,9 +1,30 @@
 require 'spec_helper'
 
 RSpec.describe Spree::InvoiceRequests::Create do
-  let(:order) { create(:completed_order_with_totals) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:placed) }
 
   before { order.update_columns(status: 'placed') }
+
+  def invoice_order
+    Spree::Invoice.create!(
+      order: order,
+      store: order.store,
+      issuer: Spree::BusinessEntity.create!(
+        name: 'Acme Trading GmbH',
+        address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+        store: order.store
+      ),
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'INV-2026-0001',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
+  end
 
   it 'records the request and publishes order.invoice_requested', :events do
     allow(Spree::Events).to receive(:publish).and_call_original
@@ -15,7 +36,7 @@ RSpec.describe Spree::InvoiceRequests::Create do
   end
 
   it 'refuses an order that already has an invoice' do
-    create(:invoice, order: order)
+    invoice_order
 
     expect(described_class.call(order: order)).to be_failure
   end
@@ -42,7 +63,7 @@ RSpec.describe Spree::InvoiceRequests::Create do
   end
 
   it 'leaves no address behind when the request is refused' do
-    create(:invoice, order: order)
+    invoice_order
     params = { first_name: 'Ada', last_name: 'Lovelace', address1: '1 Main St', city: 'Berlin', postal_code: '10115', country_code: 'DE' }
 
     expect { described_class.call(order: order, billing_address_params: params) }.not_to change(Spree::Address, :count)

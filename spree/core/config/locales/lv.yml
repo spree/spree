@@ -392,6 +392,9 @@ lv:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Iekļauts cenā)"
     adjustments_deleted: Korekcijas dzēstas
+    agent_payments:
+      amount_exceeds_owed: Maksājums pārsniedz summu, kas vēl jāmaksā par šo grozu.
+      purchase_not_payable: MI aģenti nevar apmaksāt šo grozu. Pircējs var samaksāt veikala norēķinu lapā.
     all: Visi
     amount: Summa
     api_key_mailer:
@@ -463,6 +466,7 @@ lv:
     default_stock_location_name: Veikala atrašanās vieta
     default_wishlist_name: Vēlmju saraksts
     delivery: Piegāde
+    delivery_rate_unavailable: Šī piegādes iespēja vairs netiek piedāvāta. Nolasiet grozu vēlreiz un izvēlieties vienu no tā piegādes tarifiem
     depth: Dziļums
     description: Apraksts
     destroy: Izdzēst

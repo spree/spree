@@ -2,12 +2,30 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::InvoiceMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:invoice) { create(:invoice, order: order, number: 'FV/2026/11/42') }
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
+  let(:order) { spree_orders(:placed) }
+  let(:invoice) { uploaded_invoice(number: 'FV/2026/11/42') }
+
+  def uploaded_invoice(number:, kind: 'invoice')
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: issuer,
+      kind: kind,
+      source: 'uploaded',
+      number: number,
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
+  end
 
   describe '#invoice_email' do
     subject(:message) { described_class.invoice_email(invoice) }
@@ -50,15 +68,34 @@ describe Spree::InvoiceMailer, type: :mailer do
     end
 
     it 'names a receipt as a receipt' do
-      receipt = create(:invoice, :receipt, order: order, number: 'R-7')
+      receipt = uploaded_invoice(kind: 'receipt', number: 'R-7')
 
       expect(described_class.invoice_email(receipt).subject).to include('Receipt R-7')
     end
   end
 
   describe '#commission_invoice_email' do
-    let(:seller) { create(:seller, store: store, billing_email: 'accounts@seller.test') }
-    let(:invoice) { create(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store), number: 'COM-1') }
+    let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: store, billing_email: 'accounts@seller.test') }
+    let(:invoice) do
+      Spree::Invoice.create!(
+        seller_payout: Spree::SellerPayout.create!(
+          currency: 'USD',
+          amount: 20,
+          provider: 'Spree::PayoutProvider::System',
+          seller: seller,
+          store: store
+        ),
+        store: store,
+        issuer: issuer,
+        kind: 'invoice',
+        source: 'uploaded',
+        number: 'COM-1',
+        issued_on: Date.current,
+        currency: 'USD',
+        total: 100,
+        file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+      )
+    end
 
     subject(:message) { described_class.commission_invoice_email(invoice) }
 
