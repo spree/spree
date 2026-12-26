@@ -73,19 +73,20 @@ module SpreeStripe
         ensure_connect_webhook_endpoint
 
 
-        account_id = payout_account_for(seller) || create_connect_account(seller).tap do |created|
-          seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
-        end
+        account_id = payout_account_for(seller) || open_connect_account(seller)
 
-        Stripe::AccountLink.create(
-          {
-            account: account_id,
-            refresh_url: refresh_url,
-            return_url: return_url,
-            type: 'account_onboarding'
-          },
-          api_options
-        ).url
+        begin
+          account_link_url(account_id, refresh_url, return_url)
+        rescue Stripe::StripeError => e
+          raise unless SpreeStripe::PayoutProvider.unreachable_account_error?(e)
+
+          # The account on file is one this platform can no longer reach —
+          # deleted, revoked, or opened under a Stripe account the store has
+          # since replaced. Nothing can be paid into it, so linking to it
+          # again would leave the seller unable ever to finish onboarding.
+          # They start over on an account this platform owns.
+          account_link_url(replace_unreachable_account(seller, account_id), refresh_url, return_url)
+        end
       end
 
       # Where Stripe sends events originating in sellers' connected accounts.
@@ -102,12 +103,96 @@ module SpreeStripe
 
       private
 
-      def create_connect_account(seller)
+      def open_connect_account(seller)
+        create_connect_account(seller).tap do |created|
+          seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
+        end
+      end
+
+      # Moves the seller onto a fresh account in place of one this platform
+      # can no longer reach.
+      #
+      # Refused while any of the seller's money is tied to the old account.
+      # Earnings already transferred there sit in its balance, and a transfer
+      # or payout still in flight is confirmed by events that name it. Once
+      # the reference moves, the sweep would settle those earnings out of the
+      # new account's balance and those events would find no seller — so the
+      # operator reconciles them with Stripe first.
+      #
+      # The swap happens under the seller's row lock, only if the account
+      # being replaced is still the current one, and clears the payable stamp
+      # with it: the new account has been verified by nobody. A request that
+      # lost a race to replace it links to the account that won.
+      #
+      # @return [String] the account the seller should be onboarded to
+      def replace_unreachable_account(seller, unreachable_id)
+        # Another request may already have replaced it — and the new account
+        # may already hold earnings, which are not the old account's. Read
+        # under the lock, which also reloads the seller, so neither a stale
+        # association nor a replacement in between can be mistaken for money
+        # on the old account.
+        current, holds_money = seller.with_lock do
+          on_file = payout_account_for(seller)
+          [on_file, on_file == unreachable_id && holds_money_on_account?(seller)]
+        end
+        return current unless current == unreachable_id
+
+        raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money') if holds_money
+
+        created = create_connect_account(seller, replacing: unreachable_id)
+
+        seller.with_lock do
+          current = payout_account_for(seller)
+
+          # Asked again under the lock: a transfer or payout may have been
+          # recorded while the new account was being opened. The account
+          # opened for nothing is never linked, so the seller cannot reach it.
+          if current == unreachable_id && holds_money_on_account?(seller)
+            raise Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money')
+          end
+
+          if current == unreachable_id
+            seller.set_payout_account_reference(SpreeStripe::PayoutProvider, created)
+            seller.update!(payouts_enabled_at: nil)
+            created
+          else
+            current
+          end
+        end
+      end
+
+      # Transferred but not yet paid out, sent with no answer yet, or a
+      # payout Stripe has not confirmed.
+      #
+      # A zero earning is completed without sending anything (see
+      # PayoutProvider#transfer!), and a `processing` transfer is one Stripe
+      # refused outright — likely this very account — so neither holds money.
+      # Both follow the seller to the new account. Only `unresolved`, where
+      # nobody knows whether the money moved, does.
+      def holds_money_on_account?(seller)
+        seller.seller_transfers.unsettled.where.not(amount: 0).exists? ||
+          seller.seller_transfers.with_status('unresolved').exists? ||
+          seller.seller_payouts.with_status('pending', 'processing', 'unresolved').exists?
+      end
+
+      def account_link_url(account_id, refresh_url, return_url)
+        Stripe::AccountLink.create(
+          {
+            account: account_id,
+            refresh_url: refresh_url,
+            return_url: return_url,
+            type: 'account_onboarding'
+          },
+          api_options
+        ).url
+      end
+
+      def create_connect_account(seller, replacing: nil)
         params = connect_account_params(seller)
 
         Stripe::Account.create(
           params,
-          api_options.merge(idempotency_key: account_idempotency_key(seller, params))
+          api_options.merge(idempotency_key: account_idempotency_key(seller, params, replacing: replacing))
         ).id
       end
 
@@ -169,8 +254,10 @@ module SpreeStripe
       # is deduplicated, while a corrected one — a fixed country, an email the
       # seller has since filled in — is a different request and gets a fresh
       # attempt rather than yesterday's cached failure.
-      def account_idempotency_key(seller, params)
-        digest = Digest::SHA256.hexdigest(params.to_json)
+      # A replacement names the account it replaces, so the key cannot replay
+      # the very account it is replacing when Stripe still holds that answer.
+      def account_idempotency_key(seller, params, replacing: nil)
+        digest = Digest::SHA256.hexdigest((replacing ? [params, replacing] : params).to_json)
 
         "spree-seller-#{seller.prefixed_id}-#{digest[0, 32]}"
       end
@@ -199,12 +286,10 @@ module SpreeStripe
         seller = seller_for_account(account.id)
         return if seller.nil?
 
-        became_payable = account.payouts_enabled && seller.payouts_enabled_at.nil?
-        seller.update!(payouts_enabled_at: account.payouts_enabled ? (seller.payouts_enabled_at || Time.current) : nil)
-
         # Anything they earned while unverified is owed and still pending, and
-        # this is the moment it can finally be sent.
-        Spree::SellerTransfers::ExecutePendingJob.perform_later(seller.id) if became_payable
+        # this sends it the moment it can finally go. Bound to the account the
+        # event names, so it cannot land on a replacement made meanwhile.
+        SpreeStripe::PayoutProvider.record_payable(seller, account.id, account.payouts_enabled)
       end
 
       # Stripe's payout belongs to a connected account rather than to one of
@@ -214,26 +299,80 @@ module SpreeStripe
       # a webhook on any non-2xx or timeout, and without that match a second
       # delivery would skip the settlement it already completed and land on the
       # next one still owed — marking an unrelated payout paid.
+      #
+      # The route is chosen under the seller's row lock, which a replacement
+      # takes too: an event that found the seller just before their account
+      # was replaced must not then release earnings as if the account were
+      # still theirs.
       def handle_payout(event, status)
         object = event.data.object
         seller = seller_for_account(event.account)
-        return if seller.nil?
+        return handle_replaced_account_payout(object, status) if seller.nil?
 
+        seller.with_lock do
+          if payout_account_for(seller) == event.account
+            apply_current_account_payout(seller, object, status)
+          else
+            handle_replaced_account_payout(object, status)
+          end
+        end
+      end
+
+      def apply_current_account_payout(seller, object, status)
         payout = find_payout(seller, object)
         return if payout.nil?
 
-        if status == 'paid'
-          # A redelivery of a settlement already completed changes nothing.
-          return if payout.completed?
+        payout.with_lock do
+          if status == 'paid'
+            # A redelivery of a settlement already completed changes nothing.
+            next if payout.completed?
 
-          Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
-        else
-          # Answered even on a completed settlement. A bank can return a payout
-          # days after it was paid, and the money is back in the seller's
-          # balance whether or not our books had moved on — left alone, the
-          # ledger reports a seller settled while Stripe still holds their
-          # earnings. Failing it releases them for the next sweep to send again.
-          payout.fail!
+            Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          else
+            # Answered even on a completed settlement. A bank can return a
+            # payout days after it was paid, and the money is back in the
+            # seller's balance whether or not our books had moved on — left
+            # alone, the ledger reports a seller settled while Stripe still
+            # holds their earnings. Failing it releases them for the next
+            # sweep to send again.
+            payout.fail!
+          end
+        end
+      end
+
+      # A payout made on an account the seller has since been moved off (see
+      # #replace_unreachable_account). That account is no longer on file, so
+      # its events name nobody — but Spree stored Stripe's payout id when it
+      # made the payout, and the signed event repeats it. Matched by that id
+      # alone, among this store's sellers.
+      #
+      # Paid confirms it as usual. A failure is parked rather than failed: the
+      # money went back to the old account's balance, which this platform can
+      # no longer pay out of, and releasing the earnings would have the next
+      # sweep pay them again from the new account. An operator reconciles it
+      # with Stripe; the earnings stay claimed until they do.
+      def handle_replaced_account_payout(object, status)
+        payout = Spree::SellerPayout.joins(:seller).
+                 where(Spree::Seller.table_name => { store_id: store&.id }).
+                 find_by(reference: object.id)
+        return if payout.nil?
+
+        # Under the payout's row lock, so a paid and a failed delivery racing
+        # each other cannot both pass their checks: the second sees what the
+        # first wrote.
+        payout.with_lock do
+          if status == 'paid'
+            # Only a payout still owed. A parked one may be a bank return this
+            # paid event predates, delivered again; the old account cannot be
+            # asked which came last, so the operator decides.
+            next unless payout.pending? || payout.processing?
+
+            Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          else
+            # A failure already processed released its earnings, which may
+            # have been settled again since; reopening it would park nothing.
+            payout.unresolve! unless payout.unresolved? || payout.failed?
+          end
         end
       end
 

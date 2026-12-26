@@ -158,6 +158,93 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       end
     end
 
+    # The seller was moved to a new account after Spree paid them on the old
+    # one; the old account is no longer on file.
+    context 'for a payout made on an account the seller was moved off' do
+      let!(:payout) do
+        create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_old', status: 'completed')
+      end
+      let!(:earning) do
+        create(:seller_transfer, :completed, seller: seller, payout: payout, amount: 40,
+                                             order: create(:order, store: store, seller: seller))
+      end
+
+      before { seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_new') }
+
+      def deliver(type, payout_id = 'po_old')
+        allow(Stripe::Webhook).to receive(:construct_event).and_return(
+          stripe_event(type, { id: payout_id, currency: 'usd', amount: 4_000 }, account: 'acct_seller')
+        )
+        gateway.handle_payout_webhook(raw_body, headers)
+      end
+
+      # The bank returned it to the old account, which can no longer be paid
+      # out of: releasing the earnings would pay them again from the new one.
+      it 'parks a bank return for an operator, keeping its earnings claimed' do
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
+      it 'confirms a payout still on its way' do
+        payout.update!(status: 'processing')
+
+        deliver('payout.paid')
+
+        expect(payout.reload).to be_completed
+      end
+
+      # Stripe redelivers events; a paid that predates the return must not
+      # settle it again.
+      it 'keeps a returned payout parked when an earlier paid event is delivered again' do
+        deliver('payout.failed')
+        deliver('payout.paid')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
+      # The event found the seller while the old account was still theirs,
+      # and the account was replaced before it acted.
+      it 'parks a bank return when the account is replaced after the seller was found' do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_seller')
+        allow(gateway).to receive(:seller_for_account).and_wrap_original do |original, account_id|
+          original.call(account_id).tap do
+            Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_new')
+          end
+        end
+
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_unresolved
+        expect(earning.reload.payout_id).to eq(payout.id)
+      end
+
+      # Failed before the replacement: its earnings were released already.
+      it 'leaves a payout whose failure was already processed alone' do
+        payout.update!(status: 'failed')
+
+        deliver('payout.failed')
+
+        expect(payout.reload).to be_failed
+      end
+
+      it 'ignores a payout Spree never made' do
+        expect { deliver('payout.failed', 'po_unknown') }.not_to(change { payout.reload.status })
+      end
+
+      it 'ignores a payout made for another store' do
+        other_store = create(:store)
+        other_seller = create(:seller, :approved, store: other_store)
+        create(:seller_payout, seller: other_seller, currency: 'USD', reference: 'po_other', status: 'completed')
+
+        deliver('payout.failed', 'po_other')
+
+        expect(Spree::SellerPayout.find_by(reference: 'po_other')).to be_completed
+      end
+    end
+
     context 'payout.failed' do
       let!(:payout) do
         Spree::SellerPayout.create!(
@@ -344,6 +431,188 @@ RSpec.describe SpreeStripe::Gateway::Connect do
       expect(Stripe::Account).not_to receive(:create)
 
       gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+    end
+
+    # Deleted, revoked, or opened under the Stripe account the store used
+    # before. Linking to it again would leave the seller unable ever to finish.
+    context 'when the platform can no longer reach the account the seller holds' do
+      let(:unreachable) do
+        Stripe::PermissionError.new(
+          "The provided key 'sk_test_***' does not have access to account 'acct_old' (or that account does not exist).",
+          http_status: 403
+        )
+      end
+
+      before do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_old')
+        allow(Stripe::AccountLink).to receive(:create) do |params, _options|
+          raise unreachable if params[:account] == 'acct_old'
+
+          Stripe::StripeObject.construct_from(url: 'https://connect.stripe.com/setup/fresh')
+        end
+        allow(Stripe::Account).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'acct_fresh'))
+      end
+
+      it 'opens a fresh account and links to its onboarding' do
+        url = gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(url).to eq('https://connect.stripe.com/setup/fresh')
+        expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+      end
+
+      # Stripe may still hold the answer that opened the old account.
+      it 'cannot replay the account it replaces' do
+        keys = []
+        allow(Stripe::Account).to receive(:create) do |_params, options|
+          keys << options[:idempotency_key]
+          Stripe::StripeObject.construct_from(id: 'acct_fresh')
+        end
+        params = gateway.send(:connect_account_params, seller)
+
+        gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(keys.first).not_to eq(gateway.send(:account_idempotency_key, seller, params))
+      end
+
+      # Nobody has verified the new account yet.
+      it 'stops counting the seller payable until Stripe enables the new account' do
+        seller.update!(payouts_enabled_at: 1.day.ago)
+
+        gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(seller.reload.payouts_enabled_at).to be_nil
+      end
+
+      # Its balance and in-flight events belong to the old account; moving the
+      # reference would settle them out of the new one and orphan the events.
+      context 'when money is still tied to the old account' do
+        let(:order) { create(:order, store: store, seller: seller, total: 100, currency: 'USD') }
+
+        it 'refuses while transferred earnings are not yet paid out' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money'))
+
+          expect(Stripe::Account).not_to have_received(:create)
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
+        end
+
+        it 'refuses while a payout is still owed' do
+          create(:seller_payout, seller: seller, amount: 10, currency: 'USD', status: 'processing')
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+        end
+
+        # A transfer recorded while the new account was being opened.
+        it 'refuses when money is recorded while the new account is opened' do
+          allow(Stripe::Account).to receive(:create) do
+            create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+            Stripe::StripeObject.construct_from(id: 'acct_fresh')
+          end
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
+        end
+
+        # Completed without anything being sent to Stripe.
+        it 'replaces it when the only completed earning is zero' do
+          create(:seller_transfer, seller: seller, order: order, amount: 0, currency: 'USD', status: 'completed')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+
+        # Stripe refused it outright, so nothing moved; it is retried to the
+        # new account once that one is payable.
+        it 'replaces it when a transfer was only refused' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'processing')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+
+        it 'refuses while a transfer is unresolved' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'unresolved')
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+        end
+
+        it 'replaces it when earnings are only waiting to be sent' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+      end
+
+      # The faster request already replaced it, and the new account has since
+      # been paid into: those earnings are not the old account's.
+      it 'links to the account that already replaced it, whatever that account holds' do
+        seller.set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
+        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
+        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+        allow(Stripe::AccountLink).to receive(:create) do |params, _options|
+          Stripe::StripeObject.construct_from(url: "https://connect.stripe.com/setup/#{params[:account]}")
+        end
+
+        url = gateway.send(:replace_unreachable_account, seller, 'acct_old')
+
+        expect(url).to eq('acct_winner')
+        expect(Stripe::Account).not_to have_received(:create)
+      end
+
+      # A caller holding a seller whose references were loaded before the
+      # replacement must still see the account that is on file now.
+      it 'reads the account on file, not one preloaded before the replacement' do
+        stale = Spree::Seller.includes(:external_references).find(seller.id)
+        stale.external_references.load
+        Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
+        order = create(:order, store: store, seller: seller, total: 100, currency: 'USD')
+        create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'completed')
+
+        expect(gateway.send(:replace_unreachable_account, stale, 'acct_old')).to eq('acct_winner')
+        expect(Stripe::Account).not_to have_received(:create)
+      end
+
+      # Two clicks racing: the slower one must not overwrite the account the
+      # seller may already be onboarding to.
+      it 'links to the account that won when another request replaced it first' do
+        allow(Stripe::Account).to receive(:create) do
+          Spree::Seller.find(seller.id).set_payout_account_reference(SpreeStripe::PayoutProvider, 'acct_winner')
+          Stripe::StripeObject.construct_from(id: 'acct_loser')
+        end
+        allow(Stripe::AccountLink).to receive(:create) do |params, _options|
+          raise unreachable if params[:account] == 'acct_old'
+
+          Stripe::StripeObject.construct_from(url: "https://connect.stripe.com/setup/#{params[:account]}")
+        end
+
+        url = gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+        expect(url).to end_with('acct_winner')
+        expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_winner')
+      end
+    end
+
+    it 'does not replace the account on any other refusal' do
+      allow(Stripe::AccountLink).to receive(:create).and_raise(Stripe::APIError.new('boom'))
+
+      expect(Stripe::Account).not_to receive(:create)
+      expect do
+        gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+      end.to raise_error(Stripe::APIError)
     end
 
     # Stripe caches a refusal against the key for a day. A key that does not
