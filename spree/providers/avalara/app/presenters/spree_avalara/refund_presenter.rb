@@ -152,7 +152,7 @@ module SpreeAvalara
     end
 
     def date_in_store_zone(time)
-      zone = Time.find_zone(order.store&.preferred_timezone) || Time.zone
+      zone = order.store&.time_zone || Time.zone
 
       time.in_time_zone(zone).to_date.iso8601
     end

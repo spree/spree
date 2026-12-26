@@ -24,6 +24,15 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::StoreRegionalSettings do
     expect(run.tallies['time_zone_converted']).to eq(1)
   end
 
+  it 'converts an old name a browser reported to the current IANA name' do
+    store_settings(timezone: 'Asia/Calcutta')
+
+    run = run_task
+
+    expect(store.reload.preferred_timezone).to eq('Asia/Kolkata')
+    expect(run.tallies['time_zone_converted']).to eq(1)
+  end
+
   it 'resets a value that names no time zone to the default' do
     store_settings(timezone: 'Mars/Olympus_Mons')
 

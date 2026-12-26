@@ -95,7 +95,7 @@ module Spree
     # @param time [Time, nil] defaults to now
     # @return [Date, nil]
     def self.store_date(store, time = Time.current)
-      time&.in_time_zone(Time.find_zone(store.preferred_timezone) || Time.zone)&.to_date
+      time&.in_time_zone(store.time_zone)&.to_date
     end
 
     # The order's invoices and receipts that still stand: neither replaced by

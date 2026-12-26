@@ -51,9 +51,58 @@ module Spree
           original.call
         end
 
+        allow(Rails.error).to receive(:report)
+
         described_class.perform_now
 
         expect(regenerated).to contain_exactly([collection, store], [other_collection, other_store])
+        expect(Rails.error).not_to have_received(:report)
+      end
+
+      # Stubs the collection, not RegenerateProducts.call: rspec-mocks cannot
+      # restore a class method a prepended ServiceModule defines.
+      it 'reports a failing collection at once, regenerates the others, then fails the job' do
+        failure = ArgumentError.new('Invalid Timezone: Asia/Calcutta')
+        regenerated = []
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original, **kwargs|
+          raise failure if original.receiver == other_collection
+
+          regenerated << original.receiver
+          original.call(**kwargs)
+        end
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.new.perform }.to raise_error(described_class::CollectionsFailed, /#{other_collection.id}/)
+        expect(regenerated).to contain_exactly(collection)
+        expect(Rails.error).to have_received(:report).once.with(
+          failure, hash_including(handled: false, context: { collection_id: other_collection.id, store_id: other_store.id })
+        )
+      end
+
+      it 'has reported an earlier failure when a later error ends the sweep' do
+        failure = ArgumentError.new('broken')
+        first = nil
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original|
+          first ||= original.receiver
+          raise(original.receiver == first ? failure : ActiveRecord::Deadlocked)
+        end
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
+        expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: false))
+      end
+
+      [ActiveRecord::Deadlocked, ActiveRecord::RecordNotFound].each do |error_class|
+        it "ends the sweep at once on #{error_class} so BaseJob retries it" do
+          calls = 0
+          allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules) do
+            calls += 1
+            raise error_class
+          end
+
+          expect { described_class.new.perform }.to raise_error(error_class)
+          expect(calls).to eq(1)
+        end
       end
     end
   end

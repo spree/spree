@@ -184,7 +184,7 @@ module Spree
     #   deactivated catalog's (typically rule-less) list dormant instead of
     #   pricing the whole store.
     def self.for_context(context)
-      timezone = context.store&.preferred_timezone || 'UTC'
+      timezone = context.store&.time_zone || 'UTC'
       for_store(context.store)
         .standalone
         .with_status(:active, :scheduled)
@@ -616,7 +616,7 @@ module Spree
     def store_timezone
       return @store_timezone if defined?(@store_timezone)
 
-      @store_timezone = store&.preferred_timezone || Rails.application.config.time_zone
+      @store_timezone = store&.time_zone || Rails.application.config.time_zone
     end
 
     # Returns true if the date is within the price list date range

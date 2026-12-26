@@ -802,6 +802,16 @@ module Spree
       preferred_unit_system == 'metric'
     end
 
+    # The zone the store's dates are read in. A saved zone this machine's
+    # time zone database does not know (`Asia/Calcutta` on a host without
+    # Debian's tzdata-legacy) falls back to the application's zone instead of
+    # raising in every job and export that reads it.
+    #
+    # @return [ActiveSupport::TimeZone]
+    def time_zone
+      Spree::TimeZones.find(preferred_timezone) || Time.zone
+    end
+
     # A store is where capture settings bottom out, so it resolves to its own
     # preference. Payment methods layer their override on top of this.
     #
