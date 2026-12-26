@@ -31,6 +31,47 @@ RSpec.describe SpreeStripe::PayoutProvider do
       expect(seller_transfer.reference).to eq('tr_1')
     end
 
+    # An account replacement checks for it under the same lock.
+    it 'records the account it sends to before calling Stripe' do
+      expect(Stripe::Transfer).to receive(:create) do |payload, _options|
+        expect(described_class.sending_to(seller_transfer.reload)).to eq(payload[:destination])
+        Stripe::StripeObject.construct_from(id: 'tr_1')
+      end
+
+      described_class.new.transfer!(seller_transfer)
+
+      expect(described_class.sending_to(seller_transfer.reload)).to eq('acct_seller')
+    end
+
+    it 'sends to the account on file when it reads the destination' do
+      seller.set_payout_account_reference(described_class, 'acct_replacement')
+
+      expect(Stripe::Transfer).to receive(:create).
+        with(hash_including(destination: 'acct_replacement'), anything).
+        and_return(Stripe::StripeObject.construct_from(id: 'tr_1'))
+
+      described_class.new.transfer!(seller_transfer)
+    end
+
+    # Nothing reached the account, so the earning may follow the seller to a
+    # replacement account.
+    it 'forgets the destination when Stripe refuses the transfer' do
+      allow(Stripe::Transfer).to receive(:create).and_raise(unreachable_account_error)
+
+      expect { described_class.new.transfer!(seller_transfer) }.to raise_error(Stripe::PermissionError)
+
+      expect(described_class.sending_to(seller_transfer.reload)).to be_nil
+    end
+
+    # Stripe may have accepted it, so a replacement must keep waiting.
+    it 'keeps the destination when the answer is lost' do
+      allow(Stripe::Transfer).to receive(:create).and_raise(Stripe::APIConnectionError.new('timeout'))
+
+      expect { described_class.new.transfer!(seller_transfer) }.to raise_error(Spree::Core::AmbiguousGatewayError)
+
+      expect(described_class.sending_to(seller_transfer.reload)).to eq('acct_seller')
+    end
+
     it 'sends whole minor units, so a divided charge still adds up' do
       expect(Stripe::Transfer).to receive(:create).
         with(hash_including(amount: 4250, currency: 'usd', destination: 'acct_seller'), anything).

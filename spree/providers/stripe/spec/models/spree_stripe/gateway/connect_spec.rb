@@ -463,6 +463,52 @@ RSpec.describe SpreeStripe::Gateway::Connect do
           expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
         end
 
+        # Stripe may have accepted it before the account became unreachable,
+        # and its answer is not recorded yet.
+        it 'refuses while a transfer to the old account is still in flight' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending',
+                                   metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.errors.connected_account_holds_money'))
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
+        end
+
+        # A retry of a refused transfer keeps the row `processing` while it is sent.
+        it 'refuses while a retried transfer to the old account is in flight' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'processing',
+                                   metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+        end
+
+        it 'refuses when a transfer to the old account starts while the new account is opened' do
+          allow(Stripe::Account).to receive(:create) do
+            create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending',
+                                     metadata: { SpreeStripe::PayoutProvider::SENDING_TO_KEY => 'acct_old' })
+            Stripe::StripeObject.construct_from(id: 'acct_fresh')
+          end
+
+          expect do
+            gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+          end.to raise_error(Spree::Core::GatewayError)
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_old')
+        end
+
+        # Never sent anywhere: it follows the seller to the new account.
+        it 'replaces it when an earning was never sent' do
+          create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'pending')
+
+          gateway.create_connect_account_link(seller: seller, refresh_url: 'https://s/r', return_url: 'https://s/d')
+
+          expect(seller.reload.payout_account_reference(SpreeStripe::PayoutProvider)).to eq('acct_fresh')
+        end
+
         it 'refuses while a transfer is unresolved' do
           create(:seller_transfer, seller: seller, order: order, amount: 10, currency: 'USD', status: 'unresolved')
 

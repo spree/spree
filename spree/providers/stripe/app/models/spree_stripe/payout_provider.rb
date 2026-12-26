@@ -39,6 +39,10 @@ module SpreeStripe
     # `Stripe::APIError` is spelled with a capitalised initialism; there is no
     # `Stripe::ApiError`, and naming one in a rescue raises NameError at the
     # moment the rescue is needed.
+    # Metadata key holding the account an earning's transfer was sent to.
+    # See {.sending_to}.
+    SENDING_TO_KEY = 'stripe_sending_to'
+
     AMBIGUOUS_ERRORS = [
       Stripe::APIConnectionError,
       Stripe::APIError,
@@ -233,12 +237,13 @@ module SpreeStripe
       seller = seller_transfer.seller
       gateway = gateway_for(seller.store)
       source_charge = source_charge_for(seller_transfer, gateway)
+      destination = claim_destination(seller_transfer)
 
       transfer = Stripe::Transfer.create(
         {
           amount: minor_units(seller_transfer),
           currency: seller_transfer.currency.downcase,
-          destination: seller.payout_account_reference(self.class),
+          destination: destination,
           # Funds the transfer from the customer's own charge, so it settles
           # with that charge rather than out of the platform's balance.
           source_transaction: source_charge,
@@ -267,6 +272,23 @@ module SpreeStripe
       # retry job, which would send the same money again once Stripe has
       # forgotten the key.
       raise Spree::Core::AmbiguousGatewayError, e.message
+    rescue Stripe::StripeError
+      # A definite refusal: no money reached the account, so the earning
+      # follows the seller wherever they are paid next, including a
+      # replacement account.
+      release_destination(seller_transfer) if destination
+      raise
+    end
+
+    # The account an earning was last sent to, while its transfer is
+    # retryable: in flight, or interrupted before Stripe answered.
+    # Replacing that account must wait, because Stripe may have accepted
+    # the transfer before the account became unreachable.
+    #
+    # @param seller_transfer [Spree::SellerTransfer]
+    # @return [String, nil]
+    def self.sending_to(seller_transfer)
+      seller_transfer.metadata[SENDING_TO_KEY].presence
     end
 
     # Sends a settlement from the seller's connected account to their bank.
@@ -408,6 +430,25 @@ module SpreeStripe
         settled_amount: SpreeStripe::Units.from_stripe(balance_transaction.amount, balance_transaction.currency),
         settled_currency: balance_transaction.currency.upcase
       }
+    end
+
+    # Reads the destination and records it on the earning in one step under
+    # the seller's row lock, the lock an account replacement takes too. A
+    # replacement that runs first is read here, and Stripe refuses a transfer
+    # to the new, unverified account. One that runs after finds this
+    # earning in flight to the old account and waits.
+    #
+    # Committed before the Stripe call, so no lock is held across it.
+    def claim_destination(seller_transfer)
+      seller_transfer.seller.with_lock do
+        destination = seller_transfer.seller.payout_account_reference(self.class)
+        seller_transfer.update!(metadata: seller_transfer.metadata.merge(SENDING_TO_KEY => destination))
+        destination
+      end
+    end
+
+    def release_destination(seller_transfer)
+      seller_transfer.update!(metadata: seller_transfer.metadata.except(SENDING_TO_KEY))
     end
 
     def complete_without_sending(seller_transfer)
