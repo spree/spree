@@ -465,6 +465,23 @@ test.describe('product prices — number format', () => {
       await expect(priceCell(reloaded)).toHaveValue(shown)
     })
   }
+
+  // Japanese and Chinese input methods can type full-width digits, and Arabic
+  // keyboards type their own digits and decimal mark. Both were refused.
+  for (const [script, typed] of [
+    ['full-width', '１２．５０'],
+    ['Arabic', '١٢٫٥٠'],
+  ] as const) {
+    test(`saves a price typed in ${script} digits`, async ({ page }) => {
+      const creds = await login(page)
+      await createProduct(page, creds.store_id, `E2E Prices ${script} ${Date.now()}`)
+      await fillGridCell(priceCell(pricesCard(page)), typed)
+      await saveProduct(page)
+
+      await page.reload()
+      await expect(priceCell(pricesCard(page))).toHaveValue(/^12\.50?$/)
+    })
+  }
 })
 
 // ---------------------------------------------------------------------------
