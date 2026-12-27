@@ -247,8 +247,7 @@ module SpreeStripe
         case response.status
         when 'failed', 'canceled'
           reason = response.try(:failure_reason).presence
-          failure(I18n.t('spree.stripe.errors.refund_not_completed', reason: reason || response.status),
-                  reason_code: reason, authorization: response.id)
+          failure(I18n.t('spree.stripe.errors.refund_not_completed', reason: reason || response.status), reason_code: reason)
         else
           success(response.id, response, requested: response.status.in?(%w[pending requires_action]))
         end
@@ -544,8 +543,8 @@ module SpreeStripe
       failure(I18n.t('spree.stripe.errors.no_saved_payment_method'), failure_kind: :source_invalid)
     end
 
-    def failure(error = nil, failure_kind: nil, reason_code: nil, authorization: nil)
-      Spree::PaymentResponse.new(false, error, {}, failure_kind: failure_kind, reason_code: reason_code, authorization: authorization)
+    def failure(error = nil, failure_kind: nil, reason_code: nil)
+      Spree::PaymentResponse.new(false, error, {}, failure_kind: failure_kind, reason_code: reason_code)
     end
 
     # Reads a raised Stripe error or an intent's +last_payment_error+, which

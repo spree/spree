@@ -72,17 +72,15 @@ RSpec.describe SpreeStripe::Gateway, 'refunds' do
 
         expect(refund_payment).to be_failure
         expect(payment.refunds.sole).to have_attributes(
-          status: 'failed', failure_reason: "Stripe did not complete the refund (#{status}).", transaction_id: 're_refunds_123'
+          status: 'failed', failure_reason: "Stripe did not complete the refund (#{status})."
         )
       end
     end
 
-    it 'keeps the reason Stripe gives, and is found when a webhook repeats it' do
+    it 'keeps the reason Stripe gives' do
       stub_refund('failed', failure_reason: 'expired_or_canceled_card')
       refund_payment
 
-      expect { deliver('refund.failed', stripe_refund('failed', failure_reason: 'expired_or_canceled_card')) }.
-        not_to have_enqueued_job(Spree::Payments::HandleModificationWebhookJob)
       expect(payment.refunds.sole.failure_reason).to eq('Stripe did not complete the refund (expired_or_canceled_card).')
     end
   end

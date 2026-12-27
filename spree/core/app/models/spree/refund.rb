@@ -185,9 +185,6 @@ module Spree
       if response.success?
         track_order_as_refunded(refund_total)
       else
-        # The provider can hold a refund it did not make. Its id finds this row
-        # when a webhook reports the same failure.
-        update_columns(transaction_id: response.authorization) if response.authorization.present?
         Rails.logger.error(I18n.t('spree.gateway_error') + "  #{response.to_yaml}")
         text = response.params['message'] || response.params['response_reason_text'] || response.message
         raise Core::GatewayError, text
