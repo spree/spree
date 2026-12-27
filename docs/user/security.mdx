@@ -1,7 +1,7 @@
 ---
 title: "Security Overview"
 sidebarTitle: "Security Overview"
-description: "How Spree protects your store and customer data, what every edition includes, what the Enterprise Edition adds, and what you are responsible for."
+description: "How Spree protects your store and customer data, what every edition includes, and what the Enterprise Edition adds."
 ---
 
 Spree Commerce and its Enterprise Edition are engineered with robust security practices designed to meet the expectations of enterprise customers performing formal security reviews aligned with **SOC 2 Type 2** and **ISO/IEC 27001** standards.
@@ -34,7 +34,7 @@ Our Secure Software Development Lifecycle (SDLC) ensures that every Spree Commer
 ### Data Protection
 
 - Data is encrypted **in transit (TLS)**. Spree redirects HTTP to HTTPS by default.
-- Payment gateway and integration secrets, webhook signing secrets and sign-in tokens are encrypted **in the database** once you set your [encryption keys](/developer/deployment/environment_variables#active-record-encryption). New projects get a set of keys automatically.
+- Payment gateway and integration secrets, webhook signing secrets and the OAuth tokens from external sign-in providers are encrypted **in the database** once you set your [encryption keys](/developer/deployment/environment_variables#active-record-encryption). Set a separate set of keys in production.
 - Other data, such as customer names, addresses and orders, is encrypted at rest when your database and file storage provider encrypts its disks.
 - Access control follows **least-privilege principles**.
 

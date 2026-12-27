@@ -15,7 +15,6 @@ The following versions are actively maintained and receive security patches.
 | ------- | ---------------- |
 | 6.x     | Yes |
 | 5.6     | Until March 26, 2027 |
-| Older than 5.6 | No |
 
 If you're using an older version [please upgrade](/developer/upgrades/quickstart). Have trouble upgrading? [Contact us for support](https://spreecommerce.org/contact/).
 
@@ -58,7 +57,7 @@ Spree API is built on **Ruby on Rails** which provides strong security defaults 
 We recommend:
 
 - Keeping Spree and all dependencies up to date
-- Configuring [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys in production — without them, webhook signing secrets, payment gateway customer IDs and OAuth tokens are stored in plain text. New projects get a set of keys automatically
+- Configuring [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys in production — without them, webhook signing secrets, payment gateway customer IDs and OAuth tokens are stored in plain text
 - Following the [Rails Security Guide](https://guides.rubyonrails.org/security.html)
 - Using [bundler-audit](https://github.com/rubysec/bundler-audit) to scan for known vulnerabilities in dependencies
 - Running [brakeman](https://github.com/presidentbeef/brakeman) for static security analysis
