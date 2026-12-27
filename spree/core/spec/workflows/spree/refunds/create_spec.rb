@@ -149,6 +149,14 @@ RSpec.describe Spree::Refunds::Create do
       end
     end
 
+    it 'keeps the id of a refund the provider holds but did not make' do
+      allow_any_instance_of(payment.payment_method.class).to receive(:credit).
+        and_return(Spree::PaymentResponse.new(false, 'declined', {}, authorization: 're_123'))
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.refunds.reload.sole).to have_attributes(status: 'failed', failure_reason: 'declined', transaction_id: 're_123')
+    end
+
     context 'when the provider answers later' do
       before { payment.payment_method.update!(preferred_requested_mode: true) }
 

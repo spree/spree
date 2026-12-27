@@ -21,6 +21,9 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
   before { allow(payment_method).to receive(:webhook_url).and_return(webhook_url) }
 
   it 'creates a webhook endpoint and stores its credentials on the gateway', vcr: { cassette_name: 'create_gateway_webhooks' } do
+    expect(Stripe::WebhookEndpoint).to receive(:create).
+      with(hash_including(url: webhook_url, enabled_events: SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS), anything).and_call_original
+
     subject
 
     expect(stripe_webhook.enabled_events).to match_array(SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS)
@@ -96,6 +99,9 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
       before { allow(Stripe::WebhookEndpoint).to receive(:delete) }
 
       it 'deletes the stale endpoint and registers a fresh one', vcr: { cassette_name: 'create_another_gateway_webhooks' } do
+        expect(Stripe::WebhookEndpoint).to receive(:create).
+          with(hash_including(url: webhook_url, enabled_events: SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS), anything).and_call_original
+
         subject
 
         expect(Stripe::WebhookEndpoint).to have_received(:delete).

@@ -38,6 +38,19 @@ module SpreeStripe
       create_webhook_endpoint(payment_method, webhook_url, events, connect, api_options)
     end
 
+    # Subscribes the stored endpoint to the events it lacks. Looked up by id
+    # alone, so one registered under an earlier store URL is not replaced.
+    #
+    # @param payment_method [SpreeStripe::Gateway]
+    # @return [Stripe::WebhookEndpoint]
+    # @raise [Stripe::StripeError] when Stripe refuses the key or no longer has the endpoint
+    def add_missing_events(payment_method:)
+      api_options = { api_key: payment_method.preferred_secret_key }
+      webhook = Stripe::WebhookEndpoint.retrieve(payment_method.preferred_webhook_endpoint_id, api_options)
+
+      subscribe(webhook, SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS, api_options)
+    end
+
     private
 
     # The registered endpoint whose signing secret we hold.
