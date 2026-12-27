@@ -25,12 +25,12 @@ module SpreeStripe
 
       def subscribe_endpoint(gateway)
         return tally(:not_registered) if gateway.preferred_webhook_endpoint_id.blank? || gateway.preferred_webhook_signing_secret.blank?
-        return tally(:would_update) if dry_run?
+        return tally(:would_subscribe) if dry_run?
 
         endpoint = SpreeStripe::CreateGatewayWebhooks.new.add_missing_events(payment_method: gateway)
         return tally(:endpoint_url_differs) if endpoint[:url] != gateway.webhook_url
 
-        tally(:updated)
+        tally(:subscribed)
         # Left disabled: an operator may have meant it.
         tally(:endpoint_disabled) if endpoint[:status] == 'disabled'
       rescue Stripe::StripeError => e

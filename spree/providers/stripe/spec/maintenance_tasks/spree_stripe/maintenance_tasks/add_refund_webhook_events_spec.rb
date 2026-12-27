@@ -37,7 +37,7 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
     expect(Stripe::WebhookEndpoint).to have_received(:update).
       with('we_1', { enabled_events: match_array(SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS) }, anything).once
     expect(gateway.reload.preferred_webhook_signing_secret).to eq('whsec_1')
-    expect(task.tallies).to eq('updated' => 1)
+    expect(task.tallies).to eq('subscribed' => 1)
   end
 
   context 'when the endpoint was registered under an earlier store URL' do
@@ -55,7 +55,7 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
     endpoint.status = 'disabled'
     task.process(gateway)
 
-    expect(task.tallies).to eq('updated' => 1, 'endpoint_disabled' => 1)
+    expect(task.tallies).to eq('subscribed' => 1, 'endpoint_disabled' => 1)
   end
 
   describe 'refunds still requested' do
@@ -109,7 +109,7 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
       expect(Stripe::Refund).not_to receive(:retrieve)
       task.process(gateway)
 
-      expect(task.tallies).to eq('would_update' => 1, 'would_check_refund' => 1)
+      expect(task.tallies).to eq('would_subscribe' => 1, 'would_check_refund' => 1)
     end
   end
 
@@ -118,7 +118,7 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
     task.process(gateway)
 
     expect(Stripe::WebhookEndpoint).not_to have_received(:update)
-    expect(task.tallies).to eq('would_update' => 1)
+    expect(task.tallies).to eq('would_subscribe' => 1)
   end
 
   it 'reports a gateway whose key Stripe refuses and counts it as failed' do

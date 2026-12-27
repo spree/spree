@@ -33,10 +33,10 @@ module SpreeStripe
       # Stripe only returns the signing secret when the endpoint is created, so a
       # pre-existing endpoint whose secret we do not hold has to be replaced. The
       # URL names this gateway, so nothing else can use it. Events an operator
-      # added are carried over.
+      # added are carried over, unless they stopped them by disabling it.
       existing = webhooks_data.find { |webhook| webhook[:url] == webhook_url }
       if existing.present?
-        events = all_events(existing, events)
+        events = all_events(existing, events) unless existing[:status] == 'disabled'
         Stripe::WebhookEndpoint.delete(existing[:id], {}, api_options)
       end
 
