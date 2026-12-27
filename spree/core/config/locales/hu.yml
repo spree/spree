@@ -692,7 +692,7 @@ hu:
     reference: Reference
     refund: Refund
     refund_amount: Visszatérítés összege
-    refund_outcome_unknown: A rendelés egyik visszatérítésére nem érkezett válasz a fizetési szolgáltatótól. A rendelés törlése előtt ellenőrizze a szolgáltatónál, hogy teljesült-e.
+    refund_outcome_unknown: A rendelés egyik visszatérítésére nem érkezett válasz a fizetési szolgáltatótól. A rendelés visszavonása előtt ellenőrizze a szolgáltatónál, hogy teljesült-e.
     registration: Registration
     remove: Remove
     remove_gift_card_on_completed_order_error: Az ajándékkártya nem távolítható el a rendelés leadása után
