@@ -8,6 +8,30 @@ module Spree
     class DeliverWebhook
       TIMEOUT = 30
 
+      TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout].freeze
+
+      # Failures on the receiving end: the endpoint refused, dropped or broke
+      # the connection, its TLS handshake or session failed, its host does not
+      # resolve, or it points at an address SsrfFilter blocks. These are the
+      # endpoint's outcome, not a fault in Spree: they are recorded on the
+      # delivery (where the merchant sees them, and auto-disable counts them)
+      # and retried, but not reported to the error tracker.
+      CONNECTION_ERRORS = [
+        SocketError,
+        EOFError,
+        IOError,
+        OpenSSL::SSL::SSLError,
+        Errno::ECONNREFUSED,
+        Errno::ECONNRESET,
+        Errno::ECONNABORTED,
+        Errno::EHOSTUNREACH,
+        Errno::ENETUNREACH,
+        Errno::ETIMEDOUT,
+        Errno::EPIPE,
+        Net::HTTPBadResponse,
+        SsrfFilter::Error
+      ].freeze
+
       def self.call(delivery:, secret_key:)
         new(delivery: delivery, secret_key: secret_key).call
       end
@@ -52,29 +76,33 @@ module Spree
               execution_time: execution_time,
               response_body: response.body.to_s.truncate(10_000)
             )
-          rescue Net::OpenTimeout, Net::ReadTimeout => e
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-            Rails.error.report(e, context: { webhook_delivery_id: @delivery.id, url: @delivery.url })
-            payload[:error_type] = 'timeout'
-            @delivery.complete!(
-              execution_time: execution_time,
-              error_type: 'timeout',
-              request_errors: e.message
-            )
+          rescue *TIMEOUT_ERRORS => e
+            record_failure(payload, e, start_time, error_type: 'timeout')
+          rescue *CONNECTION_ERRORS => e
+            record_failure(payload, e, start_time, error_type: 'connection_error')
           rescue StandardError => e
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
+            # Anything else (a payload that cannot be built, a bug in a header
+            # decorator) is a fault in Spree or the app, so it is reported.
             Rails.error.report(e, context: { webhook_delivery_id: @delivery.id, url: @delivery.url })
-            payload[:error_type] = 'connection_error'
-            @delivery.complete!(
-              execution_time: execution_time,
-              error_type: 'connection_error',
-              request_errors: e.message
-            )
+            record_failure(payload, e, start_time, error_type: 'connection_error')
           end
         end
       end
 
       private
+
+      def record_failure(payload, error, start_time, error_type:)
+        execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
+        payload[:error_type] = error_type
+        Rails.logger.info(
+          "[Spree] Webhook delivery #{@delivery.id} to #{url_host} failed: #{error.class}: #{error.message}"
+        )
+        @delivery.complete!(
+          execution_time: execution_time,
+          error_type: error_type,
+          request_errors: error.message
+        )
+      end
 
       def make_request
         headers = {

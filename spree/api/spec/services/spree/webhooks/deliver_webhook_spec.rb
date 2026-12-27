@@ -189,13 +189,10 @@ module Spree
             expect(delivery.request_errors).to be_present
           end
 
-          it 'reports error to Rails.error' do
+          it 'does not report the endpoint timing out to Rails.error' do
             described_class.call(delivery: delivery, secret_key: secret_key)
 
-            expect(Rails.error).to have_received(:report).with(
-              an_instance_of(Net::OpenTimeout),
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
-            )
+            expect(Rails.error).not_to have_received(:report)
           end
         end
 
@@ -215,11 +212,56 @@ module Spree
             expect(delivery.request_errors).to be_present
           end
 
-          it 'reports error to Rails.error' do
+          it 'does not report the endpoint refusing the connection to Rails.error' do
             described_class.call(delivery: delivery, secret_key: secret_key)
 
+            expect(Rails.error).not_to have_received(:report)
+          end
+        end
+
+        [
+          OpenSSL::SSL::SSLError.new('SSL_read: unexpected eof while reading'),
+          Errno::ECONNRESET.new('Connection reset by peer - SSL_read'),
+          SocketError.new('getaddrinfo: Name or service not known'),
+          EOFError.new('end of file reached')
+        ].each do |error|
+          context "when the endpoint fails with #{error.class}" do
+            before do
+              stub_request(:post, delivery.url).to_raise(error)
+              allow(Rails.error).to receive(:report)
+            end
+
+            it 'records a connection error on the delivery without reporting it to Rails.error' do
+              described_class.call(delivery: delivery, secret_key: secret_key)
+
+              delivery.reload
+              expect(delivery.success).to be false
+              expect(delivery.error_type).to eq('connection_error')
+              expect(delivery.request_errors).to eq(error.message)
+              expect(Rails.error).not_to have_received(:report)
+            end
+          end
+        end
+
+        context 'when building the request fails inside Spree' do
+          let(:error) { NoMethodError.new("undefined method 'call' for nil") }
+
+          before do
+            stub_request(:post, delivery.url)
+            described_class.header_decorators << ->(_headers, _delivery) { raise error }
+            allow(Rails.error).to receive(:report)
+          end
+
+          after { described_class.header_decorators.clear }
+
+          it 'records the failure and reports it to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.success).to be false
+            expect(delivery.error_type).to eq('connection_error')
             expect(Rails.error).to have_received(:report).with(
-              an_instance_of(Errno::ECONNREFUSED),
+              error,
               context: { webhook_delivery_id: delivery.id, url: delivery.url }
             )
           end
@@ -311,6 +353,12 @@ module Spree
             expect(delivery.success).to be false
             expect(delivery.error_type).to eq('connection_error')
             expect(delivery.request_errors).to include('blocked internal address')
+          end
+
+          it 'does not report the blocked address to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(Rails.error).not_to have_received(:report)
           end
         end
 
