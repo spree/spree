@@ -69,3 +69,20 @@ steps:
 
       Does nothing when SPREE_HOST is not set. Idempotent, and supports a dry
       run.
+
+  - id: add_stripe_refund_webhook_events
+    name: "Subscribe Stripe webhooks to refund events"
+    task_class: "SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents"
+    optional: true
+    notes: |
+      Only runs when spree_stripe is installed; skipped otherwise.
+
+      Spree 6.2 keeps a refund Stripe answers as pending as requested, and
+      completes or fails it when Stripe reports the outcome. Webhook endpoints
+      registered before 6.2 do not receive those reports, so until this runs
+      such a refund stays requested. The endpoint and its signing secret stay
+      as they are.
+
+      A payment method whose key Stripe refuses is logged and counted as
+      failed: fix its key and run this step again. Idempotent, and supports a
+      dry run.
