@@ -39,11 +39,12 @@ module Spree
         step :apply_outcome
         # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
         step :report_failed_return if @return_refused && payment.unapplied?
+        # Published before the steps that may raise, for the same reason.
+        step :publish_outcome
         external_step :authorize_remainder
         step :rederive_order_figures
         step :complete_return_refund
 
-        @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
       end
 
@@ -190,6 +191,10 @@ module Spree
           end
           remaining -= taken_back if taken_back.positive?
         end
+      end
+
+      def publish_outcome
+        @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
       end
 
       def record_reason_on_payment

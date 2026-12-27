@@ -231,14 +231,17 @@ module SpreeStripe
     # Stripe can hold a refund, for example while the account's balance is
     # short, and settle it later: such a refund is answered +requested?+ and
     # its webhook completes or fails it.
-    def credit(money, _source, payment_intent_id, _gateway_options = {})
+    def credit(money, _source, payment_intent_id, gateway_options = {})
       protect_from_error do
         response = send_request do |opts|
           Stripe::Refund.create(
             {
               amount: SpreeStripe::Units.to_stripe(money, money.currency),
               payment_intent: payment_intent_id,
-              metadata: { REFUND_METADATA_KEY => prefixed_id }
+              metadata: {
+                REFUND_METADATA_KEY => prefixed_id,
+                REFUND_ID_METADATA_KEY => gateway_options[:originator].try(:prefixed_id)
+              }.compact
             },
             opts
           )

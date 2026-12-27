@@ -55,7 +55,8 @@ RSpec.describe SpreeStripe::Gateway, 'refunds' do
       request = stub_refund('succeeded')
 
       expect(refund_payment.value).to have_attributes(status: 'completed', transaction_id: 're_refunds_123')
-      expect(request.with(body: hash_including('metadata' => mark))).to have_been_requested.once
+      sent = mark.merge(SpreeStripe::Gateway::REFUND_ID_METADATA_KEY => payment.refunds.sole.prefixed_id)
+      expect(request.with(body: hash_including('metadata' => sent))).to have_been_requested.once
     end
 
     %w[pending requires_action].each do |status|
@@ -99,6 +100,12 @@ RSpec.describe SpreeStripe::Gateway, 'refunds' do
       expect(refund).to be_completed
     end
 
+    it 'completes the refund on the event an older Stripe API version sends' do
+      deliver('charge.refund.updated', stripe_refund('succeeded'))
+
+      expect(refund).to be_completed
+    end
+
     it 'fails the refund with the reason Stripe gives' do
       deliver('refund.failed', stripe_refund('failed', failure_reason: 'insufficient_funds'))
 
@@ -133,6 +140,14 @@ RSpec.describe SpreeStripe::Gateway, 'refunds' do
       create_refund(payment: payment, amount: 1, transaction_id: 're_refunds_123')
 
       expect(parse('refund.failed', stripe_refund('failed', metadata: {}))).to include(action: :refund_failed)
+    end
+
+    it 'ignores the failure of a refund Stripe refused at once' do
+      stub_refund('failed')
+      refund_payment
+      own = mark.merge(SpreeStripe::Gateway::REFUND_ID_METADATA_KEY => payment.refunds.sole.prefixed_id)
+
+      expect(parse('refund.failed', stripe_refund('failed', metadata: own))).to be_nil
     end
 
     it 'ignores a refund made in the Stripe dashboard' do

@@ -231,6 +231,8 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       outcome(:refund_succeeded, refund)
 
       expect(order.reload.payment_total).to eq(order.total - 10)
+      expect(Spree::Events).to have_received(:publish).with('payment.refunded', anything, anything).once
+      expect(Spree::Events).to have_received(:publish).with('refund.completed', anything, anything).once
     end
 
     # V-3909: return.refund_completed is published from the outcome, not
