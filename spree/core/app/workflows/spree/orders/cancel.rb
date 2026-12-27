@@ -119,9 +119,25 @@ module Spree
                    else
                      order.payments
                    end
-        return unless payments.with_status(:processing, :requested).exists?
+        if payments.with_status(:processing, :requested).exists?
+          order.errors.add(:base, :payment_requested, message: I18n.t('spree.payment_requested_awaiting_provider'))
+          failure(order)
+        end
 
-        order.errors.add(:base, :payment_requested, message: I18n.t('spree.payment_requested_awaiting_provider'))
+        ensure_no_refund_outcome_unknown(payments) if refund_payments
+      end
+
+      # A refund the provider never answered stays requested with no
+      # reference, still holding its amount (see Spree::Refunds::Create). A
+      # refunding cancellation reads that held amount as already given back,
+      # so it would send only the rest — or nothing — and report the buyer
+      # repaid while the provider may not have acted. Staff settle it against
+      # the provider first.
+      def ensure_no_refund_outcome_unknown(payments)
+        unresolved = Spree::Refund.where(payment_id: payments.select(:id), status: 'requested', transaction_id: nil)
+        return unless unresolved.exists?
+
+        order.errors.add(:base, :refund_outcome_unknown, message: I18n.t('spree.refund_outcome_unknown'))
         failure(order)
       end
 

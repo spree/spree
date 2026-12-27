@@ -417,6 +417,26 @@ module Spree
       end
     end
 
+    describe 'a refund whose outcome at the provider is unknown' do
+      let(:order) { spree_orders(:other_placed) }
+      let!(:payment) { create_payment(response_code: 'BGS-6', order: order, amount: order.total, status: 'completed') }
+
+      before { create_refund(payment: payment, amount: order.total, status: 'requested', transaction_id: nil) }
+
+      it 'refuses a refunding cancellation, which would read the held amount as given back' do
+        result = subject.call(order: order, canceler: user, refund_payments: true)
+
+        expect(result).to be_failure
+        expect(order.errors[:base]).to include(I18n.t('spree.refund_outcome_unknown'))
+        expect(order.reload).not_to be_canceled
+      end
+
+      it 'still cancels when the money is kept' do
+        expect(subject.call(order: order, canceler: user)).to be_success
+        expect(order.reload).to be_canceled
+      end
+    end
+
     describe 'a payment whose capture or void is in flight' do
       let(:order) { spree_orders(:other_placed) }
       let!(:payment) { create_payment(response_code: 'BGS-4', order: order, amount: order.total, status: 'processing') }
