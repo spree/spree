@@ -115,6 +115,16 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       remainder = order.payments.where.not(id: payment.id).sole
       expect(remainder).to have_attributes(amount: order.total - 10, status: 'pending')
     end
+
+    it 'reports an event that cannot be published and still authorizes the remainder' do
+      allow_any_instance_of(Spree::Payment).to receive(:publish_event).and_call_original
+      allow_any_instance_of(Spree::Payment).to receive(:publish_event).with('payment.captured', any_args).and_raise(IOError, 'queue down')
+      expect(Rails.error).to receive(:unexpected).with(kind_of(IOError), hash_including(context: hash_including(event_name: 'payment.captured')))
+
+      outcome(:capture_succeeded, capture_event)
+
+      expect(order.payments.where.not(id: payment.id).sole.response_code).to eq('BGS-REMAINDER')
+    end
   end
 
   describe 'a partial capture after the order total came down' do
@@ -231,6 +241,8 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       outcome(:refund_succeeded, refund)
 
       expect(order.reload.payment_total).to eq(order.total - 10)
+      expect(Spree::Events).to have_received(:publish).with('payment.refunded', anything, anything).once
+      expect(Spree::Events).to have_received(:publish).with('refund.completed', anything, anything).once
     end
 
     # V-3909: return.refund_completed is published from the outcome, not
