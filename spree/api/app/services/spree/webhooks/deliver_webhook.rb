@@ -29,7 +29,12 @@ module Spree
         Errno::ETIMEDOUT,
         Errno::EPIPE,
         Net::HTTPBadResponse,
-        SsrfFilter::Error
+        # Not SsrfFilter::Error as a whole: its CRLFInjection is raised for a
+        # header Spree or a header decorator built, which is a fault to report.
+        SsrfFilter::PrivateIPAddress,
+        SsrfFilter::UnresolvedHostname,
+        SsrfFilter::InvalidUriScheme,
+        SsrfFilter::TooManyRedirects
       ].freeze
 
       def self.call(delivery:, secret_key:)
@@ -66,26 +71,29 @@ module Spree
         ) do |payload|
           start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-          begin
-            response = make_request
-            execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-
-            payload[:response_code] = response.code.to_i
-            @delivery.complete!(
-              response_code: response.code.to_i,
-              execution_time: execution_time,
-              response_body: response.body.to_s.truncate(10_000)
-            )
+          # Only the request is covered by the endpoint-failure rescues, so a
+          # socket or IO error raised while saving the outcome (the database,
+          # the auto-disable mailer enqueue) is not mistaken for the endpoint's.
+          response = begin
+            make_request
           rescue *TIMEOUT_ERRORS => e
-            record_failure(payload, e, start_time, error_type: 'timeout')
+            next record_failure(payload, e, start_time, error_type: 'timeout')
           rescue *CONNECTION_ERRORS => e
-            record_failure(payload, e, start_time, error_type: 'connection_error')
+            next record_failure(payload, e, start_time, error_type: 'connection_error')
           rescue StandardError => e
             # Anything else (a payload that cannot be built, a bug in a header
             # decorator) is a fault in Spree or the app, so it is reported.
             Rails.error.report(e, context: { webhook_delivery_id: @delivery.id, url: @delivery.url })
-            record_failure(payload, e, start_time, error_type: 'connection_error')
+            next record_failure(payload, e, start_time, error_type: 'connection_error')
           end
+
+          execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
+          payload[:response_code] = response.code.to_i
+          @delivery.complete!(
+            response_code: response.code.to_i,
+            execution_time: execution_time,
+            response_body: response.body.to_s.truncate(10_000)
+          )
         end
       end
 
@@ -94,9 +102,9 @@ module Spree
       def record_failure(payload, error, start_time, error_type:)
         execution_time = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
         payload[:error_type] = error_type
-        Rails.logger.info(
-          "[Spree] Webhook delivery #{@delivery.id} to #{url_host} failed: #{error.class}: #{error.message}"
-        )
+        # The message stays on the delivery only: some carry the full endpoint
+        # URL (SsrfFilter's TooManyRedirects), credentials in it included.
+        Rails.logger.warn("[Spree] Webhook delivery #{@delivery.id} to #{url_host} failed: #{error.class}")
         @delivery.complete!(
           execution_time: execution_time,
           error_type: error_type,

@@ -362,6 +362,23 @@ module Spree
           end
         end
 
+        context 'when SsrfFilter rejects a header Spree built' do
+          before do
+            delivery
+            allow(SsrfFilter).to receive(:post).and_raise(SsrfFilter::CRLFInjection, 'CRLF injection in header X-Custom')
+            allow(Rails.error).to receive(:report)
+          end
+
+          it 'reports it to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(Rails.error).to have_received(:report).with(
+              an_instance_of(SsrfFilter::CRLFInjection),
+              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+            )
+          end
+        end
+
         context 'when the endpoint host is an allowed internal host' do
           let(:webhook_endpoint) do
             Spree::WebhookEndpoint.create!(
