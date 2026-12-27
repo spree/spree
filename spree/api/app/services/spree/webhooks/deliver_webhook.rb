@@ -126,8 +126,13 @@ module Spree
         # Unsaved changes mean the outcome itself was refused (a response body
         # the database will not store): save it again without the body so it
         # still counts toward auto-disable. Otherwise the outcome is saved and
-        # only the auto-disable check after it failed, so it is kept.
-        @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time) if @delivery.changed?
+        # only the auto-disable check after it failed: keep the outcome and run
+        # the check again, which raises into the job's retry if it fails twice.
+        if @delivery.changed?
+          @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
+        else
+          @delivery.webhook_endpoint.check_auto_disable! unless @delivery.success?
+        end
       end
 
       def record_failure(payload, error, start_time, error_type:)

@@ -507,6 +507,18 @@ describe Spree::WebhookEndpoint, type: :model do
       expect(Spree::WebhookMailer).not_to have_received(:endpoint_disabled)
     end
 
+    it 'reports a notice the queue refuses without raising' do
+      allow(mail_message).to receive(:deliver_later).and_return(false)
+      allow(Rails.error).to receive(:report)
+
+      endpoint.disable!
+
+      expect(endpoint.reload.disabled_at).to be_present
+      expect(Rails.error).to have_received(:report).with(
+        an_instance_of(RuntimeError), context: { webhook_endpoint_id: endpoint.id }, source: 'spree.webhooks'
+      )
+    end
+
     it 'stays disabled and reports a notice that cannot be queued' do
       error = Errno::ECONNREFUSED.new('queue unreachable')
       allow(mail_message).to receive(:deliver_later).and_raise(error)

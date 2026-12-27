@@ -250,9 +250,16 @@ module Spree
     # the endpoint is disabled either way, and the caller (a webhook delivery)
     # has nothing to retry.
     def notify_disabled
-      Spree::WebhookMailer.endpoint_disabled(self).deliver_later
+      # An adapter that refuses the job returns false instead of raising.
+      return if Spree::WebhookMailer.endpoint_disabled(self).deliver_later
+
+      report_notice_failure(RuntimeError.new('The endpoint disabled notice was not queued'))
     rescue StandardError => e
-      Rails.error.report(e, context: { webhook_endpoint_id: id }, source: 'spree.webhooks')
+      report_notice_failure(e)
+    end
+
+    def report_notice_failure(error)
+      Rails.error.report(error, context: { webhook_endpoint_id: id }, source: 'spree.webhooks')
     end
 
     def generate_secret_key

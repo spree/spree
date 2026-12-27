@@ -311,11 +311,17 @@ module Spree
           before do
             stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
             allow(Rails.error).to receive(:report)
-            allow(delivery.webhook_endpoint).to receive(:check_auto_disable!).and_raise(error)
+            calls = 0
+            allow(delivery.webhook_endpoint).to receive(:check_auto_disable!) do
+              calls += 1
+              raise error if calls == 1
+            end
           end
 
-          it 'reports it and keeps the saved response' do
+          it 'reports it, keeps the saved response and runs the auto-disable check again' do
             described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(delivery.webhook_endpoint).to have_received(:check_auto_disable!).twice
 
             delivery.reload
             expect(delivery.response_code).to eq(500)
