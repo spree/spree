@@ -182,7 +182,10 @@ module SpreeAdyen
       refund = options[:originator]
       # As with captures, only refunds Adyen answered carry its reference: a
       # refund core marked failed for an error Adyen never saw repeats the key.
-      answered = payment.refunds.where.not(transaction_id: nil)
+      # A requested refund with no reference is one whose outcome was unknown
+      # (or that crashed mid-call): Adyen may have taken its key, so it counts
+      # too, or the next refund would reuse that key for a different amount.
+      answered = payment.refunds.where.not(transaction_id: nil).or(payment.refunds.where(status: 'requested'))
       earlier_refunds = refund.is_a?(Spree::Refund) ? answered.where(id: ...refund.id).count : answered.count
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
