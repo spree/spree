@@ -216,13 +216,14 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # There is no default scope: a client learns what to ask for from discovery,
   # and one that skipped it would otherwise be granted a policy nobody chose.
+  # Doorkeeper answers invalid_scope here, as RFC 6749 §3.3 asks.
   it 'refuses a request that names no scope' do
     get '/api/v3/admin/oauth/authorize',
         params: authorize_params(scope: nil).compact,
         headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+    expect(response.parsed_body.dig('error', 'message')).to eq('The requested scope is invalid, unknown, or malformed.')
   end
 
   # The merchant may hand over less than was asked for; that choice has to
