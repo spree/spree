@@ -137,7 +137,8 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         expect(json_response['id']).to eq(first_response['id'])
       end
 
-      it 'replays to a renewed token for as long as the answer is kept' do
+      # The link made at hour 0 runs out at hour 48, before the answer does.
+      it 'replays an answer first given long after the key was first used' do
         request.headers['Idempotency-Key'] = idempotency_key
         calls = 0
         allow(controller).to receive(:create).and_wrap_original do |original|
@@ -147,9 +148,8 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         end
         post :create
 
-        # Answered 23 hours after the first try, so kept until hour 47.
-        [23, 25].each do |hours|
-          travel hours.hours do
+        [47, 49].each do |hour|
+          travel hour.hours do
             request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(user)}"
             post :create
           end

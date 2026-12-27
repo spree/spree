@@ -34,7 +34,7 @@ A cached response is only ever returned to the caller that produced it, so the r
 - the **cart token** (`X-Spree-Token`), for a guest working on a cart they already hold
 - a **secret key** (`sk_...`), for a server-to-server caller on the Admin API
 
-Retry as the same caller. An access token renewed since the first attempt still belongs to the same customer, so the retry is answered from the cache. A replay never runs the request again, so it never re-checks what you may access: a retry that drops a credential, or sends another customer's token, cart token or key, is treated as a different caller and runs for real.
+Retry as the same caller. An access token renewed since the first attempt still belongs to the same customer, so the retry is answered from the cache. Renew a token that has run out before you retry: a request sent with it is treated as a guest's, unless the first attempt used that same token. A replay never runs the request again, so it never re-checks what you may access: a retry that drops a credential, or sends another customer's token, cart token or key, is treated as a different caller and runs for real.
 
 Your publishable key (`pk_...`) does not count. Every visitor to your storefront sends the same one, so a key value that two shoppers happen to share — `checkout-1`, an order number, a timestamp — would hand one shopper the other's response, cart token included.
 
@@ -55,7 +55,7 @@ A request that carries none of the credentials above still runs exactly as it al
 
 Every one of these is replayable for a guest as well as for a signed-in shopper, because every one of them is reached with the cart's token. The exception is creating the cart itself: there is no cart yet, so a guest has no token to present and the key is ignored — a retry may leave behind a second, empty cart. Sign the shopper in, or accept the spare cart.
 
-Idempotency keys are ignored on `GET`, `DELETE`, and other non-supported actions.
+Idempotency keys are ignored on `GET` requests.
 
 ## Key Requirements
 

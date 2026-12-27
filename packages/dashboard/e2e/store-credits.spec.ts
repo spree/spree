@@ -66,6 +66,48 @@ test.describe('store credits', () => {
     await expect(sheet.getByText('$15.00').first()).toBeVisible()
   })
 
+  test('issues one credit when its answer is lost and the sign-in runs out', async ({ page }) => {
+    const creds = await login(page)
+    const memo = `E2E lost answer ${Date.now()}`
+
+    // The first try goes through but its answer is dropped, and the second
+    // carries a token the server refuses. The third follows a renewed sign-in.
+    let tries = 0
+    await page.route(/\/customers\/[^/]+\/store_credits$/, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      tries += 1
+      if (tries === 1) {
+        expect((await route.fetch()).status()).toBe(201)
+        return route.abort()
+      }
+      if (tries === 2) {
+        const headers = { ...route.request().headers(), authorization: 'Bearer expired' }
+        return route.continue({ headers })
+      }
+      return route.continue()
+    })
+
+    await page.goto(STORE_CREDITS_PATH(creds.store_id))
+    await page.getByRole('button', { name: /issue store credit/i }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByPlaceholder(/search customers/i).fill(FIXTURE_PROMO_CUSTOMER_EMAIL)
+    await page
+      .getByRole('option', { name: new RegExp(escapeRegex(FIXTURE_PROMO_CUSTOMER_EMAIL)) })
+      .first()
+      .click()
+    await dialog.getByLabel(/amount/i).fill('15')
+    await dialog.getByLabel(/memo/i).fill(memo)
+    await dialog.getByRole('button', { name: /^issue store credit$/i }).click()
+    await expect(page.getByRole('dialog').getByText(memo)).toBeVisible({ timeout: 15_000 })
+    expect(tries).toBe(3)
+
+    await page.goto(STORE_CREDITS_PATH(creds.store_id))
+    await page.getByRole('searchbox').fill(memo)
+    await expect(page.getByRole('row').filter({ hasText: memo })).toHaveCount(1, {
+      timeout: 15_000,
+    })
+  })
+
   test('offers a customer created after the picker last searched', async ({ page }) => {
     const creds = await login(page)
     const email = `e2e-fresh-${Date.now()}@example.com`

@@ -57,6 +57,7 @@ import {
 import {
   ASYNC_JOBS_INITIALIZER,
   CREDENTIALS_FILE,
+  IDEMPOTENCY_CACHE_INITIALIZER,
   QUIET_SERVER_INITIALIZER,
   RAILS_PID_FILE,
   SLOT_PROBES_INITIALIZER,
@@ -324,6 +325,22 @@ export default async function globalSetup() {
       '      model.additional_permitted_attributes += [{ metadata: {} }]',
       '    end',
       '  end',
+      'end',
+      '',
+    ].join('\n'),
+  )
+
+  // The test environment caches nothing, so a repeated write would always run
+  // again. Only the answers kept for an idempotency key are remembered: with
+  // everything else cached, the login rate limit would stop the suite.
+  writeFileSync(
+    IDEMPOTENCY_CACHE_INITIALIZER,
+    [
+      '# Written by packages/dashboard/e2e/global-setup.ts — safe to delete.',
+      "if ENV['DASHBOARD_E2E'] == '1'",
+      '  Rails.cache = ActiveSupport::Cache::MemoryStore.new.extend(Module.new do',
+      "    private def write_entry(key, ...) = key.start_with?('spree:idempotency:') ? super : true",
+      '  end)',
       'end',
       '',
     ].join('\n'),

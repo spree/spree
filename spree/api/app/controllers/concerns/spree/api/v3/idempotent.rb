@@ -212,11 +212,15 @@ module Spree
           return cache_key unless @jwt_payload && current_user
 
           account = ['user', @jwt_payload['aud'], current_user.class.name, current_user.id]
-          account_key = idempotency_cache_key_for(caller_identity.map { |credential| credential.first == 'bearer' ? account : credential }, key)
-          # Kept past the answer, which is stored later than this.
+          identity = caller_identity.map { |credential| credential.first == 'bearer' ? account : credential }
+          account_key = idempotency_cache_key_for(identity, key)
           return cache_key if Rails.cache.write(account_key, cache_key, unless_exist: true, expires_in: 2 * IDEMPOTENCY_TTL)
 
-          read_idempotency_entry(account_key) || cache_key
+          # Renewed on every use, and kept longer than an answer: the link then
+          # outlives both this request's claim and the answer it may store.
+          linked_key = read_idempotency_entry(account_key) || cache_key
+          Rails.cache.write(account_key, linked_key, expires_in: 2 * IDEMPOTENCY_TTL)
+          linked_key
         end
 
         def idempotency_cache_key_for(identity, key)
