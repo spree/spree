@@ -2,19 +2,22 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Carts::Recalculate do
-    let(:category) { Spree::TaxCategory.find_by(is_default: true) || create(:tax_category, is_default: true) }
+    use_record_fixtures
+
+    let(:category) { spree_tax_categories(:standard) }
     let!(:rate) { Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: category, country_code: 'US') }
-    let(:cart) { create(:cart_ready_for_delivery, line_items_count: 1) }
-    let(:east) { create(:stock_location, name: 'East', propagate_all_variants: false) }
+    let(:cart) { spree_carts(:ready_for_delivery) }
+    let(:east) { create_stock_location(name: 'East') }
 
     # Two more lines stocked only in a second warehouse, so the cart ships
     # from two.
     before do
-      2.times do
-        variant = create(:variant, price: 10, tax_category: category)
-        variant.stock_levels.update_all(count_on_hand: 0)
+      %i[shirt cap].each do |product|
+        variant = spree_variants(product)
+        variant.update!(prices: [{ currency: 'USD', amount: 10 }])
+        variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
         east.stock_level_or_create(variant).update_columns(count_on_hand: 10)
-        create(:line_item, cart: cart, order: nil, variant: variant, quantity: 1, price: 10, skip_tax_estimation: true)
+        Spree::LineItem.create!(cart: cart, variant: variant, quantity: 1, price: 10, skip_tax_estimation: true)
       end
     end
 

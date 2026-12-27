@@ -59,8 +59,9 @@ module Spree
         end
 
         it 'taxes those lines when the draft order is recalculated' do
-          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US', store: store)
-          variant2.product.update!(tax_category: variant.tax_category)
+          tax_category = Spree::TaxCategory.create!(name: 'Taxable', store: store)
+          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: tax_category, country_code: 'US', store: store)
+          [variant, variant2].each { |v| v.product.update!(tax_category: tax_category) }
 
           expect(subject).to be_success
           order.recalculate_totals!
@@ -90,7 +91,10 @@ module Spree
       end
 
       context 'adding a line to a placed order' do
-        let(:order) { create(:completed_order_with_totals, store: store) }
+        let(:store) { @default_store }
+        let(:order) { spree_orders(:placed) }
+        let(:variant) { spree_variants(:large_mug) }
+        let(:variant2) { spree_variants(:large_poster) }
         let(:items) { [{ variant_id: variant.prefixed_id, quantity: 1 }] }
 
         it 'taxes the new line, because a placed order does not estimate again' do
@@ -137,7 +141,7 @@ module Spree
 
         # Credits point at the sale rows, and the rate may have changed since the sale.
         it 'keeps the sale tax rows the line was sold with' do
-          rate = Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: line_item.variant.tax_category, country_code: 'US', store: store)
+          rate = Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: line_item.variant.tax_category, country_code: 'US', store: order.store)
           order.tax_provider.estimate(order, [line_item], **order.tax_estimate_inputs)
           sale_rows = line_item.tax_lines.reload.map { |row| [row.id, row.amount] }
           rate.update!(amount: 0.2)
