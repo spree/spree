@@ -299,6 +299,30 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(stub).to have_been_requested.once
     end
 
+    it 'counts a refused refund once while it is still requested, so later refunds keep distinct keys' do
+      # Refund A: Adyen refused it and the refusal is counted, but core has not
+      # marked it failed yet.
+      refused = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => { 'refund' => 1 }))
+
+      second = create_refund(reason: Spree::RefundReason.create!(name: 'Goodwill 5'), status: 'requested',
+                             payment: payment, amount: 2, transaction_id: nil)
+      second_stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 1) }).
+                    to_return(adyen_json({ 'pspReference' => 'REFUND000000005' }, status: 201))
+      second.update_columns(transaction_id: gateway.credit(Spree::Money.new(2, currency: payment.currency), nil,
+                                                           payment.response_code, originator: second).authorization)
+
+      refused.update_columns(status: 'failed')
+      third = create_refund(reason: Spree::RefundReason.create!(name: 'Goodwill 6'), status: 'requested',
+                            payment: payment, amount: 3, transaction_id: nil)
+      third_stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 2) }).
+                   to_return(adyen_json({ 'pspReference' => 'REFUND000000006' }, status: 201))
+      gateway.credit(Spree::Money.new(3, currency: payment.currency), nil, payment.response_code, originator: third)
+
+      expect(second_stub).to have_been_requested.once
+      expect(third_stub).to have_been_requested.once
+    end
+
     it 'repeats the key of a refund retried after a timeout' do
       refund = create_refund(
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
