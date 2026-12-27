@@ -244,7 +244,8 @@ module Spree
         end
 
         context 'when building the request fails inside Spree' do
-          let(:error) { NoMethodError.new("undefined method 'call' for nil") }
+          # An IOError from a header decorator is Spree's fault, not the endpoint's.
+          let(:error) { IOError.new('closed stream') }
 
           before do
             stub_request(:post, delivery.url)
@@ -260,6 +261,36 @@ module Spree
             delivery.reload
             expect(delivery.success).to be false
             expect(delivery.error_type).to eq('connection_error')
+            expect(Rails.error).to have_received(:report).with(
+              error,
+              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+            )
+          end
+        end
+
+        context 'when saving the response fails' do
+          let(:error) { ActiveRecord::StatementInvalid.new('value too long') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            calls = 0
+            allow(delivery).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+              calls += 1
+              raise error if calls == 1
+
+              original.call(*args, **kwargs)
+            end
+          end
+
+          it 'reports it and saves the response without its body' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.success).to be false
+            expect(delivery.response_body).to be_nil
+            expect(delivery.error_type).to be_nil
             expect(Rails.error).to have_received(:report).with(
               error,
               context: { webhook_delivery_id: delivery.id, url: delivery.url }
