@@ -11,12 +11,13 @@ Proper application design, intelligent programming, and secure infrastructure ar
 
 The following versions are actively maintained and receive security patches.
 
-| Version | Release date | End of life |
-| ------- | ------------ | ----------- |
-| 5.0     | 26.03.2025   | 26.03.2028  |
-| 4.10    | 06.09.2024   | 06.09.2027  |
+| Version | Security patches |
+| ------- | ---------------- |
+| 6.x     | Yes |
+| 5.6     | Until March 26, 2027 |
+| Older than 5.6 | No |
 
-If you're using an older version [please upgrade](../upgrades/). Have trouble upgrading? [Contact us for support](https://spreecommerce.org/contact/).
+If you're using an older version [please upgrade](/developer/upgrades/quickstart). Have trouble upgrading? [Contact us for support](https://spreecommerce.org/contact/).
 
 **Versions that are not listed above will not receive any security patches or fixes.**
 
@@ -40,7 +41,7 @@ If you would like to provide a patch yourself for the security issue **do not op
 
 ### Disclosure Process
 
-1. Security report is received and acknowledged within **48 hours**.
+1. Security report is received and acknowledged within **72 hours**.
 2. The issue is confirmed and a severity level is assigned.
 3. A fix is developed and tested against all supported versions.
 4. A new release is published with the fix and a [GitHub Security Advisory](https://github.com/spree/spree/security/advisories) is created.
@@ -52,12 +53,12 @@ Published security advisories can be found at [GitHub Security Advisories](https
 
 ## Security Best Practices
 
-Spree API is built on **Ruby on Rails** which provides strong security defaults including protection against SQL injection, CSRF, and XSS. For more details on how Spree handles security in production environments, see the [Enterprise Security Overview](/user/security).
+Spree API is built on **Ruby on Rails** which provides strong security defaults including protection against SQL injection, CSRF, and XSS. For more details on how Spree handles security in production environments, see the [Security Overview](/user/security).
 
 We recommend:
 
 - Keeping Spree and all dependencies up to date
-- Configuring [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys in production — without them, webhook signing secrets, payment gateway customer IDs and OAuth tokens are stored in plain text
+- Configuring [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys in production — without them, webhook signing secrets, payment gateway customer IDs and OAuth tokens are stored in plain text. New projects get a set of keys automatically
 - Following the [Rails Security Guide](https://guides.rubyonrails.org/security.html)
 - Using [bundler-audit](https://github.com/rubysec/bundler-audit) to scan for known vulnerabilities in dependencies
 - Running [brakeman](https://github.com/presidentbeef/brakeman) for static security analysis
