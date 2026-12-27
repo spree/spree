@@ -24,7 +24,7 @@ export type {
   RequestOptions,
   RetryConfig,
 } from './request'
-export { createRequestFn, SpreeError } from './request'
+export { createRequestFn, resolveIdempotencyKey, SpreeError } from './request'
 // Shared types
 export type {
   AddressParams,

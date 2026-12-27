@@ -109,8 +109,21 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-function generateIdempotencyKey(): string {
-  return `spree-sdk-retry-${randomUUID()}`
+/**
+ * The idempotency key a request goes out with: the caller's own, or a new one
+ * for a write that may be retried. A client that sends a request again itself,
+ * such as after renewing the token, asks for the key once and passes it to
+ * every attempt.
+ */
+export function resolveIdempotencyKey(
+  method: string,
+  idempotencyKey: string | undefined,
+  retryConfig: RequestConfig['retryConfig'],
+): string | undefined {
+  const isMutating = method !== 'GET' && method !== 'HEAD'
+  return (
+    idempotencyKey ?? (isMutating && retryConfig ? `spree-sdk-retry-${randomUUID()}` : undefined)
+  )
 }
 
 function shouldRetryOnStatus(
@@ -271,9 +284,11 @@ export function createRequestFn(
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).
     // User-supplied keys take precedence over auto-generated ones.
-    const isMutating = method !== 'GET' && method !== 'HEAD'
-    const effectiveIdempotencyKey =
-      idempotencyKey ?? (isMutating && config.retryConfig ? generateIdempotencyKey() : undefined)
+    const effectiveIdempotencyKey = resolveIdempotencyKey(
+      method,
+      idempotencyKey,
+      config.retryConfig,
+    )
 
     if (effectiveIdempotencyKey) {
       requestHeaders['Idempotency-Key'] = effectiveIdempotencyKey

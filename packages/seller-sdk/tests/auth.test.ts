@@ -78,6 +78,36 @@ describe('non-JSON unauthorized responses', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
+  it('sends a write again with the same idempotency key after renewing the token', async () => {
+    const sent: Array<[string | null, string | null]> = []
+    const statuses = [504, 401, 201]
+    server.use(
+      http.post(`${API_PREFIX}/products`, ({ request }) => {
+        sent.push([request.headers.get('Authorization'), request.headers.get('Idempotency-Key')])
+        return HttpResponse.json({ id: 'x_1' }, { status: statuses[sent.length - 1] })
+      }),
+    )
+    const client = createSellerClient({
+      baseUrl: BASE_URL,
+      jwtToken: 'expired-token',
+      retry: { baseDelay: 0 },
+    })
+    client.onUnauthorized(async () => {
+      client.setToken('refreshed-token')
+      return true
+    })
+
+    await client.products.create({ name: 'Teapot' })
+
+    const key = sent[0][1]
+    expect(key).toBeTruthy()
+    expect(sent).toEqual([
+      ['Bearer expired-token', key],
+      ['Bearer expired-token', key],
+      ['Bearer refreshed-token', key],
+    ])
+  })
+
   it('does not invoke session recovery for a failed login', async () => {
     const handleLogin = vi.fn(() => HttpResponse.html('<html>Unauthorized</html>', { status: 401 }))
     server.use(http.post(`${API_PREFIX}/auth/login`, handleLogin))

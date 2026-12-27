@@ -125,6 +125,68 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         expect(json_response['id']).not_to eq(first_response['id'])
       end
 
+      it 'replays to the same customer once their access token was renewed' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        post :create
+        first_response = json_response
+
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(user)}"
+
+        expect { post :create }.not_to change(Spree::Cart, :count)
+        expect(response.headers['Idempotent-Replayed']).to eq('true')
+        expect(json_response['id']).to eq(first_response['id'])
+      end
+
+      it 'replays to a renewed token for as long as the answer is kept' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        calls = 0
+        allow(controller).to receive(:create).and_wrap_original do |original|
+          next original.call unless (calls += 1) == 1
+
+          controller.send(:render_error, code: 'processing_error', message: 'Down', status: :service_unavailable)
+        end
+        post :create
+
+        # Answered 23 hours after the first try, so kept until hour 47.
+        [23, 25].each do |hours|
+          travel hours.hours do
+            request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(user)}"
+            post :create
+          end
+        end
+
+        expect(response.headers['Idempotent-Replayed']).to eq('true')
+        expect(calls).to eq(2)
+      end
+
+      # The Store API serves guests too, so a token that has run out is ignored
+      # rather than refused, and the request goes ahead without a customer.
+      it 'replays to the same token after it has run out' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        post :create
+        first_response = json_response
+
+        travel 2.hours do
+          expect { post :create }.not_to change(Spree::Cart, :count)
+        end
+        expect(response.headers['Idempotent-Replayed']).to eq('true')
+        expect(json_response['id']).to eq(first_response['id'])
+      end
+
+      it 'turns away a renewed token while the first request still runs' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        post :create
+        stored_key = controller.instance_variable_get(:@idempotency_cache_key)
+        Rails.cache.delete(stored_key)
+        Rails.cache.write("#{stored_key}:lock", 'the-first-request')
+
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(user)}"
+
+        expect { post :create }.not_to change(Spree::Cart, :count)
+        expect(response).to have_http_status(:conflict)
+        expect(json_response['error']['code']).to eq('idempotency_key_in_progress')
+      end
+
       it 'rejects keys longer than 255 characters' do
         request.headers['Idempotency-Key'] = 'a' * 256
 
@@ -285,7 +347,8 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       {
         'a cart held by another request' => [:conflict, 'cart_already_updated'],
         'a completion in progress' => [:conflict, 'completion_in_progress'],
-        'a rate limit' => [:too_many_requests, 'rate_limit_exceeded']
+        'a rate limit' => [:too_many_requests, 'rate_limit_exceeded'],
+        'a sign-in that ended' => [:unauthorized, 'authentication_required']
       }.each do |reason, (status, code)|
         it "runs a retry again after #{reason}" do
           request.headers['Idempotency-Key'] = idempotency_key
@@ -415,6 +478,55 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       expect(response).to have_http_status(:created)
       expect(response.headers['Idempotent-Replayed']).to eq('true')
     end
+
+    describe 'staff signed in to the dashboard' do
+      def staff_token(staff = admin_user)
+        Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
+      end
+
+      def create_group(token)
+        request.headers['Authorization'] = "Bearer #{token}"
+        post :create, params: { name: 'Wholesale' }, as: :json
+      end
+
+      before { request.headers['x-spree-api-key'] = nil }
+
+      it 'replays to the same staff member once their access token was renewed' do
+        create_group(staff_token)
+        expect(response).to have_http_status(:created)
+        first_id = json_response['id']
+
+        expect { create_group(staff_token) }.not_to change(Spree::CustomerGroup, :count)
+        expect(response.headers['Idempotent-Replayed']).to eq('true')
+        expect(json_response['id']).to eq(first_id)
+      end
+
+      it 'does not replay to another staff member' do
+        colleague = Spree.admin_user_class.create!(email: 'colleague@example.com', password: 'secret123')
+        Spree::RoleUser.create!(user: colleague, role: Spree::Role.default_admin_role)
+        create_group(staff_token)
+
+        create_group(staff_token(colleague))
+
+        expect(response.headers['Idempotent-Replayed']).to be_nil
+      end
+
+      # A replay comes before the scope check, so the app must not be taken
+      # for the person who connected it.
+      it 'does not replay to an app the staff member gave narrower access' do
+        application = store.oauth_applications.create!(name: 'Assistant', redirect_uri: 'https://app.example.com/callback', confidential: false)
+        app_token = Spree::OauthAccessToken.create!(
+          application: application, resource_owner: admin_user, scopes: 'read_products', expires_in: 2.hours.to_i,
+          resource: Spree::Api::Oauth.resource_identifier(:admin)
+        )
+        create_group(staff_token)
+
+        create_group(app_token.plaintext_token)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.headers['Idempotent-Replayed']).to be_nil
+      end
+    end
   end
 
   describe Spree::Api::V3::Seller::ProductsController do
@@ -455,6 +567,19 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       expect(response).to have_http_status(:created)
       expect(response.headers['Idempotent-Replayed']).to be_nil
       expect(json_response['id']).not_to eq(first_id)
+    end
+
+    it 'replays to the same person once their access token was renewed' do
+      post :create, params: { name: 'Teapot' }, as: :json
+      expect(response).to have_http_status(:created)
+      first_id = json_response['id']
+
+      renewed_token = Spree::Api::V3::TestingSupport.generate_jwt(seller_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)
+      request.headers['Authorization'] = "Bearer #{renewed_token}"
+      post :create, params: { name: 'Teapot' }, as: :json
+
+      expect(response.headers['Idempotent-Replayed']).to eq('true')
+      expect(json_response['id']).to eq(first_id)
     end
   end
 end
