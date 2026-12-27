@@ -694,6 +694,7 @@ ku:
     reference: Reference
     refund: Refund
     refund_amount: Mîqdara Vegerandinê
+    refund_outcome_unknown: Vegerandineke pereyan a vê fermanê ji dabînkerê dravdanê bersiv negirt. Berî ku fermanê betal bikî, ji dabînker bipirse ka ew pêk hatiye an na.
     registration: Registration
     remove: Remove
     remove_gift_card_on_completed_order_error: Piştî ku siparîş hat danîn tu nikarî karta diyariyê rakî

@@ -787,6 +787,7 @@ cs:
     reference: Reference
     refund: Vráceno
     refund_amount: Částka k vrácení
+    refund_outcome_unknown: Vrácení peněz u této objednávky nedostalo od poskytovatele plateb žádnou odpověď. Před zrušením objednávky ověřte u poskytovatele, zda proběhlo.
     refunds: Refundace
     registration: Registrace
     rejected: Zamítnuto

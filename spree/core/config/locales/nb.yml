@@ -756,6 +756,7 @@ nb:
     reference: Referansje
     refund: Refusjon
     refund_amount: Refusjonsbeløp
+    refund_outcome_unknown: En refusjon på denne ordren fikk ikke svar fra betalingsleverandøren. Sjekk med leverandøren om den gikk gjennom før du kansellerer ordren.
     refunds: Refusjoner
     registration: Registrering
     rejected: Avvist

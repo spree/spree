@@ -198,6 +198,7 @@ es-EC:
       market:
         description: Limitar a pedidos realizados en los mercados especificados
     refund_amount: Monto del reembolso
+    refund_outcome_unknown: Un reembolso de este pedido no recibió respuesta del proveedor de pagos. Consulta con el proveedor si se realizó antes de cancelar el pedido.
     remove: Quitar
     return: Volver
     selected_quantity_not_available: seleccionado de %{item} no está disponible.

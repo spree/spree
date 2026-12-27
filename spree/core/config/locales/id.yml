@@ -693,6 +693,7 @@ id:
     reference: Referensi
     refund: Pengembalian Uang
     refund_amount: Jumlah Pengembalian Dana
+    refund_outcome_unknown: Pengembalian dana pada pesanan ini tidak mendapat jawaban dari penyedia pembayaran. Periksa ke penyedia apakah pengembalian itu berhasil sebelum membatalkan pesanan.
     registration: Pendaftaran
     rejected: Penolakan
     remove: Menghapus

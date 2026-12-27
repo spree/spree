@@ -767,6 +767,7 @@ pl:
     reference: Odnośnik
     refund: Zwrot funduszy
     refund_amount: Kwota zwrotu
+    refund_outcome_unknown: Zwrot w tym zamówieniu nie otrzymał odpowiedzi od dostawcy płatności. Przed anulowaniem zamówienia sprawdź u dostawcy, czy zwrot został zrealizowany.
     refunds: Zwroty kosztów
     registration: Rejestracja
     rejected: Odrzucono

@@ -690,6 +690,7 @@ ro:
     reference: Referință
     refund: Restituire
     refund_amount: Sumă de rambursare
+    refund_outcome_unknown: O rambursare pentru această comandă nu a primit răspuns de la furnizorul de plăți. Verificați la furnizor dacă s-a efectuat înainte de a anula comanda.
     registration: Înregistrare
     remove: Șterge
     remove_gift_card_on_completed_order_error: Nu puteți elimina cardul cadou după ce comanda a fost plasată

@@ -766,6 +766,7 @@ zh-TW:
     reference: 參考
     refund: 退款
     refund_amount: 退款金額
+    refund_outcome_unknown: 此訂單的一筆退款未收到金流服務商的回覆。取消訂單前，請先向服務商確認退款是否已完成。
     refunds: 退款
     registration: 註冊
     rejected: 已拒絕

@@ -746,6 +746,7 @@ ar:
     reference: المرجع
     refund: استرداد
     refund_amount: مبلغ الاسترداد
+    refund_outcome_unknown: لم يتلقَّ استرداد في هذا الطلب أي رد من مزوّد الدفع. تحقّق مع المزوّد مما إذا كان قد تم قبل إلغاء الطلب.
     refunds: المبالغ المستردة
     registration: " التسجيل "
     rejected: مرفوض

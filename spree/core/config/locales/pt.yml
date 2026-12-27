@@ -587,6 +587,7 @@ pt:
     received: Recebido
     refund: Restituição
     refund_amount: Montante de reembolso
+    refund_outcome_unknown: Um reembolso desta encomenda não recebeu resposta do fornecedor de pagamentos. Confirme com o fornecedor se foi concluído antes de cancelar a encomenda.
     registration: Registo
     remove: Remover
     remove_gift_card_on_completed_order_error: Não pode remover o cartão de oferta depois de a encomenda ter sido efetuada

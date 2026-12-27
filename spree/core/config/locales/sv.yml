@@ -1622,6 +1622,7 @@ sv:
     refund_amount_negative: Återbetalningsbeloppet kan inte vara negativt.
     refund_amount_required: Ange ett belopp större än noll, eftersom kunden fortfarande har pengar tillgodo på den här returen.
     refund_exceeds_balance: Det är mer än det belopp som fortfarande kan återbetalas.
+    refund_outcome_unknown: En återbetalning på den här beställningen fick inget svar från betalleverantören. Kontrollera med leverantören om den gick igenom innan du avbryter beställningen.
     refunds: Återbetalningar
     registration: Registrering
     rejected: Avvisad

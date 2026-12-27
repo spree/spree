@@ -715,6 +715,7 @@ tr:
     reference: Referans
     refund: Geri Ödeme
     refund_amount: İade Tutarı
+    refund_outcome_unknown: Bu siparişteki bir iade ödeme sağlayıcısından yanıt almadı. Siparişi iptal etmeden önce iadenin gerçekleşip gerçekleşmediğini sağlayıcıya danışın.
     registration: Kayıt
     remove: Kaldır
     remove_gift_card_on_completed_order_error: Sipariş verildikten sonra hediye kartını çıkaramazsınız

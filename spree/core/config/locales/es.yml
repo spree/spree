@@ -764,6 +764,7 @@ es:
     reference: Referencia
     refund: Devolución
     refund_amount: Importe del reembolso
+    refund_outcome_unknown: Un reembolso de este pedido no recibió respuesta del proveedor de pagos. Consulta con el proveedor si se realizó antes de cancelar el pedido.
     refunds: Reembolsos
     registration: Registro
     rejected: Rechazado

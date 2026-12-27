@@ -252,6 +252,7 @@ de-CH:
         name: Märkte
     promotions: Promotionen
     refund_amount: Rückerstattungsbetrag
+    refund_outcome_unknown: Eine Rückerstattung zu dieser Bestellung hat keine Antwort vom Zahlungsanbieter erhalten. Prüfen Sie beim Anbieter, ob sie durchgegangen ist, bevor Sie die Bestellung stornieren.
     resend: Neu versenden
     selected_quantity_not_available: ausgewählte Menge von %{item} ist nicht verfügbar.
     shipment: Lieferung

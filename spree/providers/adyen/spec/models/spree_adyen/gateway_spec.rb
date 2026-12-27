@@ -340,7 +340,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect do
         gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)
       end.to raise_error(Spree::Core::AmbiguousGatewayError)
-      expect(Rails.error).to have_received(:report).with(instance_of(ActiveRecord::ConnectionTimeoutError), anything)
+      expect(Rails.error).to have_received(:report).
+        with(instance_of(ActiveRecord::ConnectionTimeoutError), hash_including(source: 'spree.adyen'))
     end
 
     it 'adds an unknown outcome to a count another refund raised meanwhile, rather than overwriting it' do
@@ -349,6 +350,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         Spree::Payment.where(id: payment.id).update_all(metadata: payment.metadata.merge('adyen_refusals' => { 'refund' => 1 }))
         adyen_json({ 'message' => 'Internal error' }, status: 500)
       end
+      # Re-read under the row lock, not from the copy loaded when the call began.
+      expect_any_instance_of(Spree::Payment).to receive(:with_lock).and_call_original
 
       expect do
         gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)

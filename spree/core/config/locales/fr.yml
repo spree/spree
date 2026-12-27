@@ -767,6 +767,7 @@ fr:
     reference: Référence
     refund: Remboursement
     refund_amount: Montant du remboursement
+    refund_outcome_unknown: Un remboursement de cette commande n'a reçu aucune réponse du prestataire de paiement. Vérifiez auprès du prestataire s'il a abouti avant d'annuler la commande.
     refunds: Remboursements
     registration: Enregistrement
     remove: Supprimer

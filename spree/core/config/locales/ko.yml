@@ -537,6 +537,7 @@ ko:
     query: 쿼리
     reason: 이유
     refund_amount: 환불 금액
+    refund_outcome_unknown: 이 주문의 환불에 대해 결제 대행사로부터 응답을 받지 못했습니다. 주문을 취소하기 전에 환불이 처리되었는지 대행사에 확인하세요.
     registration: 등록
     remove: 삭제
     remove_gift_card_on_completed_order_error: 주문이 완료된 후에는 기프트 카드를 제거할 수 없습니다

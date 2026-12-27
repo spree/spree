@@ -204,7 +204,7 @@ module SpreeAdyen
         begin
           count_refusal(payment, 'refund')
         rescue StandardError => count_error
-          Rails.error.report(count_error, handled: true, context: { payment_id: payment.id, action: 'refund' })
+          Rails.error.report(count_error, handled: true, source: 'spree.adyen', context: { payment_id: payment.id, action: 'refund' })
         end
       end
       raise e

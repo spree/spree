@@ -552,6 +552,7 @@ sl-SI:
     received: Prejeto
     refund: Povračilo
     refund_amount: Znesek vračila
+    refund_outcome_unknown: Vračilo pri tem naročilu ni prejelo odgovora ponudnika plačil. Preden prekličete naročilo, pri ponudniku preverite, ali je bilo izvedeno.
     registration: Registracija
     remove: Odstrani
     remove_gift_card_on_completed_order_error: Darilne kartice ne morete odstraniti, potem ko je bilo naročilo oddano

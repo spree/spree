@@ -755,6 +755,7 @@ lt:
     reference: Vieta
     refund: Kompensacija
     refund_amount: Grąžinama suma
+    refund_outcome_unknown: Šio užsakymo grąžinimas negavo atsakymo iš mokėjimų teikėjo. Prieš atšaukdami užsakymą, pasitikrinkite pas teikėją, ar jis įvyko.
     refunds: Kompensacijos
     registration: Registracija
     rejected: Atmestas

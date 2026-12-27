@@ -709,6 +709,7 @@ fi:
     reference: Viite
     refund: Hyvitä
     refund_amount: Hyvityksen määrä
+    refund_outcome_unknown: Tämän tilauksen hyvitykseen ei tullut vastausta maksupalvelulta. Tarkista palveluntarjoajalta, menikö se läpi, ennen kuin peruutat tilauksen.
     registration: Rekisteröityminen
     remove: Poista
     remove_gift_card_on_completed_order_error: Et voi poistaa lahjakorttia sen jälkeen, kun tilaus on tehty

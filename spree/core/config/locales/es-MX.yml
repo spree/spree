@@ -322,6 +322,7 @@ es-MX:
         description: El pedido incluye los siguientes productos
     refund: Devolver
     refund_amount: Monto del reembolso
+    refund_outcome_unknown: Un reembolso de este pedido no recibió respuesta del proveedor de pagos. Consulta con el proveedor si se realizó antes de cancelar el pedido.
     resend: Volver a enviar
     return: volver
     returned: regresó
