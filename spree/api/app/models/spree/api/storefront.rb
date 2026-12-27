@@ -117,11 +117,10 @@ module Spree
         return 'sync_off' if endpoint.nil?
         return 'needs_update' unless up_to_date?
         return 'sync_paused' unless sync_on?
-        return 'checking' if pending_test && pending_test.created_at > CHECK_WINDOW.ago
-        return 'unknown' if answer.nil?
-        return 'working' if answer.successful?
+        return 'working' if answer&.successful?
+        return FAILURES.fetch(answer.response_code, 'unreachable') if answer
 
-        FAILURES.fetch(answer.response_code, 'unreachable')
+        pending_test && pending_test.created_at > CHECK_WINDOW.ago ? 'checking' : 'unknown'
       end
 
       # @return [Time, nil] when the storefront last answered, or failed to

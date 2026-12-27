@@ -9,7 +9,7 @@ import {
   useStore,
 } from '@spree/dashboard-core'
 import { toastManager } from '@spree/dashboard-ui'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 
 /** The store's storefront: its URL and how storefront sync is doing. */
@@ -60,28 +60,61 @@ export function useCanSyncStorefront() {
 }
 
 /**
- * Shows what a change to the storefront answered. Runs inside the mutation and
- * pins the store it started in, so switching stores meanwhile can't change or
- * show another one's.
+ * Sends a change to the storefront and caches what it answered. Signing out
+ * clears the cache, so an answer that arrives afterwards is dropped: the key
+ * in it must not reach the next person to sign in.
+ */
+export async function cacheStorefrontAnswer(
+  queryClient: QueryClient,
+  { queryKey, keyKey }: { queryKey: QueryKey; keyKey: QueryKey },
+  request: () => Promise<Storefront>,
+) {
+  const cache = queryClient.getQueryCache()
+  const sessionKey = cache.build(
+    queryClient,
+    queryClient.defaultQueryOptions({ queryKey: keyKey, gcTime: Number.POSITIVE_INFINITY }),
+  )
+  const signedOut = () => cache.get(sessionKey.queryHash) !== sessionKey
+  const updates = () => queryClient.getQueryState(queryKey)?.dataUpdateCount ?? 0
+  const updatesBefore = updates()
+
+  const storefront = await request()
+  if (signedOut()) return storefront
+
+  // Another answer arrived meanwhile and may be the newer one, so ask again.
+  // An answer with a key is always shown: the key comes only once.
+  if (!storefront.secret_key && updates() !== updatesBefore) {
+    await queryClient.invalidateQueries({ queryKey })
+    return storefront
+  }
+
+  // An older read still running would overwrite this answer.
+  await queryClient.cancelQueries({ queryKey })
+  if (signedOut()) return storefront
+
+  queryClient.setQueryData(queryKey, storefront)
+  if (storefront.secret_key) {
+    queryClient.setQueryData<StorefrontSessionKey>(keyKey, {
+      id: storefront.key_id,
+      value: storefront.secret_key,
+    })
+  }
+  return storefront
+}
+
+/**
+ * Runs inside the mutation and pins the store it started in, so switching
+ * stores meanwhile can't change or show another one's.
  */
 function useStorefrontRequest() {
   const { storeId } = useStore()
   const queryClient = useQueryClient()
   const queryKey = useResourceKey('storefront')
   const keyKey = useResourceKey('storefront-key')
-  return async (request: (options: { headers: Record<string, string> }) => Promise<Storefront>) => {
-    const storefront = await request({ headers: { 'X-Spree-Store-Id': storeId } })
-    // An older read still running would overwrite this answer.
-    await queryClient.cancelQueries({ queryKey })
-    queryClient.setQueryData(queryKey, storefront)
-    if (storefront.secret_key) {
-      queryClient.setQueryData<StorefrontSessionKey>(keyKey, {
-        id: storefront.key_id,
-        value: storefront.secret_key,
-      })
-    }
-    return storefront
-  }
+  return (request: (options: { headers: Record<string, string> }) => Promise<Storefront>) =>
+    cacheStorefrontAnswer(queryClient, { queryKey, keyKey }, () =>
+      request({ headers: { 'X-Spree-Store-Id': storeId } }),
+    )
 }
 
 /**

@@ -169,5 +169,12 @@ RSpec.describe Spree::Api::Storefront do
 
       travel(5.minutes) { expect(fresh_status).to eq('unknown') }
     end
+
+    it 'goes by an answer newer than a test still out' do
+      storefront.check!
+      answer(200, at: 1.second.from_now)
+
+      expect(fresh_status).to eq('working')
+    end
   end
 end
