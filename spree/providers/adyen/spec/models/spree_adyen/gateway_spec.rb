@@ -275,19 +275,26 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(response.authorization).to eq('REFUND000000001')
     end
 
-    it 'counts an earlier refund whose outcome was unknown, so the next refund takes a fresh key' do
-      create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+    it 'moves the next refund to a fresh key after one whose outcome is unknown' do
+      unanswered = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 0) }).
+        to_return(adyen_json({ 'message' => 'Internal error' }, status: 500))
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: unanswered)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+
       refund = create_refund(
         reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
         status: 'requested',
-        payment: payment,
+        payment: payment.reload,
         amount: 2,
         transaction_id: nil
       )
       stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 1) }).
              to_return(adyen_json({ 'pspReference' => 'REFUND000000004' }, status: 201))
 
-      gateway.credit(Spree::Money.new(2, currency: payment.currency), nil, payment.response_code, originator: refund)
+      gateway.credit(Spree::Money.new(2, currency: payment.currency), nil, payment.reload.response_code, originator: refund)
 
       expect(stub).to have_been_requested.once
     end
