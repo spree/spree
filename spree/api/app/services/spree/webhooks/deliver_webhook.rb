@@ -123,15 +123,15 @@ module Spree
         )
       rescue StandardError => e
         report(e)
-        # Unsaved changes mean the outcome itself was refused (a response body
-        # the database will not store): save it again without the body so it
-        # still counts toward auto-disable. Otherwise the outcome is saved and
-        # only the auto-disable check after it failed: keep the outcome and run
-        # the check again, which raises into the job's retry if it fails twice.
-        if @delivery.changed?
-          @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
-        else
+        # A saved outcome stamps delivered_at; then only the auto-disable check
+        # after it failed, so keep the outcome and run the check again, which
+        # raises into the job's retry if it fails twice. Otherwise the outcome
+        # was not saved (a response body the database refuses, a lost
+        # connection): save it again without the body so it still counts.
+        if @delivery.saved_change_to_delivered_at?
           @delivery.webhook_endpoint.check_auto_disable! unless @delivery.success?
+        else
+          @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
         end
       end
 

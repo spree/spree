@@ -305,6 +305,31 @@ module Spree
           end
         end
 
+        context 'when the save fails before the response is assigned' do
+          let(:error) { ActiveRecord::ConnectionNotEstablished.new('connection lost') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            calls = 0
+            allow(delivery).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+              calls += 1
+              raise error if calls == 1
+
+              original.call(args.first || kwargs)
+            end
+          end
+
+          it 'saves the response on the second try' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.success).to be false
+            expect(delivery.delivered_at).to be_present
+          end
+        end
+
         context 'when a step after saving the response fails' do
           let(:error) { Errno::ECONNREFUSED.new('queue unreachable') }
 
