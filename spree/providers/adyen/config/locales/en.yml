@@ -17,6 +17,7 @@ en:
         payment_not_found: No Adyen payment matches this session.
         psp_reference_missing: Adyen cannot be asked to capture, cancel or refund this payment without its PSP reference, which Spree never recorded. Handle it in your Adyen Customer Area.
         refused: 'Adyen refused the request: %{message}'
+        refund_unanswered: An earlier refund on this payment was sent to Adyen and has no answer yet. Check it in your Adyen Customer Area before refunding again.
         role_missing: This API key lacks a role the integration needs. Give it API credentials read and write, and Webhooks read and write, in your Customer Area.
         saved_card_required: Adyen can only charge a card saved to the order customer's account.
         session_required: Adyen payments are taken through a payment session.

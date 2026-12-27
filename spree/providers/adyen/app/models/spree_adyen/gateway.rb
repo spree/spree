@@ -180,6 +180,7 @@ module SpreeAdyen
     def credit(money, _source, session_id, options = {})
       payment = payment_for(session_id)
       refund = options[:originator]
+      ensure_no_refund_unanswered!(payment, refund)
       # As with captures, only refunds Adyen answered carry its reference: a
       # refund core marked failed for an error Adyen never saw repeats the key.
       answered = payment.refunds.where.not(transaction_id: nil)
@@ -478,6 +479,20 @@ module SpreeAdyen
     rescue Spree::Core::GatewayError
       count_refusal(payment, action)
       raise
+    end
+
+    # A refund sent to Adyen and never answered stays requested with no
+    # reference. Another refund on the payment is refused until staff settle
+    # it: Adyen may have paid it, a resubmission of the same amount would pay
+    # it again under a fresh key, and if its count was never recorded the next
+    # refund would reuse its key and be handed its answer. Refused before any
+    # call, so nothing is sent and no refusal is counted.
+    def ensure_no_refund_unanswered!(payment, refund)
+      unanswered = payment.refunds.where(status: 'requested', transaction_id: nil)
+      unanswered = unanswered.where.not(id: refund.id) if refund.is_a?(Spree::Refund)
+      return unless unanswered.exists?
+
+      raise Spree::Core::GatewayError, I18n.t('spree.adyen.errors.refund_unanswered')
     end
 
     # Read and written under the payment's row lock: the copy loaded when the
