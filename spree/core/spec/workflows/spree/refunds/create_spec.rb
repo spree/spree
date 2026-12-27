@@ -102,12 +102,44 @@ RSpec.describe Spree::Refunds::Create do
       expect(payment.reload.credit_allowed).to eq(45.75)
     end
 
-    it 'destroys the uncredited refund when the outcome is unknown or the gateway was unreachable' do
-      [Spree::Core::AmbiguousGatewayError, Spree::Core::GatewayConnectionError].each do |error_class|
-        allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(error_class, 'no answer')
+    it 'destroys the uncredited refund when the gateway was unreachable' do
+      allow_any_instance_of(Spree::Refund).to receive(:perform!).
+        and_raise(Spree::Core::GatewayConnectionError, 'no answer')
 
-        expect(described_class.call(payment: payment.reload)).to be_failure
-        expect(payment.refunds.reload).to be_empty
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.refunds.reload).to be_empty
+      expect(payment.reload.credit_allowed).to eq(45.75)
+    end
+
+    context 'when the gateway outcome is unknown' do
+      before do
+        allow_any_instance_of(Spree::Refund).to receive(:perform!).
+          and_raise(Spree::Core::AmbiguousGatewayError, 'no answer')
+      end
+
+      it 'keeps the refund requested and still holding the balance' do
+        result = described_class.call(payment: payment, amount: 30)
+
+        expect(result).to be_failure
+        expect(result.error.value).to eq('no answer')
+        expect(payment.refunds.reload.sole).to have_attributes(status: 'requested', transaction_id: nil, amount: 30)
+        expect(payment.reload.credit_allowed).to eq(15.75)
+      end
+
+      it 'does not publish refund.failed' do
+        expect_any_instance_of(Spree::Refund).not_to receive(:publish_event).with('refund.failed')
+
+        described_class.call(payment: payment, amount: 30)
+      end
+
+      it 'refuses a repeat of a full refund before it reaches the gateway' do
+        described_class.call(payment: payment)
+
+        result = described_class.call(payment: payment.reload)
+
+        expect(result).to be_failure
+        expect(result.error.value).to eq(:refund_amount_exceeds_balance)
+        expect(payment.refunds.reload.count).to eq(1)
       end
     end
 
