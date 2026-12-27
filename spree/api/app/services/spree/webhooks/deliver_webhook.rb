@@ -126,8 +126,7 @@ module Spree
         # Unsaved changes mean the outcome itself was refused (a response body
         # the database will not store): save it again without the body so it
         # still counts toward auto-disable. Otherwise the outcome is saved and
-        # a later step failed, such as queueing the auto-disable notice, which
-        # leaves the endpoint active for the next failure to try again.
+        # only the auto-disable check after it failed, so it is kept.
         @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time) if @delivery.changed?
       end
 
