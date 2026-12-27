@@ -120,5 +120,14 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    # `country[]=DE` and `country[a]=DE` arrive as an Array and a Hash.
+    it 'returns 404 for a country sent as an array or a hash' do
+      get :resolve, params: { country: ['DE'] }
+      expect(response).to have_http_status(:not_found)
+
+      get :resolve, params: { country: { a: 'DE' } }
+      expect(response).to have_http_status(:not_found)
+    end
   end
 end

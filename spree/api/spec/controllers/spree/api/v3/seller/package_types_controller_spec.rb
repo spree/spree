@@ -86,6 +86,18 @@ RSpec.describe Spree::Api::V3::Seller::PackageTypesController, type: :controller
       expect(json_response['data'].pluck('name').first).to eq('AAA marketplace carton')
     end
 
+    # `sort[]=name` arrives as an Array, which is no sort at all.
+    it 'keeps the seller’s own packaging first for a sort sent as an array' do
+      create_carton('AAA marketplace carton')
+      create_carton('ZZZ my carton', seller: seller)
+
+      get :index, params: { kind_eq: 'carton', sort: ['name'] }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      owners = json_response['data'].pluck('editable')
+      expect(owners).to eq(owners.sort_by { |editable| editable ? 0 : 1 })
+    end
+
     # The settings page asks for this: a list mixing both owners reads as
     # "packaging is configured" while the seller has recorded nothing, which
     # makes the shipping-box requirement look broken rather than outstanding.

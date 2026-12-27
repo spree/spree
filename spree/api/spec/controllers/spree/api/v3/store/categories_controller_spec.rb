@@ -35,6 +35,18 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
       expect(category_data).not_to include('lft', 'rgt')
     end
 
+    # `q=Category` and `q[]=Category` arrive as a String and an Array.
+    it 'ignores a q that is not a hash' do
+      get :index, params: { q: 'Category' }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to include(category.prefixed_id, child_category.prefixed_id)
+
+      get :index, params: { q: ['Category'] }
+
+      expect(response).to have_http_status(:ok)
+    end
+
     context 'with images' do
       let!(:category_with_image) { Spree::Category.create!(store: store, name: 'Hats', image: attachable_fixture('thinking-cat.jpg'), channels: [store.default_channel]) }
 
@@ -84,6 +96,18 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
         bags_index = names.index('Bags')
         zippers_index = names.index('Zippers')
         expect(zippers_index).to be < bags_index
+      end
+
+      # `sort[]=-name` and `page[]=2` arrive as an Array, `limit[a]=1` as a Hash.
+      it 'ignores sort, page and limit sent as an array or a hash' do
+        get :index, params: { sort: ['-name'], page: ['2'], limit: { a: '1' } }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['meta']).to include('page' => 1, 'limit' => 25)
+
+        get :index, params: { sort: { a: '-name' } }
+
+        expect(response).to have_http_status(:ok)
       end
     end
 

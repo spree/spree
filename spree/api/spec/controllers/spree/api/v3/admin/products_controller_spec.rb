@@ -185,6 +185,18 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     context 'with ransack filtering' do
       let!(:other_product) { spree_products(:cap).tap { |product| product.update!(name: 'Unique Widget') } }
 
+      # `q=Unique` and `q[]=Unique` arrive as a String and an Array.
+      it 'ignores a q that is not a hash' do
+        get :index, params: { q: 'Unique', limit: 100 }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to include(product.prefixed_id, other_product.prefixed_id)
+
+        get :index, params: { q: ['Unique'] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+      end
+
       it 'filters by name' do
         get :index, params: { q: { name_cont: 'Unique' } }, as: :json
 
