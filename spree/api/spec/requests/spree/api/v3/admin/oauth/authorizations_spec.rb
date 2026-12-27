@@ -216,6 +216,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # There is no default scope: a client learns what to ask for from discovery,
   # and one that skipped it would otherwise be granted a policy nobody chose.
+  # Doorkeeper answers invalid_scope here, as RFC 6749 §3.3 asks.
   it 'refuses a request that names no scope' do
     get '/api/v3/admin/oauth/authorize',
         params: authorize_params(scope: nil).compact,

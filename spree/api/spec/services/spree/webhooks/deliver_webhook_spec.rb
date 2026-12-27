@@ -189,13 +189,10 @@ module Spree
             expect(delivery.request_errors).to be_present
           end
 
-          it 'reports error to Rails.error' do
+          it 'does not report the endpoint timing out to Rails.error' do
             described_class.call(delivery: delivery, secret_key: secret_key)
 
-            expect(Rails.error).to have_received(:report).with(
-              an_instance_of(Net::OpenTimeout),
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
-            )
+            expect(Rails.error).not_to have_received(:report)
           end
         end
 
@@ -215,12 +212,149 @@ module Spree
             expect(delivery.request_errors).to be_present
           end
 
-          it 'reports error to Rails.error' do
+          it 'does not report the endpoint refusing the connection to Rails.error' do
             described_class.call(delivery: delivery, secret_key: secret_key)
 
+            expect(Rails.error).not_to have_received(:report)
+          end
+        end
+
+        [
+          OpenSSL::SSL::SSLError.new('SSL_read: unexpected eof while reading'),
+          Errno::ECONNRESET.new('Connection reset by peer - SSL_read'),
+          SocketError.new('getaddrinfo: Name or service not known'),
+          EOFError.new('end of file reached')
+        ].each do |error|
+          context "when the endpoint fails with #{error.class}" do
+            before do
+              stub_request(:post, delivery.url).to_raise(error)
+              allow(Rails.error).to receive(:report)
+            end
+
+            it 'records a connection error on the delivery without reporting it to Rails.error' do
+              described_class.call(delivery: delivery, secret_key: secret_key)
+
+              delivery.reload
+              expect(delivery.success).to be false
+              expect(delivery.error_type).to eq('connection_error')
+              expect(delivery.request_errors).to eq(error.message)
+              expect(Rails.error).not_to have_received(:report)
+            end
+          end
+        end
+
+        context 'when building the request fails inside Spree' do
+          # An IOError from a header decorator is Spree's fault, not the endpoint's.
+          let(:error) { IOError.new('closed stream') }
+
+          before do
+            stub_request(:post, delivery.url)
+            described_class.header_decorators << ->(_headers, _delivery) { raise error }
+            allow(Rails.error).to receive(:report)
+          end
+
+          after { described_class.header_decorators.clear }
+
+          it 'records the failure and reports it to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.success).to be false
+            expect(delivery.error_type).to eq('connection_error')
             expect(Rails.error).to have_received(:report).with(
-              an_instance_of(Errno::ECONNREFUSED),
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+              error,
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
+            )
+          end
+        end
+
+        context 'when saving the response fails' do
+          let(:error) { ActiveRecord::StatementInvalid.new('value too long') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            # As a refused save does: the values stay assigned, unsaved.
+            calls = 0
+            allow(delivery).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+              calls += 1
+              attributes = args.first || kwargs
+              if calls == 1
+                delivery.assign_attributes(attributes)
+                raise error
+              end
+
+              original.call(attributes)
+            end
+          end
+
+          it 'reports it and saves the response without its body' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.success).to be false
+            expect(delivery.response_body).to be_nil
+            expect(delivery.error_type).to be_nil
+            expect(Rails.error).to have_received(:report).with(
+              error,
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
+            )
+          end
+        end
+
+        context 'when the save fails before the response is assigned' do
+          let(:error) { ActiveRecord::ConnectionNotEstablished.new('connection lost') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            calls = 0
+            allow(delivery).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+              calls += 1
+              raise error if calls == 1
+
+              original.call(args.first || kwargs)
+            end
+          end
+
+          it 'saves the response on the second try' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.success).to be false
+            expect(delivery.delivered_at).to be_present
+          end
+        end
+
+        context 'when a step after saving the response fails' do
+          let(:error) { Errno::ECONNREFUSED.new('queue unreachable') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            calls = 0
+            allow(delivery.webhook_endpoint).to receive(:check_auto_disable!) do
+              calls += 1
+              raise error if calls == 1
+            end
+          end
+
+          it 'reports it, keeps the saved response and runs the auto-disable check again' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(delivery.webhook_endpoint).to have_received(:check_auto_disable!).twice
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.response_body).to eq('oops')
+            expect(Rails.error).to have_received(:report).with(
+              error,
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
             )
           end
         end
@@ -311,6 +445,30 @@ module Spree
             expect(delivery.success).to be false
             expect(delivery.error_type).to eq('connection_error')
             expect(delivery.request_errors).to include('blocked internal address')
+          end
+
+          it 'does not report the blocked address to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(Rails.error).not_to have_received(:report)
+          end
+        end
+
+        context 'when SsrfFilter rejects a header Spree built' do
+          before do
+            delivery
+            allow(SsrfFilter).to receive(:post).and_raise(SsrfFilter::CRLFInjection, 'CRLF injection in header X-Custom')
+            allow(Rails.error).to receive(:report)
+          end
+
+          it 'reports it to Rails.error' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            expect(Rails.error).to have_received(:report).with(
+              an_instance_of(SsrfFilter::CRLFInjection),
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
+            )
           end
         end
 
