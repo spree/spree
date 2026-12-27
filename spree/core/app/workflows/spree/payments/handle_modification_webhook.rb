@@ -193,8 +193,15 @@ module Spree
         end
       end
 
+      # An event that cannot be published is reported rather than raised: a
+      # retry finds the outcome applied, so it would skip the steps after this.
       def publish_outcome
-        @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
+        @events.each do |(publisher, name, metadata)|
+          publisher.publish_event(name, nil, metadata || {})
+        rescue StandardError => e
+          Rails.error.unexpected(e, severity: :error, context: { event_name: name, record: publisher.class.name, record_id: publisher.id },
+                                    source: 'spree.payments.modification_webhook')
+        end
       end
 
       def record_reason_on_payment

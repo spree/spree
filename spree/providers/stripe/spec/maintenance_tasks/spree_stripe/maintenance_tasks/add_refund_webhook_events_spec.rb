@@ -43,11 +43,11 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
   context 'when the endpoint was registered under an earlier store URL' do
     let(:endpoint_url) { 'https://old-domain.example/webhooks' }
 
-    it 'subscribes it and counts it for a check' do
+    it 'sends that address no refund events and counts it for a check' do
       task.process(gateway)
 
-      expect(Stripe::WebhookEndpoint).to have_received(:update).with('we_1', anything, anything)
-      expect(task.tallies).to eq('updated' => 1, 'endpoint_url_differs' => 1)
+      expect(Stripe::WebhookEndpoint).not_to have_received(:update)
+      expect(task.tallies).to eq('endpoint_url_differs' => 1)
     end
   end
 
@@ -77,7 +77,7 @@ RSpec.describe SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents do
       perform_enqueued_jobs { task.process(gateway) }
 
       expect(refund.reload).to be_completed
-      expect(task.tallies).to include('refund_settled' => 1)
+      expect(task.tallies).to include('refund_outcome_queued' => 1)
     end
 
     it 'fails one Stripe has failed since, with its reason' do

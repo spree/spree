@@ -86,6 +86,15 @@ RSpec.describe Spree::Payments::HandleModificationWebhookJob, type: :job do
         with(kind_of(described_class::RecordNeverWritten), hash_including(handled: true))
     end
 
+    it 'stops waiting once the refund it names is saved as refused at once' do
+      refund.update_columns(transaction_id: nil)
+      outcome = { action: 'refund_failed', reference: 'BGS-refund-3', metadata: { 'refund_id' => refund.prefixed_id } }
+      expect(perform(**outcome)).to have_received(:retry_job)
+
+      refund.update_columns(status: 'failed')
+      expect(perform(**outcome)).not_to have_received(:retry_job)
+    end
+
     it "never reads another method's records" do
       create_payment(order: spree_orders(:third_placed), status: 'requested', response_code: 'BGS-OTHER')
 

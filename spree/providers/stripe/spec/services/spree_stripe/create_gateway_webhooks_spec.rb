@@ -90,10 +90,11 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
         expect(subject).to eq(endpoint)
       end
 
-      it 'replaces it when its signing secret is not held' do
+      it 'replaces it when its signing secret is not held, keeping its other events' do
         payment_method.update!(preferred_webhook_endpoint_id: 'we_other_account')
-        endpoint.enabled_events = %w[payment_intent.succeeded]
-        allow(Stripe::WebhookEndpoint).to receive(:create).and_return({ id: 'we_new', secret: 'whsec_new' })
+        expect(Stripe::WebhookEndpoint).to receive(:create).
+          with(hash_including(enabled_events: match_array(['charge.succeeded', *SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS])), anything).
+          and_return({ id: 'we_new', secret: 'whsec_new' })
         expect(Stripe::WebhookEndpoint).to receive(:delete).with('we_held', {}, payment_method.api_options)
 
         subject

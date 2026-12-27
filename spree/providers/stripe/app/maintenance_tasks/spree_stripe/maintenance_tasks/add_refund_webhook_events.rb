@@ -28,10 +28,11 @@ module SpreeStripe
         return tally(:would_update) if dry_run?
 
         endpoint = SpreeStripe::CreateGatewayWebhooks.new.add_missing_events(payment_method: gateway)
+        return tally(:endpoint_url_differs) if endpoint[:url] != gateway.webhook_url
+
         tally(:updated)
-        # Neither is changed here: an operator may have meant it.
+        # Left disabled: an operator may have meant it.
         tally(:endpoint_disabled) if endpoint[:status] == 'disabled'
-        tally(:endpoint_url_differs) if endpoint[:url] != gateway.webhook_url
       rescue Stripe::StripeError => e
         report_failure(e, :failed, payment_method_id: gateway.id)
       end
@@ -51,14 +52,14 @@ module SpreeStripe
         outcome = gateway.refund_outcome(Stripe::Refund.retrieve(refund.transaction_id, gateway.api_options))
         return tally(:refund_still_pending) if outcome.nil?
 
-        Spree::Payments::HandleModificationWebhookJob.perform_later(
+        queued = Spree::Payments::HandleModificationWebhookJob.perform_later(
           payment_method_id: gateway.id,
           action: outcome[:action].to_s,
           reference: outcome[:reference],
           metadata: outcome[:metadata],
           received_at: Time.current.iso8601
         )
-        tally(:refund_settled)
+        tally(queued ? :refund_outcome_queued : :refund_failed_to_check)
       rescue Stripe::StripeError => e
         report_failure(e, :refund_failed_to_check, payment_method_id: gateway.id, refund_id: refund.id)
       end

@@ -83,13 +83,15 @@ steps:
       such a refund stays requested. Run it straight after deploying. The
       endpoint and its signing secret stay as they are.
 
-      It then asks Stripe about every refund still requested and settles the
-      ones Stripe has finished. Run it again after going back to 6.1 for a
+      It then asks Stripe about every refund still requested and queues a job
+      that settles each one Stripe has finished, counted as
+      refund_outcome_queued. Run it again after going back to 6.1 for a
       while, which misses those reports.
 
       A payment method whose key Stripe refuses is logged and counted as
-      failed: fix its key and run this step again. An endpoint that is disabled
-      in Stripe, or has another address than your store's, is counted as
-      endpoint_disabled or endpoint_url_differs: check it in the Stripe
-      dashboard, as Spree may not receive its events. Idempotent, and supports
-      a dry run.
+      failed: fix its key and run this step again. An endpoint at another
+      address than your store's gets no refund events and is counted as
+      endpoint_url_differs: correct its address in the Stripe dashboard and run
+      this step again. One disabled in Stripe is counted as endpoint_disabled:
+      Spree receives nothing from it until you enable it there. Idempotent, and
+      supports a dry run.

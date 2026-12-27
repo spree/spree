@@ -102,15 +102,12 @@ module SpreeStripe
       end
 
       # @param refund [Stripe::Refund]
-      # @return [Hash, nil] nil while the refund is pending, when it is not
-      #   Spree's, or when Spree already recorded that Stripe refused it
+      # @return [Hash, nil] nil while the refund is pending or when it is not Spree's
       def refund_outcome(refund)
         action = REFUND_STATUS_ACTIONS[refund.status]
         return if action.nil? || !own_refund?(action, refund)
-        return if action == :refund_failed && already_refused?(refund)
 
-        metadata = action == :refund_failed ? { 'reason' => refund.try(:failure_reason) }.compact : {}
-        { action: action, reference: refund.id, metadata: metadata }
+        { action: action, reference: refund.id, metadata: action == :refund_failed ? refund_failure(refund) : {} }
       end
 
       private
@@ -124,15 +121,8 @@ module SpreeStripe
         modification_record(action, refund.id).present?
       end
 
-      # A refund Stripe refused at once is saved without its Stripe id, so the
-      # webhook repeating the refusal is matched by the id Spree gave it. One
-      # that failed later has its Stripe id: a repeat repairs its order.
-      def already_refused?(refund)
-        refund_id = refund.try(:metadata)&.[](REFUND_ID_METADATA_KEY)
-        return false if refund_id.blank?
-
-        Spree::Refund.failed.where(transaction_id: nil, payment_id: Spree::Payment.where(payment_method_id: id).select(:id)).
-          find_by_prefix_id(refund_id).present?
+      def refund_failure(refund)
+        { 'reason' => refund.try(:failure_reason), 'refund_id' => refund.try(:metadata)&.[](REFUND_ID_METADATA_KEY) }.compact
       end
 
       def verify_webhook_signature(raw_body, headers)
