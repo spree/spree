@@ -210,11 +210,10 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'taxes a line added to a placed order' do
-      category = Spree::TaxCategory.find_by(is_default: true) || create(:tax_category, is_default: true)
-      Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: category, country_code: 'US')
+      variant = spree_variants(:large_poster)
+      Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US')
       order.recalculate_totals!
       previous_tax = order.reload.additional_tax_total
-      variant = create(:variant, price: 10, tax_category: category)
 
       Spree::OrderChanges::Confirm.call(order_change: requested_change(kind: 'add_item', variant: variant, quantity: 1))
 

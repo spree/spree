@@ -222,7 +222,7 @@ RSpec.describe 'Admin OAuth consent', type: :request do
         headers: { 'Authorization' => "Bearer #{jwt_for(spree_admin_users(:admin))}" }
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+    expect(response.parsed_body.dig('error', 'message')).to eq('The requested scope is invalid, unknown, or malformed.')
   end
 
   # The merchant may hand over less than was asked for; that choice has to

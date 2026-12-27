@@ -38,8 +38,9 @@ module Spree
         end
 
         it 'estimates the whole cart once, not each new line' do
-          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US', store: store)
-          variant2.product.update!(tax_category: variant.tax_category)
+          tax_category = Spree::TaxCategory.create!(name: 'Taxable', store: store)
+          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: tax_category, country_code: 'US', store: store)
+          [variant, variant2].each { |v| v.product.update!(tax_category: tax_category) }
           estimates = []
           allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |original, owner, items = nil, **inputs|
             estimates << items
