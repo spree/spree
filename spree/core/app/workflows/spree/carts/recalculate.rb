@@ -18,14 +18,26 @@ module Spree
         end
         super(cart: cart, line_item: line_item, line_item_created: line_item_created, options: options)
 
-        step :unapply_stale_payment_sources
-        # Totals must be current before the proposal rebuild — delivery
-        # rate calculators (e.g. price sack) read them.
-        step :refresh_totals, with: -> { Spree.cart_recalculate_totals_workflow }
-        step :rebuild_delivery_proposals
-        step :activate_promotions
-        # Typed rows (discounts + tax) are rebuilt by the full recalculation.
-        step :final_recalculation, with: -> { Spree.cart_recalculate_totals_workflow }
+        # A tax refusal happens after the proposals are replaced. The
+        # savepoint puts the previous proposals and totals back, including
+        # when a caller already has a transaction open.
+        begin
+          ApplicationRecord.transaction(requires_new: true) do
+            step :unapply_stale_payment_sources
+            # Proposals and promotions need the merchandise total first. The
+            # registered totals workflow quotes tax once, after both, and a
+            # replacement runs at that same step.
+            step :refresh_subtotals
+            step :rebuild_delivery_proposals
+            step :activate_promotions
+            # Typed rows (discounts + tax) are rebuilt by the full recalculation.
+            step :final_recalculation, with: -> { Spree.cart_recalculate_totals_workflow }
+          end
+        rescue StandardError, FailureSignal
+          # The savepoint put the rows back; this object still holds the rebuild.
+          cart.reload
+          raise
+        end
 
         run_hooks :after_recalculate
         success(line_item)
@@ -39,6 +51,16 @@ module Spree
         stale = cart.payments.store_credits.checkout
         stale = stale.where.not(source: cart.gift_card.store_credits) if cart.gift_card.present?
         stale.destroy_all
+      end
+
+      # Merchandise total and unit count, on this object. Promotions read
+      # item_total, and a digital cart reads total_quantity, before the
+      # totals workflow persists the money. Delivery calculators read the
+      # package, not these totals.
+      def refresh_subtotals
+        lines = cart.line_items.reload
+        cart.item_total = lines.sum(0.to_d, &:amount)
+        cart.total_quantity = lines.sum(&:quantity)
       end
 
       def rebuild_delivery_proposals

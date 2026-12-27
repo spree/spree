@@ -37,6 +37,21 @@ module Spree
           ]
         end
 
+        it 'estimates the whole cart once, not each new line' do
+          Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US', store: store)
+          variant2.product.update!(tax_category: variant.tax_category)
+          estimates = []
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |original, owner, items = nil, **inputs|
+            estimates << items
+            original.call(owner, items, **inputs)
+          end
+
+          expect(subject).to be_success
+          # A nil item list is a full estimate. A line quote passes that line.
+          expect(estimates).to eq([nil])
+          expect(cart.reload.line_items.map(&:additional_tax_total)).to all(be_positive)
+        end
+
         it 'creates line items with correct quantities' do
           expect(subject).to be_success
           cart.reload

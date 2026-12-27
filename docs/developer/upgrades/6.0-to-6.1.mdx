@@ -449,6 +449,12 @@ Saving a shipping address in a country the cart's market does not sell to now fa
 
 See [Shipping addresses stay inside the market](/developer/core-concepts/markets#shipping-addresses-stay-inside-the-market).
 
+### A cart asks the tax provider once per change
+
+Adding, changing or removing items now asks the tax provider once, after delivery and promotions are settled. In 6.0 a new line was quoted on its own, and a cart change asked again before delivery was rebuilt. Adding 80 items in one request used to send Stripe Tax or Avalara more than 80 tax requests. It now sends one quote: a single request to Avalara, and one per warehouse to Stripe Tax. The tax and totals are the same.
+
+If your application replaces `Spree.cart_recalculate_totals_workflow`, it now runs once per cart change, after delivery and promotions, instead of before and after them. A custom delivery rate calculator or promotion rule that read the cart's `total` or tax to decide sees the previous change's figures. Read the package or the cart's `item_total` instead.
+
 ### An order's market, channel and currency are set when it is created
 
 The Admin API takes `market_id`, `channel_id` and `currency` on order create only, and the order keeps them for its life. An update that still sends them answers `200` and ignores them. In 6.0 such an update also answered `200`, but left the order with the old market's currency and prices.
