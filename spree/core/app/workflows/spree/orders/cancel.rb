@@ -132,9 +132,12 @@ module Spree
       # refunding cancellation reads that held amount as already given back,
       # so it would send only the rest — or nothing — and report the buyer
       # repaid while the provider may not have acted. Staff settle it against
-      # the provider first.
+      # the provider first. Only this order's refunds count: on a payment shared
+      # by a split checkout, a sibling's held refund comes out of the sibling's
+      # share, not this order's.
       def ensure_no_refund_outcome_unknown(payments)
-        unresolved = Spree::Refund.where(payment_id: payments.select(:id), status: 'requested', transaction_id: nil)
+        unresolved = Spree::Refund.where(payment_id: payments.select(:id), order_id: order.id,
+                                         status: 'requested', transaction_id: nil)
         return unless unresolved.exists?
 
         order.errors.add(:base, :refund_outcome_unknown, message: I18n.t('spree.refund_outcome_unknown'))

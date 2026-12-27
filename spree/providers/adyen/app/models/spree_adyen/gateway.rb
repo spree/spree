@@ -191,13 +191,19 @@ module SpreeAdyen
       end
 
       success(result['pspReference'], requested: true)
-    rescue Spree::Core::AmbiguousGatewayError
+    rescue Spree::Core::AmbiguousGatewayError => e
       # Core keeps a refund whose outcome is unknown and never sends it again,
       # but Adyen may have taken its key. Counted like a refusal, so the next
       # refund on the payment moves to a fresh key instead of reusing this one
-      # for a different amount.
-      count_refusal(payment, 'refund')
-      raise
+      # for a different amount. A failure to record that is reported, never
+      # raised in place of the unknown outcome: core would read anything else
+      # as a definite failure and release the refund's held amount.
+      begin
+        count_refusal(payment, 'refund')
+      rescue StandardError => count_error
+        Rails.error.report(count_error, handled: true, context: { payment_id: payment.id, action: 'refund' })
+      end
+      raise e
     end
 
     # A completed payment is refunded, unless the operator asked to keep the
@@ -471,9 +477,15 @@ module SpreeAdyen
       raise
     end
 
+    # Read and written under the payment's row lock: the copy loaded when the
+    # call began can be stale after its retries, and writing it back would drop
+    # a count another refund recorded meanwhile, handing a later call that
+    # refund's key.
     def count_refusal(payment, action)
-      counted = (payment.metadata['adyen_refusals'] || {}).merge(action => payment.metadata.dig('adyen_refusals', action).to_i + 1)
-      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
+      payment.with_lock do
+        counted = (payment.metadata['adyen_refusals'] || {}).merge(action => payment.metadata.dig('adyen_refusals', action).to_i + 1)
+        payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
+      end
     end
 
     def success(authorization, requested: false, reference: nil, risk_codes: {})

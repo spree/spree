@@ -216,6 +216,18 @@ module Spree
 
         expect(result).to be_success
       end
+
+      # A sibling's unanswered refund comes out of the sibling's share, so it
+      # must not stop this order from being canceled and refunded.
+      it "is not held up by another order's refund whose outcome is unknown" do
+        sibling_refund = create_refund(payment: split.payment, amount: 1, status: 'requested', transaction_id: nil)
+        sibling_refund.update_columns(order_id: spree_orders(:other_placed).id)
+        allow(Spree.refund_create_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(true, nil, nil))
+
+        result = subject.call(order: order, canceler: user, refund_payments: true, refund_amount: '25.00')
+
+        expect(result).to be_success
+      end
     end
 
     # Every completed payment is settled through the gateway's own cancel verb,

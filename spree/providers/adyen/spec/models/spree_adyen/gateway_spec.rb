@@ -323,6 +323,31 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(third_stub).to have_been_requested.once
     end
 
+    it 'raises the unknown outcome even when recording it fails' do
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).to_return(adyen_json({ 'message' => 'Internal error' }, status: 500))
+      allow(gateway).to receive(:count_refusal).and_raise(ActiveRecord::ConnectionTimeoutError)
+      allow(Rails.error).to receive(:report)
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+      expect(Rails.error).to have_received(:report).with(instance_of(ActiveRecord::ConnectionTimeoutError), anything)
+    end
+
+    it 'adds an unknown outcome to a count another refund raised meanwhile, rather than overwriting it' do
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: nil)
+      stub_request(:post, refunds_url).to_return do
+        Spree::Payment.where(id: payment.id).update_all(metadata: payment.metadata.merge('adyen_refusals' => { 'refund' => 1 }))
+        adyen_json({ 'message' => 'Internal error' }, status: 500)
+      end
+
+      expect do
+        gateway.credit(Spree::Money.new(1, currency: payment.currency), nil, payment.response_code, originator: refund)
+      end.to raise_error(Spree::Core::AmbiguousGatewayError)
+      expect(payment.reload.metadata.dig('adyen_refusals', 'refund')).to eq(2)
+    end
+
     it 'repeats the key of a refund retried after a timeout' do
       refund = create_refund(
         reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
