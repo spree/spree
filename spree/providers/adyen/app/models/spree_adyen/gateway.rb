@@ -198,10 +198,13 @@ module SpreeAdyen
       # for a different amount. A failure to record that is reported, never
       # raised in place of the unknown outcome: core would read anything else
       # as a definite failure and release the refund's held amount.
-      begin
-        count_refusal(payment, 'refund')
-      rescue StandardError => count_error
-        Rails.error.report(count_error, handled: true, context: { payment_id: payment.id, action: 'refund' })
+      # A payment that was never found made no call, so there is nothing to count.
+      if payment
+        begin
+          count_refusal(payment, 'refund')
+        rescue StandardError => count_error
+          Rails.error.report(count_error, handled: true, context: { payment_id: payment.id, action: 'refund' })
+        end
       end
       raise e
     end
