@@ -23,25 +23,39 @@ module SpreeStripe
       # harmless miss — Stripe does not treat the URL as unique, so the caller
       # would create a second endpoint beside it and every event would arrive
       # twice, half of them signed with a secret we do not hold.
-      existing = find_webhook(
-        Stripe::WebhookEndpoint.list({ limit: 100 }, api_options)[:data],
-        webhook_url,
-        events
-      )
+      webhooks_data = Stripe::WebhookEndpoint.list({ limit: 100 }, api_options)[:data]
+
+      # Kept even when it misses events added since it was registered: updating
+      # it leaves its signing secret as it was.
+      held = held_webhook(webhooks_data, webhook_url, payment_method, connect)
+      return subscribe(held, events, api_options) if held.present?
 
       # Stripe only returns the signing secret when the endpoint is created, so a
       # pre-existing endpoint whose secret we do not hold has to be replaced.
-      if existing.present? && stored_endpoint_id(payment_method, connect) == existing[:id] &&
-         stored_secret(payment_method, connect).present?
-        return existing
-      end
-
+      existing = find_webhook(webhooks_data, webhook_url, events)
       Stripe::WebhookEndpoint.delete(existing[:id], {}, api_options) if existing.present?
 
       create_webhook_endpoint(payment_method, webhook_url, events, connect, api_options)
     end
 
     private
+
+    # The registered endpoint whose signing secret we hold.
+    def held_webhook(webhooks_data, webhook_url, payment_method, connect)
+      return if stored_secret(payment_method, connect).blank?
+
+      webhooks_data.find do |webhook|
+        webhook[:url] == webhook_url && webhook[:id] == stored_endpoint_id(payment_method, connect)
+      end
+    end
+
+    # Adds the events the endpoint lacks and keeps any an operator added.
+    def subscribe(webhook, events, api_options)
+      enabled = webhook[:enabled_events].to_a
+      return webhook if enabled.include?('*') || (events - enabled).empty?
+
+      Stripe::WebhookEndpoint.update(webhook[:id], { enabled_events: enabled | events }, api_options)
+    end
 
     def find_webhook(webhooks_data, webhook_url, enabled_events)
       webhooks_data.find do |webhook|

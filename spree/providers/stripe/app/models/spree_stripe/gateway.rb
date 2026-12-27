@@ -228,13 +228,28 @@ module SpreeStripe
       end
     end
 
+    # Stripe can hold a refund, for example while the account's balance is
+    # short, and settle it later: such a refund is answered +requested?+ and
+    # its webhook completes or fails it.
     def credit(money, _source, payment_intent_id, _gateway_options = {})
       protect_from_error do
         response = send_request do |opts|
-          Stripe::Refund.create({ amount: SpreeStripe::Units.to_stripe(money, money.currency), payment_intent: payment_intent_id }, opts)
+          Stripe::Refund.create(
+            {
+              amount: SpreeStripe::Units.to_stripe(money, money.currency),
+              payment_intent: payment_intent_id,
+              metadata: { REFUND_METADATA_KEY => prefixed_id }
+            },
+            opts
+          )
         end
 
-        success(response.id, response)
+        case response.status
+        when 'failed', 'canceled'
+          failure(I18n.t('spree.stripe.errors.refund_not_completed', status: response.status), reason_code: response.try(:failure_reason))
+        else
+          success(response.id, response, requested: response.status.in?(%w[pending requires_action]))
+        end
       end
     end
 
@@ -508,8 +523,8 @@ module SpreeStripe
       SpreeStripe::CustomerPresenter.new(name: name, email: email, address: address).call
     end
 
-    def success(authorization, full_response)
-      Spree::PaymentResponse.new(true, nil, full_response.as_json, authorization: authorization)
+    def success(authorization, full_response, requested: false)
+      Spree::PaymentResponse.new(true, nil, full_response.as_json, authorization: authorization, requested: requested)
     end
 
     # An intent Stripe already accepted, as through the session flow. A

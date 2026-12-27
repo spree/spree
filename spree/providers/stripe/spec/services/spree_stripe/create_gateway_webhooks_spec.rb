@@ -57,6 +57,37 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
       end
     end
 
+    context 'and it was registered before an event was added' do
+      let(:endpoint) do
+        Stripe::StripeObject.construct_from(id: 'we_held', url: webhook_url, enabled_events: %w[payment_intent.succeeded charge.succeeded])
+      end
+
+      before do
+        payment_method.update!(preferred_webhook_endpoint_id: 'we_held', preferred_webhook_signing_secret: 'whsec_already_known')
+        allow(Stripe::WebhookEndpoint).to receive(:list).and_return({ data: [endpoint] })
+      end
+
+      it 'adds the missing events and keeps the endpoint, its secret and its other events' do
+        expect(Stripe::WebhookEndpoint).not_to receive(:create)
+        expect(Stripe::WebhookEndpoint).not_to receive(:delete)
+        expect(Stripe::WebhookEndpoint).to receive(:update).with(
+          'we_held',
+          { enabled_events: match_array(['charge.succeeded', *SpreeStripe::Gateway::Webhooks::SUPPORTED_EVENTS]) },
+          { api_key: payment_method.preferred_secret_key }
+        )
+
+        subject
+        expect(payment_method.reload.preferred_webhook_signing_secret).to eq('whsec_already_known')
+      end
+
+      it 'leaves an endpoint subscribed to every event as it is' do
+        endpoint.enabled_events = ['*']
+        expect(Stripe::WebhookEndpoint).not_to receive(:update)
+
+        expect(subject).to eq(endpoint)
+      end
+    end
+
     # Stripe only reveals the signing secret at creation time, so an endpoint we
     # cannot verify against has to be replaced.
     context 'and the gateway has no signing secret for it' do

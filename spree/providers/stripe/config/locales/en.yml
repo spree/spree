@@ -23,6 +23,7 @@ en:
         no_saved_payment_method: This payment source has no saved Stripe payment method to charge.
         payment_declined: The payment was declined.
         publishable_key_provided: You have provided your publishable key instead of your secret key
+        refund_not_completed: Stripe did not complete the refund (status %{status}).
         secret_key_invalid: Secret key is invalid
         single_account_while_paying_sellers: Only one Stripe payment method can be active while sellers are paid through Stripe Connect. Deactivate %{name} first
         stripe_unavailable: Something went wrong with Stripe. Try again later.

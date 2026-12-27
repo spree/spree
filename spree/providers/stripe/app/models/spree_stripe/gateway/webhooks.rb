@@ -19,6 +19,8 @@ module SpreeStripe
         payment_intent.amount_capturable_updated
         payment_intent.payment_failed
         payment_intent.succeeded
+        refund.failed
+        refund.updated
       ].freeze
 
       WEBHOOK_EVENT_ACTIONS = {
@@ -26,6 +28,18 @@ module SpreeStripe
         'payment_intent.amount_capturable_updated' => :authorized,
         'payment_intent.payment_failed' => :failed
       }.freeze
+
+      REFUND_EVENTS = %w[refund.failed refund.updated].freeze
+      # A refund in any other status is still waiting on Stripe.
+      REFUND_STATUS_ACTIONS = {
+        'succeeded' => :refund_succeeded,
+        'failed' => :refund_failed,
+        'canceled' => :refund_failed
+      }.freeze
+
+      # Marks the refunds this gateway creates with its id, to tell them from
+      # refunds made in the Stripe dashboard or by another store on the account.
+      REFUND_METADATA_KEY = 'spree_refund'.freeze
 
       included do
         # Both written by CreateGatewayWebhooks once Stripe has registered the
@@ -50,6 +64,7 @@ module SpreeStripe
       # @raise [Spree::PaymentMethod::WebhookSessionPendingError]
       def parse_webhook_event(raw_body, headers)
         event = verify_webhook_signature(raw_body, headers)
+        return refund_outcome(event.data.object) if REFUND_EVENTS.include?(event.type)
 
         action = WEBHOOK_EVENT_ACTIONS[event.type]
         return nil unless action
@@ -83,6 +98,24 @@ module SpreeStripe
       end
 
       private
+
+      # @return [Hash, nil] nil while the refund is pending, or when it is not Spree's
+      def refund_outcome(refund)
+        action = REFUND_STATUS_ACTIONS[refund.status]
+        return if action.nil? || !own_refund?(action, refund)
+
+        metadata = action == :refund_failed ? { 'reason' => refund.try(:failure_reason) }.compact : {}
+        { action: action, reference: refund.id, metadata: metadata }
+      end
+
+      # The mark is enough on its own, as the event can arrive before the refund
+      # is saved. Refunds made before it existed are matched by their id.
+      def own_refund?(action, refund)
+        mark = refund.try(:metadata)&.[](REFUND_METADATA_KEY)
+        return mark == prefixed_id if mark.present?
+
+        modification_record(action, refund.id).present?
+      end
 
       def verify_webhook_signature(raw_body, headers)
         signature = headers['HTTP_STRIPE_SIGNATURE']
