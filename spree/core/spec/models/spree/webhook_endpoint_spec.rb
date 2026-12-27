@@ -506,6 +506,16 @@ describe Spree::WebhookEndpoint, type: :model do
       endpoint.disable!(notify: false)
       expect(Spree::WebhookMailer).not_to have_received(:endpoint_disabled)
     end
+
+    it 'leaves the endpoint active when the notice cannot be queued' do
+      allow(mail_message).to receive(:deliver_later).and_raise(Errno::ECONNREFUSED)
+
+      expect { endpoint.disable! }.to raise_error(Errno::ECONNREFUSED)
+
+      endpoint.reload
+      expect(endpoint.active).to be true
+      expect(endpoint.disabled_at).to be_nil
+    end
   end
 
   describe '#enable!' do

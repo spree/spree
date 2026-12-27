@@ -263,7 +263,8 @@ module Spree
             expect(delivery.error_type).to eq('connection_error')
             expect(Rails.error).to have_received(:report).with(
               error,
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
             )
           end
         end
@@ -274,12 +275,17 @@ module Spree
           before do
             stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
             allow(Rails.error).to receive(:report)
+            # As a refused save does: the values stay assigned, unsaved.
             calls = 0
             allow(delivery).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
               calls += 1
-              raise error if calls == 1
+              attributes = args.first || kwargs
+              if calls == 1
+                delivery.assign_attributes(attributes)
+                raise error
+              end
 
-              original.call(*args, **kwargs)
+              original.call(attributes)
             end
           end
 
@@ -293,7 +299,31 @@ module Spree
             expect(delivery.error_type).to be_nil
             expect(Rails.error).to have_received(:report).with(
               error,
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
+            )
+          end
+        end
+
+        context 'when a step after saving the response fails' do
+          let(:error) { Errno::ECONNREFUSED.new('queue unreachable') }
+
+          before do
+            stub_request(:post, delivery.url).to_return(status: 500, body: 'oops')
+            allow(Rails.error).to receive(:report)
+            allow(delivery.webhook_endpoint).to receive(:check_auto_disable!).and_raise(error)
+          end
+
+          it 'reports it and keeps the saved response' do
+            described_class.call(delivery: delivery, secret_key: secret_key)
+
+            delivery.reload
+            expect(delivery.response_code).to eq(500)
+            expect(delivery.response_body).to eq('oops')
+            expect(Rails.error).to have_received(:report).with(
+              error,
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
             )
           end
         end
@@ -405,7 +435,8 @@ module Spree
 
             expect(Rails.error).to have_received(:report).with(
               an_instance_of(SsrfFilter::CRLFInjection),
-              context: { webhook_delivery_id: delivery.id, url: delivery.url }
+              context: { webhook_delivery_id: delivery.id, url: delivery.url },
+              source: 'spree.webhooks'
             )
           end
         end

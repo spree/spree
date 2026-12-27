@@ -100,12 +100,16 @@ module Spree
         ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
       end
 
-      def error_context
-        { webhook_delivery_id: @delivery.id, url: @delivery.url }
+      def report(error)
+        Rails.error.report(
+          error,
+          context: { webhook_delivery_id: @delivery.id, url: @delivery.url },
+          source: 'spree.webhooks'
+        )
       end
 
       def report_failure(payload, error, start_time)
-        Rails.error.report(error, context: error_context)
+        report(error)
         record_failure(payload, error, start_time, error_type: 'connection_error')
       end
 
@@ -118,12 +122,13 @@ module Spree
           response_body: response.body.to_s.truncate(10_000)
         )
       rescue StandardError => e
-        # Saving the outcome failed on Spree's side: a response body the
-        # database refuses, or the auto-disable notice failing to enqueue.
-        # Report it, and save the response without its body so the outcome
-        # still counts toward auto-disable.
-        Rails.error.report(e, context: error_context)
-        @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time)
+        report(e)
+        # Unsaved changes mean the outcome itself was refused (a response body
+        # the database will not store): save it again without the body so it
+        # still counts toward auto-disable. Otherwise the outcome is saved and
+        # a later step failed, such as queueing the auto-disable notice, which
+        # leaves the endpoint active for the next failure to try again.
+        @delivery.complete!(response_code: response.code.to_i, execution_time: execution_time) if @delivery.changed?
       end
 
       def record_failure(payload, error, start_time, error_type:)
@@ -139,7 +144,7 @@ module Spree
         )
       end
 
-      # @return [Array(Hash, String)] the headers and the JSON body to send
+      # The headers and the JSON body to send.
       def build_request
         headers = {
           'Content-Type' => 'application/json',
