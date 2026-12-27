@@ -125,13 +125,14 @@ module SpreeStripe
       end
 
       # A refund Stripe refused at once is saved without its Stripe id, so the
-      # webhook repeating the refusal is matched by the id Spree gave it.
+      # webhook repeating the refusal is matched by the id Spree gave it. One
+      # that failed later has its Stripe id: a repeat repairs its order.
       def already_refused?(refund)
         refund_id = refund.try(:metadata)&.[](REFUND_ID_METADATA_KEY)
         return false if refund_id.blank?
 
-        Spree::Refund.where(payment_id: Spree::Payment.where(payment_method_id: id).select(:id)).
-          find_by_prefix_id(refund_id)&.failed? || false
+        Spree::Refund.failed.where(transaction_id: nil, payment_id: Spree::Payment.where(payment_method_id: id).select(:id)).
+          find_by_prefix_id(refund_id).present?
       end
 
       def verify_webhook_signature(raw_body, headers)

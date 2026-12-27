@@ -150,6 +150,15 @@ RSpec.describe SpreeStripe::Gateway, 'refunds' do
       expect(parse('refund.failed', stripe_refund('failed', metadata: own))).to be_nil
     end
 
+    it 'reports the failure of a pending refund again on a repeat delivery' do
+      stub_refund('pending')
+      refund_payment
+      own = mark.merge(SpreeStripe::Gateway::REFUND_ID_METADATA_KEY => payment.refunds.sole.prefixed_id)
+      deliver('refund.failed', stripe_refund('failed', metadata: own))
+
+      expect(parse('charge.refund.updated', stripe_refund('failed', metadata: own))).to include(action: :refund_failed)
+    end
+
     it 'ignores a refund made in the Stripe dashboard' do
       expect(parse('refund.updated', stripe_refund('succeeded', metadata: {}))).to be_nil
     end

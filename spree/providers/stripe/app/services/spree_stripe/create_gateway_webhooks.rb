@@ -70,9 +70,10 @@ module SpreeStripe
       Stripe::WebhookEndpoint.update(webhook[:id], { enabled_events: enabled | events }, api_options)
     end
 
+    # One registered before an event was added has only some of them.
     def find_webhook(webhooks_data, webhook_url, enabled_events)
       webhooks_data.find do |webhook|
-        webhook[:url] == webhook_url && webhook[:enabled_events].sort == enabled_events.sort
+        webhook[:url] == webhook_url && (webhook[:enabled_events] - enabled_events).empty?
       end
     end
 

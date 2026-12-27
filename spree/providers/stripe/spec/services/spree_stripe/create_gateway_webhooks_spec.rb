@@ -89,6 +89,16 @@ RSpec.describe SpreeStripe::CreateGatewayWebhooks do
 
         expect(subject).to eq(endpoint)
       end
+
+      it 'replaces it when its signing secret is not held' do
+        payment_method.update!(preferred_webhook_endpoint_id: 'we_other_account')
+        endpoint.enabled_events = %w[payment_intent.succeeded]
+        allow(Stripe::WebhookEndpoint).to receive(:create).and_return({ id: 'we_new', secret: 'whsec_new' })
+        expect(Stripe::WebhookEndpoint).to receive(:delete).with('we_held', {}, payment_method.api_options)
+
+        subject
+        expect(payment_method.reload.preferred_webhook_endpoint_id).to eq('we_new')
+      end
     end
 
     # Stripe only reveals the signing secret at creation time, so an endpoint we
