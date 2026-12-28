@@ -440,10 +440,14 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
       expect(event_for(metadata)[:payment_session]).to have_attributes(order: order, cart: nil)
     end
 
-    it 'leaves a payment whose cart another installation signed alone' do
+    it 'leaves a payment whose cart another installation signed alone, and reports it' do
       metadata = agent_metadata.merge('spree_cart' => cart.to_signed_global_id(for: 'something_else', expires_in: nil).to_s)
 
+      allow(Rails.error).to receive(:report)
+
       expect { expect(event_for(metadata)).to be_nil }.not_to change(Spree::PaymentSession, :count)
+      expect(Rails.error).to have_received(:report).
+        with(ActiveSupport::MessageVerifier::InvalidSignature, hash_including(context: hash_including(payment_intent_id: 'pi_unknown')))
     end
 
     it 'reports a charge whose cart is gone' do
@@ -453,6 +457,15 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
       expect(event_for(metadata)).to be_nil
       expect(Rails.error).to have_received(:report).with(ActiveRecord::RecordNotFound, hash_including(handled: false))
+    end
+
+    it 'asks Stripe to send the charge again when the database gives up on the cart' do
+      metadata = agent_metadata
+
+      [ActiveRecord::LockWaitTimeout, ActiveRecord::QueryCanceled, ActiveRecord::ConnectionNotEstablished].each do |error|
+        allow_any_instance_of(Spree::Cart).to receive(:with_lock).and_raise(error)
+        expect { event_for(metadata) }.to raise_error(Spree::PaymentMethod::WebhookSessionPendingError)
+      end
     end
 
     it 'asks Stripe to send a decline again' do

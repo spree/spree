@@ -6,7 +6,15 @@ module SpreeStripe
     # Stripe could not say what happened.
     class OutcomeUnknown < StandardError; end
 
-    retry_on StandardError, wait: :polynomially_longer, attempts: 10
+    # After the last attempt the cart stays held, since the money may have been
+    # taken, so staff are told which payment to look up at Stripe.
+    retry_on StandardError, wait: :polynomially_longer, attempts: 10 do |job, error|
+      payment_session = Spree::PaymentSession.find_by(id: job.arguments.first)
+      Rails.error.report(error, handled: false, severity: :error, source: 'spree_stripe',
+                                context: { payment_session_id: payment_session&.id, cart_id: payment_session&.cart_id,
+                                           payment_intent_id: payment_session&.external_id })
+      raise error
+    end
     discard_on ActiveJob::DeserializationError
 
     # Enqueued inside the cart's lock, before the session is committed.

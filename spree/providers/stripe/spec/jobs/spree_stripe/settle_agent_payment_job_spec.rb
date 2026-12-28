@@ -33,6 +33,19 @@ RSpec.describe SpreeStripe::SettleAgentPaymentJob, type: :job do
     expect(cart).to be_completion_claimed
   end
 
+  it 'tells staff which payment to look up when Stripe never answers' do
+    allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::AuthenticationError, 'Invalid API Key provided')
+    allow(Rails.error).to receive(:report)
+    job = described_class.new(payment_session.id)
+    job.exception_executions = { '[StandardError]' => 9 }
+
+    expect { job.perform_now }.to raise_error(Stripe::AuthenticationError)
+    expect(Rails.error).to have_received(:report).with(
+      Stripe::AuthenticationError,
+      hash_including(handled: false, context: { payment_session_id: payment_session.id, cart_id: cart.id, payment_intent_id: 'pi_1' })
+    )
+  end
+
   it 'does nothing once the outcome is known' do
     payment_session.fail
     allow(Stripe::PaymentIntent).to receive(:retrieve)

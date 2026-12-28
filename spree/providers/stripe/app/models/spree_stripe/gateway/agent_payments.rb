@@ -200,13 +200,13 @@ module SpreeStripe
       # @return [Spree::PaymentSessions::Stripe, nil] nil when it is not this
       #   installation's, or its cart is gone
       # @raise [Spree::PaymentMethod::WebhookSessionPendingError] when the
-      #   cart is not named or stays locked
+      #   cart is not named, stays locked or cannot be read
       def recover_agent_payment_session(payment_intent)
         signed_cart = payment_intent.metadata[AGENT_PAYMENT_CART_METADATA_KEY]
         raise Spree::PaymentMethod::WebhookSessionPendingError if signed_cart.blank?
 
         cart = GlobalID::Locator.locate_signed(signed_cart, for: AGENT_PAYMENT_CART_PURPOSE)
-        return if cart.nil?
+        return report_unreadable_cart(payment_intent) if cart.nil?
 
         cart.with_lock do
           sessions = payment_session_class.where(payment_method: self, external_id: payment_intent.id)
@@ -217,8 +217,19 @@ module SpreeStripe
         Rails.error.report(e, handled: false, severity: :error, source: 'spree_stripe',
                               context: { payment_intent_id: payment_intent.id, payment_method_id: id })
         nil
-      rescue ActiveRecord::LockWaitTimeout, ActiveRecord::Deadlocked
+      rescue ActiveRecord::AdapterError
+        # Any other answer than "send it again" would drop the charge, and a
+        # database can end the wait for the lock with several errors.
         raise Spree::PaymentMethod::WebhookSessionPendingError
+      end
+
+      # Usually another installation's payment. It is also what a charge made
+      # before this one's secret_key_base changed looks like, so staff are told.
+      def report_unreadable_cart(payment_intent)
+        error = ActiveSupport::MessageVerifier::InvalidSignature.new("Payment intent #{payment_intent.id} names a cart signed with another key")
+        Rails.error.report(error, handled: true, severity: :warning, source: 'spree_stripe',
+                                  context: { payment_intent_id: payment_intent.id, payment_method_id: id })
+        nil
       end
 
       # A cart placed meanwhile with another payment has its sessions on the
