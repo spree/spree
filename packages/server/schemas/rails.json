@@ -187,10 +187,49 @@
     ],
     "associations": [
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          }
+        ]
+      },
+      {
         "name": "owner",
         "polymorphic": true,
         "targets": [
           "spree_customers"
+        ]
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "address"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
         ]
       }
     ]
@@ -492,6 +531,18 @@
         "conditions": []
       },
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          }
+        ]
+      },
+      {
         "name": "customer",
         "target": "spree_customers",
         "kind": "belongs_to",
@@ -517,6 +568,600 @@
         "target": "spree_addresses",
         "kind": "belongs_to",
         "foreign_key": "ship_address_id",
+        "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "cart"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ]
+  },
+  "spree_custom_field_choice_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_choice_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfchoice"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_choice_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_field_choices",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_choice_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_choices": {
+    "model": "custom_field_choice",
+    "id_prefix": "cfchoice",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "position",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "custom_field_definition_id",
+          "position"
+        ],
+        "unique": false
+      }
+    ],
+    "associations": [
+      {
+        "name": "custom_field_definition",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_choice_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_choice_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_definition_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": true
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_definition_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_definition_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_definitions": {
+    "model": "custom_field_definition",
+    "id_prefix": "cfdef",
+    "columns": [
+      {
+        "name": "collection_condition",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "field_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true,
+        "class_names": {
+          "boolean": "Spree::CustomFields::Boolean",
+          "choice": "Spree::CustomFields::Choice",
+          "date": "Spree::CustomFields::Date",
+          "date_time": "Spree::CustomFields::DateTime",
+          "json": "Spree::CustomFields::Json",
+          "long_text": "Spree::CustomFields::LongText",
+          "number": "Spree::CustomFields::Number",
+          "rich_text": "Spree::CustomFields::RichText",
+          "short_text": "Spree::CustomFields::ShortText"
+        }
+      },
+      {
+        "name": "filter_key",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "namespace",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "searchable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "sortable",
+        "type": "boolean",
+        "null": true
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": false,
+        "references": "store"
+      },
+      {
+        "name": "storefront_visible",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "storefront_writable",
+        "type": "boolean",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "validations",
+        "type": "json",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "namespace",
+          "key"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "resource_type",
+          "filter_key"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "store_id",
+          "resource_type",
+          "namespace",
+          "key"
+        ],
+        "unique": true
+      }
+    ],
+    "associations": [
+      {
+        "name": "choices",
+        "target": "spree_custom_field_choices",
+        "kind": "has_many",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_definition_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_definition_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_field_translations": {
+    "model": "translation",
+    "id_prefix": null,
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "spree_custom_field_id",
+        "type": "integer",
+        "null": false,
+        "references": "cf"
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "locale"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "spree_custom_field_id",
+          "locale"
+        ],
+        "unique": true
+      }
+    ],
+    "associations": [
+      {
+        "name": "translated_model",
+        "target": "spree_custom_fields",
+        "kind": "belongs_to",
+        "foreign_key": "spree_custom_field_id",
+        "conditions": []
+      }
+    ]
+  },
+  "spree_custom_fields": {
+    "model": "custom_field",
+    "id_prefix": "cf",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "custom_field_definition_id",
+        "type": "integer",
+        "null": false,
+        "references": "cfdef"
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "resource_id",
+        "type": "integer",
+        "null": false,
+        "polymorphic": {
+          "address": "addr",
+          "cart": "cart",
+          "category": "ctg",
+          "claim": "claim",
+          "collection": "coll",
+          "company": "comp",
+          "credit_card": "card",
+          "customer": "cust",
+          "delivery_method": "dm",
+          "exchange": "exch",
+          "fulfillment": "ful",
+          "gift_card": "gc",
+          "line_item": "li",
+          "media": "media",
+          "newsletter_subscriber": "sub",
+          "option_type": "opt",
+          "option_value": "optval",
+          "order": "or",
+          "payment": "py",
+          "payment_method": "pm",
+          "payment_source": "psrc",
+          "product": "prod",
+          "product_type": "pt",
+          "promotion": "promo",
+          "purchase_order": "po",
+          "refund": "re",
+          "return": "ret",
+          "seller": "sel",
+          "stock_level": "sl",
+          "stock_transfer": "st",
+          "store": "store",
+          "store_credit": "credit",
+          "supplier": "sup",
+          "tax_rate": "tax",
+          "variant": "variant"
+        }
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true,
+        "class_names": {
+          "boolean": "Spree::CustomFields::Boolean",
+          "choice": "Spree::CustomFields::Choice",
+          "date": "Spree::CustomFields::Date",
+          "date_time": "Spree::CustomFields::DateTime",
+          "json": "Spree::CustomFields::Json",
+          "long_text": "Spree::CustomFields::LongText",
+          "number": "Spree::CustomFields::Number",
+          "rich_text": "Spree::CustomFields::RichText",
+          "short_text": "Spree::CustomFields::ShortText"
+        }
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "null": true
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "custom_field_definition_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "resource_type",
+          "resource_id",
+          "custom_field_definition_id"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "type"
+        ],
+        "unique": false
+      }
+    ],
+    "associations": [
+      {
+        "name": "custom_field_definition",
+        "target": "spree_custom_field_definitions",
+        "kind": "belongs_to",
+        "foreign_key": "custom_field_definition_id",
+        "conditions": []
+      },
+      {
+        "name": "resource",
+        "polymorphic": true,
+        "targets": [
+          "spree_addresses",
+          "spree_carts",
+          "spree_customers",
+          "spree_line_items",
+          "spree_media",
+          "spree_orders",
+          "spree_products",
+          "spree_variants"
+        ]
+      },
+      {
+        "name": "translations",
+        "target": "spree_custom_field_translations",
+        "kind": "has_many",
+        "foreign_key": "spree_custom_field_id",
         "conditions": []
       }
     ]
@@ -716,6 +1361,18 @@
         ]
       },
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          }
+        ]
+      },
+      {
         "name": "orders",
         "target": "spree_orders",
         "kind": "has_many",
@@ -728,6 +1385,142 @@
         "kind": "belongs_to",
         "foreign_key": "ship_address_id",
         "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "customer"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      }
+    ]
+  },
+  "spree_external_references": {
+    "model": "external_reference",
+    "id_prefix": "extref",
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "datetime",
+        "null": false
+      },
+      {
+        "name": "external_id",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "null": false
+      },
+      {
+        "name": "metadata",
+        "type": "json",
+        "null": true
+      },
+      {
+        "name": "resource_id",
+        "type": "integer",
+        "null": false,
+        "polymorphic": {
+          "business_entity": "bent",
+          "category": "ctg",
+          "company": "comp",
+          "fulfillment": "ful",
+          "invoice": "invc",
+          "line_item": "li",
+          "media": "media",
+          "order": "or",
+          "product": "prod",
+          "return": "ret",
+          "seller": "sel",
+          "stock_level": "sl",
+          "stock_location": "sloc",
+          "variant": "variant"
+        }
+      },
+      {
+        "name": "resource_type",
+        "type": "string",
+        "null": false,
+        "stores_class_name": true
+      },
+      {
+        "name": "store_id",
+        "type": "integer",
+        "null": false,
+        "references": "store"
+      },
+      {
+        "name": "system",
+        "type": "string",
+        "null": false
+      },
+      {
+        "name": "updated_at",
+        "type": "datetime",
+        "null": false
+      }
+    ],
+    "indexes": [
+      {
+        "columns": [
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": false
+      },
+      {
+        "columns": [
+          "store_id",
+          "system",
+          "resource_type",
+          "external_id"
+        ],
+        "unique": true
+      },
+      {
+        "columns": [
+          "store_id",
+          "system",
+          "resource_type",
+          "resource_id"
+        ],
+        "unique": true
+      }
+    ],
+    "associations": [
+      {
+        "name": "resource",
+        "polymorphic": true,
+        "targets": [
+          "spree_line_items",
+          "spree_media",
+          "spree_orders",
+          "spree_products",
+          "spree_variants"
+        ]
       }
     ]
   },
@@ -899,11 +1692,62 @@
         "conditions": []
       },
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          }
+        ]
+      },
+      {
         "name": "order",
         "target": "spree_orders",
         "kind": "belongs_to",
         "foreign_key": "order_id",
         "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "line_item"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
       },
       {
         "name": "variant",
@@ -1076,6 +1920,57 @@
       }
     ],
     "associations": [
+      {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          }
+        ]
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "media"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
+      },
       {
         "name": "variant_media",
         "target": "spree_variant_media",
@@ -1727,11 +2622,35 @@
         "targets": []
       },
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          }
+        ]
+      },
+      {
         "name": "customer",
         "target": "spree_customers",
         "kind": "belongs_to",
         "foreign_key": "customer_id",
         "conditions": []
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          }
+        ]
       },
       {
         "name": "line_items",
@@ -1746,6 +2665,47 @@
         "kind": "belongs_to",
         "foreign_key": "ship_address_id",
         "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "storefront_writable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_writable",
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "order"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
       }
     ]
   },
@@ -2174,6 +3134,18 @@
     ],
     "associations": [
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          }
+        ]
+      },
+      {
         "name": "default_variant",
         "target": "spree_variants",
         "kind": "belongs_to",
@@ -2182,6 +3154,18 @@
           {
             "column": "deleted_at",
             "equals": null
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
           }
         ]
       },
@@ -2203,6 +3187,33 @@
         "kind": "belongs_to",
         "foreign_key": "primary_media_id",
         "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "product"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
       },
       {
         "name": "translations",
@@ -2606,6 +3617,30 @@
         "conditions": []
       },
       {
+        "name": "custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          }
+        ]
+      },
+      {
+        "name": "external_references",
+        "target": "spree_external_references",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          }
+        ]
+      },
+      {
         "name": "images",
         "target": "spree_media",
         "kind": "has_many",
@@ -2637,6 +3672,33 @@
         "kind": "belongs_to",
         "foreign_key": "product_id",
         "conditions": []
+      },
+      {
+        "name": "storefront_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          },
+          "spree_custom_field_definitions.storefront_visible"
+        ]
+      },
+      {
+        "name": "translatable_custom_fields",
+        "target": "spree_custom_fields",
+        "kind": "has_many",
+        "foreign_key": "resource_id",
+        "conditions": [
+          {
+            "column": "resource_type",
+            "equals": "variant"
+          },
+          "spree_custom_field_definitions.storefront_visible",
+          "type: HomogeneousIn"
+        ]
       },
       {
         "name": "variant_media",

@@ -1,19 +1,18 @@
 import { index, snakeCase, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
-import { prefixedId, softDelete, timestamps } from '../columns'
+import { prefixedId, softDelete, translationColumns } from '../columns'
 
 /** A product's text in one language; `products` holds the store's default language. */
 export const productTranslations = snakeCase.table(
   'spree_product_translations',
   {
     productId: prefixedId('prod', 'spree_product_id').notNull(),
-    locale: varchar().notNull(),
     name: varchar(),
     slug: varchar(),
     description: text(),
     metaTitle: varchar(),
     metaDescription: text(),
     metaKeywords: varchar(),
-    ...timestamps,
+    ...translationColumns,
     ...softDelete,
   },
   (t) => [

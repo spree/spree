@@ -24,6 +24,15 @@ export const leftOut: Record<string, Record<string, string>> = {
     taxable_adjustment_total: PARTIAL_TOTAL,
     non_taxable_adjustment_total: PARTIAL_TOTAL,
   },
+  spree_custom_field_choice_translations: {
+    id: NO_PUBLIC_ID,
+  },
+  spree_custom_field_definition_translations: {
+    id: NO_PUBLIC_ID,
+  },
+  spree_custom_field_translations: {
+    id: NO_PUBLIC_ID,
+  },
   spree_customers: {
     password_digest: CREDENTIAL,
     failed_attempts: SIGN_IN,
@@ -72,4 +81,16 @@ export const leftOut: Record<string, Record<string, string>> = {
     media_count: COUNTER,
     is_master: 'every variant is an ordinary one since Spree 6',
   },
+}
+
+const ONE_OF_MANY = 'can be any of many kinds of record; read it from the record'
+const FILTERED_FIELDS = 'filter customFields on its definition'
+
+/** The associations of covered tables that have no relation, and why. */
+export const relationsLeftOut: Record<string, string> = {
+  'spree_custom_fields.resource': ONE_OF_MANY,
+  'spree_external_references.resource': ONE_OF_MANY,
+  storefront_custom_fields: FILTERED_FIELDS,
+  storefront_writable_custom_fields: FILTERED_FIELDS,
+  translatable_custom_fields: FILTERED_FIELDS,
 }

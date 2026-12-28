@@ -28,6 +28,12 @@ module TypescriptModels
     # Named in Rails by a scope, in TypeScript by a filter.
     SCOPES = { 'Spree::Order' => %i[complete incomplete], 'Spree::Cart' => %i[complete incomplete] }.freeze
 
+    CUSTOM_FIELD_VALUES = {
+      'short_text' => 'Oak', 'long_text' => "Two\nlines", 'rich_text' => '<p>Oiled <b>oak</b></p>', 'number' => '12.50',
+      'boolean' => 'false', 'json' => '{"finish":{"coats":2}}', 'date' => '2026-02-03', 'date_time' => '2026-02-03T04:05:06Z',
+      'choice' => 'matte', 'several' => '["matte","gloss"]'
+    }.freeze
+
     def write(path)
       build
       File.write(path, JSON.pretty_generate(data))
@@ -43,6 +49,8 @@ module TypescriptModels
       @records = []
       build_catalog
       build_purchases
+      build_custom_fields
+      build_external_references
       build_encrypted_customer
       @records.map!(&:reload)
     end
@@ -72,13 +80,13 @@ module TypescriptModels
 
     def build_purchases
       @customer = add(create_customer(email: "buyer-#{token}@example.com", store: store))
-      address = add(create_address(owner: @customer, address1: '1 Main St'))
+      @address = add(create_address(owner: @customer, address1: '1 Main St'))
       deleted_address = add(create_address(owner: @customer, address1: '2 Main St'))
       deleted_address.update_columns(deleted_at: Time.current)
-      fill(address)
-      fill(@customer, bill_address_id: address.id, ship_address_id: address.id)
+      fill(@address)
+      fill(@customer, bill_address_id: @address.id, ship_address_id: @address.id)
 
-      addresses = { bill_address_id: address.id, ship_address_id: address.id }
+      addresses = { bill_address_id: @address.id, ship_address_id: @address.id }
       @open_cart = add(create_purchase(Spree::Cart, customer: @customer))
       @completed_cart = add(create_purchase(Spree::Cart, customer: @customer))
       fill(@completed_cart, completed_at: Time.current, **addresses)
@@ -87,10 +95,68 @@ module TypescriptModels
       fill(@order, status: 'placed', completed_at: Time.current, cart_id: @completed_cart.id, **addresses)
       add(create_purchase(Spree::Order, customer: @customer))
 
-      line_item = add(create_line_item(order_id: @order.id, variant_id: @variant.id))
-      fill(line_item, cart_id: nil)
+      @line_item = add(create_line_item(order_id: @order.id, variant_id: @variant.id))
+      fill(@line_item, cart_id: nil)
       add(create_line_item(order_id: @order.id, variant_id: @deleted_variant.id))
       add(create_line_item(cart_id: @open_cart.id, variant_id: @variant.id))
+    end
+
+    # Saved without validation: an address or a cart no longer gets a definition
+    # of its own, but may still have values.
+    def build_custom_fields
+      @custom_fields = CUSTOM_FIELD_VALUES.map do |key, value|
+        definition = add(create_definition(key))
+        add(create_custom_field(@product, definition, value))
+      end
+
+      text = @custom_fields.first
+      fill(text.custom_field_definition, validations: { required: true, max: 20 })
+      add(text.custom_field_definition.translations.create!(locale: 'pl', label: 'Drewno'))
+      add(text.translations.create!(locale: 'pl', value: 'Dąb'))
+
+      choice = add(@custom_fields.last.custom_field_definition.choices.first)
+      add(choice.translations.create!(locale: 'pl', label: 'Matowy'))
+
+      [@customer, @address, @open_cart, @order, @line_item, @variant, @product_media].each do |owner|
+        add(create_custom_field(owner, text.custom_field_definition, 'Pine'))
+      end
+    end
+
+    def create_definition(key)
+      choice = %w[choice several].include?(key)
+      store.custom_field_definitions.create!(
+        namespace: "specs_#{token}", key: key, label: key.humanize, resource_type: 'Spree::Product',
+        field_type: choice ? 'choice' : key, storefront_visible: key != 'json',
+        validations: ({ multiple: key == 'several', choices: [{ value: 'matte', label: 'Matte' }, { value: 'gloss', label: 'Gloss' }] } if choice)
+      )
+    end
+
+    def create_custom_field(owner, definition, value)
+      definition.field_type_class.new(resource: owner, custom_field_definition: definition, value: value).tap { |field| field.save!(validate: false) }
+    end
+
+    def build_external_references
+      [@product, @variant, @order, @line_item, @product_media].each_with_index do |owner, index|
+        add(Spree::ExternalReference.create!(store: store, resource: owner, system: 'erp', external_id: "MAT-#{token}-#{index}",
+                                             metadata: { 'etag' => index }))
+      end
+    end
+
+    # What Rails answers in each language, with the store's fallbacks.
+    def translations
+      I18n.available_locales |= %i[pl pl-PL de fr]
+      previous = Mobility.store_based_fallbacks
+      Mobility.store_based_fallbacks = I18n::Locale::Fallbacks.new('en', 'pl' => ['en'], 'pl-PL' => ['en'], 'de' => ['en'], 'fr' => ['en'])
+
+      %w[pl pl-PL de fr].map do |locale|
+        Mobility.with_locale(locale) do
+          product = Spree::Product.find(@product.id)
+          { locale: locale, name: product.name, slug: product.slug, description: product.description,
+            custom_field: Spree::CustomField.find(@custom_fields.first.id).value }
+        end
+      end
+    ensure
+      Mobility.store_based_fallbacks = previous
     end
 
     # What an app that adds `encrypts` to the customer model stores.
@@ -174,6 +240,9 @@ module TypescriptModels
         records: @records.map { |record| expected(record) },
         scopes: SCOPES.flat_map { |model, scopes| scopes.map { |scope| scope_members(model.constantize, scope) } },
         media_of_deleted_product: @media_of_deleted_product.prefixed_id,
+        product_id: @product.prefixed_id,
+        translations: translations,
+        custom_field_values: @custom_fields.to_h { |field| [field.prefixed_id, plain(field.serialize_value)] },
         encrypted_customer: {
           id: @encrypted_customer.prefixed_id, order_id: @encrypted_customers_order.prefixed_id, plaintext: @plaintext
         }
@@ -202,8 +271,8 @@ module TypescriptModels
       value = stored(record, column[:name])
       return record.api_value_for(column[:name], value) if record.respond_to?(:api_value_for)
 
-      # A product translation, which is not a Spree::Base.
-      column[:references] ? Spree::Product.prefixed_id_for(value) : value
+      # A translation, which is not a Spree::Base.
+      column[:references] ? record.class.reflect_on_association(:translated_model).klass.prefixed_id_for(value) : value
     end
 
     def plain(value)

@@ -63,9 +63,78 @@ Things to know:
 
 - **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
 
+## Custom fields
+
+```ts
+import { customFieldValue } from '@spree/server/db'
+
+const product = await db.query.products.findFirst({
+  where: { id },
+  with: { customFields: { with: { customFieldDefinition: true } } },
+})
+
+for (const field of product?.customFields ?? []) {
+  const { namespace, key } = field.customFieldDefinition!
+  console.log(`${namespace}.${key}`, customFieldValue(field))
+}
+```
+
+`field.value` is the stored text. `customFieldValue()` gives it the form the API returns: a boolean, the parsed JSON, or a list for a choice field that takes several. A number stays text, like an amount.
+
+This returns every field, including the ones only staff can see. To load the ones shoppers see, add `where: { customFieldDefinition: { storefrontVisible: true } }`. To find records by a field, filter through the relation:
+
+```ts
+await db.query.products.findMany({
+  where: {
+    customFields: { value: 'Oak', customFieldDefinition: { namespace: 'specs', key: 'material' } },
+  },
+})
+```
+
+## IDs in other systems
+
+An external reference holds the ID a record has in your ERP or another system. Find the record by it, or load the references with the record:
+
+```ts
+await db.query.products.findFirst({
+  where: { externalReferences: { system: 'erp', externalId: 'MAT-100' } },
+  with: { externalReferences: true },
+})
+```
+
+## Metadata
+
+`metadata` is the JSON your own code stored, with its keys unchanged, and `null` when there is none. Filter on it with SQL:
+
+```ts
+import { sql } from 'drizzle-orm'
+
+await db.query.orders.findMany({
+  where: { RAW: ({ metadata }) => sql`${metadata} ->> 'batch' = ${batch}` },
+})
+```
+
+## Translations
+
+A record holds its text in the store's default language. `translated()` returns the record in another one, and keeps the default text where a translation is missing:
+
+```ts
+import { translated } from '@spree/server/db'
+
+const product = await db.query.products.findFirst({ where: { id }, with: { translations: true } })
+
+product && translated(product, 'pl').name
+```
+
+It works for every record with `translations`, custom fields included. Call it only for languages other than the default one.
+
+## Files
+
+The models do not return files or their URLs. How Spree stores files will change in the next major version, so read a file's URL from the Admin API: `client.products.media.list(productId)`.
+
 ## What is covered
 
-`addresses`, `carts`, `customers`, `lineItems`, `media`, `orders`, `products`, `productTranslations`, `variantMedia` and `variants`, with the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
 
 ## Encrypted columns
 

@@ -1,5 +1,5 @@
 import type { Column } from 'drizzle-orm'
-import { customType, jsonb, numeric, timestamp } from 'drizzle-orm/pg-core'
+import { customType, jsonb, numeric, timestamp, varchar } from 'drizzle-orm/pg-core'
 import Sqids, { defaultOptions } from 'sqids'
 
 const sqids = new Sqids({ minLength: 10 })
@@ -71,9 +71,13 @@ export const polymorphicPrefixes = (column: Column): Prefixes | undefined =>
  * the API uses: `Spree::Variant` is `variant`. `Known` lists the names Spree
  * itself stores; an extension may store others. A filter turns the name back into
  * `Spree::Variant`, so list each class outside `Spree` in `classNames`:
- * `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+ * `typeName({ verified_review: 'Reviews::VerifiedReview' })`. `column` names the
+ * database column when the field has another name.
  */
-export const typeName = <Known extends string>(classNames: Record<string, string> = {}) =>
+export const typeName = <Known extends string>(
+  classNames: Record<string, string> = {},
+  column = '',
+) =>
   customType<{ data: Known | (string & {}); driverData: string }>({
     dataType: () => 'varchar',
     toDriver: (name) =>
@@ -84,7 +88,7 @@ export const typeName = <Known extends string>(classNames: Record<string, string
         .slice(className.lastIndexOf(':') + 1)
         .replace(/([A-Z]+)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/g, '$1$2_')
         .toLowerCase(),
-  })()
+  })(column)
 
 /** An amount of money, as a string: `'129.9900'`. */
 export const money = () => numeric({ precision: 19, scale: 4 })
@@ -94,6 +98,12 @@ export const metadata = () => jsonb().$type<Record<string, unknown>>()
 export const timestamps = {
   createdAt: timestamp().notNull(),
   updatedAt: timestamp().notNull(),
+}
+
+/** For a table that holds a record's text in other languages, one row for each. */
+export const translationColumns = {
+  locale: varchar().notNull(),
+  ...timestamps,
 }
 
 export const softDelete = {

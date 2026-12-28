@@ -1,6 +1,7 @@
 import { type Column, getColumns, getTableName } from 'drizzle-orm'
 import facts from '../schemas/rails.json'
 import { relations } from '../src/db/relations'
+import { relationsLeftOut } from './left-out'
 
 // What Rails knows about the covered tables, and how its names map to the models.
 
@@ -12,6 +13,8 @@ export interface RailsColumn {
   /** The types a polymorphic key can point at, with the id prefix of each. */
   polymorphic?: Record<string, string>
   stores_class_name?: boolean
+  /** The classes a short name does not lead back to by adding `Spree::`. */
+  class_names?: Record<string, string>
   values?: string[]
 }
 
@@ -51,15 +54,19 @@ export const columnsOf = (key: TableKey) => getColumns(tableOf(key)) as Record<s
 
 /** Rails associations whose name only makes sense in Ruby. */
 const renamedAssociations: Record<string, string> = {
+  'spree_custom_field_choice_translations.translated_model': 'customFieldChoice',
+  'spree_custom_field_definition_translations.translated_model': 'customFieldDefinition',
+  'spree_custom_field_translations.translated_model': 'customField',
   'spree_product_translations.translated_model': 'product',
   'spree_variant_media.asset': 'media',
 }
 
 /**
  * The relations that stand for an association. A polymorphic one has a relation
- * for each covered table it can point at: `viewableProduct`.
+ * for each covered table it can point at: `viewableProduct`. One left out has none.
  */
 export function relationNames(tableName: string, { name, targets }: RailsAssociation): string[] {
+  if (name in relationsLeftOut || `${tableName}.${name}` in relationsLeftOut) return []
   if (targets) {
     return targets.map((target) => camelize(`${name}_${railsTables[target]?.model}`))
   }

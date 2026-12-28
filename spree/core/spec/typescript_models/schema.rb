@@ -10,7 +10,14 @@ module TypescriptModels
     MODELS = %w[
       Spree::Address
       Spree::Cart
+      Spree::CustomField
+      Spree::CustomField::Translation
+      Spree::CustomFieldChoice
+      Spree::CustomFieldChoice::Translation
+      Spree::CustomFieldDefinition
+      Spree::CustomFieldDefinition::Translation
       Spree::Customer
+      Spree::ExternalReference
       Spree::LineItem
       Spree::Media
       Spree::Order
@@ -68,7 +75,7 @@ module TypescriptModels
 
     def reference(model, column)
       reflections = model.reflect_on_all_associations(:belongs_to)
-      return { stores_class_name: true } if reflections.any? { |reflection| reflection.polymorphic? && reflection.foreign_type == column }
+      return { stores_class_name: true, class_names: class_names(model, column) }.compact if stores_class_name?(model, column)
 
       reflection = reflections.find { |candidate| candidate.foreign_key.to_s == column }
       return {} unless reflection
@@ -77,9 +84,28 @@ module TypescriptModels
       { references: reflection.klass.try(:_prefix_id_prefix) }
     end
 
+    def stores_class_name?(model, column)
+      return true if column == model.inheritance_column
+
+      model.respond_to?(:api_type_resolver) && model.api_type_resolver(column).present?
+    end
+
+    # The classes whose short name does not lead back to them by adding `Spree::`.
+    def class_names(model, column)
+      return unless [model.inheritance_column, 'field_type'].include?(column)
+
+      names = column == 'field_type' ? Spree::CustomField::TYPE_TOKENS : from_core(model.descendants).to_h { |type| [type.api_type, type.name] }
+      names.reject { |api_type, name| name == "Spree::#{api_type.camelize}" }.sort.to_h.presence
+    end
+
+    # Other specs define models of their own, which stay loaded.
+    def from_core(models)
+      models.select { |model| model.name && Object.const_source_location(model.name)&.first.to_s.start_with?(Spree::Core::Engine.root.join('app').to_s) }
+    end
+
     # The types the association can point at, with the id prefix of each.
     def polymorphic_prefixes(model, reflection)
-      targets = reverse_side(model, reflection, Spree::Base.descendants)
+      targets = reverse_side(model, reflection, from_core(Spree::Base.descendants))
       targets |= Spree.actor_classes.map(&:constantize) if model.try(:acted_by_associations)&.include?(reflection.name)
 
       targets.to_h { |target| [Spree::Base.polymorphic_api_type(target.polymorphic_name), target._prefix_id_prefix] }.sort.to_h
@@ -151,7 +177,12 @@ module TypescriptModels
       return predicate.to_s unless predicate.respond_to?(:left) && predicate.left.respond_to?(:name)
 
       column = predicate.left.name.to_s
-      return if predicate.left.relation.name != reflection.klass.table_name
+      if predicate.left.relation.name != reflection.klass.table_name
+        # The key that joins the table in between, or a condition on another table.
+        return if reflection.through_reflection&.foreign_key.to_s == column
+
+        return "#{predicate.left.relation.name}.#{column}"
+      end
       return if [reflection.foreign_key, reflection.active_record_primary_key].map(&:to_s).include?(column)
 
       value = predicate.right

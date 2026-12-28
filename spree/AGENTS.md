@@ -55,6 +55,7 @@ end
 
 ## Migrations
 
+- A migration, association or value list that changes a table `@spree/server/db` covers (`TypescriptModels::Schema::MODELS`) updates its TypeScript model in the same pull request. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src/db` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).
 - New migrations target `ActiveRecord::Migration[8.1]`; existing ones keep `[7.2]`. **Never edit a migration that has shipped.**
 - No foreign key constraints. `null: false` on required columns.
 - No defaults on string or status columns (the creating workflow sets them); integer, decimal and boolean columns do carry defaults.

@@ -5,11 +5,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cartFilters,
   createReadOnlyDb,
+  customFieldValue,
   notDeleted,
   orderFilters,
   prefixedId,
   type ReadOnlyDb,
   schema,
+  translated,
 } from '../../src/db'
 import { relations } from '../../src/db/relations'
 import {
@@ -37,6 +39,15 @@ interface Expected {
   }[]
   scopes: { table: string; name: 'complete' | 'incomplete'; ids: string[] }[]
   media_of_deleted_product: `media_${string}`
+  product_id: `prod_${string}`
+  translations: {
+    locale: string
+    name: string
+    slug: string
+    description: string
+    custom_field: string
+  }[]
+  custom_field_values: Record<`cf_${string}`, unknown>
   encrypted_customer: {
     id: `cust_${string}`
     order_id: `or_${string}`
@@ -223,6 +234,90 @@ it('returns a polymorphic id with the prefix of its type wherever both are selec
   const [missing] = await db.select().from(variants).leftJoin(file, sql`false`).limit(1)
   expect(missing?.file).toBeNull()
 })
+
+describe('custom fields', () => {
+  const withDefinition = { with: { customFieldDefinition: true, translations: true } } as const
+
+  it('gives each value the form Rails does', async () => {
+    const product = await db.query.products.findFirst({
+      where: { id: expected.product_id },
+      with: { customFields: withDefinition },
+    })
+    const values = product?.customFields.map((field) => {
+      const value = customFieldValue(field)
+      return [field.id, field.fieldType === 'number' ? withoutZeros(value) : value]
+    })
+    const inRails = Object.entries(expected.custom_field_values).map(([id, value]) => [
+      id,
+      /^[\d.]+$/.test(String(value)) ? withoutZeros(value) : value,
+    ])
+
+    expect(new Map(values as [string, unknown][])).toEqual(new Map(inRails as [string, unknown][]))
+  })
+
+  it('finds a record by one, and loads the ones shoppers see', async () => {
+    const product = await db.query.products.findFirst({
+      where: {
+        customFields: { value: 'Oak', customFieldDefinition: { key: 'short_text' } },
+        id: expected.product_id,
+      },
+      with: {
+        customFields: {
+          where: { customFieldDefinition: { storefrontVisible: true } },
+          ...withDefinition,
+        },
+      },
+    })
+    const types = product?.customFields.map((field) => field.customFieldDefinition?.fieldType)
+
+    expect(types).toContain('short_text')
+    expect(types).not.toContain('json')
+  })
+
+  it('filters on the type', async () => {
+    const fields = await db.query.customFields.findMany({
+      where: { fieldType: 'date_time', resourceType: 'product', resourceId: expected.product_id },
+    })
+    expect(fields).toMatchObject([{ fieldType: 'date_time', resourceId: expected.product_id }])
+  })
+})
+
+it('finds a record by the id another system gave it', async () => {
+  const reference = await db.query.externalReferences.findFirst({
+    where: { resourceType: 'product', resourceId: expected.product_id },
+  })
+  const { system, externalId } = reference as schema.ExternalReference
+
+  const product = await db.query.products.findFirst({
+    where: { externalReferences: { system, externalId } },
+  })
+  expect(product?.id).toBe(expected.product_id)
+})
+
+it('finds a record by its metadata', async () => {
+  const products = await db.query.products.findMany({
+    where: { RAW: ({ metadata }) => sql`${metadata} -> 'nested' -> 'list' ->> 1 = 'two'` },
+  })
+  expect(products.map(({ id }) => id)).toContain(expected.product_id)
+})
+
+it.each(expected.translations)(
+  'gives the text Rails does in $locale',
+  async ({ locale, custom_field, ...text }) => {
+    const product = await db.query.products.findFirst({
+      where: { id: expected.product_id },
+      with: {
+        translations: true,
+        customFields: { where: { fieldType: 'short_text' }, with: { translations: true } },
+      },
+    })
+
+    expect(product && translated(product, locale)).toMatchObject(text)
+    expect(product?.customFields.map((field) => translated(field, locale).value)).toEqual([
+      custom_field,
+    ])
+  },
+)
 
 it('reaches the deleted target of a polymorphic association', async () => {
   const media = await db.query.media.findFirst({

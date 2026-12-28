@@ -122,6 +122,8 @@ it('covers the tables Rails lists', () => {
   expect(tableKeys.map((key) => getTableName(tableOf(key))).sort()).toEqual(
     Object.keys(railsTables).sort(),
   )
+  // Files are not read from Active Storage, which the next major replaces.
+  expect(Object.keys(railsTables).filter((name) => !name.startsWith('spree_'))).toEqual([])
 })
 
 describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
@@ -135,8 +137,20 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
     expect(columns.map(describeColumn).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
       facts.columns
         .filter(({ name }) => !(name in columnsLeftOut))
+        .map(({ class_names, ...column }) => column)
         .sort((a, b) => a.name.localeCompare(b.name)),
     )
+  })
+
+  it('turns each short type name back into the class Rails stores', () => {
+    for (const { name, class_names } of facts.columns) {
+      if (!class_names || name in columnsLeftOut) continue
+      const column = Object.values(columnsOf(key)).find((candidate) => candidate.name === name)
+      const names = Object.keys(class_names)
+      expect(names.map((short) => column?.mapToDriverValue(short))).toEqual(
+        Object.values(class_names),
+      )
+    }
   })
 
   it.runIf(facts.id_prefix)('reads its id with the prefix the API uses', () => {
@@ -162,6 +176,7 @@ describe.each(Object.entries(railsTables))('%s', (tableName, facts) => {
     const expected: Record<string, unknown> = {}
     for (const association of facts.associations) {
       const names = relationNames(tableName, association)
+      if (names.length === 0) continue
 
       for (const [index, target] of (association.targets ?? []).entries()) {
         expected[names[index] as string] = {
