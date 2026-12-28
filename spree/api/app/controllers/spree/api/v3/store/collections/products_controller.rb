@@ -21,7 +21,7 @@ module Spree
                 query: search_query,
                 filters: (search_filters || {}).merge('in_collection' => current_collection.prefixed_id),
                 # A price flag sent as a filter is an explicit sort too.
-                sort: sort_param.presence || Spree::SearchProvider::Base.filter_sort(search_filters) || collection_default_sort,
+                sort: sort_param.presence || search_provider.filter_sort(search_filters) || collection_default_sort,
                 page: page,
                 limit: limit
               )

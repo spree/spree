@@ -11,7 +11,7 @@ module Spree
       FILTER_SORTS = { 'ascend_by_price' => 'price', 'descend_by_price' => '-price' }.freeze
 
       # The sort a price flag among the filters asks for. Like Ransack, `0`
-      # and `false` ask for none.
+      # and `false` ask for none; a list is not a flag and asks for none either.
       #
       # @param filters [Hash, ActionController::Parameters, nil]
       # @return [String, nil] `price`, `-price` or nil
@@ -20,8 +20,17 @@ module Spree
 
         FILTER_SORTS.filter_map do |scope, sort|
           flag = filters.key?(scope) ? filters[scope] : filters[scope.to_sym]
-          sort if ActiveModel::Type::Boolean.new.cast(flag)
+          sort if !flag.is_a?(Array) && ActiveModel::Type::Boolean.new.cast(flag)
         end.first
+      end
+
+      # The price sort a flag among the filters asks for, when this shopper may
+      # sort by price. Nil otherwise, so a caller keeps its own default.
+      #
+      # @param filters [Hash, ActionController::Parameters, nil]
+      # @return [String, nil]
+      def filter_sort(filters)
+        self.class.filter_sort(filters) unless prices_hidden?
       end
 
       attr_reader :store, :audience

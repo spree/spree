@@ -211,6 +211,20 @@ module Spree
           expect(result.products.to_a).to eq([product_1, product_2, product_3].sort_by(&:id))
         end
 
+        it 'does not sort when the flag is sent as a list' do
+          result = provider.search_and_filter(scope: scope, filters: { 'ascend_by_price' => ['false'] })
+
+          expect(result.total_count).to eq(3)
+          expect(result.products.to_a).to eq([product_1, product_2, product_3].sort_by(&:id))
+        end
+
+        it 'gives no sort to a shopper who may not see prices' do
+          allow(Spree::Current).to receive(:prices_hidden).and_return(true)
+
+          expect(provider.filter_sort('ascend_by_price' => '1')).to be_nil
+          expect(described_class.new(store, audience: nil).filter_sort('ascend_by_price' => '1')).to eq('price')
+        end
+
         it 'counts the filters for a listing that sorts by price' do
           expect(provider.filters(scope: scope, filters: { 'ascend_by_price' => '1' }).total_count).to eq(3)
         end

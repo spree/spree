@@ -78,7 +78,7 @@ module Spree
       # for. Run as a filter, one adds columns to the select list that the
       # count cannot read.
       def extract_filter_sort(filters)
-        sort = self.class.filter_sort(filters)
+        sort = filter_sort(filters)
         filters.except!(*FILTER_SORTS.keys, *FILTER_SORTS.keys.map(&:to_sym))
         sort
       end
