@@ -243,9 +243,9 @@ A method saved earlier with a negative amount keeps working and is offered as fr
 
 On the Admin API, a filter or a sort that reaches another kind of record now needs the permission that `expand` needs for it. Filtering gift cards by `q[orders_email_eq]` needs `read_orders`, filtering store credits by `q[customer_email_cont]` needs `read_customers`, and filtering products by a seller's attributes needs `read_sellers`. This covers orders, payments, customers, gift cards, store credits, sellers and payment methods, for API keys and for staff roles alike. A filter by role needs `read_staff`. See [Scopes](/api-reference/admin-api/authentication).
 
-Without the permission the condition or sort is ignored, so the list is no longer narrowed by it. An export with such a filter is refused with `403`. Before 6.2 these filters ran for any caller who could list the resource. If an integration uses a key with few scopes and filters through another resource, add that resource's read scope to the key.
+Without the permission the condition or sort is ignored, so the list is no longer narrowed by it. An export with such a filter is refused with `403`. The `create_export` tool of the MCP server makes the same check. Before 6.2 these filters ran for any caller who could list the resource. If an integration uses a key with few scopes and filters through another resource, add that resource's read scope to the key.
 
-Custom code that calls `ransack` with its own `auth_object` is not affected. An export class that overrides `Spree::Export#filtered_records` has to accept its new `auth_object:` keyword.
+Custom code that calls `ransack` with its own `auth_object` is not affected.
 
 ### A seller's returns address needs `write_settings` on every write
 

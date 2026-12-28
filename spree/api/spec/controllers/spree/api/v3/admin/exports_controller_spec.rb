@@ -311,7 +311,7 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       end
 
       it 'creates an export filtered on what the key can read' do
-        post :create, params: { type: 'products', search_params: { name_cont: 'shirt' } }, as: :json
+        post :create, params: { type: 'products', search_params: { name_cont: 'shirt', out_of_stock: true } }, as: :json
 
         expect(response).to have_http_status(:created)
       end

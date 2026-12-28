@@ -92,6 +92,19 @@ RSpec.describe Spree::RansackableAttributes do
       expect(Spree::GiftCard.ransack({ orders_email_start: 'a' }, auth_object: audience).result.to_sql).to eq(everything)
       expect(Spree::GiftCard.ransack({ orders_email_start: 'a' }).result.to_sql).to include('spree_orders')
     end
+
+    it 'tells when a search kept less of its query than the back office would', :aggregate_failures do
+      narrowed = lambda do |query|
+        Spree::RansackableAttributes.narrowed?(Spree::GiftCard.ransack(query, auth_object: audience), Spree::GiftCard.ransack(query), query.keys)
+      end
+
+      [{ orders_email_start: 'a' }, { code_or_orders_email_cont: 'a' }, { s: 'orders_email asc' },
+       { g: [{ orders_total_gteq: 1 }] }].each do |query|
+        expect(narrowed.call(query)).to be(true), query.inspect
+      end
+      # A scope's SQL can differ from one call to the next; what the search kept does not.
+      expect(narrowed.call(code_cont: 'a', active: true, s: 'code asc')).to be(false)
+    end
   end
 
   describe '.search_by' do

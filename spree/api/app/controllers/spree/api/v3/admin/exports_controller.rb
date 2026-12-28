@@ -213,11 +213,8 @@ module Spree
           #
           # @return [Boolean] whether the request was refused
           def render_filter_beyond_permissions(export)
-            return false if export.search_params.blank? || export.record_selection == 'all'
-            return false if export.seller_id.present? || !export.valid?
-
-            permitted = export.filtered_records(auth_object: filter_audience(export.model_class))
-            return false if permitted.to_sql == export.filtered_records.to_sql
+            return false if export.record_selection == 'all' || export.seller_id.present? || !export.valid?
+            return false unless export.filter_beyond?(filter_audience(export.model_class))
 
             render_error(
               code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],

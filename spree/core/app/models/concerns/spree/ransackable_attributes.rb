@@ -237,6 +237,34 @@ module Spree::RansackableAttributes
     grouping.groupings.each { |nested| refuse_text_matches_on_non_text!(nested) }
   end
 
+  # Whether a search kept less of its query than the same query run for the
+  # back office. Ransack leaves out a condition, a sort or a scope the audience
+  # may not use, without a word.
+  #
+  # @param search [Ransack::Search] the query as its audience ran it
+  # @param whole [Ransack::Search] the same query run with no audience
+  # @param keys [Array<String, Symbol>] the query's own keys, which name its scopes
+  # @return [Boolean]
+  def self.narrowed?(search, whole, keys)
+    lost_scopes = whole.klass.ransackable_scopes - search.klass.ransackable_scopes(search.context.auth_object)
+    kept_of(search) != kept_of(whole) || lost_scopes.intersect?(keys.map(&:to_s))
+  end
+
+  # @param search [Ransack::Search]
+  # @return [Array] the conditions and sorts the search runs. A sort the
+  #   audience may not use stays listed and is skipped when the search runs.
+  def self.kept_of(search)
+    [kept_conditions(search.base), search.sorts.select(&:valid?).map { |sort| [sort.name, sort.dir] }]
+  end
+
+  # @param grouping [Ransack::Nodes::Grouping]
+  # @return [Array]
+  def self.kept_conditions(grouping)
+    [grouping.combinator,
+     grouping.conditions.map { |condition| [condition.attributes.map(&:name), condition.predicate&.name, condition.combinator] },
+     grouping.groupings.map { |nested| kept_conditions(nested) }]
+  end
+
   # @param model [Class]
   # @param auth_object [Object, nil] the Ransack auth object a search ran with
   # @return [Boolean] whether the caller may not filter on this model at all
