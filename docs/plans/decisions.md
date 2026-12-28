@@ -24,6 +24,10 @@
 
 **Consequences:** No backfill. Credit given before the upgrade is not reversed, and the upgrade guide says how to find it. The Admin and Seller APIs do not expose `store_credit_id`; a credit-keyed reversal reads `refund_id: null`.
 
+A reversal is a ledger row that is never rewritten, so the credit it names is fixed too: the Admin API refuses to change its amount or delete it (`store_credit_taken_from_seller`). The alternative, a second ledger row for every later change of the credit, would make an admin's correction of a typo move a seller's money.
+
+A reversal needs an earning to reverse. Money given back before the earning is written (a return on the first of two parcels, or an event handled before the earning's job ran) is taken back by `SellerTransfers::Create` once it has written the earning: every store credit that names the order, and every refund of a return, claim or exchange. A replayed event runs the same step, so a run that stopped after writing the earning is caught up. Any other refund made that early names nothing it was for. One that settled an order edit is already out of the order's total, which the earning is worked out from, so taking it again would charge the seller twice; a goodwill refund made before the goods went out is therefore still not taken from the seller (open).
+
 **Plans amended:** `6.0-multi-vendor-marketplace.md` (settlement rules).
 
 ## 2026-12-28: A delivery price is never below zero

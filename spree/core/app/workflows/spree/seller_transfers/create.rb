@@ -27,6 +27,7 @@ module Spree
         run_hooks :validate
 
         step :build_transfer
+        step :reverse_earlier_refunds
         external_step :execute_transfer
         run_hooks :after_create
 
@@ -47,7 +48,11 @@ module Spree
 
       def replay_existing
         existing = Spree::SellerTransfer.earnings.find_by(order_id: order.id)
-        halt!(existing) if existing
+        return if existing.nil?
+
+        # A run that stopped after writing the earning left this undone.
+        reverse_earlier_refunds
+        halt!(existing)
       end
 
       def build_transfer
@@ -65,6 +70,24 @@ module Spree
         # Another delivery of the same event got there first; the unique index
         # is what makes that safe, and its winner is the answer.
         halt!(Spree::SellerTransfer.earnings.find_by!(order_id: order.id))
+      end
+
+      # Money given back for goods before this earning was written took nothing
+      # from the seller, because there was nothing to take it from: a return on
+      # the first of two parcels, or a refund heard before this ran. Only what
+      # came back for goods. Any other refund made that early names nothing,
+      # and one that settled an order edit is already out of the order's total.
+      # Each reversal is keyed on its refund or credit, so one the reversal
+      # subscriber also hears is taken once.
+      def reverse_earlier_refunds
+        order.refunds.for_returned_items.includes(:payment).each do |refund|
+          next if !refund.completed? || refund.payment.unapplied?
+
+          Spree.seller_transfer_reverse_workflow.call(order: order, amount: refund.amount, refund: refund)
+        end
+        Spree::StoreCredit.where(refunded_order: order).find_each do |store_credit|
+          Spree.seller_transfer_reverse_workflow.call(order: order, amount: store_credit.amount, store_credit: store_credit)
+        end
       end
 
       # Outside any transaction: a provider that moves money makes a network

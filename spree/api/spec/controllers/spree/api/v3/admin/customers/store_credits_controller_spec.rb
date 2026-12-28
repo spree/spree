@@ -152,9 +152,10 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
       before { store_credit.update_column(:amount_used, 10.00) }
 
       it 'rejects amount changes with 422' do
-        patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: 100.00 }, as: :json
+        patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: '100.00' }, as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('store_credit_in_use')
       end
 
       it 'allows memo changes' do
@@ -180,6 +181,38 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
 
         expect(response).to have_http_status(:unprocessable_content)
       end
+    end
+  end
+
+  # The seller's ledger row is never rewritten, so the credit it answers for
+  # stays as it was issued.
+  describe 'a credit that a seller\'s earning was reduced for' do
+    before do
+      create_seller_transfer(kind: 'refund_reversal', store_credit: store_credit, amount: -40,
+                             seller: spree_sellers(:northwind), order: spree_orders(:shipped))
+    end
+
+    it 'keeps its amount' do
+      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: '10.00' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('store_credit_taken_from_seller')
+      expect(store_credit.reload.amount).to eq(50)
+    end
+
+    it 'takes a new memo sent with the amount it has' do
+      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, memo: 'Still ok', amount: '50.00' },
+                     as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(store_credit.reload.memo).to eq('Still ok')
+    end
+
+    it 'cannot be deleted' do
+      delete :destroy, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::StoreCredit.exists?(store_credit.id)).to be(true)
     end
   end
 

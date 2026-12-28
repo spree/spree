@@ -32,17 +32,12 @@ module Spree
             # PATCH /api/v3/admin/customers/:customer_id/store_credits/:id
             def update
               authorize_resource!(@resource)
+              # The dashboard sends the amount back with every edit, so only
+              # one that differs is a change.
+              @resource.assign_attributes(store_credit_attributes)
+              return if @resource.amount_changed? && render_locked('Cannot change amount on')
 
-              if @resource.amount_used.positive? && store_credit_attributes.key?(:amount)
-                render_error(
-                  code: 'store_credit_in_use',
-                  message: 'Cannot change amount on a store credit that has already been used',
-                  status: :unprocessable_content
-                )
-                return
-              end
-
-              if @resource.update(store_credit_attributes)
+              if @resource.save
                 render json: serialize_resource(@resource.reload)
               else
                 render_validation_error(@resource.errors)
@@ -52,15 +47,7 @@ module Spree
             # DELETE /api/v3/admin/customers/:customer_id/store_credits/:id
             def destroy
               authorize_resource!(@resource)
-
-              if @resource.amount_used.positive?
-                render_error(
-                  code: 'store_credit_in_use',
-                  message: 'Cannot delete a store credit that has already been used',
-                  status: :unprocessable_content
-                )
-                return
-              end
+              return if render_locked('Cannot delete')
 
               @resource.destroy
               head :no_content
@@ -83,6 +70,22 @@ module Spree
             end
 
             private
+
+            # A credit that was spent, or that a seller's earning was reduced
+            # for, records money that moved, so its amount stays and it stays.
+            #
+            # @return [Boolean] true when the request was refused
+            def render_locked(refusal)
+              code, reason = if @resource.amount_used.positive?
+                               ['store_credit_in_use', 'that has already been used']
+                             elsif @resource.taken_from_seller?
+                               ['store_credit_taken_from_seller', "that a seller's earning was reduced for"]
+                             end
+              return false if code.nil?
+
+              render_error(code: code, message: "#{refusal} a store credit #{reason}", status: :unprocessable_content)
+              true
+            end
 
             def store_credit_attributes
               params.permit(*declared_permitted_attributes).to_h

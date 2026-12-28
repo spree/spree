@@ -1,17 +1,29 @@
+import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import {
   addTeammate,
   adminRequest,
+  createShippedOrder,
   FIXTURE_LEDGER_OWED_AMOUNT,
   FIXTURE_LEDGER_PAYOUT_AMOUNT,
   FIXTURE_LEDGER_SELLER,
+  FIXTURE_PROMO_PRODUCT,
   gotoIndex,
   login,
+  openRowMenu,
   TEAMMATE_PASSWORD,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const TRANSFERS_PATH = (storeId: string) => `/${storeId}/sellers/transfers`
 const PAYOUTS_PATH = (storeId: string) => `/${storeId}/sellers/payouts`
+const STORE_CREDITS_PATH = (storeId: string) => `/${storeId}/loyalty/store-credits`
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
 
 test.describe('seller ledger', () => {
   test('lists what a seller earned', async ({ page }) => {
@@ -95,6 +107,92 @@ test.describe('seller ledger', () => {
     await expect(dialog.getByText(/does not send the money/i)).toBeVisible({ timeout: 15_000 })
     await dialog.getByRole('button', { name: /cancel/i }).click()
     await expect(dialog).toHaveCount(0)
+  })
+
+  // The marketplace gave the customer their money back as store credit, so
+  // the seller gives back what those goods earned. The ledger row is never
+  // rewritten, so the credit it answers for stays as it was issued.
+  test('a claim refunded as store credit takes back what the seller earned', async ({ page }) => {
+    test.slow()
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken, 1)
+    // A seller's order only comes out of a split checkout, so this one is
+    // handed to the fixture seller and credited the way a fulfilled order is.
+    runRailsBootstrap(
+      `
+      order = Spree::Order.find_by!(number: '${order.number}')
+      order.update_columns(seller_id: Spree::Seller.find_by!(name: '${FIXTURE_LEDGER_SELLER}').id)
+      Spree::SellerTransfers::Create.call(order: order)
+      puts JSON.generate(earned: Spree::SellerTransfer.earnings.exists?(order_id: order.id))
+      `,
+      railsEnv,
+    )
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const claims = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByRole('heading', { name: /^claims/i }) })
+      .first()
+    await claims.getByRole('button', { name: /new claim/i }).click({ timeout: 15_000 })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('spinbutton', { name: new RegExp(FIXTURE_PROMO_PRODUCT) }).fill('1')
+    await dialog.locator('#reason-claim-reasons').click()
+    await page.getByRole('option', { name: 'Never arrived' }).click()
+    await dialog.getByRole('button', { name: /new claim/i }).click()
+    await expect(claims.getByText(/^open$/i)).toBeVisible({ timeout: 15_000 })
+
+    await claims.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^approve$/i }).click()
+    await expect(claims.getByText(/^approved$/i)).toBeVisible({ timeout: 15_000 })
+
+    // Store credit is what the dialog offers first.
+    await claims.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^resolve$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^resolve$/i })
+      .click()
+    await expect(claims.getByText(/^resolved$/i)).toBeVisible({ timeout: 15_000 })
+
+    await page.goto(TRANSFERS_PATH(creds.store_id))
+    const reversal = page
+      .getByRole('row')
+      .filter({ hasText: order.number })
+      .filter({ hasText: /refund/i })
+    await expect(reversal).toBeVisible({ timeout: 15_000 })
+    await expect(reversal.getByText(/-\$\d/)).toBeVisible()
+
+    const claim = await adminRequest<{ data: { number: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/claims`,
+    )
+    const memo = `Claim ${claim.data[0].number}`
+    await page.goto(STORE_CREDITS_PATH(creds.store_id))
+    await page.getByRole('searchbox').fill(memo)
+    await expect(page.locator('tr').filter({ hasText: memo })).toHaveCount(1, { timeout: 15_000 })
+
+    // Its memo is still the merchant's to correct.
+    const editedMemo = `${memo} for a lost parcel`
+    await openRowMenu(page, memo)
+    await page.getByRole('menuitem', { name: /^edit$/i }).click()
+    const editDialog = page.getByRole('dialog')
+    await editDialog.getByLabel(/memo/i).fill(editedMemo)
+    await editDialog.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.locator('tr').filter({ hasText: editedMemo })).toHaveCount(1, {
+      timeout: 15_000,
+    })
+
+    await openRowMenu(page, editedMemo)
+    await page.getByRole('menuitem', { name: /^delete$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^delete$/i })
+      .click()
+
+    await expect(page.getByText(/seller's earning was reduced/i)).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('tr').filter({ hasText: editedMemo })).toHaveCount(1)
   })
 
   // The itemisation is what makes a settlement auditable — a figure on a bank
