@@ -396,6 +396,24 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         expect(seller.balance('USD')).to eq(56)
       end
 
+      # The Admin API changed the credit after the event naming it was read.
+      it 'takes back what the credit holds when the reversal is written' do
+        earn(80)
+        Spree::StoreCredit.find(store_credit.id).update!(amount: 10)
+
+        described_class.call(order: order, amount: 30, store_credit: store_credit)
+
+        expect(seller.balance('USD')).to eq(72)
+      end
+
+      it 'takes nothing back for a credit withdrawn before the reversal is written' do
+        earn(80)
+        Spree::StoreCredit.find(store_credit.id).destroy!
+
+        expect { described_class.call(order: order, amount: 30, store_credit: store_credit) }.
+          not_to change { Spree::SellerTransfer.count }
+      end
+
       it 'refuses a second row even when the read guard is bypassed' do
         earning = earn(80)
         reverse = lambda do

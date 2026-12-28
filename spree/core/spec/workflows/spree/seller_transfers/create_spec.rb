@@ -139,13 +139,15 @@ RSpec.describe Spree::SellerTransfers::Create do
         to have_attributes(store_credit: store_credit, reversed_from: earning, amount: -50)
     end
 
-    it 'takes it back when a run stopped after writing the earning' do
+    # An earning that exists settled with the seller without this step: one
+    # written before 6.2, or one whose later credit has its own event.
+    it 'takes nothing back when the earning already exists' do
       earning = create_seller_transfer(seller: seller, order: order, amount: 100)
-      store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
+      create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 50)
 
       expect(described_class.call(order: order).value).to eq(earning)
 
-      expect(Spree::SellerTransfer.reversals_only.sole).to have_attributes(store_credit: store_credit, amount: -50)
+      expect(Spree::SellerTransfer.reversals_only).to be_empty
     end
 
     # Another refund made that early names nothing it was for, and one that

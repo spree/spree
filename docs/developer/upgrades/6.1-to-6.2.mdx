@@ -235,7 +235,15 @@ Money given back for goods before the seller's earning exists is taken back when
 
 A store credit that a seller's earning was reduced for keeps its amount and cannot be deleted. The Admin API answers such a request with `422` and the code `store_credit_taken_from_seller`; the memo can still be changed.
 
-Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade is not reversed afterwards. To find it, list the store credit that names an order of a seller (`Spree::StoreCredit.where.not(refunded_order_id: nil)`) and settle each case with the seller yourself.
+Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade for an order whose earning is already written is not reversed afterwards, and a replayed fulfillment event does not reverse it either. Right after the upgrade, list that credit in a Rails console and settle each case with the seller yourself:
+
+```ruby
+Spree::StoreCredit.
+  where(refunded_order_id: Spree::SellerTransfer.earnings.select(:order_id)).
+  where.not(id: Spree::SellerTransfer.where.not(store_credit_id: nil).select(:store_credit_id))
+```
+
+An order whose goods had not all gone out at the upgrade has no earning yet. Its earning is written by 6.2 and takes back the credit given for it, so leave those orders out of what you settle by hand.
 
 ### Delivery prices are never below zero
 

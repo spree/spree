@@ -48,11 +48,7 @@ module Spree
 
       def replay_existing
         existing = Spree::SellerTransfer.earnings.find_by(order_id: order.id)
-        return if existing.nil?
-
-        # A run that stopped after writing the earning left this undone.
-        reverse_earlier_refunds
-        halt!(existing)
+        halt!(existing) if existing
       end
 
       def build_transfer
@@ -79,6 +75,10 @@ module Spree
       # and one that settled an order edit is already out of the order's total.
       # Each reversal is keyed on its refund or credit, so one the reversal
       # subscriber also hears is taken once.
+      #
+      # Run once, when the earning is written, and never on a replay: an
+      # earning that already exists settled with the seller without this, and
+      # what was given back since then has its own event.
       def reverse_earlier_refunds
         order.refunds.for_returned_items.includes(:payment).each do |refund|
           next if !refund.completed? || refund.payment.unapplied?

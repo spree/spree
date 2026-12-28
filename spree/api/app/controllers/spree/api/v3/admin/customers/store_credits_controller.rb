@@ -32,25 +32,34 @@ module Spree
             # PATCH /api/v3/admin/customers/:customer_id/store_credits/:id
             def update
               authorize_resource!(@resource)
-              # The dashboard sends the amount back with every edit, so only
-              # one that differs is a change.
-              @resource.assign_attributes(store_credit_attributes)
-              return if @resource.amount_changed? && render_locked('Cannot change amount on')
 
-              if @resource.save
-                render json: serialize_resource(@resource.reload)
-              else
-                render_validation_error(@resource.errors)
+              # The row lock is held from the check to the write. A seller's
+              # reversal reads the amount under the same lock, so it cannot be
+              # written for an amount this request then replaces.
+              @resource.with_lock do
+                # The dashboard sends the amount back with every edit, so only
+                # one that differs is a change.
+                @resource.assign_attributes(store_credit_attributes)
+                next if @resource.amount_changed? && render_locked('Cannot change amount on')
+
+                if @resource.save
+                  render json: serialize_resource(@resource.reload)
+                else
+                  render_validation_error(@resource.errors)
+                end
               end
             end
 
             # DELETE /api/v3/admin/customers/:customer_id/store_credits/:id
             def destroy
               authorize_resource!(@resource)
-              return if render_locked('Cannot delete')
 
-              @resource.destroy
-              head :no_content
+              @resource.with_lock do
+                next if render_locked('Cannot delete')
+
+                @resource.destroy
+                head :no_content
+              end
             end
 
             protected

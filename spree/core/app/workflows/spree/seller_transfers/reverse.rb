@@ -17,7 +17,8 @@ module Spree
 
       # @param order [Spree::Order] the seller order being refunded
       # @param amount [BigDecimal, Numeric] how much of the earning to take
-      #   back; capped at what is left of it
+      #   back; capped at what is left of it. A store credit is taken at the
+      #   amount it holds when the reversal is written.
       # @param refund [Spree::Refund, nil] what caused the clawback. The
       #   reversal's natural key, so a redelivered event reverses once.
       # @param store_credit [Spree::StoreCredit, nil] the same, for a refund
@@ -203,7 +204,10 @@ module Spree
       # into a halt outside the transaction — `halt!` refuses to run inside one.
       def write_reversal
         @earning.with_lock do
-          bounded = [seller_share_of(amount), @earning.reversible_amount].min
+          given_back = amount_given_back
+          next nil if given_back.nil?
+
+          bounded = [seller_share_of(given_back), @earning.reversible_amount].min
           next nil if bounded <= 0
 
           Spree::SellerTransfer.create!(
@@ -223,6 +227,21 @@ module Spree
             }.merge(@earning.reversal_settlement(bounded))
           )
         end
+      end
+
+      # A store credit is read again under its own row lock, which the Admin
+      # API holds while it changes or deletes one. So the reversal is written
+      # for the amount the credit keeps, and not at all for one withdrawn
+      # before this ran.
+      #
+      # @return [BigDecimal, Numeric, nil]
+      def amount_given_back
+        return amount if store_credit.nil?
+
+        store_credit.lock!
+        store_credit.deleted? ? nil : store_credit.amount
+      rescue ActiveRecord::RecordNotFound
+        nil
       end
 
       # Asked of the provider that made the earning — see
