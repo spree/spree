@@ -397,6 +397,8 @@ et:
     channels: Müügikanalid
     checkout: Vormista tellimus
     checkout_requirements:
+      custom_field_invalid: "%{label} on vigane"
+      custom_field_required: "%{label} on nõutav"
       email_required: E-posti aadress on nõutav
       line_items_required: Lisage ostukorvi vähemalt üks toode
       payment_required: Lisage makseviis

@@ -640,13 +640,13 @@ RSpec.describe Spree::Checkout::Requirements do
       Spree::Checkout::Registry.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'PO number is required for B2B',
         satisfied: ->(_order) { false },
         applicable: ->(_order) { true }
       )
 
       expect(subject).to include(
-        a_hash_including(step: 'payment', field: 'po_number', message: 'PO number is required for B2B')
+        a_hash_including(step: 'payment', field: 'po_number', code: 'po_number_required',
+                         message: 'A purchase order number is required for this account')
       )
     end
 
@@ -654,7 +654,6 @@ RSpec.describe Spree::Checkout::Requirements do
       Spree::Checkout::Registry.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'PO number is required for B2B',
         satisfied: ->(_order) { true }
       )
 
@@ -667,7 +666,6 @@ RSpec.describe Spree::Checkout::Requirements do
       Spree::Checkout::Registry.add_requirement(
         step: :payment,
         field: :po_number,
-        message: 'PO number is required for B2B',
         satisfied: ->(_order) { false },
         applicable: ->(_order) { false }
       )
@@ -675,6 +673,136 @@ RSpec.describe Spree::Checkout::Requirements do
       expect(subject).not_to include(
         a_hash_including(step: 'payment', field: 'po_number')
       )
+    end
+  end
+
+  describe 'the code and message of a registered requirement' do
+    let(:registered) { subject.find { |requirement| requirement[:field] == field } }
+    let(:field) { 'checkout.vat_number' }
+
+    def add_requirement(**options)
+      Spree::Checkout::Registry.add_requirement(step: :address, field: field, satisfied: ->(_order) { false }, **options)
+    end
+
+    def create_vat_number_definition(**attributes)
+      create_custom_field_definition(
+        resource_type: 'Spree::Order', store: store, namespace: 'checkout', key: 'vat_number', label: 'VAT ID',
+        storefront_writable: true, **attributes
+      )
+    end
+
+    # A plain write under a locale would replace the label in every language.
+    def translate_label(definition, label)
+      definition.send(:label=, label, locale: :de)
+      definition.save!
+    end
+
+    # Undone by reloading, as stored translations outlive the example.
+    def with_translations(locale, translations)
+      I18n.backend.store_translations(locale, spree: { checkout_requirements: translations })
+      yield
+    ensure
+      I18n.reload!
+    end
+
+    it 'says the field is required, by its label' do
+      create_vat_number_definition
+      add_requirement
+
+      expect(registered).to eq(step: 'address', field: field, code: 'checkout.vat_number_required', message: 'VAT ID is required')
+    end
+
+    it 'speaks the language of the request' do
+      definition = create_vat_number_definition
+      translate_label(definition, 'USt-IdNr.')
+      add_requirement
+
+      message = I18n.with_locale(:de) { described_class.new(order).call.find { |entry| entry[:field] == field }[:message] }
+
+      expect(message).to eq('USt-IdNr. ist erforderlich')
+      expect(registered[:message]).to eq('VAT ID is required')
+    end
+
+    it 'reads the translation named after the code' do
+      create_vat_number_definition
+      add_requirement(code: :vat_number_invalid)
+
+      with_translations(:en, vat_number_invalid: 'Check the country prefix of your %{label}') do
+        expect(registered).to include(code: 'vat_number_invalid', message: 'Check the country prefix of your VAT ID')
+      end
+    end
+
+    it 'reads the translation of the default code' do
+      add_requirement
+
+      with_translations(:en, checkout: { vat_number_required: 'Businesses need a VAT number' }) do
+        expect(registered[:message]).to eq('Businesses need a VAT number')
+      end
+    end
+
+    it 'says the field is invalid for a code without a translation' do
+      create_vat_number_definition
+      add_requirement(code: :vat_number_expired)
+
+      expect(registered).to include(code: 'vat_number_expired', message: 'VAT ID is invalid')
+    end
+
+    it 'does not show shoppers the label of a field only staff fill in' do
+      create_vat_number_definition(label: 'Fraud check', storefront_writable: false)
+      add_requirement
+
+      expect(registered[:message]).to eq('Vat number is required')
+    end
+
+    it 'names a field that is no custom field' do
+      Spree::Checkout::Registry.add_requirement(step: :address, field: :tax_office, satisfied: ->(_order) { false })
+
+      expect(subject).to include(step: 'address', field: 'tax_office', code: 'tax_office_required', message: 'Tax office is required')
+    end
+
+    it 'keeps the whole name of a field that ends in _id' do
+      Spree::Checkout::Registry.add_requirement(step: :address, field: :tax_id, satisfied: ->(_order) { false })
+
+      expect(subject).to include(a_hash_including(field: 'tax_id', message: 'Tax id is required'))
+    end
+
+    it 'loads the labels of several fields at once, in any language' do
+      definitions = [create_vat_number_definition, create_vat_number_definition(key: 'tax_office', label: 'Tax office')]
+      definitions.zip(%w[USt-IdNr. Finanzamt]) { |definition, label| translate_label(definition, label) }
+      definitions.each do |definition|
+        Spree::Checkout::Registry.add_requirement(step: :address, field: definition.full_key, satisfied: ->(_order) { false })
+      end
+
+      # The cart reads its required fields once, for the built-in requirement.
+      order.required_storefront_writable_custom_field_definitions
+
+      label_queries = []
+      counter = ->(*, payload) { label_queries << payload[:sql] if payload[:sql].match?(/\.\* FROM .spree_custom_field_definition/) }
+      messages = I18n.with_locale(:de) do
+        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { subject.pluck(:message) }
+      end
+
+      expect(messages).to include('USt-IdNr. ist erforderlich', 'Finanzamt ist erforderlich')
+      expect(label_queries.size).to eq(2) # the fields and their translations
+    end
+
+    it 'does the same for a step' do
+      create_vat_number_definition
+      Spree::Checkout::Registry.register_step(
+        name: :business,
+        satisfied: ->(_order) { false },
+        requirements: ->(_order) { [{ step: 'business', field: field }] }
+      )
+
+      expect(registered).to include(step: 'business', code: 'checkout.vat_number_required', message: 'VAT ID is required')
+    end
+
+    it 'keeps showing a message given in code, with a deprecation warning' do
+      expect(Spree::Deprecation).to receive(:warn).
+        with(/removed in Spree 6\.5.*spree\.checkout_requirements\.checkout\.vat_number_required translation/)
+      add_requirement(message: 'VAT number, please')
+
+      expect(registered[:message]).to eq('VAT number, please')
     end
   end
 

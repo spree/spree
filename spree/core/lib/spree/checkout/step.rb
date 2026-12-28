@@ -7,7 +7,7 @@ module Spree
     #     name: :loyalty,
     #     before: :payment,
     #     satisfied: ->(cart) { cart.loyalty_verified? },
-    #     requirements: ->(cart) { [{ step: 'loyalty', field: 'loyalty_number', message: 'Enter loyalty number' }] }
+    #     requirements: ->(cart) { [{ step: 'loyalty', field: 'loyalty_number' }] }
     #   )
     class Step
       # @return [String] step name
@@ -22,7 +22,8 @@ module Spree
       # @param name [String, Symbol] unique step identifier
       # @param satisfied [Proc] lambda accepting a cart, returns true when the step is complete
       # @param requirements [Proc] lambda accepting a cart, returns Array of requirement hashes
-      #   (+{ step:, field:, message: }+) describing what is still needed
+      #   describing what is still needed: +{ step:, field: }+, and optionally the +code:+ and
+      #   +message:+ that {Requirements} otherwise works out
       # @param applicable [Proc] lambda accepting a cart, returns true when this step applies
       #   (defaults to always applicable)
       # @param after [String, Symbol, nil] place this step after the named checkout step
@@ -41,7 +42,7 @@ module Spree
       def satisfied?(cart) = @satisfied_proc.call(cart)
 
       # @param cart [Spree::Cart]
-      # @return [Array<Hash{Symbol => String}>] outstanding requirement hashes (+{ step:, field:, message: }+)
+      # @return [Array<Hash{Symbol => String}>] outstanding requirement hashes
       def requirements(cart) = @requirements_proc.call(cart)
 
       # @param cart [Spree::Cart]

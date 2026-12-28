@@ -493,6 +493,8 @@ de:
     channels: Vertriebskanäle
     checkout: Zur Kasse
     checkout_requirements:
+      custom_field_invalid: "%{label} ist ungültig"
+      custom_field_required: "%{label} ist erforderlich"
       email_required: E-Mail-Adresse ist erforderlich
       line_items_required: Fügen Sie mindestens einen Artikel zu Ihrem Warenkorb hinzu
       payment_required: Fügen Sie eine Zahlungsmethode hinzu

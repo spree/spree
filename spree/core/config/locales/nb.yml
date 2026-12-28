@@ -485,6 +485,8 @@ nb:
     channels: Salgskanaler
     checkout: Til kassen
     checkout_requirements:
+      custom_field_invalid: "%{label} er ugyldig"
+      custom_field_required: "%{label} er påkrevd"
       email_required: E-postadresse er påkrevd
       line_items_required: Legg minst én vare i handlekurven
       payment_required: Legg til en betalingsmåte

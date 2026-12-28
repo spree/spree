@@ -490,6 +490,8 @@ es:
     channels: Canales de venta
     checkout: Realizar pedido
     checkout_requirements:
+      custom_field_invalid: El campo %{label} no es válido
+      custom_field_required: El campo %{label} es obligatorio
       email_required: La dirección de correo electrónico es obligatoria
       line_items_required: Añade al menos un artículo a tu carrito
       payment_required: Añade un método de pago

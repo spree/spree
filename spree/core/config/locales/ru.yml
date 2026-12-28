@@ -498,6 +498,8 @@ ru:
     channels: Каналы продаж
     checkout: Оформление заказа
     checkout_requirements:
+      custom_field_invalid: Поле «%{label}» заполнено неверно
+      custom_field_required: Поле «%{label}» обязательно для заполнения
       email_required: Требуется адрес электронной почты
       line_items_required: Добавьте хотя бы один товар в корзину
       payment_required: Добавьте способ оплаты

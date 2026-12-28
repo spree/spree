@@ -433,6 +433,8 @@ lv:
     channels: Tirdzniecības kanāli
     checkout: Pasūtīt
     checkout_requirements:
+      custom_field_invalid: Lauks “%{label}” nav derīgs
+      custom_field_required: Lauks “%{label}” ir obligāts
       email_required: Nepieciešama e-pasta adrese
       line_items_required: Pievienojiet grozam vismaz vienu vienību
       payment_required: Pievienojiet maksājuma metodi

@@ -201,6 +201,8 @@ es-CL:
       discontinued: "%{li_name} se eliminó porque fue descontinuado"
     channel: Canal de venta
     checkout_requirements:
+      custom_field_invalid: El campo %{label} no es válido
+      custom_field_required: El campo %{label} es obligatorio
       email_required: El correo electrónico es obligatorio
       line_items_required: Agrega al menos un artículo a tu carro
       payment_required: Agrega un método de pago

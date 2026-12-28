@@ -451,6 +451,8 @@ ro:
     channels: Canale de vânzare
     checkout: Efectuați plata
     checkout_requirements:
+      custom_field_invalid: Câmpul %{label} nu este valid
+      custom_field_required: Câmpul %{label} este obligatoriu
       email_required: Adresa de e-mail este obligatorie
       line_items_required: Adăugați cel puțin un articol în coș
       payment_required: Adăugați o metodă de plată

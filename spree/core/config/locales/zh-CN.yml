@@ -476,6 +476,8 @@ zh-CN:
     channels: 销售渠道
     checkout: 结账
     checkout_requirements:
+      custom_field_invalid: "%{label}无效"
+      custom_field_required: 需要填写%{label}
       email_required: 需要填写电子邮箱地址
       line_items_required: 请至少向购物车中添加一件商品
       payment_required: 请添加支付方式

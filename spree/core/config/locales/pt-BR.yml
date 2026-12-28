@@ -339,6 +339,8 @@ pt-BR:
       out_of_stock: "%{li_name} foi removido porque foi esgotado"
     checkout: Finalizar Compra
     checkout_requirements:
+      custom_field_invalid: O campo %{label} é inválido
+      custom_field_required: O campo %{label} é obrigatório
       line_items_required: Adicione pelo menos um item ao seu carrinho
       payment_required: Adicione uma forma de pagamento
       ship_address_required: O endereço de entrega é obrigatório

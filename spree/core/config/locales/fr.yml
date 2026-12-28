@@ -493,6 +493,8 @@ fr:
     channels: Canaux de vente
     checkout: Passer la commande
     checkout_requirements:
+      custom_field_invalid: Le champ « %{label} » n'est pas valide
+      custom_field_required: Le champ « %{label} » est requis
       email_required: L'adresse e-mail est requise
       line_items_required: Ajoutez au moins un article à votre panier
       payment_required: Ajoutez un mode de paiement

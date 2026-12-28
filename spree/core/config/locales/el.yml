@@ -460,6 +460,8 @@ el:
     channels: Κανάλια πωλήσεων
     checkout: Πληρωμή
     checkout_requirements:
+      custom_field_invalid: Το πεδίο «%{label}» δεν είναι έγκυρο
+      custom_field_required: Το πεδίο «%{label}» είναι υποχρεωτικό
       email_required: Απαιτείται διεύθυνση email
       line_items_required: Προσθέστε τουλάχιστον ένα είδος στο καλάθι σας
       payment_required: Προσθέστε μια μέθοδο πληρωμής

@@ -481,6 +481,8 @@ vi:
     channels: Kênh bán hàng
     checkout: Thủ tục mua hàng
     checkout_requirements:
+      custom_field_invalid: "%{label} không hợp lệ"
+      custom_field_required: Bắt buộc nhập %{label}
       email_required: Bắt buộc nhập địa chỉ email
       line_items_required: Thêm ít nhất một sản phẩm vào giỏ hàng
       payment_required: Thêm một phương thức thanh toán

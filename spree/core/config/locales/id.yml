@@ -454,6 +454,8 @@ id:
     channels: Saluran penjualan
     checkout: Checkout
     checkout_requirements:
+      custom_field_invalid: "%{label} tidak valid"
+      custom_field_required: "%{label} wajib diisi"
       email_required: Alamat email wajib diisi
       line_items_required: Tambahkan setidaknya satu item ke keranjang Anda
       payment_required: Tambahkan metode pembayaran

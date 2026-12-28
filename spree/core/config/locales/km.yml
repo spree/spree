@@ -456,6 +456,8 @@ km:
     channels: ឆានែលលក់
     checkout: បង់ប្រាក់
     checkout_requirements:
+      custom_field_invalid: "%{label}មិនត្រឹមត្រូវ"
+      custom_field_required: តម្រូវឱ្យមាន%{label}
       email_required: តម្រូវឱ្យមានអាសយដ្ឋានអ៊ីមែល
       line_items_required: បន្ថែមទំនិញយ៉ាងហោចណាស់មួយទៅរទេះរបស់អ្នក
       payment_required: បន្ថែមវិធីបង់ប្រាក់

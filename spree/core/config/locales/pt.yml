@@ -376,6 +376,8 @@ pt:
     channels: Canais de vendas
     checkout: Finalizar compra
     checkout_requirements:
+      custom_field_invalid: O campo %{label} é inválido
+      custom_field_required: O campo %{label} é obrigatório
       email_required: O endereço de e-mail é obrigatório
       line_items_required: Adicione pelo menos um artigo ao seu carrinho
       payment_required: Adicione um método de pagamento
