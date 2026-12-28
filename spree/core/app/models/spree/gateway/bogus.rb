@@ -159,9 +159,13 @@ module Spree
       PaymentSessions::Bogus
     end
 
+    def payment_sessions_without_customer_profile_supported?
+      true
+    end
+
     # Records +save_for_unattended_payments+ in the session's external data
     # when asked, so specs can see what core requested.
-    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false, attach_customer_profile: true)
       if save_for_unattended_payments
         raise Spree::Core::GatewayError, 'Bogus Gateway: a guest cannot save a source' if order.customer.blank?
 
@@ -175,7 +179,8 @@ module Spree
         status: 'pending',
         external_id: "bogus_#{SecureRandom.hex(12)}",
         external_data: external_data.merge('client_secret' => "bogus_secret_#{SecureRandom.hex(8)}"),
-        customer: order.customer
+        customer: order.customer,
+        customer_profile_attached: attach_customer_profile
       )
     end
 

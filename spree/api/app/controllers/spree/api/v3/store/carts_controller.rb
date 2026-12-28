@@ -8,6 +8,9 @@ module Spree
           # The cart accepts a `po_document_signed_id`.
           include ActiveStorage::SetCurrent
 
+          accepts_customer_grant 'dev.ucp.shopping.cart:manage', only: %i[index show create update destroy associate]
+          accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: :complete
+
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
           # A full list of discount codes is guessing too: it shares the code
@@ -242,6 +245,9 @@ module Spree
               render_service_error('Could not complete checkout', code: ERROR_CODES[:cart_cannot_complete])
             end
           rescue ActiveRecord::RecordNotFound
+            # An application that may check out but not read orders names its cart.
+            raise unless customer_grant_allows?('dev.ucp.shopping.order:read')
+
             # Gateway-race retry with the id the client got back: the webhook
             # completed the cart and the client re-posts. Foreign prefixes never
             # decode against carts, so this only fires for an order or group id
@@ -254,6 +260,14 @@ module Spree
           end
 
           protected
+
+          # Delivery choices and saved addresses belong to checkout, so an
+          # application that sends them with a cart needs that scope as well.
+          def required_customer_scopes
+            scopes = super
+            scopes |= ['dev.ucp.shopping.checkout:manage'] if action_name.in?(%w[create update]) && checkout_params_sent?
+            scopes
+          end
 
           # A paid cart that no retry can complete gets its money back now,
           # while the buyer is here to pay again, rather than when the
@@ -358,6 +372,15 @@ module Spree
             return unless ADDRESS_BOOK_PARAMS.any? { |key| params.key?(key) }
 
             authorize_storefront_write!(@cart, token: nil)
+          end
+
+          def checkout_params_sent?
+            return true if %i[fulfillments shipping_address_id billing_address_id].any? { |key| params.key?(key) }
+
+            %i[shipping_address billing_address].any? do |key|
+              address = params[key]
+              address.respond_to?(:key?) && address.key?(:id)
+            end
           end
 
           def find_cart_for_association

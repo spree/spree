@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: %i[create destroy]
+
             prepend_before_action :require_authentication!
             before_action :find_owned_cart!
             before_action :stringify_numeric_amount, only: :create

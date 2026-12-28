@@ -120,9 +120,7 @@ An application chooses its own name. When `client_id` is an address, show its ho
 | `dev.ucp.shopping.checkout:manage` | Check out for them |
 | `dev.ucp.shopping.cart:manage` | Change their carts |
 
-<Note>
-  The Store API does not accept an application's token yet, so a connected application cannot use its access.
-</Note>
+The application then sends its access token to the Store API. See [which endpoints each scope opens](/api-reference/store-api/authentication#oauth-token-connected-application).
 
 Your storefront also answers the application itself, at addresses it looks for by name. Each one passes the request on to the Store API with your publishable key, and returns the answer unchanged:
 

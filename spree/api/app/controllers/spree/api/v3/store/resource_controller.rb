@@ -10,6 +10,7 @@ module Spree
           include Spree::Api::V3::ChannelResolution
           include Spree::Api::V3::StorefrontGating
           include Spree::Api::V3::StorefrontAccess
+          include Spree::Api::V3::CustomerGrants
 
           self.accepts_buyer_ip = true
 

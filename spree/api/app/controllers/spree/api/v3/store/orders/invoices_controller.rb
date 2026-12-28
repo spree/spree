@@ -8,6 +8,8 @@ module Spree
             include Spree::Api::V3::Store::CustomerOrderParent
             include Spree::Api::V3::StreamsPrivateFile
 
+            accepts_customer_grant 'dev.ucp.shopping.order:read', only: %i[index download]
+
             before_action :set_resource, only: [:download]
 
             protected

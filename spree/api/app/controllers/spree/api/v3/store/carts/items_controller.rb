@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            accepts_customer_grant 'dev.ucp.shopping.cart:manage', only: %i[create update destroy]
+
             before_action :find_cart!
 
             request_params 'AddLineItemParams', action: :create do |body|

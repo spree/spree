@@ -59,6 +59,19 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       )
     end
 
+    it "leaves the shopper reference out when the customer's profile is not to be attached" do
+      order.update!(customer: spree_customers(:jane))
+      stub_session_create
+
+      create_session
+      expect(a_request(:post, sessions_url).with(body: hash_including('shopperReference' => "customer_#{order.customer_id}"))).to have_been_made
+
+      stub_session_create(id: 'CSSECOND00000002')
+      session = gateway.create_payment_session(order: order, external_data: { 'return_url' => return_url }, attach_customer_profile: false)
+      expect(session).not_to be_customer_profile_attached
+      expect(a_request(:post, sessions_url).with { |request| request.body.exclude?('shopperReference') }).to have_been_made
+    end
+
     it 'keys the request on the cart, its session count and what it asks for' do
       stub_session_create
       create_session

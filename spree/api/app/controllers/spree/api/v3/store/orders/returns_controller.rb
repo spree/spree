@@ -15,6 +15,9 @@ module Spree
 
             renders_receipts!
 
+            accepts_customer_grant 'dev.ucp.shopping.order:read', only: %i[index show label]
+            accepts_customer_grant 'dev.ucp.shopping.order:manage', only: :create
+
             # Re-declaring the filter replaces the inherited options, so the
             # standard actions are listed alongside the label download.
             before_action :set_resource, only: [:show, :update, :destroy, :label]

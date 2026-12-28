@@ -124,7 +124,7 @@ module SpreeStripe
 
         payment_session = payment_session_class.create!(
           owner: order, payment_method: self, amount: total, currency: order.currency, status: 'pending',
-          external_id: payment_intent.id, customer: order.customer, external_data: {}
+          external_id: payment_intent.id, customer: order.customer, customer_profile_attached: false, external_data: {}
         )
         charge_agent_session(payment_session, payment_method_data, idempotency_key)
       rescue Stripe::InvalidRequestError, Stripe::CardError => e

@@ -99,11 +99,15 @@ module Spree
       payment.update!(codes) if codes.present?
     end
 
+    def saves_card?(result)
+      result.stored_payment_method_id.present? && customer.present? && customer_profile_attached?
+    end
+
     def settlement_source(result)
       return if result.psp_reference.blank?
 
       if SpreeAdyen::Variants.card?(result.variant)
-        return payment_method.credit_card_from(result, customer: customer) if result.stored_payment_method_id.present? && customer
+        return payment_method.credit_card_from(result, customer: customer) if saves_card?(result)
 
         return SpreeAdyen::PaymentSources::Card.create!(
           payment_method: payment_method, customer: customer, gateway_payment_profile_id: result.psp_reference,

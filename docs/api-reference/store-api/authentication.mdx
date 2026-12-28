@@ -4,7 +4,7 @@ sidebarTitle: "Authentication"
 description: "How to authenticate requests to the Store API"
 ---
 
-The Store API uses three authentication mechanisms depending on the use case: **API keys** for all requests, **JWT tokens** for authenticated customers, and **order tokens** for guest checkout.
+The Store API uses four authentication mechanisms depending on the use case: **API keys** for all requests, **JWT tokens** for authenticated customers, **order tokens** for guest checkout, and **OAuth tokens** for applications a customer connected.
 
 ## API Key (Required)
 
@@ -193,6 +193,46 @@ curl -X PATCH 'http://localhost:3000/api/v3/store/carts/cart_xxx/associate' \
 
 </CodeGroup>
 
+## OAuth Token (Connected Application)
+
+A customer can [connect an application](/developer/sdk/store/account), such as a shopping agent, to their account. The application then calls the Store API for them. It sends its OAuth access token where a customer's JWT would go, together with the publishable API key:
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    const orders = await client.customer.orders.list({}, { token: accessToken })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X GET 'http://localhost:3000/api/v3/store/customers/me/orders' \
+      -H 'X-Spree-Api-Key: pk_xxx' \
+      -H 'Authorization: Bearer <access_token>'
+    ```
+  </Tab>
+</Tabs>
+
+The token opens only what the customer allowed:
+
+| Scope | What it opens |
+| --- | --- |
+| `dev.ucp.shopping.cart:manage` | The customer's carts: list, create, read, update, delete and associate them, and change their items, discount codes and gift cards |
+| `dev.ucp.shopping.checkout:manage` | Checkout: delivery, payment sessions, payments, store credit and completing the cart. Also reading the customer's saved addresses |
+| `dev.ucp.shopping.order:read` | The customer's orders, with their returns, claims, invoices and documents |
+| `dev.ucp.shopping.order:manage` | Opening returns and claims, and asking for an invoice |
+
+Sending `fulfillments`, or the id of a saved address, when you create or update a cart needs `checkout:manage` as well. A new address sent with a cart is added to the customer's saved addresses, as when they check out themselves.
+
+Every other endpoint refuses the token, whatever its scopes. The customer's profile, password, saved cards, companies and wishlists need the customer's own session. Read the catalog without the token.
+
+- **Payment sessions are separate from the customer's saved payment methods.** The application pays with its own payment details, and cannot use a session the customer opened. A payment method that cannot open such a session answers `payment_method_unavailable`.
+- **Orders come without download links, and gift card codes are masked.** Those are for the customer alone.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| `401` | `invalid_token` | The token has expired, was revoked, or belongs to another store. Renew it, or ask the customer to connect again |
+| `403` | `access_denied` | The token lacks the scope named in `details.required_scope`. Without `details`, the endpoint is closed to applications |
+
 ## Authentication Summary
 
 | Method | Header | Use Case |
@@ -200,3 +240,4 @@ curl -X PATCH 'http://localhost:3000/api/v3/store/carts/cart_xxx/associate' \
 | API Key | `X-Spree-Api-Key: pk_xxx` | All requests (required) |
 | JWT Token | `Authorization: Bearer <token>` | Authenticated customer actions |
 | Order Token | `X-Spree-Token: <token>` | Guest cart and checkout |
+| OAuth Token | `Authorization: Bearer <token>` | An application acting for a customer |

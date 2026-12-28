@@ -37,6 +37,12 @@ module Spree
       store_id ? super : application&.store
     end
 
+    # Called when a token is first used, which may be on a read that an
+    # application with a replica serves from it.
+    def revoke_previous_refresh_token!
+      ActiveRecord::Base.connected_to(role: :writing) { super }
+    end
+
     # Ends everything this person's connection to the client holds in the
     # token's store: every token, refreshed ones included, and any code not
     # yet exchanged. The owner is locked as a refresh locks it, so a refresh

@@ -36,6 +36,10 @@ module SpreeStripe
         true
       end
 
+      def payment_sessions_without_customer_profile_supported?
+        true
+      end
+
       def payment_session_class
         Spree::PaymentSessions::Stripe
       end
@@ -61,11 +65,13 @@ module SpreeStripe
       # @param order [Spree::Cart, Spree::Order]
       # @param save_for_unattended_payments [Boolean] the source will be charged
       #   again with no buyer present
+      # @param attach_customer_profile [Boolean] false leaves the Stripe
+      #   customer out, so nobody holding the session reaches the cards on it
       # @return [Spree::PaymentSessions::Stripe] unsaved, with errors, when
       #   Stripe refuses the payment method
       # @raise [Spree::Core::GatewayError] when a session has already been
       #   paid, or an earlier one could not be canceled
-      def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
+      def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false, attach_customer_profile: true)
         total = amount.presence || order.total_minus_store_credits
         stripe_amount = SpreeStripe::Units.to_stripe(total, order.currency)
 
@@ -81,7 +87,7 @@ module SpreeStripe
 
         open_sessions = replaceable_sessions(order)
 
-        gateway_customer = fetch_or_create_customer(order: order)
+        gateway_customer = fetch_or_create_customer(order: order) if attach_customer_profile
 
         begin
           response = create_payment_intent(
@@ -107,6 +113,7 @@ module SpreeStripe
           external_id: response.authorization,
           customer: order.customer,
           customer_external_id: gateway_customer&.profile_id,
+          customer_profile_attached: attach_customer_profile,
           external_data: {
             'client_secret' => response.params['client_secret'],
             'ephemeral_key_secret' => ephemeral_key_response&.params&.dig('secret'),
@@ -136,7 +143,8 @@ module SpreeStripe
             stripe_amount || SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency),
             payment_session.currency,
             payment_session.owner,
-            stripe_payment_method_id
+            stripe_payment_method_id,
+            **({ attach_customer: false } unless payment_session.customer_profile_attached?).to_h
           )
         rescue PaymentMethodRejected
           payment_session.errors.add(:base, :payment_method_rejected, message: I18n.t('spree.stripe.payment_session_errors.payment_method_rejected'))
@@ -481,12 +489,12 @@ module SpreeStripe
       end
 
       # Only the fields that can legitimately change while a session is pending.
-      def update_payment_intent(payment_intent_id, stripe_amount, currency, order, payment_method_id = nil)
+      def update_payment_intent(payment_intent_id, stripe_amount, currency, order, payment_method_id = nil, attach_customer: true)
         protect_from_error do
           payload = {
             amount: stripe_amount,
             currency: currency,
-            customer: fetch_or_create_customer(order: order)&.profile_id,
+            customer: (fetch_or_create_customer(order: order)&.profile_id if attach_customer),
             payment_method: payment_method_id,
             shipping: shipping_payload(order.ship_address)
           }.compact

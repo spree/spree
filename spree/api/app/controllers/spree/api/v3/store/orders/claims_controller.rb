@@ -12,6 +12,9 @@ module Spree
           class ClaimsController < Store::ResourceController
             renders_receipts!
 
+            accepts_customer_grant 'dev.ucp.shopping.order:read', only: %i[index show]
+            accepts_customer_grant 'dev.ucp.shopping.order:manage', only: :create
+
             request_params 'CreateClaimParams', action: :create do |body|
               body.attribute :items, :array, required: true do |item|
                 item.attribute :line_item_id, :id, required: true

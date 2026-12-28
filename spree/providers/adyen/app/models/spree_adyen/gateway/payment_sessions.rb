@@ -12,16 +12,22 @@ module SpreeAdyen
       # Commands a client sends with an update or a completion, never stored.
       COMMAND_EXTERNAL_DATA_KEYS = %w[submit redirect_result].freeze
 
+      def payment_sessions_without_customer_profile_supported?
+        true
+      end
+
       # Opens a new session, then cancels the cart's open Adyen sessions. They
       # are canceled only once Adyen has created the new one, so a request it
       # refuses leaves the buyer's open session as it was.
       #
       # @param order [Spree::Cart, Spree::Order]
       # @param external_data [Hash] `return_url` (required, on an allowed origin) and `channel`
+      # @param attach_customer_profile [Boolean] false leaves the shopper
+      #   reference out, so the session neither offers nor saves a card
       # @return [Spree::PaymentSessions::Adyen]
       # @raise [Spree::Core::GatewayError] for a zero amount, a return URL outside
       #   the store's allowed origins, or a cart this method was already paid for
-      def create_payment_session(order:, amount: nil, external_data: {})
+      def create_payment_session(order:, amount: nil, external_data: {}, attach_customer_profile: true)
         total = amount.present? ? BigDecimal(amount.to_s) : order.total_minus_store_credits
         raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.zero_amount') unless total.positive?
 
@@ -31,7 +37,8 @@ module SpreeAdyen
         refuse_if_already_paid!(order)
 
         presenter = SpreeAdyen::SessionPresenter.new(
-          payment_method: self, owner: order, amount: total, return_url: return_url, channel: data['channel']
+          payment_method: self, owner: order, amount: total, return_url: return_url, channel: data['channel'],
+          saved_cards: attach_customer_profile
         )
         body = presenter.to_h
         session = adyen_call(:create_session) do |client|
@@ -48,6 +55,7 @@ module SpreeAdyen
           status: 'pending',
           external_id: session['id'],
           customer: order.customer,
+          customer_profile_attached: attach_customer_profile,
           expires_at: session['expiresAt'].presence && Time.zone.parse(session['expiresAt']),
           external_data: client_external_data(data).merge(
             session_external_data(session, presenter, return_url),

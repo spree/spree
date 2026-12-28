@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            accepts_customer_grant 'dev.ucp.shopping.checkout:manage', only: :update
+
             before_action :find_cart!
 
             request_params 'UpdateFulfillmentParams', action: :update do |body|
