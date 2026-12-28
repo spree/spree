@@ -137,27 +137,32 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        # Each row is charged the change in the running total, so rows rounded
-        # one by one add up to the same cent one refund would have taken.
-        settled = ->(given_back) { quantize(earnings.sum * given_back / gross) }
-        before = given_back_before
-        @attributed = true
-        settled.call(before + refunded.to_d.abs) - settled.call(before)
+        # Rounded one by one, the parts of one settlement could take a cent
+        # more or less between them than one refund would. So each part takes
+        # what it and the parts already reversed earned together, less what
+        # those parts actually took. Kept within a cent of its own share, so
+        # history this cannot account for moves it a cent at most.
+        rate = earnings.sum / gross
+        own = refunded.to_d.abs * rate
+        given_back, taken = reversed_before
+        cent = 1.to_d / (10**Spree::Money::Rounding.precision(@earning.currency))
+        (quantize((given_back * rate) + own) - taken).clamp([quantize(own) - cent, 0].max, quantize(own) + cent)
       end
 
-      # What the same return, claim or exchange already gave back through its
-      # other refunds and store credits. Only rows with a reversal count, read
-      # under the earning's lock. A credit withdrawn after its reversal was
-      # written still counts, since that reversal stands. A credit is read at
-      # its amount today, so one edited after its reversal can leave the
-      # rows a cent apart, never more.
-      def given_back_before
+      # What the same return, claim or exchange gave back through its other
+      # refunds and store credits that already have a reversal, and what those
+      # reversals took. Read under the earning's lock. A credit withdrawn after
+      # its reversal still counts, since that reversal stands.
+      def reversed_before
         originator = (refund || store_credit).originator
-        sources = [[Spree::Refund.all, :refund_id, refund], [Spree::StoreCredit.with_deleted, :store_credit_id, store_credit]]
-        sources.sum do |scope, key, current|
-          scope.where(originator: originator).where.not(id: current&.id).
-            where(id: @earning.reversals.select(key)).sum(:amount).to_d
-        end
+        refunds = Spree::Refund.where(originator: originator).where.not(id: refund&.id)
+        credits = Spree::StoreCredit.with_deleted.where(originator: originator).where.not(id: store_credit&.id)
+        reversals = @earning.reversals.where(refund_id: refunds.select(:id)).
+                    or(@earning.reversals.where(store_credit_id: credits.select(:id)))
+
+        given_back = refunds.where(id: reversals.select(:refund_id)).sum(:amount).to_d +
+                     credits.where(id: reversals.select(:store_credit_id)).sum(:amount).to_d
+        [given_back, -reversals.sum(:amount).to_d]
       end
 
       def blended_share(refunded)
@@ -235,7 +240,7 @@ module Spree
           next nil if given_back.nil?
 
           bounded = [seller_share_of(given_back), @earning.reversible_amount].min
-          next nil if bounded.negative? || (bounded.zero? && !running_total_row?)
+          next nil if bounded <= 0
 
           Spree::SellerTransfer.create!(
             {
@@ -250,17 +255,10 @@ module Spree
               currency: @earning.currency,
               kind: 'refund_reversal',
               provider: @earning.provider,
-              status: bounded.zero? ? 'completed' : 'pending'
+              status: 'pending'
             }.merge(@earning.reversal_settlement(bounded))
           )
         end
-      end
-
-      # A part of a split settlement that took nothing this time still writes
-      # its row while there is earning left: the row is how the parts after it
-      # count what it gave back.
-      def running_total_row?
-        @attributed && @earning.reversible_amount.positive?
       end
 
       # A store credit is read again under its own row lock, which the Admin
@@ -281,8 +279,6 @@ module Spree
       # Asked of the provider that made the earning — see
       # {Spree::SellerTransfer#payout_provider_instance}.
       def execute_reversal
-        return if reversal.amount.zero?
-
         @earning.payout_provider_instance.reverse!(reversal)
       rescue Spree::Core::AmbiguousGatewayError => e
         # Whether the clawback happened is the provider's to say. Recorded as

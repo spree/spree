@@ -200,9 +200,10 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
 
-      # The card refund is charged for its own 9.45 whatever became of the
-      # credit, rather than for the lines less what the credit took.
-      it 'charges the next row its own share when a credit was changed after its reversal' do
+      # The card refund is charged within a cent of its own 9.45, whatever
+      # became of the credit, rather than for the lines less what the credit
+      # took.
+      it 'charges the next row within a cent of its own share when a credit was changed after its reversal' do
         described_class.call(order: order, amount: BigDecimal('8.55'), store_credit: credit)
         credit.update_columns(amount: BigDecimal('0.55'))
         described_class.call(order: order, amount: BigDecimal('9.45'), refund: card)
@@ -210,19 +211,32 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
 
-      # 0.05 takes 0.05; the 0.01 after it takes nothing, as 0.06 earns 0.05
-      # too; 0.04 brings the 0.10 to the 0.09 it earned. Without a row for the
-      # 0.01 the last part counted from 0.05 and took 0.03.
-      it 'counts a part that took nothing towards the parts after it' do
-        %w[0.05 0.01 0.04].each do |amount|
-          credit = create_store_credit(store: store, customer: order.customer, refunded_order: order,
-                                       amount: BigDecimal(amount), originator: return_record)
-          described_class.call(order: order, amount: BigDecimal(amount), store_credit: credit)
+      # Two 0.05 parts reversed before the running total took 0.05 each, a cent
+      # more between them than the 0.09 they earned. The next 0.10 takes what
+      # all 0.20 earned less what they actually took.
+      it 'counts what earlier parts actually took, however they were rounded' do
+        2.times do
+          earlier = create_store_credit(store: store, customer: order.customer, refunded_order: order,
+                                        amount: BigDecimal('0.05'), originator: return_record)
+          create_seller_transfer(status: 'completed', seller: seller, order: order, kind: 'refund_reversal',
+                                 reversed_from: Spree::SellerTransfer.earnings.sole, store_credit: earlier,
+                                 amount: BigDecimal('-0.05'))
         end
+        latest = create_store_credit(store: store, customer: order.customer, refunded_order: order,
+                                     amount: BigDecimal('0.10'), originator: return_record)
 
-        expect(Spree::SellerTransfer.reversals_only.order(:id).pluck(:amount)).
-          to eq(%w[-0.05 0 -0.04].map { |amount| BigDecimal(amount) })
-        expect(Spree::SellerTransfer.reversals_only.where(amount: 0).sole).to be_completed
+        expect(described_class.call(order: order, amount: BigDecimal('0.10'), store_credit: latest).value.amount).
+          to eq(BigDecimal('-0.08'))
+      end
+
+      # The card refund completed, but its reversal has not been written yet.
+      # The credit counts it, and the card takes the rest when it lands.
+      it 'takes the same to the cent when the parts are reversed out of order' do
+        card
+        described_class.call(order: order, amount: BigDecimal('8.55'), store_credit: credit)
+        described_class.call(order: order, amount: BigDecimal('9.45'), refund: card)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(BigDecimal('-16.2'))
       end
     end
 
