@@ -6,6 +6,20 @@ import { createStoreMcpHandler } from '../src/store'
 export const AGENT_IP = '203.0.113.7'
 export const STORE_RECORD = { id: 'store_1', name: 'Test Store', server_side_key: true }
 
+/** A handler as the Store API lists it on a payment method. */
+export const HANDLER = {
+  name: 'com.example.payments',
+  id: 'example_pm_1',
+  version: '2026-08-25',
+  spec: 'https://example.test/spec',
+  schema: 'https://example.test/schema.json',
+  config: { merchant: 'acct_1' },
+  instruments: [{ type: 'card' }, { type: 'wallet', config: { merchant: 'w_1' } }],
+}
+const { name: _, instruments, ...declared } = HANDLER
+/** The same handler as an agent is offered it. */
+export const OFFERED_HANDLER = { ...declared, available_instruments: instruments }
+
 export interface Call {
   method: string
   path: string
@@ -23,7 +37,11 @@ type Reply = unknown | Response | ((call: Call) => unknown | Response)
  */
 export function stubApi(routes: Record<string, Reply> = {}) {
   const calls: Call[] = []
-  const table: Record<string, Reply> = { 'GET /store': STORE_RECORD, ...routes }
+  const table: Record<string, Reply> = {
+    'GET /store': STORE_RECORD,
+    'GET /agent_payment_methods': { data: [] },
+    ...routes,
+  }
 
   const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(

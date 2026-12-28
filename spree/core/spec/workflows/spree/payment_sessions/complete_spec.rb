@@ -96,6 +96,7 @@ RSpec.describe Spree::PaymentSessions::Complete do
 
       expect(result).to be_failure
       expect(result.error.to_s).to eq(I18n.t('spree.payment_returned'))
+      expect(result.error.code).to eq('payment_returned')
       returned = payment_session.own_payment
       expect(returned.status).to eq('invalid')
       expect(returned.refunds.sole.amount).to eq(50)

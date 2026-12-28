@@ -558,6 +558,7 @@ cs:
     default_stock_location_name: Místo obchodu
     default_wishlist_name: Seznam přání
     delivery: Dodávka
+    delivery_option_changed: Způsob doručení, jeho cena nebo celková částka se změnily. Před zaplacením zkontrolujte novou celkovou částku
     delivery_rate_unavailable: Tato možnost doručení již není nabízena. Načtěte košík znovu a vyberte jednu z jeho sazeb doručení
     depth: Hloubka
     description: Popis

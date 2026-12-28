@@ -34,6 +34,8 @@ export const CartSchema = z.object({
   warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional(), discount_code: z.string().optional() })),
   coupon_code: z.string().nullable(),
   agent_name: z.string().nullable(),
+  sign_in_required: z.boolean(),
+  payment_in_progress: z.boolean(),
   item_total: z.string().nullable(),
   display_item_total: z.string().nullable(),
   discount_total: z.string().nullable(),

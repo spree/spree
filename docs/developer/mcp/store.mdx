@@ -1,10 +1,10 @@
 ---
 title: "Store MCP Server"
 sidebarTitle: Store server
-description: "Let an AI assistant shop for a customer through the Universal Commerce Protocol: search products, compare them, fill a cart and hand the shopper a checkout link."
+description: "Let an AI assistant shop for a customer through the Universal Commerce Protocol: search products, compare them, fill a cart, then pay in the assistant or hand the shopper a checkout link."
 ---
 
-Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany". It can then fill a cart and hand the shopper a link to pay on your storefront.
+Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany". It can then fill a cart and, once the shopper confirms, pay for it. When it cannot pay, it hands the shopper a link to pay on your storefront.
 
 It is the shopper's counterpart of the [back-office server](/developer/mcp/overview). Assistants reach it on your storefront's own domain:
 
@@ -13,8 +13,25 @@ https://your-store.com/mcp
 ```
 
 <Note>
-  The store server takes no payment yet. An assistant fills the cart and the shopper's details, and the shopper pays on your storefront. It cannot see a customer's account.
+  An assistant can pay only after you [turn agent payments on](/integrations/payments/stripe) for a payment method that supports them. Until then it fills the cart and the shopper's details, and the shopper pays on your storefront. It cannot see a customer's account.
 </Note>
+
+## Get your store ready
+
+An assistant can only repeat what your store tells it. Go through this list before you share the address, and fill in what is still blank:
+
+| Fill in | Where | If you leave it blank |
+| --- | --- | --- |
+| Your storefront URL | [Settings → Storefront & checkout](/user/settings/storefront) | Assistants cannot find your store, and shoppers get no checkout link |
+| Your returns, shipping, privacy and terms policies | [Settings → Policies](/user/settings/policies#what-to-write). All four start empty | The assistant has no answer to "can I return this?", and checkouts link to no policy |
+| The countries you sell to | [Settings → Markets](/user/settings/markets) | An address outside your markets is refused |
+| Delivery options for those countries | [Settings → Shipping](/user/settings/shipping-methods) | A checkout cannot be finished, because there is no way to deliver it |
+| A payment method assistants can use | [Settings → Payments](/user/settings/payments), then [turn agent payments on](/integrations/payments/stripe#let-shoppers-ai-agents-pay) | Shoppers pay on your storefront instead |
+| Products on the channel your storefront uses | [Settings → Sales channels](/user/settings/sales-channels) | Assistants do not see them |
+
+Then connect an assistant, as below, and ask it what a shopper would: "What is your returns policy?", "Do you ship to Germany?", "Find me something under $50 and start a checkout". An answer that is missing or vague shows you what to fill in next.
+
+If you built your own storefront, also set `checkoutPath` and `orderPath`: see [a custom storefront](#a-custom-storefront).
 
 ## Connect an assistant
 
@@ -150,7 +167,7 @@ An assistant sends the variants it wants under `cart` or `checkout`:
 - When something changes, such as a line that sold out, the answer carries a warning that names it.
 - `cancel_checkout` needs a unique key in `meta["idempotency-key"]`, as UCP requires.
 - A detail left out of an update stays as it is. Only `line_items` is always the whole list.
-- `payment` is not taken. When an assistant sends it, the answer says that it was not saved.
+- `payment` is taken only by `complete_checkout`. When an assistant sends it to another tool, the answer says that it was not saved.
 
 #### The shopper's details
 
@@ -191,9 +208,46 @@ A checkout also takes who the shopper is, where the order goes and how it is del
 
 #### Policy links
 
-A checkout's `links` are the [policies](/user/settings/policies) you have written, each with the address of its page on your storefront: your storefront URL followed by `/policies/<slug>`. A policy with no text is left out.
+A checkout's `links` are the [policies](/user/settings/policies) you have written, each with the address of its page on your storefront: your storefront URL followed by `/policies/<slug>`. A policy with no text is left out, so [write the four your store starts with](/user/settings/policies#what-to-write). An assistant also reads their text to answer a shopper's questions.
 
 The id an assistant gets contains the cart's secret token, so whoever holds it can read and change the cart. A cart's prefixed id alone (`cart_…`) opens nothing.
+
+### Paying in the assistant
+
+When a checkout is `ready_for_complete`, the assistant shows the shopper the total, asks them to confirm, and calls `complete_checkout`:
+
+```json
+{
+  "meta": {
+    "ucp-agent": { "profile": "https://agent.example/profile.json" },
+    "idempotency-key": "550e8400-e29b-41d4-a716-446655440000"
+  },
+  "id": "cart_86Rf07xd4z.…",
+  "checkout": {
+    "payment": {
+      "instruments": [{
+        "id": "instrument_1",
+        "handler_id": "stripe_pm_86Rf07xd4z",
+        "type": "card",
+        "credential": { "type": "stripe_payment_token", "token": "…" }
+      }]
+    }
+  }
+}
+```
+
+- The ways to pay are in the checkout's `ucp.payment_handlers`. They come from the payment methods the cart can use, so the rules you set on a [payment method](/user/settings/payments) apply. An assistant that names its profile sees only the ones its profile lists too.
+- An assistant sends one instrument, with a credential a payment provider issued for your store. It never sends a card number. The credential goes to the payment provider and appears in no answer.
+- A checkout with nothing left to pay, such as one a discount or a gift card covers, takes no instrument.
+- When something changed since the shopper last saw the checkout, such as an item that sold out or a new delivery price, nothing is charged. The answer says what changed, and the assistant asks the shopper to confirm the new total.
+- The call needs a unique key in `meta["idempotency-key"]`. The same call sent again with the same key never charges twice. A new attempt after a declined payment needs a new key.
+
+| What happens | The checkout's status |
+| --- | --- |
+| The payment is taken and the order is placed | `completed`, with the order |
+| The payment is declined, or your store refuses it | `incomplete`, with a `payment_failed` message. The assistant can pay with something else |
+| The shopper's bank asks them to confirm (3D Secure) | `requires_escalation`. The shopper pays on your storefront |
+| The payment provider has not settled the payment, or an answer was lost on the way | `complete_in_progress`. The assistant reads `get_checkout` and does not pay again |
 
 ### Handing over to the shopper
 
@@ -202,8 +256,9 @@ A checkout's `status` tells the assistant what to do next:
 | Status | Meaning |
 | --- | --- |
 | `incomplete` | Something the assistant can still send is missing: items, the email, the address or a delivery option. Each message names the field in `path`. A store with no checkout page to send the shopper to also answers this |
-| `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url`. Only paying is left, or your store asks for something only the shopper can give, such as a purchase order number |
-| `complete_in_progress` | The shopper has checked out and your store is still placing the order, such as one divided between sellers. The assistant reads it again in a moment |
+| `requires_escalation` | The shopper finishes on your storefront, at the address in `continue_url`. This assistant cannot pay here, your store sells to signed-in customers only, or it asks for something only the shopper can give, such as a purchase order number |
+| `ready_for_complete` | Nothing is missing, and the assistant can pay with `complete_checkout` or there is nothing to pay |
+| `complete_in_progress` | A payment is being processed, or your store is still placing the order, such as one divided between sellers. The assistant reads it again in a moment |
 | `completed` | The order is placed. `get_order` reads it |
 | `canceled` | The checkout was canceled |
 
@@ -227,10 +282,10 @@ An assistant can prove who it is by signing its calls, as UCP describes in [mess
 | Not signed | It is served. The assistant is shown as not verified |
 | Signed correctly | It is served. A cart it creates shows the assistant as **Verified** |
 | Signed, but the signature is wrong, incomplete or out of date | It is refused with `401`, or `400` for a changed body or a kind of key the server cannot check. The answer carries UCP's error code, such as `signature_invalid` or `key_not_found` |
-| Signed, but the profile cannot be fetched | It is served as if it were not signed, so the assistant can still hand over the checkout link |
+| Signed, but the profile cannot be fetched | It is served as if it were not signed. The assistant is offered no way to pay, and can still hand over the checkout link |
 | Signed, but it names no UCP profile | It is served as if it were not signed |
 
-Your storefront's server fetches the profile, so it takes only `https` addresses on the public internet. It follows no redirect, gives up after 5 seconds and refuses a profile over 128 KB. A profile is kept for a minute. One caller can make each server process fetch up to 10 different profiles a minute, and a process has at most 50 fetches open at once for all callers together. Beyond that, calls are served as if they were not signed.
+Your storefront's server fetches the profile, so it takes only `https` addresses on the public internet. It follows no redirect, gives up after 5 seconds and refuses a profile over 128 KB. A profile is kept for a minute. One caller can make each server process fetch up to 10 different profiles a minute, and a process has at most 50 fetches open at once for all callers together. Beyond that, a profile counts as one that cannot be fetched. The server also fetches the profile of an assistant that does not sign its calls, but only when your store offers a way to pay.
 
 If your storefront sits behind a proxy, the proxy must pass the request's body and its `Signature`, `Signature-Input`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key` headers on unchanged.
 
@@ -238,13 +293,13 @@ If your storefront sits behind a proxy, the proxy must pass the request's body a
 
 An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The storefront builds it with `@spree/mcp` from your store's details.
 
-It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet.
+It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It also lists the ways to pay that your store offers assistants, in `payment_handlers`: none until you [turn agent payments on](/integrations/payments/stripe) for a payment method.
 
 The profile also publishes your store's public signing key, in `keys`, so an assistant can check that a message really came from your store. Spree creates the key pair the first time the key is read and keeps the private key encrypted, so it needs [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) to be set up. Without it, the profile is served with no key. The [store record](/api-reference/store-api/introduction) has the same key as `signing_jwk`.
 
 A storefront whose key is not server-side serves no profile.
 
-The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
+The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront & checkout**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
 
 ## What it sees
 
@@ -255,7 +310,7 @@ Exactly what a guest on your storefront sees, because every tool calls the [Stor
 - Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
 - When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
 
-Each Store API call a tool makes counts against the Store API's [rate limit](/api-reference/store-api/rate-limitting) for the assistant's address, which the server sends in `X-Spree-Buyer-IP`: 300 a minute by default. A search or a lookup of up to 10 products is one call; a search with a price filter may also read your markets. No tool makes more than three. An assistant that goes over the limit is answered with `429` and the Store API's `Retry-After`.
+Each Store API call a tool makes counts against the Store API's [rate limit](/api-reference/store-api/rate-limitting) for the assistant's address, which the server sends in `X-Spree-Buyer-IP`: 300 a minute by default. A search or a lookup of up to 10 products is one call; a search with a price filter may also read your markets. No tool makes more than three, except `complete_checkout`, which makes up to four. An assistant that goes over the limit is answered with `429` and the Store API's `Retry-After`.
 
 The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A notification is answered with `202`, and `GET` and `DELETE` with `405`. A request body is limited to 100 KB, and a larger one is refused with `413`. A Store API call that takes longer than 15 seconds is given up, and the assistant is told to try again.
 

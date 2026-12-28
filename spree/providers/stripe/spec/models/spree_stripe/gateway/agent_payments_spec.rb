@@ -135,7 +135,8 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'charges the shared payment token and settles the session', vcr: { cassette_name: 'agent_payment_charged' } do
       session = pay(shared_payment_token)
 
-      expect(session).to be_pending
+      expect(session).to be_processing
+      expect(cart).to be_completion_claimed
       expect(session.external_data).to eq({})
       expect(complete(session)).to be_completed
       expect(session.payment).to be_completed
@@ -173,9 +174,10 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
     it 'only authorizes when the merchant captures later', vcr: { cassette_name: 'agent_payment_authorized' } do
       gateway.update!(capture_method: 'manual')
-      session = complete(pay(shared_payment_token))
+      session = pay(shared_payment_token)
 
-      expect(session).to be_completed
+      expect(cart).to be_completion_claimed
+      expect(complete(session)).to be_completed
       expect(session.payment).to be_pending
     end
 
@@ -193,6 +195,7 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
     it 'leaves a payment the buyer has to act on pending', vcr: { cassette_name: 'agent_payment_requires_action' } do
       session = pay(shared_payment_token('pm_card_threeDSecure2Required'))
 
+      expect(cart).not_to be_completion_claimed
       expect(complete(session)).to be_pending
       expect(session.payment).to be_nil
     end
@@ -241,12 +244,19 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
         expect(cart.payments.last.failure_kind).to eq('provider_error')
       end
 
+      it 'does not ask for another payment when Stripe cannot say whether that charge stands' do
+        pay('spt_123')
+        allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::APIConnectionError, 'timed out')
+
+        expect { pay('spt_456') }.to raise_error(Spree::Core::PaymentInProgressError)
+      end
+
       it 'never charges the buyer again while that charge stands' do
         pay('spt_123')
         allow(Stripe::PaymentIntent).to receive(:retrieve).
           and_return(Stripe::PaymentIntent.construct_from(id: 'pi_1', status: 'requires_capture', capture_method: 'manual', metadata: {}))
 
-        expect { pay('spt_456') }.to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress'))
+        expect { pay('spt_456') }.to raise_error(Spree::Core::PaymentInProgressError)
         expect(Stripe::PaymentIntent).to have_received(:confirm).once
       end
     end
@@ -345,7 +355,7 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
         allow(Stripe::Token).to receive(:create).and_raise(Stripe::InvalidRequestError.new('Token already used', 'pk_token'))
 
         expect { pay({ paymentData: { version: 'EC_v1' } }.to_json, type: 'apple_pay', credential_type: 'pk_payment_token') }.
-          to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.payment_in_progress'))
+          to raise_error(Spree::Core::PaymentInProgressError)
       end
 
       it 'answers a card refused while its token is read with Stripe’s reason' do

@@ -2,7 +2,7 @@
 
 Spree's MCP servers. `@spree/mcp/store` is the store server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog, cart, checkout and order tools and Spree's own read tools, all over the Spree Store API.
 
-It runs inside your storefront's server on Node.js 20.3 or later. Run that server in the same region as your Spree API: each tool makes up to three Store API calls, each a round trip, over connections kept open between calls. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
+It runs inside your storefront's server on Node.js 20.3 or later. Run that server in the same region as your Spree API: each tool makes up to three Store API calls (`complete_checkout` up to four), each a round trip, over connections kept open between calls. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
 
 ## Install
 
@@ -75,7 +75,11 @@ The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storef
 
 ## Tools
 
-An agent can fill a cart, start a checkout and enter the shopper's email, address, delivery option and discount codes, but not pay. A checkout answers `incomplete` while the agent can still send something, with a message for each gap. Then it answers `requires_escalation` with a `continue_url`, and the shopper pays on your storefront. A checkout links to the policies you have written, at `/policies/<slug>` on your storefront. That link needs the `checkoutPath` option and the storefront URL setting: without both, a checkout says the shopper cannot finish it.
+An agent can fill a cart, start a checkout and enter the shopper's email, address, delivery option and discount codes. A checkout answers `incomplete` while the agent can still send something, with a message for each gap. Then the agent either pays with `complete_checkout`, when the checkout is `ready_for_complete`, or gives the shopper the `continue_url` of one that `requires_escalation`, and the shopper pays on your storefront.
+
+An agent can pay once you turn agent payments on for a payment method that supports them. Its ways to pay are the handlers that both your store and the agent's own UCP profile list. An agent whose profile cannot be fetched is offered none, and still gets the checkout link.
+
+A checkout links to the policies you have written, at `/policies/<slug>` on your storefront. The `continue_url` needs the `checkoutPath` option and the storefront URL setting: without both, a checkout the agent cannot pay says the shopper cannot finish it.
 
 | Tool | What it does |
 | --- | --- |
@@ -84,6 +88,7 @@ An agent can fill a cart, start a checkout and enter the shopper's email, addres
 | `get_product` | One product in full, with every variant that can be bought |
 | `create_cart`, `get_cart`, `update_cart`, `cancel_cart` | A UCP cart of variants. An update replaces the whole list of lines |
 | `create_checkout`, `get_checkout`, `update_checkout`, `cancel_checkout` | A UCP checkout, started from a cart or from a list of variants. A cart and its checkout share one id |
+| `complete_checkout` | Pays for a checkout with one instrument from a payment provider and places its order. It needs an idempotency key, and the same call sent again never charges twice |
 | `get_order` | The order a checkout became, with its shipments and tracking. It leaves out the shopper's details and address |
 | `get_product_filters` | What a search can be narrowed by, with counts |
 | `list_categories`, `get_category` | How the catalog is organized |
@@ -109,7 +114,7 @@ A proxy in front of your storefront must pass the body and the `Signature`, `Sig
 
 ## Your own tools
 
-`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, checkoutUrl, orderUrl, policyUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context, signal, agentProfile, canComplete, checkoutUrl, orderUrl, policyUrl }`, as the built-in tools do, and the parsed arguments. `signal` aborts when the agent's request is cancelled or times out. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
 
 ```ts
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'
@@ -132,7 +137,7 @@ const handler = createStoreMcpHandler({
 })
 ```
 
-The handler throws when it is created for two tools with one name, and for a custom tool with a name the Universal Commerce Protocol defines, such as `complete_checkout`, unless it replaces the built-in tool of that name.
+The handler throws when it is created for two tools with one name. To replace a built-in tool, leave it out of the list and add your own under its name. Without `complete_checkout`, a checkout with nothing missing hands the shopper the `continue_url`.
 
 ## What the handler refuses
 
@@ -150,7 +155,7 @@ The handler never sends on an `X-Spree-*` header, a cookie or a credential from 
 
 ## Testing
 
-In the Spree monorepo, `pnpm test` runs the unit tests. The integration tests answer common shopper questions (the newest products, best sellers, something under a price, a color in stock, what is on sale, the returns policy, a category's products) and fill a cart and hand its checkout over, through the handler against a real Store API, with the tool calls an agent would make and no model. Each tool call must make at most three Store API calls.
+In the Spree monorepo, `pnpm test` runs the unit tests. The integration tests answer common shopper questions (the newest products, best sellers, something under a price, a color in stock, what is on sale, the returns policy, a category's products) and fill a cart and hand its checkout over, through the handler against a real Store API, with the tool calls an agent would make and no model. Each tool call must make at most three Store API calls. None of them pays: the unit tests cover paying, against a stubbed Store API.
 
 They run against a worktree's Rails server and its sample data:
 

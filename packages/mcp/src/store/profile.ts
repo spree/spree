@@ -72,7 +72,10 @@ async function readProfile(client: Client): Promise<UcpProfile | null> {
   const store = await client.store.get({ signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS) })
   if (store.server_side_key !== true || !store.storefront_url) return null
 
-  const profile = ucp.profile(mcpAddress(store.storefront_url))
+  const { data: methods } = await client.agentPaymentMethods.list({
+    signal: AbortSignal.timeout(STORE_API_TIMEOUT_MS),
+  })
+  const profile = ucp.profile(mcpAddress(store.storefront_url), ucp.paymentHandlers(methods))
   return store.signing_jwk ? { ...profile, keys: [store.signing_jwk] } : profile
 }
 

@@ -37,7 +37,7 @@ describe('against the Store API', () => {
     expect(init.body.result.serverInfo.name).toBe('spree-store')
 
     const list = await rpc('tools/list')
-    expect(list.body.result.tools).toHaveLength(22)
+    expect(list.body.result.tools).toHaveLength(23)
   })
 
   it('searches the catalog and reads a product', async () => {

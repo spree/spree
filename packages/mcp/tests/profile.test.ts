@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildUcpProfile, serveUcpProfile, UCP_VERSION } from '../src/store'
 import { forgetProfile } from '../src/store/profile'
 import { major, minor } from '../src/store/ucp'
-import { apiError, STORE_RECORD, stubApi } from './support'
+import { apiError, HANDLER, OFFERED_HANDLER, STORE_RECORD, stubApi } from './support'
 
 describe('buildUcpProfile', () => {
   it("names the storefront's /mcp as the endpoint", async () => {
@@ -94,6 +94,19 @@ describe('buildUcpProfile', () => {
     expect(await buildUcpProfile({ client: unable.client })).not.toHaveProperty('keys')
   })
 
+  it('lists the handlers agents can pay with, as their provider declares them', async () => {
+    const { client } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+      'GET /agent_payment_methods': {
+        data: [{ id: 'pm_1', agent_payment_handlers: [HANDLER] }],
+      },
+    })
+
+    expect((await buildUcpProfile({ client }))?.ucp.payment_handlers).toEqual({
+      'com.example.payments': [OFFERED_HANDLER],
+    })
+  })
+
   it('keeps the built profile for a short time', async () => {
     const { client, calls } = stubApi({
       'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
@@ -102,7 +115,7 @@ describe('buildUcpProfile', () => {
     await buildUcpProfile({ client })
     await buildUcpProfile({ client })
 
-    expect(calls).toHaveLength(1)
+    expect(calls.map((call) => call.path)).toEqual(['/store', '/agent_payment_methods'])
   })
 
   it('shares one read between requests at the same moment', async () => {
@@ -129,7 +142,7 @@ describe('buildUcpProfile', () => {
     await first
 
     const second = buildUcpProfile({ client })
-    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    await vi.waitFor(() => expect(calls.filter((call) => call.path === '/store')).toHaveLength(2))
     answer()
     await second
   })

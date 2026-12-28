@@ -91,6 +91,8 @@ Then turn agent payments on for the Stripe payment method. Spree refuses while t
 - **Some carts are paid on your checkout.** An agent cannot pay when the buyer's bank asks for confirmation (3D Secure).
 - **Try it with a test payment.** With test keys, a test payment authorizes $1.00 and cancels it. It creates no order.
 
+Payments are one part of selling through assistants. [Get your store ready](/developer/mcp/store#get-your-store-ready) lists the rest, such as your policies and delivery options, and [Paying in the assistant](/developer/mcp/store#paying-in-the-assistant) explains what the shopper's assistant does.
+
 ## Features
 
 Spree’s native Stripe integration supports a wide range of features and payment methods to help you offer a fast, secure, and flexible checkout experience:
@@ -148,7 +150,7 @@ To enable it in Spree:
 2. Set the **Calculator** field to **Stripe Tax Calculator**.
 3. Make sure any products you want Stripe to calculate tax on are assigned the tax category associated with that rate. You can assign a tax category from the **Tax** section of the product editor.
 
-See [<u>Settings → Tax Rates</u>](/user/settings/tax-rates) for more on configuring tax rates and categories, and [<u>Create a Product</u>](/user/products/creating-products) for details on assigning tax categories.
+See [<u>Settings → Tax Rates</u>](/user/settings/tax-rates) for more on configuring tax rates and categories, and [<u>Create a Product</u>](/user/products/adding-products) for details on assigning tax categories.
 
 
 ## Stripe Connect for Marketplaces

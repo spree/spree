@@ -132,7 +132,11 @@ export function readDetails(payload: Json, kind: 'cart' | 'checkout'): CartDetai
     )
   }
   if (payload.payment != null) {
-    messages.push(notApplied("payment was not saved. The buyer pays on the store's own checkout."))
+    messages.push(
+      notApplied(
+        'payment was not saved. Send it to complete_checkout once the checkout is ready_for_complete.',
+      ),
+    )
   }
   return details
 }

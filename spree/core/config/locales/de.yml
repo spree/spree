@@ -538,6 +538,7 @@ de:
     default_stock_location_name: Shop-Standort
     default_wishlist_name: Wunschliste
     delivery: Versand
+    delivery_option_changed: Die Lieferoption, ihr Preis oder der Gesamtbetrag hat sich geändert. Prüfen Sie vor dem Bezahlen den neuen Gesamtbetrag
     delivery_rate_unavailable: Diese Lieferoption wird nicht mehr angeboten. Rufen Sie den Warenkorb erneut ab und wählen Sie einen seiner Liefertarife
     depth: Tiefe
     description: Beschreibung

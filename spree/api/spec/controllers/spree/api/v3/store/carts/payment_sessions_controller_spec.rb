@@ -382,7 +382,9 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
       expect(response).to have_http_status(:unprocessable_content)
       # Staff refund it by hand, so it is not on its way back yet.
-      expect(json_response['error']['message']).to eq(I18n.t('spree.payment_return_pending'))
+      expect(json_response['error']).to include(
+        'code' => 'processing_error', 'message' => I18n.t('spree.payment_return_pending'), 'details' => { 'code' => 'payment_return_pending' }
+      )
       payment = payment_session.reload.own_payment
       expect(payment).to be_unapplied
       expect(order.reload.payments.valid.reject(&:unapplied?)).to be_empty

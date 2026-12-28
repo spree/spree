@@ -530,6 +530,7 @@ ne:
     default_stock_location_name: पसल स्थान
     default_wishlist_name: विशलिस्ट
     delivery: डेलिभरी
+    delivery_option_changed: डेलिभरी विकल्प, यसको मूल्य वा जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि नयाँ जम्मा रकम जाँच्नुहोस्
     delivery_rate_unavailable: यो डेलिभरी विकल्प अब उपलब्ध छैन। कार्ट फेरि पढ्नुहोस् र यसको डेलिभरी दरहरूमध्ये एउटा छान्नुहोस्
     depth: गहिराई
     description: वर्णन

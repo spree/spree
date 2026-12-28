@@ -530,6 +530,7 @@ lt:
     default_stock_location_name: Parduotuvės vieta
     default_wishlist_name: Pageidavimų sąrašas
     delivery: Pristatymas
+    delivery_option_changed: Pasikeitė pristatymo būdas, jo kaina arba bendra suma. Prieš mokėdami patikrinkite naują bendrą sumą
     delivery_rate_unavailable: Šis pristatymo būdas nebesiūlomas. Nuskaitykite krepšelį iš naujo ir pasirinkite vieną iš jo pristatymo įkainių
     depth: Gylis
     description: Aprašymas

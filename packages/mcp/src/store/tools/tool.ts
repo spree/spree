@@ -38,6 +38,13 @@ export interface StoreToolContext<Context = unknown> extends StorefrontLinks {
   store: StoreOperations
   /** UCP request metadata, such as the agent's profile address. */
   meta?: Json
+  /**
+   * The agent's own UCP profile, which says how it can pay. Undefined when it
+   * named none, and null when the one it named cannot be read. Never throws.
+   */
+  agentProfile(): Promise<Json | null | undefined>
+  /** Whether this server offers `complete_checkout`, which a host may leave out. */
+  canComplete: boolean
   /** The host's `context` option, the same object on every call. */
   context: Context
   /**
@@ -76,6 +83,8 @@ export const UNAVAILABLE = 'The store did not answer in time. Try again in a mom
 export interface Refusal {
   status?: number
   code: string
+  /** The Store API's more exact code, for an error whose `code` covers several cases. */
+  detail?: string
   message: string
 }
 
@@ -109,7 +118,13 @@ export function refusalFor(caught: unknown): Refusal {
   if (caught.status >= 500 || caught.code === 'http_error') {
     return { status: caught.status, code: 'unavailable', message: UNAVAILABLE }
   }
-  return { status: caught.status, code: caught.code, message: caught.message }
+  const detail: unknown = caught.details?.code
+  return {
+    status: caught.status,
+    code: caught.code,
+    ...(typeof detail === 'string' && { detail }),
+    message: caught.message,
+  }
 }
 
 export function locale(value: unknown): string | undefined {
