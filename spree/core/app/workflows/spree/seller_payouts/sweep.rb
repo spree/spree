@@ -124,12 +124,15 @@ module Spree
           )
 
           # The claim. A concurrent sweep can only take rows this one has not,
-          # so the same earning is never in two payouts.
-          claimed = Spree::SellerTransfer.where(id: @transfers.map(&:id), payout_id: nil).
+          # so the same earning is never in two payouts. A row that stopped
+          # being confirmed since it was counted is left as well: a reversal
+          # handed to another provider waits for that provider again, and a
+          # payout that took it would count money nobody has taken back.
+          claimed = Spree::SellerTransfer.where(id: @transfers.map(&:id), payout_id: nil, status: 'completed').
                     update_all(payout_id: @payout.id, updated_at: Time.current)
 
-          # Another sweep beat this one to some of them; the amount would be a
-          # lie, so this payout takes only what it actually claimed.
+          # Some of them were not there to take; the amount would be a lie,
+          # so this payout takes only what it actually claimed.
           restate_amount if claimed != @transfers.size
         end
 

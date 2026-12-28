@@ -356,6 +356,30 @@ RSpec.describe Spree::SellerPayouts::Sweep do
     end
   end
 
+  # A reversal the earlier provider marked done goes back to waiting when its
+  # earning is given to another provider. That can happen between this sweep
+  # counting the reversal and claiming it.
+  describe 'when a reversal stops being confirmed before it is claimed' do
+    let!(:earning) { earn(40) }
+    let!(:reversal) do
+      create_seller_transfer(kind: 'refund_reversal', status: 'completed', seller: seller, amount: -10,
+                             reversed_from: earning, order: earning.order)
+    end
+
+    before { Spree.hooks.register('seller_payouts.sweep.validate') { reversal.update!(status: 'pending') } }
+    after { Spree.hooks.clear! }
+
+    it 'leaves it for its provider' do
+      described_class.call(seller: seller, currency: 'USD')
+
+      expect(reversal.reload.payout_id).to be_nil
+    end
+
+    it 'settles only what it claimed' do
+      expect(described_class.call(seller: seller, currency: 'USD').value.amount).to eq(40)
+    end
+  end
+
   # A concurrent sweep can claim rows this one counted, leaving it holding
   # nothing. Asking a provider to move zero is not a settlement.
   describe 'when another sweep claimed everything first' do

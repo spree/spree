@@ -509,6 +509,33 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     end
   end
 
+  # An earning nobody has sent is given to today's provider by the job that
+  # sends it, and its reversals go with it. A reversal being written at that
+  # moment is asked of the provider its row names by then.
+  describe 'when the earning is given another provider while its reversal is written' do
+    let(:sender) do
+      Class.new(Spree::PayoutProvider::Base) do
+        def self.name = 'TestSendingPayoutProvider'
+
+        # Nothing was sent yet, so there is nothing to take back yet.
+        def reverse!(seller_transfer) = seller_transfer
+      end
+    end
+
+    before do
+      stub_const('TestSendingPayoutProvider', sender)
+      allow(Spree).to receive(:payout_providers).and_return([Spree::PayoutProvider::System, sender])
+      create_seller_transfer(status: 'pending', seller: seller, order: order, amount: 80)
+      allow_any_instance_of(described_class).to receive(:write_reversal).and_wrap_original do |original|
+        original.call.tap { Spree::SellerTransfer.where(order: order).update_all(provider: 'TestSendingPayoutProvider') }
+      end
+    end
+
+    it 'leaves the reversal waiting for that provider' do
+      expect(described_class.call(order: order, amount: 30).value).to be_pending
+    end
+  end
+
   # A provider that is no longer installed still holds the transfer. Handing
   # the reversal to whichever one the store uses now would mark the row
   # reversed while the money stayed where it was.

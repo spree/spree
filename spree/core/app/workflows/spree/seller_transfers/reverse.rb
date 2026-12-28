@@ -252,9 +252,12 @@ module Spree
       end
 
       # Asked of the provider that made the earning — see
-      # {Spree::SellerTransfer#payout_provider_instance}.
+      # {Spree::SellerTransfer#payout_provider_instance}. The row is read
+      # again first: an earning nobody had sent can be given to another
+      # provider between the write above and this call, and its reversals
+      # go with it.
       def execute_reversal
-        @earning.payout_provider_instance.reverse!(reversal)
+        reversal.reload.payout_provider_instance.reverse!(reversal)
       rescue Spree::Core::AmbiguousGatewayError => e
         # Whether the clawback happened is the provider's to say. Recorded as
         # such rather than as a refusal, so an operator reconciling knows which
