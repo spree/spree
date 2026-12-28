@@ -33,6 +33,30 @@ RSpec.describe SpreeStripe::SettleAgentPaymentJob, type: :job do
     expect(cart).to be_completion_claimed
   end
 
+  it 'asks again while Stripe is still processing the payment' do
+    stripe_answers('processing')
+
+    expect { described_class.perform_now(payment_session.id) }.to have_enqueued_job(described_class)
+    expect(payment_session.reload).to be_processing
+  end
+
+  context 'when the payment is more than the cart owes' do
+    before do
+      stripe_answers('succeeded')
+      payment_session.update_columns(amount: cart.total + 10)
+    end
+
+    it 'returns it again when the first refund failed' do
+      allow(Stripe::Refund).to receive(:create).and_raise(Stripe::APIConnectionError, 'timed out')
+      expect { described_class.perform_now(payment_session.id) }.to have_enqueued_job(described_class)
+      expect(payment_session.reload).to be_completed
+
+      allow(Stripe::Refund).to receive(:create).and_return(Stripe::Refund.construct_from(id: 're_1', status: 'succeeded'))
+      expect { described_class.perform_now(payment_session.id) }.not_to have_enqueued_job(described_class)
+      expect(payment_session.reload).to be_canceled
+    end
+  end
+
   it 'tells staff which payment to look up when Stripe never answers' do
     allow(Stripe::PaymentIntent).to receive(:retrieve).and_raise(Stripe::AuthenticationError, 'Invalid API Key provided')
     allow(Rails.error).to receive(:report)

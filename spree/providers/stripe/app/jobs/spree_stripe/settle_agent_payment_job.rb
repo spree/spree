@@ -3,7 +3,7 @@ module SpreeStripe
   # agent that never asks itself. A charge Stripe did not take frees the cart.
   # One it took is recorded here, and its webhook places the order.
   class SettleAgentPaymentJob < BaseJob
-    # Stripe could not say what happened.
+    # Stripe has not said what happened, or the money still has to go back.
     class OutcomeUnknown < StandardError; end
 
     # After the last attempt the cart stays held, since the money may have been
@@ -23,11 +23,20 @@ module SpreeStripe
     # @param payment_session_id [Integer]
     def perform(payment_session_id)
       payment_session = Spree::PaymentSession.find_by(id: payment_session_id)
-      return unless payment_session&.processing?
+      return if payment_session.nil? || !unfinished?(payment_session)
 
       Spree::Current.store = payment_session.store
       result = Spree.payment_session_complete_workflow.call(payment_session: payment_session)
-      raise OutcomeUnknown, "Payment session #{payment_session_id}: #{result.error}" if result.failure?
+      return unless unfinished?(payment_session.reload)
+
+      raise OutcomeUnknown, "Payment session #{payment_session_id}: #{result.error || 'Stripe is still processing the payment'}"
+    end
+
+    private
+
+    # A payment that could not be returned leaves its session completed.
+    def unfinished?(payment_session)
+      payment_session.processing? || (payment_session.completed? && payment_session.own_payment&.unapplied?)
     end
   end
 end
