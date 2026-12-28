@@ -4,8 +4,11 @@ Spree::Core::Engine.add_routes do
       namespace :admin do
         # One JSON-RPC message per request. Drawn inside the admin namespace so
         # the endpoint inherits the Admin API's authentication, rate limiting
-        # and security headers rather than reimplementing them.
-        post 'mcp', to: 'mcp#create'
+        # and security headers rather than reimplementing them. GET and DELETE
+        # are for older clients, which ask for a stream and end their session:
+        # the transport tells them there is neither, where a 404 would say
+        # there is no server.
+        match 'mcp', to: 'mcp#create', via: %i[get post delete]
       end
     end
   end

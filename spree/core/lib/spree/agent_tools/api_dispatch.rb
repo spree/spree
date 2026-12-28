@@ -25,7 +25,12 @@ module Spree
 
         # @return [String, nil]
         def content_type
-          headers.to_h.find { |name, _| name.to_s.casecmp('content-type').zero? }&.last
+          header('content-type')
+        end
+
+        # @return [String, nil] seconds to wait, when the API said how long
+        def retry_after
+          header('retry-after')
         end
 
         # @return [Boolean]
@@ -40,6 +45,7 @@ module Spree
         # @return [String, nil]
         def error_message
           return if success?
+          return "Too many requests. Retry after #{retry_after} seconds." if status == 429 && retry_after.present?
 
           error = body.is_a?(Hash) ? body['error'] : nil
           return error if error.is_a?(String)
@@ -68,6 +74,12 @@ module Spree
         # @return [Hash, nil] pagination, when the operation is a listing
         def meta
           body['meta'] if body.is_a?(Hash)
+        end
+
+        private
+
+        def header(name)
+          headers.to_h.find { |key, _| key.to_s.casecmp?(name) }&.last
         end
       end
 

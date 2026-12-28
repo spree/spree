@@ -68,7 +68,7 @@ Some specialized errors carry structured `details` (for example, scope errors in
 | `409` | Conflict | Resource was modified by a concurrent request (optimistic locking) |
 | `410` | Gone | The path names API v1 or v2, which Spree 6 does not serve. The error code is `api_version_removed`. |
 | `422` | Unprocessable Content | Validation failed, invalid state transition, business rule violation |
-| `429` | Too Many Requests | Login/refresh rate limit exceeded |
+| `429` | Too Many Requests | Rate limit exceeded: a secret API key, a person using a connected app, or an IP address made too many requests, or too many sign-in attempts. `Retry-After` says how many seconds to wait. |
 
 ## Authentication & authorization
 

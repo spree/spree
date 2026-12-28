@@ -4,11 +4,11 @@ module Spree
       module Admin
         # The MCP endpoint: `POST /api/v3/admin/mcp`.
         #
-        # An ordinary admin API controller rather than the gem's Rack
-        # transport, which takes one pre-built server for every request and so
-        # cannot carry a per-request principal. Here the key authenticates
-        # through the concern every other admin endpoint uses, selects the
-        # store the same way, and gets a server built for it alone.
+        # An ordinary admin API controller, so the caller authenticates and
+        # selects the store the way every other admin endpoint does. It then
+        # hands the request to the gem's transport with a server built for that
+        # caller alone: what the protocol says about headers, statuses and
+        # origins is the transport's to enforce.
         #
         # Stateless: one JSON-RPC message per request, one JSON response, no
         # session and no server-to-client stream, so any Puma worker answers
@@ -36,16 +36,26 @@ module Spree
           # the model's own canonical decimal setters.
           skip_before_action :refuse_noncanonical_decimals
 
-          # A notification gets no JSON-RPC answer, and the transport says so
-          # with 202 and no body rather than a body of `null`.
           def create
-            answer = server.handle_json(request.body.read)
-            return head :accepted if answer.nil?
+            transport = build_transport
+            status, headers, body = transport.handle_request(request)
 
-            render json: answer, content_type: 'application/json'
+            response.headers['Allow'] = 'POST' if status == 405
+            return head(status) if body.empty?
+
+            render body: body.join, status: status, content_type: headers['content-type']
+          ensure
+            transport&.close
           end
 
           protected
+
+          # Counted apart from the Admin API requests its tools make. Those
+          # are the work and count against the caller's API limit; counting
+          # this one with them would charge each tool call twice.
+          def rate_limit_bucket
+            "#{super}:mcp"
+          end
 
           # The only credential this endpoint takes. An agent acts for a
           # person, so it carries that person's grant: the token names who
@@ -84,6 +94,27 @@ module Spree
             value.to_s.strip.presence
           end
 
+          # The Host is not checked here: Rails' host authorization owns that,
+          # and a token opens only the addresses it was issued for.
+          def build_transport
+            ::MCP::Server::Transports::StreamableHTTPTransport.new(
+              server,
+              stateless: true,
+              enable_json_response: true,
+              serve_subscriptions_listen: false,
+              allowed_hosts: [request.get_header('HTTP_HOST')].compact,
+              allowed_origins: [allowed_origin].compact,
+              max_request_bytes: Spree::Api::Config[:max_request_body_size]
+            )
+          end
+
+          # The page a browser sent this from, when it may call this store. A
+          # client that is not a browser sends none, and needs none.
+          def allowed_origin
+            origin = request.headers['Origin']
+            origin if current_store.allowed_origin?(origin) || Spree::Api::Oauth.application_origins.include?(origin)
+          end
+
           def server
             Spree::Mcp::Server.for(agent_context, client: current_oauth_token.application, conversation: conversation,
                                                   request_id: request.request_id, user_agent: request.user_agent)
@@ -112,8 +143,10 @@ module Spree
               # which the Admin API would take ahead of the token.
               request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST'),
               # The scheme this request arrived on, so an app that forces SSL
-              # runs each call rather than redirecting it to https.
-              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
+              # runs each call rather than redirecting it to https, and the
+              # client's address, which nothing else gives a call made in
+              # this process.
+              rack_env: { 'REMOTE_ADDR' => request.remote_ip, 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
             )
           end
 

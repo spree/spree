@@ -12,8 +12,10 @@ module Spree
       # client IP — the limit is per visitor, never per storefront. A
       # server-side publishable key names the visitor in X-Spree-Buyer-IP
       # (see ClientIp); its requests that name no one are the storefront's
-      # own and share one bucket per key. Requests without an API key (admin
-      # JWT traffic) fall back to the client IP.
+      # own and share one bucket per key. A connected app's requests count
+      # against the person it acts for, whatever address they come from: hosted
+      # assistants send everyone's requests from the same few. Requests with
+      # neither (admin JWT traffic) fall back to the client IP.
       module RateLimitHeaders
         extend ActiveSupport::Concern
 
@@ -50,11 +52,22 @@ module Spree
             Spree::ApiKey.compute_token_digest(extract_api_key)
           elsif server_side_request_without_buyer?
             "#{publishable_api_key.token}:server"
+          elsif rate_limited_oauth_token
+            # Not the token itself: refreshing it would buy a fresh bucket.
+            token = rate_limited_oauth_token
+            "oauth:#{token.application_id}:#{token.resource_owner_type}:#{token.resource_owner_id}"
           elsif publishable_api_key
             "#{publishable_api_key.token}:#{client_ip}"
           else
             request.remote_ip
           end
+        end
+
+        # The live OAuth token this request acts with, on an API that takes them.
+        #
+        # @return [Spree::OauthAccessToken, nil]
+        def rate_limited_oauth_token
+          nil
         end
 
         # A secret key that resolves to a live key of a live store.

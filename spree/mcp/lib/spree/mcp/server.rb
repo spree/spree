@@ -5,9 +5,9 @@ module Spree
     # Per request, not per process. A server carries the tools its caller may
     # use and nothing else — a key minted to read orders is never told a
     # refund tool exists — so the tool list cannot be shared between
-    # principals, and the gem's own Rack transport (one server for every
-    # request) is not what mounts this. An ordinary admin API controller does,
-    # and hands the JSON-RPC message to {MCP::Server#handle_json}.
+    # principals and the gem's transport is not mounted as a Rack app. An
+    # ordinary admin API controller authenticates the caller, then runs the
+    # transport over the server built here.
     module Server
       # The protocol server, plus the 6.0.0 admin tool
       # names kept callable through 6.0.x. They answer `tools/call` but are

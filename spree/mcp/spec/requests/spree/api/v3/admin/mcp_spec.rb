@@ -246,16 +246,112 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # A merchant grants part of their own authority to a client. Two properties
   # carry the whole arrangement: the grant can only narrow what the user may
   # do, and a token issued for some other resource cannot be replayed here.
-  # The store endpoint refuses a JSON-RPC batch; this one is authenticated
-  # and still answers each message, as it always has.
-  it 'still answers a batch' do
+  # MCP removed batches in its 2025-06-18 revision.
+  it 'refuses a batch' do
     batch = [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }]
 
     post '/api/v3/admin/mcp', params: batch.to_json,
                               headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" }
 
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body.pluck('id')).to eq([1, 2])
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body.dig('error', 'message')).to include('single request object')
+  end
+
+  describe 'what the protocol asks of the transport' do
+    let(:envelope) do
+      { _meta: { 'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+                 'io.modelcontextprotocol/clientInfo' => { name: 'Agent', version: '1' },
+                 'io.modelcontextprotocol/clientCapabilities' => {} } }
+    end
+
+    def post_modern(method, headers = {})
+      post_rpc(method, envelope, headers: { 'Authorization' => "Bearer #{token}", 'MCP-Protocol-Version' => '2026-07-28',
+                                            'Mcp-Method' => method, 'Accept' => 'application/json, text/event-stream' }.merge(headers))
+    end
+
+    it 'serves a client of the 2026-07-28 revision' do
+      expect(post_modern('tools/list')['result']['tools']).to be_present
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'refuses headers that disagree with the body' do
+      expect(post_modern('tools/list', 'Mcp-Method' => 'tools/call').dig('error', 'code')).to eq(-32_020)
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it 'answers an unknown method with 404 and an unsupported version with 400' do
+      post_modern('nope')
+      expect(response).to have_http_status(:not_found)
+
+      expect(post_modern('tools/list', 'MCP-Protocol-Version' => '2099-01-01').dig('error', 'code')).to eq(-32_022)
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it 'tells an older client there is no stream to open and nothing to end' do
+      get '/api/v3/admin/mcp', headers: { 'Authorization' => "Bearer #{token}" }
+      expect(response).to have_http_status(:method_not_allowed)
+      expect(response.headers['Allow']).to eq('POST')
+
+      delete '/api/v3/admin/mcp', headers: { 'Authorization' => "Bearer #{token}" }
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'challenges a GET that carries no token' do
+      get '/api/v3/admin/mcp'
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['WWW-Authenticate']).to include('resource_metadata=')
+    end
+
+    it 'answers a browser only on an origin the store allows' do
+      store.allowed_origins.create!(origin: 'https://tools.example.com')
+      ping = ->(origin) { post_rpc('ping', headers: { 'Authorization' => "Bearer #{token}", 'Origin' => origin }) }
+
+      ping.call('https://evil.example')
+      expect(response).to have_http_status(:forbidden)
+
+      ['https://tools.example.com', 'http://localhost:3000'].each do |origin|
+        ping.call(origin)
+        expect(response).to have_http_status(:ok)
+      end
+    end
+  end
+
+  describe 'rate limits' do
+    let(:limit) { Spree::Api::Config[:rate_limit_per_key] }
+    let(:counters) { Hash.new(0) }
+    let(:api_bucket) { "rate-limit:api_v3:oauth:#{application.id}:#{admin.class.polymorphic_name}:#{admin.id}" }
+
+    # The test cache is a null store, so count in memory instead.
+    before do
+      allow(Rails.cache).to receive(:increment) { |cache_key, amount, **| counters[cache_key] += amount }
+    end
+
+    def search(raw_token = token)
+      post_with_token(raw_token, 'tools/call', { name: 'search_resources', arguments: { resource: 'products' } })['result']
+    end
+
+    it 'counts a tool call once against the person, and the MCP request apart' do
+      search
+
+      expect(counters).to eq(api_bucket => 1, "#{api_bucket}:mcp" => 1)
+    end
+
+    it 'gives a refreshed sign-in no fresh allowance' do
+      search
+      search(oauth_token(scopes: scopes))
+
+      expect(counters[api_bucket]).to eq(2)
+    end
+
+    it 'refuses only the person over the limit, saying when to try again' do
+      counters[api_bucket] = limit
+      refusal = search
+      expect(refusal['isError']).to be(true)
+      expect(refusal['content'].first['text']).to eq("Too many requests. Retry after #{Spree::Api::Config[:rate_limit_window]} seconds.")
+
+      other = store.oauth_applications.create!(name: 'Other', redirect_uri: 'https://example.test/callback', confidential: false)
+      expect(search(oauth_token(scopes: scopes, application: other))['isError']).to be(false)
+    end
   end
 
   describe 'the grant' do

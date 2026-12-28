@@ -106,6 +106,10 @@ module Spree
           end
         end
 
+        def rate_limited_oauth_token
+          admin_oauth_token
+        end
+
         # Split rather than matched: a regex with `\s+(.+)` backtracks on a
         # header of many spaces, and this one is attacker-supplied on an
         # unauthenticated request.
