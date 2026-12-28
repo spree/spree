@@ -24,6 +24,8 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
+    # Page size when fetching a product's documents to delete them.
+    DOCUMENT_FETCH_LIMIT = 1_000
 
     def self.indexing_required?
       true
@@ -104,10 +106,15 @@ module SpreeMeilisearch
       client.index(index_name).add_documents(documents, 'id')
     end
 
-    # Remove all documents for a product by its prefixed_id (e.g. 'prod_abc')
+    # Remove all documents for a product by its prefixed_id (e.g. 'prod_abc').
+    # Meilisearch compares strings in filters case-insensitively while prefixed
+    # ids are case-sensitive, so 'prod_UkK...' also matches 'prod_UKk...'. The
+    # matches are fetched, narrowed to an exact product_id and deleted by id,
+    # so saving or deleting one product never deletes another's documents.
     def remove_by_id(prefixed_id)
-      filter = "product_id = '#{sanitize_prefixed_id(prefixed_id)}'"
-      client.index(index_name).delete_documents(filter: filter)
+      prefixed_id = sanitize_prefixed_id(prefixed_id)
+      ids = document_ids_for_product(prefixed_id)
+      client.index(index_name).delete_documents(ids) if ids.any?
     rescue ::Meilisearch::ApiError => e
       raise unless e.http_code == 404
     end
@@ -832,6 +839,23 @@ module SpreeMeilisearch
       return sanitize_prefixed_id(value) if valid_prefixed_id?(value)
 
       Spree::Seller.prefixed_id_for(value) || Spree::Seller.prefixed_id_for(0)
+    end
+
+    # Primary keys of the documents whose product_id is exactly +prefixed_id+.
+    def document_ids_for_product(prefixed_id)
+      ids = []
+      offset = 0
+      loop do
+        response = client.index(index_name).documents(
+          filter: "product_id = '#{prefixed_id}'", fields: %w[id product_id], limit: DOCUMENT_FETCH_LIMIT, offset: offset
+        )
+        results = response['results'] || []
+        ids.concat(results.filter_map { |document| document['id'] if document['product_id'] == prefixed_id })
+        break if results.size < DOCUMENT_FETCH_LIMIT
+
+        offset += DOCUMENT_FETCH_LIMIT
+      end
+      ids
     end
 
     def valid_prefixed_id?(value)
