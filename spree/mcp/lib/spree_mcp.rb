@@ -2,6 +2,7 @@ require 'spree_core'
 require 'spree_api'
 require 'mcp'
 
+require 'spree/mcp/resource_dispatch'
 require 'spree/mcp/exports'
 require 'spree/mcp/documents'
 require 'spree/mcp/observability'

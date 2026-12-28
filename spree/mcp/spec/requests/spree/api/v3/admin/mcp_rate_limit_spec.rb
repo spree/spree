@@ -99,6 +99,20 @@ RSpec.describe 'Admin MCP rate limits', type: :request do
     expect(search(token: token)['content'].first['text']).to include('Retry after 60 seconds.')
   end
 
+  # Answering "not found" or an empty list would tell the agent that a file
+  # it may read is gone.
+  it 'says when to retry when a file is listed or read past the limit' do
+    spend_limit(token)
+
+    errors = [
+      post_rpc('resources/list', token: token),
+      post_rpc('resources/read', { uri: 'spree+export://exp_1' }, token: token),
+      post_rpc('resources/read', { uri: 'spree+invoice://invc_1' }, token: token)
+    ].map { |answer| answer.dig('error', 'message') }
+
+    expect(errors).to all(include('Retry after 60 seconds.'))
+  end
+
   it 'counts against the token when a secret key is sent beside it' do
     key = create_api_key(name: 'Beside', store: store, scopes: ['write_all'])
 
