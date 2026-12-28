@@ -144,8 +144,13 @@ module Spree
         # Re-checked, not just tested against zero: a concurrent sweep taking
         # some of the rows changes the figure the threshold was weighed
         # against, and a restated payout can fall below a minimum the original
-        # amount cleared.
-        discard_empty_payout if @payout.amount <= 0 || @payout.amount < seller.resolved_minimum_payout_amount
+        # amount cleared. A reversal that was not there to take raises the
+        # figure instead, which can put it past what the provider can send.
+        discard_empty_payout unless sendable?(@payout.amount)
+      end
+
+      def sendable?(amount)
+        amount.positive? && amount >= seller.resolved_minimum_payout_amount && (@available.nil? || amount <= @available)
       end
 
       # Both the figure and the period: a settlement whose window covers
@@ -159,9 +164,9 @@ module Spree
         )
       end
 
-      # Nothing was claimed, so there is nothing to release and nothing to
-      # record. The earnings this sweep meant to take are already in the payout
-      # that won them.
+      # Nothing is sent, so nothing is recorded. What this sweep did claim
+      # goes back for the next one; the rest is already in the payout that
+      # won it.
       def discard_empty_payout
         @payout.release_transfers
         @payout.destroy!
