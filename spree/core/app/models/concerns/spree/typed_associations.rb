@@ -93,7 +93,7 @@ module Spree
 
       preferences = row[:preferences]
       calculator = row[:calculator]
-      attrs = row.except(:id, :type, :preferences, :calculator)
+      attrs = typed_association_row_attributes(record, row.except(:id, :type, :preferences, :calculator), pointer)
 
       # `*_ids` mass-assignment on a new record builds join rows with a
       # nil parent FK and fails `presence: true` on autosave. Defer
@@ -142,6 +142,19 @@ module Spree
       record = klass.new
       collection.proxy_association.add_to_target(record)
       record
+    end
+
+    # The permitted row keys are the union of every type's, so a row may carry
+    # one its type has no use for (`product_ids` on an item total rule). An
+    # empty one asks for nothing and is dropped; any other is refused by name,
+    # where assigning it raised and answered the request with a 500.
+    def typed_association_row_attributes(record, attrs, pointer)
+      unknown, accepted = attrs.partition { |key, _| !record.respond_to?("#{key}=") }
+      unknown.reject! { |_, value| value.nil? || value == '' || value == [] }
+      return accepted.to_h.with_indifferent_access if unknown.empty?
+
+      message = I18n.t('spree.errors.messages.unknown_row_attribute', type: record.class.api_type)
+      raise Spree::Preferences::InvalidPreferences.new(unknown.map { |key, _| { pointer: "/#{key}", message: message } }, prefix: pointer)
     end
 
     def decode_typed_association_id(id)
