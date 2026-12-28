@@ -137,7 +137,22 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        quantize(earnings.sum * (refunded.to_d.abs / gross))
+        # Each row is charged the change in the running total, so rows rounded
+        # one by one add up to the same cent one refund would have taken.
+        settled = ->(given_back) { quantize(earnings.sum * given_back / gross) }
+        before = given_back_before
+        settled.call(before + refunded.to_d.abs) - settled.call(before)
+      end
+
+      # What the same return, claim or exchange already took back through its
+      # other refunds and store credits. Only rows with a reversal count, read
+      # under the earning's lock.
+      def given_back_before
+        originator = (refund || store_credit).originator
+        [[Spree::Refund, :refund_id, refund], [Spree::StoreCredit, :store_credit_id, store_credit]].sum do |model, key, current|
+          model.where(originator: originator).where.not(id: current&.id).
+            where(id: @earning.reversals.select(key)).sum(:amount).to_d
+        end
       end
 
       def blended_share(refunded)

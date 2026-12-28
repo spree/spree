@@ -166,6 +166,26 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
     end
 
+    # 9.45 and 8.55 earn 8.505 and 7.695, each half a cent short of the next
+    # cent. Rounded one by one they took 16.21 back for lines that earned 16.20.
+    it 'takes the same to the cent as one refund would, however it is split' do
+      earn(order.total - 1.8)
+      card = create_refund(
+        payment: create_payment(order: spree_orders(:other_placed), response_code: 'BGS-2'),
+        transaction_id: 'refund-2',
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        amount: 9.45,
+        originator: return_record
+      )
+      credit = create_store_credit(store: store, customer: order.customer, refunded_order: order,
+                                   amount: 8.55, originator: return_record)
+
+      described_class.call(order: order, amount: 9.45, refund: card)
+      described_class.call(order: order, amount: 8.55, store_credit: credit)
+
+      expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
+    end
+
     it 'scales when the operator refunded something other than what the units are worth' do
       earn(order.total - 1.8)
 
