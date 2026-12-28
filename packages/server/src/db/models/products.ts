@@ -69,4 +69,4 @@ export const productFilters = {
   active: { status: 'active' },
   /** Submitted by a seller and not approved yet. */
   inReview: { status: { in: ['proposed', 'rejected'] } },
-} as const
+} satisfies Record<string, { status: ProductStatus | { in: ProductStatus[] } }>

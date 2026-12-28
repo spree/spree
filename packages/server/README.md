@@ -38,6 +38,8 @@ await db.$client.end()
 
 The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
 
+The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here.
+
 Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not pass on the read-only setting, so a connection through one is refused.
 
 Things to know:
@@ -46,6 +48,7 @@ Things to know:
 - **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
+- **Type names follow Spree's own classes.** If your app replaces the customer or staff class (`Spree.customer_class`, `Spree.admin_user_class`), columns such as `createdByType` and `ownerType` hold the name of your class, where the API still says `customer` or `admin_user`.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
 - **A query can return deleted records.** Relations leave them out the way Spree does, but a query that starts from products, variants or addresses does not. Add `notDeleted`:
 

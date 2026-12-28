@@ -1,8 +1,17 @@
+import { type AddressInfo, createServer } from 'node:net'
 import { inspect } from 'node:util'
 import { defineRelationsPart } from 'drizzle-orm'
 import { snakeCase, varchar } from 'drizzle-orm/pg-core'
-import { describe, expect, expectTypeOf, it } from 'vitest'
-import { createReadOnlyDb, type OrderId, prefixedId, schema } from '../src/db'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import {
+  cartFilters,
+  createReadOnlyDb,
+  type OrderId,
+  orderFilters,
+  prefixedId,
+  productFilters,
+  schema,
+} from '../src/db'
 import { connectionConfig } from '../src/db/connection'
 import { mergeRelations } from '../src/db/merge-relations'
 
@@ -63,6 +72,26 @@ describe('connectionConfig', () => {
   })
 })
 
+it('fails only the query when a new connection is lost during its first check', async () => {
+  // Accepts the login, then closes the connection at the first query.
+  const server = createServer((socket) => {
+    socket.once('data', () => {
+      socket.write(Buffer.from('R\0\0\0\x08\0\0\0\0Z\0\0\0\x05I', 'latin1'))
+      socket.once('data', () => socket.destroy())
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  vi.stubEnv('DATABASE_URL', `postgres://spree@127.0.0.1:${port}/spree`)
+  const db = createReadOnlyDb()
+  vi.unstubAllEnvs()
+
+  // Vitest reports an error event without a listener as a failure.
+  await expect(db.$client.query('select 1')).rejects.toThrow('Connection terminated')
+  await db.$client.end()
+  server.close()
+})
+
 describe('added tables and relations', () => {
   const reviews = snakeCase.table('reviews', {
     id: prefixedId('review').primaryKey(),
@@ -108,6 +137,13 @@ describe('added tables and relations', () => {
     })
     const load = (id: OrderId) =>
       db.query.orders.findFirst({ where: { id }, with: { lineItems: true } })
+    // Each exported filter fits the table it is for.
+    const filters = [
+      ...Object.values(cartFilters).map((where) => () => db.query.carts.findMany({ where })),
+      ...Object.values(orderFilters).map((where) => () => db.query.orders.findMany({ where })),
+      ...Object.values(productFilters).map((where) => () => db.query.products.findMany({ where })),
+    ]
+    expect(filters).toHaveLength(6)
     const loadProduct = () =>
       db.query.products.findFirst({ with: { reviews: true, brand: true, variants: true } })
 

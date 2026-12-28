@@ -83,14 +83,23 @@ function parseUrl(value: string): URL {
  * its other clients, Rails among them, so the connection is refused instead.
  */
 function refuseWritable(client: PoolClient, done: (error?: Error) => void): void {
+  // The pool does not listen to a client it is still checking, and Node.js exits on
+  // an error event without a listener. The query below fails with the same error.
+  const ignore = () => {}
+  client.on('error', ignore)
+  const finish = (error?: Error) => {
+    if (!error) client.off('error', ignore)
+    done(error)
+  }
+
   client.query('show default_transaction_read_only').then(({ rows }) => {
     const isReadOnly = rows[0]?.default_transaction_read_only === 'on'
-    done(
+    finish(
       isReadOnly
         ? undefined
         : new Error('The database connection is not read-only. Connect to PostgreSQL directly.'),
     )
-  }, done)
+  }, finish)
 }
 
 /**
