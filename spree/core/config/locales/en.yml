@@ -1121,6 +1121,7 @@ en:
         stock_level_immutable: cannot be changed after the hold is taken — release the hold and take it again
         store_association_can_not_be_changed: The store association can not be changed
         store_is_already_set: Store is already set
+        text_filter_on_non_text: "%{filter}: %{predicate} matches text, and %{attribute} is not text. Use eq, not_eq, gt, gteq, lt, lteq or in."
         too_many_new_options: add %{count} new options; one save can add at most %{max}
         unknown_calculator_type: "%{type} is not a calculator offered here"
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'

@@ -156,6 +156,7 @@ es-EC:
     errors:
       messages:
         cannot_delete_default_channel: No se puede eliminar el canal predeterminado. Primero promueve otro canal como predeterminado.
+        text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
     expired: Vencido
     export_mailer:
       export_done:

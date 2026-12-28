@@ -132,6 +132,7 @@ module Spree
           rescue_from ActionController::ParameterMissing, with: :handle_parameter_missing
           rescue_from ActiveRecord::RecordInvalid, with: :handle_record_invalid
           rescue_from Spree::Preferences::InvalidPreferences, with: :handle_invalid_preferences
+          rescue_from Spree::RansackableAttributes::InvalidFilter, with: :handle_invalid_filter
           rescue_from ActiveRecord::RecordNotSaved, with: :handle_record_not_saved
           rescue_from ArgumentError, with: :handle_argument_error
           rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_parse_error
@@ -373,6 +374,16 @@ module Spree
             message: exception.message,
             status: :unprocessable_content,
             details: exception.failures.group_by { |failure| failure[:pointer] }.transform_values { |failures| failures.pluck(:message) }
+          )
+        end
+
+        # Not reported: a filter that cannot run is the client's mistake.
+        def handle_invalid_filter(exception)
+          render_error(
+            code: ERROR_CODES[:parameter_invalid],
+            message: exception.message,
+            status: :unprocessable_content,
+            details: { "q[#{exception.filter}]" => [exception.message] }
           )
         end
 

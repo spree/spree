@@ -38,6 +38,16 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
       expect(ids).to eq([list_price.prefixed_id])
     end
 
+    # PostgreSQL has no ILIKE for a number, so this was a 500.
+    it 'refuses a text match on the amount, naming the filter' do
+      get :index, params: { q: { amount_not_cont: '5' } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('parameter_invalid')
+      expect(json_response.dig('error', 'message')).to include('amount_not_cont', 'not text')
+      expect(json_response.dig('error', 'details')).to have_key('q[amount_not_cont]')
+    end
+
     it 'filters by currency via Ransack' do
       # A second currency on a different variant — same variant + EUR
       # would conflict with the default variant's own USD price if Spree

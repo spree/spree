@@ -437,6 +437,7 @@ pt:
         invalid_order_routing_strategy: não é uma estratégia de encaminhamento de encomendas registada
         store_association_can_not_be_changed: A associação à loja não pode ser alterada
         store_is_already_set: A loja já está definida
+        text_filter_on_non_text: "%{filter}: %{predicate} compara texto, e %{attribute} não é texto. Utilize eq, not_eq, gt, gteq, lt, lteq ou in."
     expired: Expirado
     export_mailer:
       export_done:

@@ -514,6 +514,7 @@ ja:
         invalid_order_routing_strategy: は登録された注文ルーティング戦略ではありません
         store_association_can_not_be_changed: ストアの関連付けは変更できません
         store_is_already_set: ストアはすでに設定されています
+        text_filter_on_non_text: "%{filter}: %{predicate} はテキストを照合しますが、%{attribute} はテキストではありません。eq、not_eq、gt、gteq、lt、lteq、in のいずれかを使用してください。"
     expired: 期限切れ
     export_mailer:
       export_done:

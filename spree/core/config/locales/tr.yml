@@ -544,6 +544,7 @@ tr:
         invalid_order_routing_strategy: kayıtlı bir sipariş yönlendirme stratejisi değil
         store_association_can_not_be_changed: Mağaza ilişkilendirmesi değiştirilemez
         store_is_already_set: Mağaza zaten ayarlanmış
+        text_filter_on_non_text: "%{filter}: %{predicate} metin karşılaştırır, ancak %{attribute} metin değil. eq, not_eq, gt, gteq, lt, lteq veya in kullanın."
     expired: Süresi doldu
     export_mailer:
       export_done:

@@ -18,6 +18,34 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  describe '.ransack' do
+    it 'refuses a text match on a number, naming the filter' do
+      expect { Spree::Price.ransack(amount_not_cont: '5') }.
+        to raise_error(Spree::RansackableAttributes::InvalidFilter, /amount_not_cont/) { |error| expect(error.filter).to eq('amount_not_cont') }
+    end
+
+    it 'refuses one nested in an or-grouping' do
+      expect { Spree::Price.ransack(g: [{ m: 'or', amount_start: '5', currency_eq: 'USD' }]) }.
+        to raise_error(Spree::RansackableAttributes::InvalidFilter)
+    end
+
+    it 'refuses a text match on a date' do
+      expect { Spree::Order.ransack(created_at_cont: '2026-01-01') }.to raise_error(Spree::RansackableAttributes::InvalidFilter)
+    end
+
+    it 'runs text matches on text, translated names and numbers compared as numbers', :aggregate_failures do
+      expect { Spree::Price.ransack(currency_cont: 'US', amount_gt: '1').result.to_a }.not_to raise_error
+      expect { Spree::Product.ransack(name_cont: 'shirt').result.to_a }.not_to raise_error
+    end
+
+    # Every `search` filter runs as `_cont` on the attributes it declares.
+    it 'leaves every declared search filter runnable' do
+      Spree::Base.descendants.select { |model| !model.abstract_class? && model.search_attributes.any? }.each do |model|
+        expect { model.search('x').to_a }.not_to raise_error, "#{model.name}.search"
+      end
+    end
+  end
+
   describe 'for the Store API' do
     it 'reaches only the associations a storefront filters by' do
       expect(Spree::Product.ransackable_associations(:store)).to match_array(%w[tags storefront_categories])

@@ -601,6 +601,7 @@ be:
         invalid_order_routing_strategy: не з'яўляецца зарэгістраванай стратэгіяй маршрутызацыі заказаў
         store_association_can_not_be_changed: Прывязку да крамы немагчыма змяніць
         store_is_already_set: Крама ўжо ўсталявана
+        text_filter_on_non_text: "%{filter}: %{predicate} шукае па тэксце, а %{attribute} не тэкст. Выкарыстоўвайце eq, not_eq, gt, gteq, lt, lteq або in."
     expired: Тэрмін дзеяння скончыўся
     export_mailer:
       export_done:
