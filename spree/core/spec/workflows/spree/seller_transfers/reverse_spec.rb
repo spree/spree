@@ -425,6 +425,16 @@ RSpec.describe Spree::SellerTransfers::Reverse do
         expect(seller.balance('USD')).to eq(56)
       end
 
+      it 'answers with it as well when the one that won took all that was left' do
+        earn(80)
+        whole = create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 100)
+        won = described_class.call(order: order, amount: 100, store_credit: whole).value
+        allow_any_instance_of(described_class).to receive(:replay_existing)
+
+        expect(described_class.call(order: order, amount: 100, store_credit: whole).value).to eq(won)
+        expect(seller.balance('USD')).to eq(0)
+      end
+
       it 'refuses a second row even when the read guard is bypassed' do
         earning = earn(80)
         reverse = lambda do

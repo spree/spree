@@ -90,6 +90,9 @@ module Spree
       # by the next delivery of the event or by `ExecutePendingJob`, and the
       # earning is not sent to the provider before then. An earning written
       # before 6.2 never owed it: it settled with the seller without this.
+      #
+      # A reversal that a `validate` hook turns down is not taken, here as
+      # when the reversal subscriber hears it, so it does not hold the earning.
       def reverse_earlier_refunds
         order.refunds.for_returned_items.includes(:payment).each do |refund|
           next if !refund.completed? || refund.payment.unapplied?

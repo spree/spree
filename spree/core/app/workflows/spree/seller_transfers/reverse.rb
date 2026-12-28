@@ -50,9 +50,7 @@ module Spree
 
       # An event can be delivered twice, and a job can retry.
       def replay_existing
-        return if cause_key.nil?
-
-        existing = Spree::SellerTransfer.reversals_only.find_by(cause_key)
+        existing = recorded_reversal
         halt!(existing) if existing.present?
       end
 
@@ -78,7 +76,9 @@ module Spree
       # twice — and resolve to the row that won rather than failing the caller.
       def build_reversal
         @reversal = write_reversal
-        halt!(order) if @reversal.nil?
+        # Nothing was written. When the same refund got here first and took
+        # all that was left, its reversal is the answer, as on any replay.
+        halt!(recorded_reversal || order) if @reversal.nil?
       rescue ActiveRecord::RecordNotUnique
         # Only a keyed reversal can collide, since those indexes are what
         # make it unique. Re-raising anything else keeps the real error
@@ -86,6 +86,10 @@ module Spree
         raise if cause_key.nil?
 
         halt!(Spree::SellerTransfer.reversals_only.find_by!(cause_key))
+      end
+
+      def recorded_reversal
+        Spree::SellerTransfer.reversals_only.find_by(cause_key) if cause_key
       end
 
       # The seller's share of a refunded amount.

@@ -62,7 +62,23 @@ module Spree
         provider = seller.store.payout_provider_instance
 
         seller.seller_transfers.awaiting_provider.find_each do |transfer|
-          execute(transfer) { provider.transfer!(transfer) }
+          execute(transfer) do
+            name_sender(transfer, provider)
+            provider.transfer!(transfer)
+          end
+        end
+      end
+
+      # A reversal is asked of the provider its earning names. An earning
+      # written while the store used another provider is sent by today's, so
+      # it and the reversals waiting on it name today's before the call.
+      def name_sender(transfer, provider)
+        name = provider.class.provider_key
+        return if transfer.provider == name
+
+        Spree::SellerTransfer.transaction do
+          transfer.update!(provider: name)
+          transfer.reversals.retryable.update_all(provider: name, updated_at: Time.current)
         end
       end
 

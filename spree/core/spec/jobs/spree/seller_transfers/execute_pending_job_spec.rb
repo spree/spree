@@ -52,6 +52,20 @@ RSpec.describe Spree::SellerTransfers::ExecutePendingJob do
     end
   end
 
+  # A reversal is asked of the provider its earning names, so an earning
+  # sent by a provider it does not name would be taken back from the wrong one.
+  it 'names the provider that sends an earning written under another, on its waiting reversals too' do
+    stub_const('OtherPayoutProvider', Class.new(Spree::PayoutProvider::System))
+    transfer = pending_earning.tap { |earning| earning.update!(provider: 'OtherPayoutProvider') }
+    reversal = create_seller_transfer(kind: 'refund_reversal', amount: -5, seller: seller, store: store, order: transfer.order,
+                                      reversed_from: transfer, status: 'pending', provider: 'OtherPayoutProvider')
+
+    described_class.perform_now(seller.id)
+
+    expect(transfer.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+    expect(reversal.reload).to have_attributes(provider: 'Spree::PayoutProvider::System', status: 'completed')
+  end
+
   it 'counts toward the balance once sent, so the next sweep settles it' do
     pending_earning
 
