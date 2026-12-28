@@ -220,17 +220,22 @@ end
 
 ### Require something at checkout
 
+To ask every shopper for a value, create an `order` custom field with `storefront_visible`, `storefront_writable` and `validations: { required: true }`. No code is needed.
+
+To require it only sometimes, leave the field optional and add a rule:
+
 ```ruby
 # server/config/initializers/spree.rb
 Spree::Checkout::Registry.add_requirement(
   step: :address,
-  field: :vat_number,
-  message: 'VAT number is required for business orders',
-  satisfied: ->(cart) { cart.metadata['vat_number'].present? }
+  field: 'checkout.vat_number',
+  message: 'VAT number is required',
+  applicable: ->(cart) { cart.company.present? },
+  satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
 ```
 
-The cart reports the requirement until the storefront writes the value into the cart's `metadata`. Like all Ruby code in `server/`, this needs `spree eject` first.
+The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
 
 ## Customize in this order
 

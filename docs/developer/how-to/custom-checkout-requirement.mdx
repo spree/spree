@@ -1,0 +1,505 @@
+---
+title: Add a Checkout Step or Requirement
+description: Ask shoppers for something new at checkout, from the rule in Spree to the input in the storefront and the value on the order.
+---
+
+## Overview
+
+Checkout has two sides:
+
+- **Spree decides what a cart still needs.** It lists the unmet requirements on every cart read, and refuses to complete the cart while any remain.
+- **Your storefront asks for it.** It shows the input, saves the answer to the cart and displays the message when something is missing.
+
+A new requirement needs both. How much you write depends on what you are asking for:
+
+| You want to | What you write |
+|---|---|
+| [Always ask for a value](#always-ask-for-a-value), such as a delivery date | No code: a required custom field |
+| [Ask only some shoppers](#ask-only-when-a-rule-applies), such as companies for a VAT number | A custom field, a rule in Spree, and a check for wallet buttons in the storefront |
+| [Add a step with your own section](#add-a-step-with-your-own-section), such as an age check | A step in Spree and a section in the storefront |
+
+Start with a custom field where you can. Its value is validated, shown to staff in the dashboard, printed in order emails and included in webhooks. The Next.js storefront also shows the input for you.
+
+<Note>
+  Rules and steps are Ruby code in `server/`. They need a backend built from your own source: run [`spree eject`](/developer/cli/commands#spree-eject) first, and restart the server after changing an initializer. The storefront steps below use the [Next.js storefront](/developer/storefront/nextjs/quickstart). With another storefront the API calls are the same.
+</Note>
+
+## Always ask for a value
+
+Create an order field that shoppers can write, and mark it required:
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    await adminClient.customFieldDefinitions.create({
+      resource_type: 'order',
+      namespace: 'checkout',
+      key: 'delivery_date',
+      label: 'Delivery date',
+      field_type: 'date',
+      storefront_visible: true,
+      storefront_writable: true,
+      validations: { required: true },
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://api.mystore.com/api/v3/admin/custom_field_definitions' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{
+        "resource_type": "order",
+        "namespace": "checkout",
+        "key": "delivery_date",
+        "label": "Delivery date",
+        "field_type": "date",
+        "storefront_visible": true,
+        "storefront_writable": true,
+        "validations": { "required": true }
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+That is all. The storefront shows the input under **Order details**, puts the error beside it, and hides wallet buttons such as Apple Pay until it is filled in. Merchants can create the same field under **Settings → Custom Fields**.
+
+To build the form in your own storefront, see [Fields shoppers fill in](/developer/core-concepts/custom-fields#fields-shoppers-fill-in).
+
+## Ask only when a rule applies
+
+A required field applies to every shopper. To require it only sometimes, leave the field optional and add a rule that checks it. This example requires a VAT number when a company is buying.
+
+<Steps>
+  <Step title="Create the field, without marking it required">
+    <Tabs>
+      <Tab title="Admin SDK">
+        ```typescript
+        await adminClient.customFieldDefinitions.create({
+          resource_type: 'order',
+          namespace: 'checkout',
+          key: 'vat_number',
+          label: 'VAT number',
+          field_type: 'short_text',
+          storefront_visible: true,
+          storefront_writable: true,
+        })
+        ```
+      </Tab>
+      <Tab title="cURL">
+        ```bash
+        curl -X POST 'https://api.mystore.com/api/v3/admin/custom_field_definitions' \
+          -H 'X-Spree-API-Key: sk_xxx' \
+          -H 'Content-Type: application/json' \
+          -d '{
+            "resource_type": "order",
+            "namespace": "checkout",
+            "key": "vat_number",
+            "label": "VAT number",
+            "field_type": "short_text",
+            "storefront_visible": true,
+            "storefront_writable": true
+          }'
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Add the rule">
+    ```ruby server/config/initializers/spree.rb
+    Spree::Checkout::Registry.add_requirement(
+      step: :address,
+      field: 'checkout.vat_number',
+      message: 'VAT number is required',
+      applicable: ->(cart) { cart.company.present? },
+      satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
+    )
+    ```
+
+    Register it at the top level of the initializer. Inside `to_prepare` it would be added again each time the code reloads.
+  </Step>
+  <Step title="Check the cart">
+    A company's cart now reports the requirement:
+
+    ```json Response
+    {
+      "requirements": [
+        {
+          "step": "address",
+          "field": "checkout.vat_number",
+          "code": "checkout.vat_number_required",
+          "message": "VAT number is required"
+        }
+      ]
+    }
+    ```
+  </Step>
+  <Step title="Save the value">
+    The Next.js storefront already does this. In your own storefront, write the value by its full key:
+
+    <Tabs>
+      <Tab title="Store SDK">
+        ```typescript
+        await client.carts.update(cart.id, {
+          custom_fields: [{ key: 'checkout.vat_number', value: 'DE123456789' }],
+        }, { spreeToken: cart.token })
+        ```
+      </Tab>
+      <Tab title="cURL">
+        ```bash
+        curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+          -H 'X-Spree-API-Key: pk_xxx' \
+          -H 'X-Spree-Token: <cart token>' \
+          -H 'Content-Type: application/json' \
+          -d '{ "custom_fields": [{ "key": "checkout.vat_number", "value": "DE123456789" }] }'
+        ```
+      </Tab>
+    </Tabs>
+
+    The requirement leaves the list, and the value is copied to the order at checkout.
+  </Step>
+  <Step title="Hold back wallet buttons">
+    Apple Pay and Google Pay charge from their own sheet, which can't ask for your value. The storefront hides them for required custom fields, but does not know about your rule. Add it to `canOfferExpressCheckout`:
+
+    ```typescript src/lib/utils/express-checkout.ts
+    if (
+      cart.requirements?.some(({ field }) => field === "checkout.vat_number")
+    ) {
+      return false;
+    }
+    ```
+
+    Without this, a shopper can pay before Spree refuses the order.
+  </Step>
+</Steps>
+
+In the Next.js storefront, two things work differently from a required field:
+
+- Every shopper sees the input, marked optional, including those the rule does not apply to.
+- The message appears in the section named by `step`, not beside the input. Name the field in the message.
+
+If either matters, build your own section as described next.
+
+## Add a step with your own section
+
+A step is a stage of checkout with its own requirements. Use one when you want your own section on the page. This example asks shoppers to confirm their age when the cart holds a product tagged `age-restricted`.
+
+The answer is a yes or no that only your code reads, so it goes in the cart's [metadata](/developer/customization/metadata). For something staff should see, save a custom field instead and leave it out of the storefront's `OrderFieldsSection`, so it isn't shown twice.
+
+### In Spree
+
+<Steps>
+  <Step title="Write the rule">
+    ```ruby server/app/models/my_app/age_check.rb
+    module MyApp
+      module AgeCheck
+        def self.applicable?(cart)
+          cart.products.tagged_with('age-restricted').exists?
+        end
+
+        def self.confirmed?(cart)
+          cart.metadata['age_confirmed'] == true
+        end
+      end
+    end
+    ```
+
+    Both run on every cart read, so keep them fast. Never call another service here: use a [workflow hook](/developer/customization/checkout#prefer-a-requirement-to-a-workflow-hook) for that.
+  </Step>
+  <Step title="Register the step">
+    ```ruby server/config/initializers/spree.rb
+    Spree::Checkout::Registry.register_step(
+      name: :age_check,
+      before: :payment,
+      applicable: ->(cart) { MyApp::AgeCheck.applicable?(cart) },
+      satisfied: ->(cart) { MyApp::AgeCheck.confirmed?(cart) },
+      requirements: ->(_cart) {
+        [{ step: 'age_check', field: 'age_confirmed', message: I18n.t('my_app.age_check.required') }]
+      }
+    )
+    ```
+
+    Add the message for each language your store uses:
+
+    ```yaml server/config/locales/en.yml
+    en:
+      my_app:
+        age_check:
+          required: Confirm that you are 18 or older
+    ```
+  </Step>
+  <Step title="Return the answer with the cart">
+    The Store API accepts metadata but never returns it. Add a field to the cart so the storefront knows when to show the section and whether the shopper has already confirmed:
+
+    ```ruby server/config/initializers/spree.rb
+    Rails.application.config.after_initialize do
+      Spree.api.extension_fields.attribute(
+        :cart_serializer, :age_check,
+        value: ->(cart) {
+          { required: MyApp::AgeCheck.applicable?(cart), confirmed: MyApp::AgeCheck.confirmed?(cart) }
+        }
+      )
+    end
+    ```
+
+    Don't use `requirements` to decide whether to show the section. The entry disappears once it is met, and the section would disappear with it.
+  </Step>
+  <Step title="Check it through the API">
+    Read a cart that holds a tagged product:
+
+    ```json Response
+    {
+      "requirements": [
+        {
+          "step": "age_check",
+          "field": "age_confirmed",
+          "code": "age_confirmed_required",
+          "message": "Confirm that you are 18 or older"
+        }
+      ],
+      "age_check": { "required": true, "confirmed": false }
+    }
+    ```
+
+    Then confirm:
+
+    <Tabs>
+      <Tab title="Store SDK">
+        ```typescript
+        await client.carts.update(cart.id, {
+          metadata: { age_confirmed: true },
+        }, { spreeToken: cart.token })
+        ```
+      </Tab>
+      <Tab title="cURL">
+        ```bash
+        curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+          -H 'X-Spree-API-Key: pk_xxx' \
+          -H 'X-Spree-Token: <cart token>' \
+          -H 'Content-Type: application/json' \
+          -d '{ "metadata": { "age_confirmed": true } }'
+        ```
+      </Tab>
+    </Tabs>
+
+    The requirement is gone, and `age_check.confirmed` is `true`.
+  </Step>
+</Steps>
+
+### In the storefront
+
+<Steps>
+  <Step title="Save the answer">
+    Add a Server Action beside the ones checkout already uses:
+
+    ```typescript src/lib/data/checkout.ts
+    export async function updateCartAgeCheck(cartId: string, confirmed: boolean) {
+      return actionResult(async () => {
+        const surface = await resolveSurfaceForCart(cartId);
+        const options = await getCartOptions(surface);
+        const id = await requireCartId(surface, cartId);
+        const cart = await getClientForSurface(surface).carts.update(
+          id,
+          { metadata: { age_confirmed: confirmed } },
+          options,
+        );
+        updateTag(checkoutTag(surface));
+        return { cart };
+      }, "Failed to save the age check");
+    }
+    ```
+  </Step>
+  <Step title="Build the section">
+    The SDK's types don't include fields you add, so declare yours here:
+
+    ```tsx src/components/checkout/AgeCheckSection.tsx
+    "use client";
+
+    import type { Cart } from "@spree/sdk";
+    import { useTranslations } from "next-intl";
+    import { useState } from "react";
+    import {
+      CheckoutErrors,
+      CheckoutSectionHeader,
+    } from "@/components/checkout/CheckoutSection";
+    import { Checkbox } from "@/components/ui/checkbox";
+
+    /** The cart with the field our backend adds to it. */
+    export type CartWithAgeCheck = Cart & {
+      age_check?: { required: boolean; confirmed: boolean };
+    };
+
+    interface AgeCheckSectionProps {
+      confirmed: boolean;
+      onSave: (confirmed: boolean) => Promise<boolean>;
+      processing?: boolean;
+      errors?: string[];
+    }
+
+    export function AgeCheckSection({
+      confirmed,
+      onSave,
+      processing,
+      errors,
+    }: AgeCheckSectionProps) {
+      const t = useTranslations("checkout");
+      const [checked, setChecked] = useState(confirmed);
+
+      const handleChange = async (next: boolean) => {
+        setChecked(next);
+        if (!(await onSave(next))) setChecked(!next);
+      };
+
+      return (
+        <section className="space-y-5">
+          <CheckoutSectionHeader title={t("ageCheck")} />
+          {!checked && <CheckoutErrors errors={errors} />}
+          <label
+            htmlFor="age-check"
+            className="flex cursor-pointer items-center gap-3 text-body font-light"
+          >
+            <Checkbox
+              id="age-check"
+              checked={checked}
+              disabled={processing}
+              onCheckedChange={(value) => handleChange(value === true)}
+            />
+            {t("ageCheckLabel")}
+          </label>
+        </section>
+      );
+    }
+    ```
+
+    Add `ageCheck` and `ageCheckLabel` under `checkout` in every `messages/*.json` file.
+
+    For a text input, copy `PurchaseOrderSection.tsx` instead. It saves when the shopper leaves the field, and its `flush()` lets **Pay now** save text that was typed but not saved yet.
+  </Step>
+  <Step title="Add it to the checkout page">
+    All of this goes in `CheckoutPageContent.tsx`, in `src/app/[country]/[locale]/(checkout)/checkout/[id]/`. Import the section and the action, then keep track of the save beside the other refs:
+
+    ```tsx CheckoutPageContent.tsx
+    const ageCheckSaveRef = useRef<Promise<boolean> | null>(null);
+    ```
+
+    Add the handler above `placeOrder`:
+
+    ```tsx CheckoutPageContent.tsx
+    const handleSaveAgeCheck = (confirmed: boolean): Promise<boolean> => {
+      const save = async () => {
+        if (!cart) return false;
+        setError(null);
+        try {
+          const result = await updateCartAgeCheck(cart.id, confirmed);
+          if (result.success) setCart(result.cart);
+          else setError(result.error);
+          return result.success;
+        } catch {
+          setError(t("generalError"));
+          return false;
+        }
+      };
+      // Kept so that Pay now can wait for a save that is still running.
+      ageCheckSaveRef.current = save();
+      return ageCheckSaveRef.current;
+    };
+    ```
+
+    In `placeOrder`, wait for that save before the cart is read again (`const freshOrder = …`):
+
+    ```tsx CheckoutPageContent.tsx
+    await ageCheckSaveRef.current;
+    ```
+
+    Read your field after the `if (!cart) return null;` line, and render the section above the payment section:
+
+    ```tsx CheckoutPageContent.tsx
+    const ageCheck = (cart as CartWithAgeCheck).age_check;
+    ```
+
+    ```tsx CheckoutPageContent.tsx
+    {ageCheck?.required && (
+      <div id="checkout-section-age_check" className="scroll-mt-8">
+        <AgeCheckSection
+          confirmed={ageCheck.confirmed}
+          onSave={handleSaveAgeCheck}
+          processing={processing}
+          errors={sectionErrors.age_check}
+        />
+      </div>
+    )}
+    ```
+
+    The step's name connects the two sides. **Pay now** reads the cart's requirements, passes each message to the section named after its `step`, and scrolls to `checkout-section-<step>`. It does not charge the shopper while one is unmet.
+  </Step>
+  <Step title="Hold back wallet buttons">
+    Wallets skip your section, so hide them until the step is done:
+
+    ```typescript src/lib/utils/express-checkout.ts
+    // in canOfferExpressCheckout
+    if (cart.requirements?.some(({ step }) => step === "age_check")) return false;
+    ```
+  </Step>
+</Steps>
+
+### Without a step
+
+To keep your own section but add no step, register the same rule with `add_requirement` and file it under a built-in step such as `address`. The message then goes to that step's section. To send it to yours, add a line at the top of `sectionOf` in the storefront's `src/lib/checkout/rules.ts`:
+
+```typescript src/lib/checkout/rules.ts
+if (requirement.field === "age_confirmed") return "age_check";
+```
+
+The wallet check then has to match on `field` instead of `step`.
+
+## Show the value after checkout
+
+Custom fields and metadata are both copied to the order, or to every seller's order when the checkout is split.
+
+- **Custom fields** appear in the dashboard and order emails. Read them in the storefront with `expand`:
+
+  ```typescript Store SDK
+  const order = await client.orders.get(orderId, { expand: ['custom_fields'] }, options)
+  ```
+
+- **Metadata** is on the order in the Admin API as `metadata`. To show it to shoppers, add a field to `:order_serializer` the same way you did for the cart.
+
+## Test it
+
+Go through these on a test store:
+
+- A cart the rule does not apply to checks out as before.
+- With the value missing, **Pay now** shows your message and takes no payment.
+- With the value missing, no wallet buttons are shown.
+- With the value given, it is still there after a reload, and is on the order after checkout.
+- Completing the cart through the API without the value is refused:
+
+  ```json Response (422)
+  {
+    "error": {
+      "code": "cart_cannot_complete",
+      "message": "Confirm that you are 18 or older",
+      "details": {
+        "code": "validation_failed",
+        "errors": [
+          {
+            "step": "age_check",
+            "field": "age_confirmed",
+            "code": "age_confirmed_required",
+            "message": "Confirm that you are 18 or older"
+          }
+        ]
+      }
+    }
+  }
+  ```
+
+<Warning>
+  Always collect the value before taking the payment. If a paid cart still has an unmet requirement, Spree refuses the order and returns the payment.
+</Warning>
+
+## Related
+
+- [Customizing Checkout](/developer/customization/checkout) — every option for steps and requirements
+- [Carts](/developer/core-concepts/carts#checkout-requirements) — the requirements Spree checks itself
+- [Custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) — fields shoppers fill in
+- [Next.js storefront customization](/developer/storefront/nextjs/customization)
