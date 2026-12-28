@@ -15,8 +15,9 @@ module Spree
         IN_PROGRESS_RETRY_AFTER = 1
 
         # Statuses that mean "not now" rather than "no": a retry with the same
-        # key must run again instead of reading them back.
-        NON_STORABLE_STATUSES = [425, 429].freeze
+        # key must run again instead of reading them back. A 401 asks the user
+        # to sign in again, and the retry after that is still the same user.
+        NON_STORABLE_STATUSES = [401, 425, 429].freeze
 
         # Error codes of the same kind, answered with a status that is stored
         # otherwise (409): another request held the cart for the moment.
@@ -201,14 +202,35 @@ module Spree
           @caller_identity = credentials.presence
         end
 
+        # Access tokens are renewed every few minutes, so a signed-in user's
+        # account remembers the entry the key was first used with: a retry sent
+        # with the next token is led to the same answer and the same claim.
+        # An OAuth token gets no such link. It may do less than the user who
+        # granted it, and a replay comes before its scopes are checked.
         def idempotency_cache_key(key)
+          cache_key = idempotency_cache_key_for(caller_identity, key)
+          return cache_key unless @jwt_payload && current_user
+
+          account = ['user', @jwt_payload['aud'], current_user.class.name, current_user.id]
+          identity = caller_identity.map { |credential| credential.first == 'bearer' ? account : credential }
+          account_key = idempotency_cache_key_for(identity, key)
+          return cache_key if Rails.cache.write(account_key, cache_key, unless_exist: true, expires_in: 2 * IDEMPOTENCY_TTL)
+
+          # Renewed on every use, and kept longer than an answer: the link then
+          # outlives both this request's claim and the answer it may store.
+          linked_key = read_idempotency_entry(account_key) || cache_key
+          Rails.cache.write(account_key, linked_key, expires_in: 2 * IDEMPOTENCY_TTL)
+          linked_key
+        end
+
+        def idempotency_cache_key_for(identity, key)
           # The resolved store partitions the namespace: a staff JWT spans
           # stores, and replaying one store's cached response for a request
           # aimed at another would cross store boundaries. The resolved
           # store — not the raw header — so a header naming the default store
           # and no header at all land in the same partition, as they resolve
           # to the same store.
-          digest = Digest::SHA256.hexdigest([*caller_identity.flatten, *idempotency_partition, key].join("\0"))
+          digest = Digest::SHA256.hexdigest([*identity.flatten, *idempotency_partition, key].join("\0"))
           "spree:idempotency:#{digest}"
         end
 
