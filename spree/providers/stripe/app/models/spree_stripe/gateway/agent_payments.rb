@@ -206,7 +206,10 @@ module SpreeStripe
         Rails.error.report(e, handled: true, context: { payment_session_id: payment_session.id }, source: 'spree_stripe')
         # Queued first: a queue that is down then undoes the request, which the
         # webhook recovers, rather than leaving a cart held with no job to free it.
-        SpreeStripe::SettleAgentPaymentJob.set(wait: 1.minute).perform_later(payment_session.id)
+        queued = SpreeStripe::SettleAgentPaymentJob.set(wait: 1.minute).perform_later(payment_session.id)
+        # Active Job answers false, rather than raising, for some queue failures.
+        raise ActiveJob::EnqueueError, "Could not queue the settlement of payment session #{payment_session.id}" unless queued
+
         payment_session.process
         payment_session
       end

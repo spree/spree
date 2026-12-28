@@ -242,9 +242,9 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
       end
 
       it 'holds no cart when the job that would free it cannot be queued' do
-        allow(SpreeStripe::SettleAgentPaymentJob).to receive(:set).and_raise(Errno::ECONNREFUSED)
+        allow(SpreeStripe::SettleAgentPaymentJob).to receive(:set).and_return(double(perform_later: false))
 
-        expect { pay('spt_123') }.to raise_error(Errno::ECONNREFUSED)
+        expect { pay('spt_123') }.to raise_error(ActiveJob::EnqueueError)
         expect(cart).not_to be_completion_claimed
       end
 
