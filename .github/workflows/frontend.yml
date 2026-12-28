@@ -59,6 +59,18 @@ jobs:
       - name: Check each changeset names one package
         run: pnpm changeset:check
 
+      # Value lists, webhook events and preference types come from the JSON in
+      # packages/sdk-core/schemas; the API specs check that JSON against Rails.
+      - name: Check SDK value lists, webhook events and preference types are up to date
+        run: |
+          pnpm generate:sdk-types
+          files='packages/core/src/enums.generated.ts packages/sdk/src/webhooks/generated packages/*/src/types/preferences.ts packages/*/src/types/generated/index.ts'
+          if [ -n "$(git status --porcelain -- $files)" ]; then
+            git diff -- $files
+            echo "::error::Generated SDK types are out of date. Run 'pnpm generate:sdk-types' and commit the result."
+            exit 1
+          fi
+
       # The pre-commit hook regenerates schemas, but it can be skipped or not
       # installed, so a commit can still carry types without matching schemas.
       - name: Check Zod schemas are up to date

@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::EnumTypes do
 
   let(:monorepo_root) { Spree::Api::Engine.root.join('../..') }
 
-  it 'matches the committed @spree/core file (run `bundle exec rake typelizer:generate` to refresh it)' do
+  it 'matches the committed JSON (run `bundle exec rake typelizer:generate` to refresh it)' do
     Rails.autoloaders.main.eager_load_dir(Spree::Api::Engine.root.join('app/serializers/spree/api/v3').to_s)
 
     expect(monorepo_root.join(described_class::PATH).read).to eq(described_class.new.render)
@@ -21,31 +21,19 @@ RSpec.describe Spree::Api::EnumTypes do
     expect(unnamed.name).to be_nil
   end
 
-  it 'writes each open list once, as values and an open type, leaving out the code lists' do
-    source = described_class.new([
+  it 'exports each named list once, leaving out the code lists' do
+    data = described_class.new([
       property('ProductStatus', %w[draft active]),
       property('ProductStatus', %w[draft active]),
+      property('SellerOptionAdditions', %w[none values]),
       property('CurrencyCode', %w[EUR USD]),
       property(nil, %w[a b])
-    ]).render
+    ]).data
 
-    expect(source.scan('PRODUCT_STATUSES =').size).to eq(1)
-    expect(source).to include("export const PRODUCT_STATUSES = ['draft', 'active'] as const\n")
-    expect(source).to include("export type ProductStatus = (typeof PRODUCT_STATUSES)[number] | (string & {})\n")
-    expect(source).not_to include('Currency')
-  end
-
-  it 'keeps a closed list closed' do
-    source = described_class.new([property('SellerTransferKind', %w[earning refund_reversal])]).render
-
-    expect(source).to include("export type SellerTransferKind = (typeof SELLER_TRANSFER_KINDS)[number]\n")
-  end
-
-  it 'joins every status list into one type of the built-in statuses' do
-    source = described_class.new([property('ProductStatus', %w[draft]), property('FeeKind', %w[duty])]).render
-
-    expect(source).to include("export type BuiltInStatus =\n  | (typeof PRODUCT_STATUSES)[number]\n")
-    expect(source[/export type BuiltInStatus.*/m]).not_to include('FEE_KINDS')
+    expect(data).to eq([
+      { name: 'ProductStatus', constant: 'PRODUCT_STATUSES', closed: false, values: %w[draft active] },
+      { name: 'SellerOptionAdditions', constant: 'SELLER_OPTION_ADDITIONS', closed: true, values: %w[none values] }
+    ])
   end
 
   it 'finds two attributes of one serializer that disagree, which Typelizer would collapse into one' do
@@ -58,6 +46,6 @@ RSpec.describe Spree::Api::EnumTypes do
   it 'refuses a list two serializers declare with different values' do
     generator = described_class.new([property('ProductStatus', %w[draft active]), property('ProductStatus', %w[draft])])
 
-    expect { generator.render }.to raise_error(described_class::ConflictError, /ProductStatus/)
+    expect { generator.data }.to raise_error(described_class::ConflictError, /ProductStatus/)
   end
 end

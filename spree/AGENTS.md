@@ -97,6 +97,7 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Value lists: **closed** lists use `enum:` + `enum_type_name:` and are added to `Typelizer::OpenEnums::CLOSED_LIST_NAMES`; **open** lists (`has_status`, kinds extensions can add) use `enum_type_name:` alone; registry-driven `type` attributes stay `:string` with a `comment:` listing the built-ins. Both named kinds are generated into `@spree/core`.
 - Deprecated fields are marked (`deprecated: 'Use X. Removed in 6.5.'`), not just described.
 - After a serializer change run the type pipeline: `cd spree/api && bundle exec rake typelizer:generate`, then `pnpm generate:zod` from the root (the Lefthook pre-commit hook does both), then integration specs and `bundle exec rake rswag:specs:swaggerize`. Restart Rails — Alba caches definitions at boot.
+- Value lists, webhook events and preference types take two steps: Ruby exports JSON to `packages/sdk-core/schemas/`, and `scripts/sdk-types/` writes the TypeScript from it. `typelizer:generate` runs both. After changing only the TypeScript side, run `pnpm generate:sdk-types`.
 
 ## Events and webhooks
 
