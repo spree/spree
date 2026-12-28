@@ -97,6 +97,16 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       expect(described_class.call(order: order, amount: 18, refund: refund).value.amount).to eq(-16.2)
     end
 
+    # Store credit writes no refund row, so the return it was issued for names
+    # the lines.
+    it 'takes back the same when the refund was given as store credit' do
+      earn(order.total - 1.8)
+      store_credit = create_store_credit(store: store, customer: order.customer, refunded_order: order,
+                                         amount: 18, originator: return_record)
+
+      expect(described_class.call(order: order, amount: 18, store_credit: store_credit).value.amount).to eq(-16.2)
+    end
+
     it 'leaves the seller the delivery the customer was never refunded' do
       earn(order.total - 1.8)
       described_class.call(order: order, amount: 18, refund: refund)
@@ -369,6 +379,34 @@ RSpec.describe Spree::SellerTransfers::Reverse do
           status: 'pending'
         )
       end.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    context 'given as store credit' do
+      let(:store_credit) do
+        create_store_credit(store: store, customer: order.customer, refunded_order: order, amount: 30)
+      end
+
+      it 'takes the money back once' do
+        earn(80)
+        described_class.call(order: order, amount: 30, store_credit: store_credit)
+
+        expect { described_class.call(order: order, amount: 30, store_credit: store_credit) }.
+          not_to change { Spree::SellerTransfer.count }
+
+        expect(seller.balance('USD')).to eq(56)
+      end
+
+      it 'refuses a second row even when the read guard is bypassed' do
+        earning = earn(80)
+        reverse = lambda do
+          create_seller_transfer(store: store, seller: seller, order: order, reversed_from: earning,
+                                 store_credit: store_credit, amount: -30, kind: 'refund_reversal',
+                                 provider: 'system', status: 'pending')
+        end
+        reverse.call
+
+        expect { reverse.call }.to raise_error(ActiveRecord::RecordNotUnique)
+      end
     end
   end
 
