@@ -197,6 +197,19 @@ it('reaches the deleted target of a polymorphic association', async () => {
 describe('the connection', () => {
   const update = 'update spree_products set name = name'
 
+  /** The database this suite reads, however it was configured. */
+  function databaseUrl(): URL {
+    const { DATABASE_URL, DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_NAME } =
+      process.env
+    if (DATABASE_URL) return new URL(DATABASE_URL)
+
+    const url = new URL(`postgres://postgres@localhost/${DATABASE_NAME}`)
+    if (DATABASE_HOST) url.hostname = DATABASE_HOST
+    if (DATABASE_PORT) url.port = DATABASE_PORT
+    if (DATABASE_USERNAME) url.username = DATABASE_USERNAME
+    return url
+  }
+
   it('refuses to write', async () => {
     await expect(db.$client.query(update)).rejects.toThrow('read-only transaction')
   })
@@ -213,7 +226,10 @@ describe('the connection', () => {
 
   it('refuses a connection that lost the read-only setting', async () => {
     const pooled = createReadOnlyDb()
-    pooled.$client.options.options = undefined
+    Object.assign(pooled.$client.options, {
+      connectionString: databaseUrl().toString(),
+      options: undefined,
+    })
 
     await expect(pooled.$client.query('select 1')).rejects.toThrow('is not read-only')
     await pooled.$client.end()
@@ -234,11 +250,7 @@ describe('the connection', () => {
   })
 
   it('stays read-only when DATABASE_URL has options of its own', async () => {
-    const { DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_NAME } = process.env
-    const url = new URL(`postgres://localhost/${DATABASE_NAME}`)
-    if (DATABASE_HOST) url.hostname = DATABASE_HOST
-    if (DATABASE_PORT) url.port = DATABASE_PORT
-    url.username = DATABASE_USERNAME ?? 'postgres'
+    const url = databaseUrl()
     url.searchParams.set(
       'options',
       '-c default_transaction_read_only=off -c statement_timeout=5000',

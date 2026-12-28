@@ -2,7 +2,7 @@
 
 Server-side TypeScript for [Spree](https://spreecommerce.org). `@spree/server/db` reads a Spree database directly, through typed [Drizzle](https://orm.drizzle.team) models and a read-only connection. Use it in scripts and handlers that run next to your Spree server and would otherwise make many Admin API calls.
 
-> **Unstable.** The models follow the database schema of the Spree release they ship with, and may change in a minor release. Keep `@spree/server` on the same version as your Spree gems; `spree upgrade` moves both.
+> **Unstable.** The models follow the database schema of the Spree release they ship with, and may change in a minor release. Keep `@spree/server` on the same version as your Spree gems; `spree upgrade` moves both in a project's root and its dashboards. If a script has a `package.json` of its own, update it yourself.
 
 It runs on Node.js 20.19 or later (22.12 or later on version 22), with PostgreSQL. Never import it in code that runs in a browser.
 
@@ -38,7 +38,7 @@ await db.$client.end()
 
 The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
 
-The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here.
+The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here. As in Rails, neither checks the server's certificate; across a network you do not control, use `sslmode=verify-full`.
 
 Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not pass on the read-only setting, so a connection through one is refused.
 
@@ -49,6 +49,8 @@ Things to know:
 - **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
 - **Amounts are strings.** Never turn one into a number to calculate with it.
 - **Type names follow Spree's own classes.** If your app replaces the customer or staff class (`Spree.customer_class`, `Spree.admin_user_class`), columns such as `createdByType` and `ownerType` hold the name of your class, where the API still says `customer` or `admin_user`.
+- **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
+- **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
 - **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
 - **A query can return deleted records.** Relations leave them out the way Spree does, but a query that starts from products, variants or addresses does not. Add `notDeleted`:
 
