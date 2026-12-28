@@ -6,6 +6,9 @@ module SpreeStripe
     # Stripe has not said what happened, or the money still has to go back.
     class OutcomeUnknown < StandardError; end
 
+    # The request that queued the job has not saved the session yet.
+    class SessionNotSaved < StandardError; end
+
     # After the last attempt the cart stays held, since the money may have been
     # taken, so staff are told which payment to look up at Stripe.
     retry_on StandardError, wait: :polynomially_longer, attempts: 10 do |job, error|
@@ -15,12 +18,16 @@ module SpreeStripe
                                            payment_intent_id: payment_session&.external_id })
       raise error
     end
+    # A session that never appears was undone with its request, which the
+    # webhook recovers.
+    retry_on(SessionNotSaved, wait: 1.minute, attempts: 5) { nil }
     discard_on ActiveJob::DeserializationError
 
     # @param payment_session_id [Integer]
     def perform(payment_session_id)
       payment_session = Spree::PaymentSession.find_by(id: payment_session_id)
-      return if payment_session.nil? || !unfinished?(payment_session)
+      raise SessionNotSaved if payment_session.nil?
+      return unless unfinished?(payment_session)
 
       Spree::Current.store = payment_session.store
       result = Spree.payment_session_complete_workflow.call(payment_session: payment_session)

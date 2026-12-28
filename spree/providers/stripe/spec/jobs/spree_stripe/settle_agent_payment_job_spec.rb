@@ -70,6 +70,14 @@ RSpec.describe SpreeStripe::SettleAgentPaymentJob, type: :job do
     )
   end
 
+  it 'looks again for a session its request has not saved yet, then leaves it to the webhook' do
+    expect { described_class.perform_now(0) }.to have_enqueued_job(described_class).with(0)
+
+    job = described_class.new(0)
+    job.exception_executions = { '[SpreeStripe::SettleAgentPaymentJob::SessionNotSaved]' => 4 }
+    expect { job.perform_now }.not_to have_enqueued_job(described_class)
+  end
+
   it 'does nothing once the outcome is known' do
     payment_session.fail
     allow(Stripe::PaymentIntent).to receive(:retrieve)

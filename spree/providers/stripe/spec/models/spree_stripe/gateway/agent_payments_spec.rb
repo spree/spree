@@ -395,11 +395,13 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
   end
 
   describe 'a webhook for a session that is not saved yet' do
-    def stripe_now_says(status, refunded: false)
+    def stripe_now_says(status, amount_refunded: 0)
       allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(
         Stripe::PaymentIntent.construct_from(id: 'pi_unknown', status: status, latest_charge: 'ch_1', metadata: {})
       )
-      allow(Stripe::Charge).to receive(:retrieve).and_return(Stripe::Charge.construct_from(id: 'ch_1', refunded: refunded))
+      allow(Stripe::Charge).to receive(:retrieve).and_return(
+        Stripe::Charge.construct_from(id: 'ch_1', refunded: amount_refunded == 5_000, amount_refunded: amount_refunded)
+      )
     end
 
     before { stripe_now_says('succeeded') }
@@ -473,8 +475,18 @@ RSpec.describe SpreeStripe::Gateway::AgentPayments do
 
       stripe_now_says('canceled')
       expect { expect(event_for(metadata, type: 'payment_intent.amount_capturable_updated')).to be_nil }.not_to change(Spree::PaymentSession, :count)
-      stripe_now_says('succeeded', refunded: true)
+      stripe_now_says('succeeded', amount_refunded: 5_000)
       expect { expect(event_for(metadata)).to be_nil }.not_to change(Spree::PaymentSession, :count)
+    end
+
+    it 'leaves a charge partly refunded before its event arrived to staff' do
+      metadata = agent_metadata
+      stripe_now_says('succeeded', amount_refunded: 1_000)
+      allow(Rails.error).to receive(:report)
+
+      expect { expect(event_for(metadata)).to be_nil }.not_to change(Spree::PaymentSession, :count)
+      expect(Rails.error).to have_received(:report).
+        with(Spree::Core::GatewayError, hash_including(context: hash_including(payment_intent_id: 'pi_unknown')))
     end
 
     it 'asks Stripe to send the charge again when Stripe cannot be asked about it' do

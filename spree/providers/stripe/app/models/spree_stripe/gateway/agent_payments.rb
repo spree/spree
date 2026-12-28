@@ -217,7 +217,7 @@ module SpreeStripe
       #
       # @param payment_intent [Stripe::StripeObject] the webhook event's copy
       # @return [Spree::PaymentSessions::Stripe, nil] nil when it is not this
-      #   installation's, its cart is gone, or its money has gone back
+      #   installation's, its cart is gone, or its money has gone back, even in part
       # @raise [Spree::PaymentMethod::WebhookSessionPendingError] when the
       #   cart is not named, stays locked or cannot be read, or Stripe cannot
       #   be asked
@@ -250,7 +250,21 @@ module SpreeStripe
         payment_intent = retrieve_payment_intent(payment_intent_id)
         return false unless payment_intent_in_progress?(payment_intent)
 
-        payment_intent.latest_charge.blank? || !retrieve_charge(payment_intent.latest_charge).refunded
+        return true if payment_intent.latest_charge.blank?
+
+        charge = retrieve_charge(payment_intent.latest_charge)
+        return true unless charge.amount_refunded.to_i.positive?
+
+        report_partly_refunded_charge(payment_intent) unless charge.refunded
+        false
+      end
+
+      # Staff began returning it at Stripe. What is left no longer pays for the
+      # cart, so they decide about the rest.
+      def report_partly_refunded_charge(payment_intent)
+        error = Spree::Core::GatewayError.new("Payment intent #{payment_intent.id} was partly refunded at Stripe before Spree recorded it")
+        Rails.error.report(error, handled: true, severity: :warning, source: 'spree_stripe',
+                                  context: { payment_intent_id: payment_intent.id, payment_method_id: id })
       end
 
       def cart_token_digest(owner)
