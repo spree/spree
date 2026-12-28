@@ -4,6 +4,11 @@ module Spree::RansackableAttributes
   # Ransack `auth_object` values for callers outside the back office. The
   # allowlists below were written for staff; a shopper or a seller filtering
   # on them would get a yes/no answer about data their responses never show.
+  #
+  # A back-office caller whose permissions cover only some records, such as
+  # an API key with one scope, is an object answering `may_filter?(model)`. A
+  # model it may not read offers it no attribute and no association, so a
+  # filter or a sort cannot reach that model's records through another one.
   RESTRICTED_AUDIENCES = %i[store seller].freeze
 
   # Column types a text match (`_cont`, `_start`, `_end`, `_matches` and their
@@ -57,14 +62,23 @@ module Spree::RansackableAttributes
     self.default_ransackable_attributes = %w[id name updated_at created_at position]
 
     def self.ransackable_associations(auth_object = nil)
+      return [] if Spree::RansackableAttributes.withheld?(self, auth_object)
+
       if Spree::RansackableAttributes.restricted_audience?(auth_object)
         return [] unless auth_object.to_sym == :store
 
         return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
-      base = whitelisted_ransackable_associations || []
-      base | Spree.ransack.custom_associations_for(self)
+      names = (whitelisted_ransackable_associations || []) | Spree.ransack.custom_associations_for(self)
+      return names unless auth_object.respond_to?(:may_filter?)
+
+      # Left out here as well as on the model it leads to, or a sort through
+      # it would still join that model's rows and repeat this one per row.
+      names.reject do |name|
+        target = reflect_on_association(name)
+        target && !target.polymorphic? && Spree::RansackableAttributes.withheld?(target.klass, auth_object)
+      end
     end
 
     # PostgreSQL has no ILIKE for numbers, dates or ids, so `amount_cont`
@@ -74,6 +88,8 @@ module Spree::RansackableAttributes
     end
 
     def self.ransackable_attributes(auth_object = nil)
+      return [] if Spree::RansackableAttributes.withheld?(self, auth_object)
+
       base = default_ransackable_attributes.select { |attribute| ransack_attribute_defined?(attribute) }
       base |= whitelisted_ransackable_attributes || []
       base |= Spree.ransack.custom_attributes_for(self)
@@ -219,6 +235,13 @@ module Spree::RansackableAttributes
                                                     filter: condition.key, predicate: condition.predicate.name, attribute: attribute.name))
     end
     grouping.groupings.each { |nested| refuse_text_matches_on_non_text!(nested) }
+  end
+
+  # @param model [Class]
+  # @param auth_object [Object, nil] the Ransack auth object a search ran with
+  # @return [Boolean] whether the caller may not filter on this model at all
+  def self.withheld?(model, auth_object)
+    auth_object.respond_to?(:may_filter?) && !auth_object.may_filter?(model)
   end
 
   # @param auth_object [Symbol, nil] the Ransack auth object a search ran with

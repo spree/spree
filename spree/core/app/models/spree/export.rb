@@ -248,7 +248,10 @@ module Spree
       false
     end
 
-    def filtered_records
+    # @param auth_object [Object, nil] who filters. A seller's export filters
+    #   as the seller's own listings do, so a condition on data the seller
+    #   cannot read (the buyer's email) is ignored.
+    def filtered_records(auth_object: seller_id.present? ? :seller : nil)
       return scope.ransack.result if search_params.blank?
 
       params = decoded_search_params
@@ -261,9 +264,7 @@ module Spree
       filtered_scope = scope
       filtered_scope, params = scope.with_custom_field_filters(params, schema: schema) if scope.respond_to?(:with_custom_field_filters)
 
-      # A seller's export filters as the seller's own listings do, so a
-      # condition on data the seller cannot read (the buyer's email) is ignored.
-      filtered_scope.ransack(params, auth_object: seller_id.present? ? :seller : nil).result
+      filtered_scope.ransack(params, auth_object: auth_object).result
     end
 
     # `search_params` as a Hash — whether it is still the Hash a caller

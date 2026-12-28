@@ -301,6 +301,21 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
         expect(response).to have_http_status(:created)
       end
 
+      # An export runs its filter later, in a job that knows no caller.
+      it 'refuses an export filtered through records the key cannot read' do
+        expect {
+          post :create, params: { type: 'products', search_params: { seller_contact_email_start: 'a' } }, as: :json
+        }.not_to change(Spree::Export, :count)
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'creates an export filtered on what the key can read' do
+        post :create, params: { type: 'products', search_params: { name_cont: 'shirt' } }, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+
       it 'rejects creating a Customers export without read_customers' do
         post :create, params: { type: 'customers' }, as: :json
 

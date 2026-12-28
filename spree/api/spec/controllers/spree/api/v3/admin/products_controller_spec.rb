@@ -28,6 +28,24 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(rows['First Party Item']['seller_name']).to be_nil
     end
 
+    it "filters on the seller's record" do
+      get :index, params: { q: { seller_name_eq: 'Sparks Audio' } }, as: :json
+
+      expect(json_response['data'].pluck('name')).to eq(['Seller Item'])
+    end
+
+    # The list runs through the search provider, which filters for the caller.
+    context 'with a key that reads products but not sellers' do
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_products']) }
+      let(:headers) { api_key_headers }
+
+      it "ignores a filter on the seller's record" do
+        get :index, params: { q: { seller_name_eq: 'Sparks Audio' } }, as: :json
+
+        expect(json_response['data'].pluck('name')).to include('Seller Item', 'First Party Item')
+      end
+    end
+
     it 'filters to one seller' do
       get :index, params: { q: { seller_id_eq: seller.id } }, as: :json
 

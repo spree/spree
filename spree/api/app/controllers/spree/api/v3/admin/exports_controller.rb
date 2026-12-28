@@ -47,6 +47,7 @@ module Spree
             @resource = build_resource
             authorize_resource!(@resource, :create)
             return if render_missing_member_scopes(@resource)
+            return if render_filter_beyond_permissions(@resource)
 
             save_and_render(@resource, status: :created)
           end
@@ -201,6 +202,25 @@ module Spree
               message: "Missing permission: #{missing.join(', ')}",
               status: :forbidden,
               details: { required_scopes: missing }
+            )
+            true
+          end
+
+          # An export runs later, without its caller. A condition the caller's
+          # own list would ignore (see Admin::EmbedPermissions) would decide
+          # which rows land in the file, so the export is refused instead.
+          #
+          # @return [Boolean] whether the request was refused
+          def render_filter_beyond_permissions(export)
+            return false if export.search_params.blank? || export.seller_id.present? || !export.valid?
+
+            permitted = export.filtered_records(auth_object: filter_audience(export.model_class))
+            return false if permitted.to_sql == export.filtered_records.to_sql
+
+            render_error(
+              code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
+              message: 'The filter reaches records your permissions do not cover',
+              status: :forbidden
             )
             true
           end
