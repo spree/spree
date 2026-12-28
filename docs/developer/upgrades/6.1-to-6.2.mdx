@@ -225,6 +225,30 @@ A refund that an earlier version saved as completed stays completed, even if Str
 
 Then decide what to do with each refund it lists.
 
+### Store credit refunds take back a seller's earning
+
+This applies to marketplaces. A return, claim or exchange can give the customer's money back as store credit instead of refunding their payment. Such a refund now takes back the seller's share of it, as a refund to the payment does: Spree writes a `refund_reversal` seller transfer when the store credit is created. With [Stripe Connect](/integrations/payments/stripe-connect) the seller's share of the Stripe transfer is reversed as well.
+
+Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade is not reversed afterwards. To find it, list the store credit that names an order of a seller (`Spree::StoreCredit.where.not(refunded_order_id: nil)`) and settle each case with the seller yourself.
+
+### Delivery prices are never below zero
+
+A delivery method's calculator no longer accepts an amount or a percentage below zero. The Admin and Seller APIs answer such a request with `422` and the `invalid_preferences` code, naming the setting. To take money off an order, use a promotion.
+
+A method saved earlier with a negative amount keeps working and is offered as free. It cannot be saved again until its price is corrected. A custom calculator that inherits from `Spree::ShippingCalculator` gets the same check on its `:money` and `:decimal` preferences, and a custom calculator or rate provider that returns a negative price is offered as free.
+
+### Admin API filters need the scope of the records they reach
+
+On the Admin API, a filter or a sort that reaches another kind of record now needs the permission that `expand` needs for it. Filtering gift cards by `q[orders_email_eq]` needs `read_orders`, filtering store credits by `q[customer_email_cont]` needs `read_customers`, and filtering products by a seller's attributes needs `read_sellers`. This covers orders, payments, customers, gift cards, store credits, sellers and payment methods, for API keys and for staff roles alike. See [Scopes](/api-reference/admin-api/authentication).
+
+Without the permission the condition or sort is ignored, so the list is no longer narrowed by it. An export with such a filter is refused with `403`. Before 6.2 these filters ran for any caller who could list the resource. If an integration uses a key with few scopes and filters through another resource, add that resource's read scope to the key.
+
+Custom code that calls `ransack` with its own `auth_object` is not affected.
+
+### A seller's returns address needs `write_settings` on every write
+
+A returns address is a stock location, so setting `returns_address` on a seller needs `write_settings` as well as `write_sellers`. A `POST /api/v3/admin/sellers` that names an [external reference](/developer/core-concepts/external-references) the seller already has updates that seller, and it now makes the same check as `PATCH`. Before 6.2 that request wrote the address with `write_sellers` alone.
+
 ### Company members have roles
 
 Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.

@@ -1,3 +1,45 @@
+## 2026-12-28: An Admin API filter may reach what an expand may show
+
+**Context:** `Admin::EmbedPermissions` drops an `expand` path to records the caller's permissions do not cover. Filters and sorts were not checked, so a caller who could list one resource could filter it by the attributes of another and learn them from which rows came back.
+
+**Decision:** The Admin API hands Ransack an auth object that answers `may_filter?(model)` from the same `EXPANSION_PERMISSIONS` table, looked up by the model an association leads to. `Spree::RansackableAttributes` offers such a caller no attribute or association of a model it may not read, and leaves an association to one off the parent too. A condition or sort that reaches it is ignored. The model an endpoint lists is always filterable. An export is refused instead, because its filter runs later in a job.
+
+**Why:** One table decides both, so a record kind guarded for `expand` is guarded for filters without a second list. Deciding by the target model and not by the association's name covers an association under another name, such as a gift card's `users`.
+
+**Rejected:** Reading the association names out of the `q` keys in the controller, which has to re-implement Ransack's parsing of combined attributes, groupings and sorts. Guarding every model the permission catalog names, which would stop a key with `read_orders` filtering orders by address, fulfillment or channel, and would differ from what `expand` allows.
+
+**Consequences:** A key or role with few permissions gets a wider list where it used to filter through another resource; the upgrade guide says so. The filter tables the API publishes still list every filter, whoever asks.
+
+**Plans amended:** none.
+
+## 2026-12-28: A refund given as store credit takes back the seller's earning
+
+**Context:** A return, claim or exchange can give the money back as store credit. That writes a `Spree::StoreCredit` naming the order and no `Spree::Refund`. `SellerTransferReversalSubscriber` heard refunds only, so the seller kept the earning for goods the marketplace had given the money back for. The 2026-09-22 entry on store credit left this open.
+
+**Decision:** The subscriber also hears `store_credit.created` and reverses for a credit that names an order of a seller. `spree_seller_transfers` gets a `store_credit_id` with its own unique index, next to `refund_id`, so a credit reverses once however often its event is delivered. `SellerTransfers::Reverse` takes `store_credit:` and reads the refunded lines from the return, claim or exchange the credit was issued for.
+
+**Why:** The marketplace owes the customer the credit whichever seller it is spent with, so the seller whose goods it was given for carries it, as with a refund to the payment.
+
+**Rejected:** Writing a `Spree::Refund` row for store credit, which would make a refund mean two things again (see the 2026-09-22 entry). A polymorphic cause on the transfer, which would need a migration of `refund_id`, a column the Admin API exposes.
+
+**Consequences:** No backfill. Credit given before the upgrade is not reversed, and the upgrade guide says how to find it. The Admin and Seller APIs do not expose `store_credit_id`; a credit-keyed reversal reads `refund_id: null`.
+
+**Plans amended:** `6.0-multi-vendor-marketplace.md` (settlement rules).
+
+## 2026-12-28: A delivery price is never below zero
+
+**Context:** Nothing checked the amounts a delivery calculator works from. A method priced below zero was quoted as the cheapest rate, selected by default and taken off the order's goods. In a checkout split across sellers the payment was then shared out by totals of which one was negative.
+
+**Decision:** Every calculator that inherits from `Spree::ShippingCalculator` refuses a `:money` or `:decimal` setting below zero, on the model and with a pointer in the API. `Stock::Estimator` quotes a price that still works out negative as zero. `OrderGroups::AllocatePayments` gives an order that needs nothing no share of a payment.
+
+**Why:** Delivery is a charge. Money off an order is a promotion, which is recorded as a discount and reported as one. The check sits on the calculator base class so that an operator's method and a calculator from an extension get it too.
+
+**Rejected:** Validating only in the Seller API, which would leave the Admin API, nested attributes and custom calculators open.
+
+**Consequences:** A method saved earlier with a negative amount is offered as free and cannot be saved again until its price is corrected.
+
+**Plans amended:** none.
+
 ## 2026-12-25: The storefront is the authorization server for customer sign-in
 
 **Context:** Staff and customers signed in through one authorization server, on the API's address. A shopping agent starts at the storefront's `/mcp`, but was then sent to the API's `/oauth/authorize`, which had to work out which store was meant and send the browser back to the storefront. A request that mixed staff and customer scopes had no clear destination.
